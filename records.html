@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081316">
+<meta name="description" content="LUMENFALL — 내가 걸어온 여정과, 다른 등대지기들이 걸어온 여정.">
+<meta name="robots" content="noindex">
+<title>LUMENFALL — 기록</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="LUMENFALL">
+<meta property="og:title" content="LUMENFALL — 기록"><meta property="og:description" content="내가 걸어온 여정과, 다른 등대지기들이 걸어온 여정.">
+<meta property="og:url" content="https://inuk-ai.github.io/lumenfall/records.html"><meta property="og:image" content="https://inuk-ai.github.io/lumenfall/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="밤의 고요한 등대, 등불을 든 등대지기 — LUMENFALL 잊힌 정원">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230c1415'/%3E%3Cpath d='M16 4L22 12L20 23L16 28L12 23L10 12Z' fill='%23e6be75'/%3E%3Cpath d='M16 10V23' stroke='%230c1415' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="v/3.5.0/records.css">
+</head>
+<body>
+<main class="book">
+<header class="book-head">
+  <a class="back" id="back" href="index.html">← 정원으로</a>
+  <span class="eyebrow">THE KEEPER'S RECORD</span>
+  <h1>기록</h1>
+  <p class="lede">이 브라우저에 남은 여정입니다. 내 기록은 이 브라우저 안에만 있습니다.</p>
+</header>
+
+<section class="card" id="mine" aria-labelledby="mine-title">
+  <h2 id="mine-title"><span class="eyebrow">MY JOURNEYS</span>내 기록</h2>
+  <div id="mine-body"><p class="quiet">기록을 읽는 중…</p></div>
+</section>
+
+<section class="card" id="all" aria-labelledby="all-title">
+  <h2 id="all-title"><span class="eyebrow">EVERY KEEPER</span>모두의 기록</h2>
+  <p class="quiet" id="all-body">아직 모은 기록이 없습니다. 기록 보태기를 켠 사람들의 이름 없는 기록이 모이면, 여정마다 어디까지 갔는지, 어디서 멈췄는지, 끝까지 얼마나 걸렸는지를 내 기록과 견주어 볼 수 있습니다.</p>
+</section>
+
+<section class="card" id="sent" aria-labelledby="sent-title">
+  <h2 id="sent-title"><span class="eyebrow">WHAT IS SENT</span>무엇을 보내나요</h2>
+  <div class="state" role="group" aria-labelledby="consent-label"><span id="consent-label">기록 보태기</span>
+    <button type="button" class="pick" data-consent="yes" aria-pressed="false">켜짐</button><button type="button" class="pick" data-consent="no" aria-pressed="false">꺼짐</button>
+    <span id="consent-state" class="quiet" role="status">아직 고르지 않았습니다</span></div>
+  <p id="sending-note" class="note" hidden>지금은 아직 아무것도 보내지 않습니다. 보내기는 모두의 기록과 함께 열립니다.</p>
+  <p id="storage-note" class="note" hidden>이 브라우저가 저장을 막고 있어, 고른 답은 이 페이지를 닫으면 사라집니다.</p>
+  <dl class="facts">
+    <dt>보내는 것</dt>
+    <dd>이 브라우저의 무작위 번호(켤 때 만들고, 끄면 버림)와 판마다의 무작위 번호, 그리고 켠 뒤에 한 판마다 하나의 요약: 여정과 난이도, 언어, 놀이 시간, 끝까지 갔는지, 방마다 들어간 횟수와 머문 초, 얻은 능력과 켠 등불의 수, 쓰러진 방, 한참 아무것도 찾지 못한 방, 지도를 연 방, <span id="sent-duel">마지막 대결의 시도(닿은 단계, 걸린 초, 막은 수, 맞은 수, 헛친 수)</span>, <span id="sent-answer">마지막 선택</span>, 터치와 키 중 무엇으로 했는지와 키를 바꿨는지, 접속마다 놀이한 초, 게임 버전. 켜기 전에 한 판은 보내지 않습니다.</dd>
+    <dt>보내지 않는 것</dt>
+    <dd>이름, 이메일, 계정, 놀이한 날짜와 시각, 화면 속 위치, 저장 파일. 무작위 번호 말고는 이 기기를 알아볼 것이 없습니다.</dd>
+    <dt>받는 곳</dt>
+    <dd>만든 이(INUK-ai)의 Google 스프레드시트(Google Apps Script)입니다. 보내는 순간 Google이 연결 정보(IP 주소 같은 것)를 다룰 수 있습니다. 게임과 시트는 그것을 적지 않습니다. 받은 날짜는 1년 뒤에 지우려고 받는 쪽에 남고, 받은 원본은 1년이 지나면 지웁니다. 모두의 기록에는 묶은 수만 보입니다.</dd>
+    <dt>끄면</dt>
+    <dd>더 보내지 않고, 이 브라우저의 번호로 보낸 기록을 지워 달라는 요청을 보냅니다. 다시 켜면 새 번호로 시작합니다. 언제든 켜거나 끌 수 있습니다(게임의 '잠시 쉬기(ESC)' 화면 아래에도 있습니다).</dd>
+  </dl>
+  <details id="payload-box"><summary>보낼 내용 그대로 보기</summary><pre id="payload" tabindex="0"></pre></details>
+</section>
+
+<section class="card" id="forget" aria-labelledby="forget-title">
+  <h2 id="forget-title"><span class="eyebrow">FORGET</span>내 기록 지우기</h2>
+  <p class="quiet">이 페이지에 보이는 기록만 지웁니다. 여정의 저장(진행)은 그대로 남고, 기록 보태기도 그대로입니다. 이미 보낸 기록은 지우지 않습니다. 그것은 기록 보태기를 끄면 지워 달라고 보냅니다.</p>
+  <p><button type="button" id="clear" class="pick danger">이 브라우저의 기록 지우기</button> <span id="clear-note" role="status"></span></p>
+</section>
+
+<footer class="book-foot"><a href="index.html" id="back-foot">정원으로 돌아가기</a> · LUMENFALL · MIT</footer>
+</main>
+<script type="module" src="v/3.5.0/records.js"></script>
+</body>
+</html>

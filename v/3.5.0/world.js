@@ -1,0 +1,267 @@
+// World units are art pixels. Every visible solid is also collision geometry.
+export const ROOM_HEIGHT = 320;
+export const FLOOR = 272;
+const floor = (x,w,y=FLOOR) => ({x,y,w,h:ROOM_HEIGHT-y,kind:'ground'});
+const ledge = (x,y,w) => ({x:Math.round(x/8)*8,y:Math.round(y/8)*8,w:Math.round(w/8)*8,h:8,kind:'ledge',oneWay:true});
+const door = (x,to,label,more={}) => ({x,y:FLOOR,to,label,...more});
+export const ROOMS = {
+  atrium: {name:'고요한 등대',english:'THE QUIET ATRIUM',width:960,seed:11,theme:'atrium',map:[2,1],spawn:[390,254],
+    platforms:[floor(0,960),ledge(192,232,72),ledge(690,232,80),ledge(748,192,56)],
+    doors:[door(40,'garden','서쪽 묘상'),door(920,'aqueduct','마른 수로'),door(476,'canopy','유리 온실',{y:192,requires:'double',glyph:'↟'})],
+    checkpoint:[378,272],beacon:[500,272],gems:[[220,218]],enemies:[],
+    lore:[{x:588,y:272,text:'두 인장을 등대에 돌려주세요. 서쪽의 바람이 첫 번째 길을 알고 있어요.'}],
+    elevatedGate:{x:440,y:192,w:88,h:8},
+  },
+  garden: {name:'이끼 묘상',english:'THE MOSSBOUND GARDEN',width:960,seed:23,theme:'garden',map:[1,1],spawn:[880,254],
+    platforms:[floor(0,440),floor(496,464),ledge(168,232,80),ledge(312,200,64),ledge(640,232,64),ledge(760,200,88)],
+    doors:[door(40,'archive','이슬 저장고'),door(920,'atrium','고요한 등대'),door(332,'depths','잠긴 저수조',{y:200,requires:'double',glyph:'↟'})],
+    checkpoint:[812,272],gems:[[190,217],[338,185],[666,217]],enemies:[{x:570,y:272,min:520,max:730},{x:160,y:272,min:112,max:290}],
+    lore:[{x:716,y:272,text:'바람은 서쪽에 잠들어 있어요. 끊어진 길도, 가벼운 몸으로는 건널 수 있겠죠.'}],
+  },
+  archive: {name:'이슬 저장고',english:'THE DEW ARCHIVE',width:800,seed:37,theme:'archive',map:[0,1],spawn:[730,254],
+    // the stacks: three steps up from the east floor; the far shelf (16..96) is 144 px away and wants the dash the relic below gives
+    platforms:[floor(0,368),floor(416,384),ledge(424,240,104),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],lamps:[[120,208],[600,208]],
+    doors:[door(752,'garden','이끼 묘상')],checkpoint:[664,272],upgrade:{id:'dash',x:210,y:272,name:'바람의 걸음',label:'ABILITY DISCOVERED',text:'{dash} 키로 대시 · 공중에서도 앞으로 질주합니다. 동쪽의 끊어진 수로를 건너보세요.'},
+    gems:[[72,160],[280,160],[472,224],[352,192],[168,160],[700,176]],enemies:[{x:510,y:272,min:440,max:580}],lore:[],
+  },
+  aqueduct: {name:'마른 수로',english:'THE BROKEN AQUEDUCT',width:1120,seed:43,theme:'aqueduct',map:[3,1],spawn:[52,254],
+    platforms:[floor(0,344),floor(496,624),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
+    doors:[door(40,'atrium','고요한 등대'),door(1072,'belfry','뿌리 종탑'),door(716,'depths','잠긴 저수조',{shortcut:'tide',glyph:'◇'})],
+    checkpoint:[564,272],gems:[[198,217]],enemies:[{x:866,y:272,min:752,max:968}],
+    lore:[{x:278,y:272,text:'물길이 끊어졌어요. 달리며 뛰어오른 뒤, {dash} 키로 바람을 타세요.'}],gateHint:[310,272,'dash'],
+  },
+  belfry: {name:'뿌리 종탑',english:'THE ROOT BELFRY',width:800,seed:59,theme:'belfry',map:[4,1],spawn:[52,254],
+    // the belfry: two steps to the east floor and the relic; with the wings the keeper climbs back over the bell to a hidden loft
+    platforms:[floor(0,456),floor(504,296),ledge(392,240,88),ledge(480,208,80),ledge(528,144,96),ledge(416,112,88),ledge(312,112,80)],lamps:[[368,208],[712,216]],
+    doors:[door(40,'aqueduct','마른 수로')],checkpoint:[108,272],upgrade:{id:'double',x:548,y:272,name:'새벽의 날개',label:'ABILITY DISCOVERED',text:'공중에서 {jump} 키를 한 번 더 · 등대 위 유리 온실과 묘상의 높은 문을 찾아보세요.'},
+    gems:[[416,224],[520,192],[344,96],[592,128],[180,176],[660,176]],enemies:[{x:290,y:272,min:220,max:400}],lore:[],
+  },
+  canopy: {name:'유리 온실',english:'THE GLASS CANOPY',width:880,seed:67,theme:'canopy',map:[2,0],spawn:[52,254],
+    // the greenhouse: over the top and across (a dash from the second step), back along the floor; a low shelf hides past the way home
+    platforms:[floor(0,384),floor(504,376),ledge(168,232,96),ledge(272,200,112),ledge(512,232,80),ledge(584,200,80),ledge(704,152,128),ledge(832,184,48)],lamps:[[144,208],[680,208]],
+    doors:[door(40,'atrium','고요한 등대')],checkpoint:[104,272],seal:{id:'leaf',x:758,y:152,name:'잎의 인장',text:'등대에 첫 꽃이 피어납니다. 귀환의 문이 열렸어요.'},
+    gems:[[192,216],[320,184],[856,168],[444,188],[548,216],[624,184],[768,136]],enemies:[{x:480,y:218,min:376,max:690,fly:true}],lore:[],shortcut:[812,152,'atrium'],
+  },
+  depths: {name:'잠긴 저수조',english:'THE SUBMERGED RESERVOIR',width:960,seed:79,theme:'depths',map:[1,2],spawn:[52,254],
+    platforms:[floor(0,256),floor(320,240),floor(624,336),ledge(176,216,96),ledge(392,176,96),ledge(648,216,96),ledge(792,160,96)],
+    doors:[door(40,'garden','이끼 묘상'),door(908,'aqueduct','수로 지름길',{shortcut:'tide',glyph:'◇'})],
+    checkpoint:[112,272],seal:{id:'tide',x:836,y:160,name:'물결의 인장',text:'등대에 두 번째 꽃이 피어납니다. 수로 지름길이 열렸어요.'},gems:[],
+    enemies:[{x:460,y:272,min:352,max:528},{x:730,y:212,min:650,max:830,fly:true}],lore:[],shortcut:[880,160,'atrium'],
+  },
+};
+// Hanging lanterns: bronze that art.js bakes and main.js lights. On the first journey they always burn; in the long
+// night every one is out and is kindled with a light shard. The gloom moths are the night's own creature.
+for(const r of Object.values(ROOMS)){
+  r.lamps??=r.theme==='atrium'?[[270,204],[666,172],[850,216]]:r.theme==='belfry'?[[144,211],[716,214]]:[[144,211],[r.width-196,205]];
+  r.gloom=r.theme==='aqueduct'||r.theme==='depths'?2:1;
+}
+export const LAMP_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.lamps.length,0);
+export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
+// The night's words: one stone per room (v2.1; the lines are Gemini's). Each names one rule or one room.
+const NIGHT_LORE={
+  atrium:[588,'조각을 품으면 멀리 보이고, 나누면 등불이 깨어나요.'],
+  garden:[716,'어둠 나방은 등불 곁을 두려워해, 빛의 둘레를 넘지 못해요.'],
+  archive:[330,'놓친 빛은 사라지지 않아요. 처음 잠들었던 자리로 돌아갈 뿐.'],
+  aqueduct:[278,'끊어진 물길 너머 종탑에도 두 불씨가 기다려요. 지름길은 열려 있어요.'],
+  belfry:[430,'방의 등불이 모두 타오르면 어둠이 물러나고, 지친 숨도 돌아와요.'],
+  canopy:[300,'유리 천장 아래 달빛이 얇아질 때, 위쪽 길은 늘 등대로 이어져요.'],
+  depths:[200,'멈춘 수차 아래 가장 깊은 밤이 고여 있어요. 불을 밝히면 물이 흘러요.'],
+};
+for(const [id,[x,text]] of Object.entries(NIGHT_LORE))ROOMS[id].nightLore={x,y:FLOOR,text};
+/** How many moths a dark room holds: in the harsh night every room holds two. (The far road keeps its own, apart.) */
+export const gloomCount=(room,save)=>save.mode==='far'?0:save.harsh?Math.max(2,room.gloom):room.gloom;
+// ---------------------------------------------------------------------------------------------------------------
+// The far road (v3.0): the third journey. The three far lighthouses that answered first (the salt-wind court, the
+// court of first snow, the mint hill) spent their last wick on that one answer and went dark. The keeper carries the
+// home fire to each of them. Home is the quiet atrium itself (the design bot: no corridor that asks nothing), and
+// its three ways out lead to the three gardens, in any order. The rooms are the map bot's.
+//   breaks  [x0, x1): where a wall keeps the gusts off (salt)      stones  warm stones [x, y of the ground] (snow)
+//   stems   the mint curtains that close the way until they are cut [x, y of the ground] (mint)
+//   lighthouse  where the fire is carried to                        moths  how many cling to warmth here, in all
+export const FAR={
+  atrium:{...ROOMS.atrium,far:true,map:[1,1],gems:[],enemies:[],lore:[],
+    doors:[{...ROOMS.atrium.doors[0],to:'salt',label:'소금바람 뜰'},{...ROOMS.atrium.doors[2],to:'snow',label:'첫눈의 마당',requires:undefined},{...ROOMS.atrium.doors[1],to:'mint',label:'박하 언덕'}],
+    nightLore:{x:588,y:FLOOR,text:'모든 정원은 땅 밑 한 뿌리로 이어져, 한 등대가 깨면 나머지도 숨을 쉰다.'}},
+  salt:{name:'소금바람 뜰',english:'THE SALT-WIND COURT',width:1760,seed:101,theme:'salt',far:true,map:[0,1],spawn:[48,254],
+    // (the first five floors are the map bot's; the court was made half as long again after the first bot run, which
+    // crossed it in 14 s without waiting for the wind once)
+    platforms:[floor(0,200),floor(264,136),floor(504,96),floor(736,120),floor(960,160),floor(1200,136),floor(1472,88),floor(1624,136),ledge(176,248,48),ledge(424,248,48)],
+    doors:[door(24,'atrium','고요한 등대')],checkpoint:[72,272],lighthouse:[1720,272],lamps:[[320,214],[1040,214]],
+    // (the first wall covers the door too: a keeper who stops to look on arriving is not blown against the room's edge)
+    breaks:[[0,144],[280,368],[520,584],[752,832],[992,1088],[1216,1296],[1488,1544],[1640,1744]],gems:[],enemies:[],lore:[],gloom:0},
+  snow:{name:'첫눈의 마당',english:'THE COURT OF FIRST SNOW',width:960,seed:113,theme:'snow',far:true,map:[1,0],spawn:[48,254],
+    platforms:[floor(0,304),floor(368,216),floor(664,296),ledge(104,216,88),ledge(160,160,88),ledge(264,112,112),ledge(456,88,88),ledge(640,96,176),ledge(904,200,56),ledge(848,144,88)],
+    doors:[door(24,'atrium','고요한 등대')],checkpoint:[64,272],lighthouse:[720,96],lamps:[[480,214],[892,86]],
+    stones:[[208,272],[440,272],[536,272],[720,272],[896,272],[336,112]],gems:[],enemies:[],lore:[],gloom:0},
+  mint:{name:'박하 언덕',english:'THE MINT HILL',width:1440,seed:127,theme:'mint',far:true,map:[2,1],spawn:[48,254],
+    // (up the slope as the map bot drew it, then down its far side to the lighthouse: the hill was made half as long
+    // again after the first bot run, which was over it in 17 s)
+    platforms:[floor(0,216),floor(296,168),floor(560,136),floor(800,160),floor(1240,200),ledge(152,240,144),ledge(312,208,136),ledge(480,176,128),ledge(648,144,112),ledge(808,112,152),ledge(1000,144,120),ledge(1160,176,120)],
+    doors:[door(24,'atrium','고요한 등대')],checkpoint:[64,272],lighthouse:[1400,272],lamps:[[380,150],[880,54]],
+    stems:[[128,272],[256,240],[408,208],[568,176],[728,144],[864,112],[1064,144],[1224,176],[1330,272]],moths:8,gems:[],enemies:[],lore:[],gloom:0},
+};
+export const FAR_COURTS=['salt','snow','mint'];
+/** The rooms a journey is played in. */
+export const roomsOf=mode=>mode==='far'?FAR:ROOMS;
+/** The fire that is carried (0..100) and what the far road does to it, per second unless said otherwise. The shape of
+ *  the rules is the design bot's; the numbers lie between its and the balance bot's and were set by the play bot. */
+export const EMBER={full:100,relight:60,lampCost:20,lampGain:15,restGain:60,hit:25,mothHit:20,
+  // salt: 2 s still, 1 s of warning, 2 s of wind (the balance bot's 2 on / 3 off). In the open the wind is as fast as
+  // the keeper runs and takes four fifths of the fire in one gust: the walls are not a comfort, they are the way.
+  gustCycle:5,gustLead:1,gustBlow:2,gustPush:150,gustDrain:40,
+  snowDrain:16,stoneGain:30,stoneMax:50,stoneCold:12,                                            // snow: open ground cools it; a warm stone gives 50 and is cold for 12 s
+  // mint: the mist by an uncut curtain, and the moths that cling: two of them empty the fire in under four seconds,
+  // so they are answered with the blade or not at all
+  mistDrain:6,mistReach:56,clingReach:28,clingDrain:13,bushCuts:2,mothWake:140,mothAwake:2};
+/** (v3.4, docs/decisions/0008) where the window under the rose was opened again, the far gardens are darker and the
+ *  fire cools faster: the cold of the sky above seeps down the root road, and nine lights withdrew. The balance bot's. */
+export const EMBER_OPEN={...EMBER,gustDrain:48,snowDrain:17,mothHit:25};   // (snow 20 left the stone-to-stone way no fire to spare, 18 left 4: the far bot; 17, the balance bot, v3.4)
+export const FAR_DARK={answer:.92,open:.95};
+export const emberFor=choice=>choice==='open'?EMBER_OPEN:EMBER;
+/** (v3.4, docs/decisions/0010) the duel under the rose window, one row per night (the balance bot's numbers, the moves
+ *  the design bot's). Distances px, speeds px/s, times s.
+ *  orbit: the radius he circles at; reach: M1 folds within this many px across (and 18 up or down) of the keeper;
+ *  fold: the first fold of every move; charge / m1: M1's speed and time; high / m2Reach: M2 folds 40 px over the
+ *  keeper's head, 36 px across; m2: its first charge, second fold, second charge; m3Reach: M3 folds this near the
+ *  beacon; m3: its charge at most; beacon: the beacon's fire steps when full; rest: circling between two moves. */
+export const DUEL_RULES={
+  gentle:{orbit:64,reach:64,whiff:.40,heavier:0,fold:.85,charge:120,m1:.60,high:40,m2Reach:52,m2:[.60,.72,.65],m3Reach:96,m3:.65,beacon:3,rest:3.2},
+  normal:{orbit:72,reach:64,whiff:.62,heavier:.35,fold:.65,charge:150,m1:.55,high:40,m2Reach:52,m2:[.48,.56,.55],m3Reach:88,m3:.62,beacon:3,rest:2.6},
+  harsh: {orbit:80,reach:56,whiff:.68,heavier:.35,fold:.55,charge:180,m1:.50,high:40,m2Reach:36,m2:[.40,.46,.50],m3Reach:104,m3:.60,beacon:2,rest:2.1},
+};
+/** (v3.4.1, docs/decisions/0014) Strokes that miss one after another grow heavier by `heavier` each, up to `max` times the
+ *  first; a parry, or waiting `calm` seconds once the blade is light again, starts over. His rests vary by `DUEL_SWAY`
+ *  either way, so that a blade swung in an even beat does not fall into step with him. */
+export const DUEL_HEAVY={max:2,calm:.6},DUEL_SWAY=.15;
+/** Which moves a layer may choose from, and the one it opens with (D2). */
+export const DUEL_LAYERS=[{moves:['m1'],opens:'m1'},{moves:['m1','m2'],opens:'m2'},{moves:['m1','m2','m3'],opens:'m3'}];
+export const DUEL_HEARTS=5,DUEL_GRACE=1.5,DUEL_GENTLE_AFTER=3;           // hearts at each start; the gap after a layer's words; losses before the gentle night is offered
+/** The meeting after seven lanterns (D4): M1 only, as the duel's first layer, he says his line circling for 4 s, and
+ *  goes by himself after three charges. */
+export const MEETING={after:7,talk:4,charges:3};
+/** Where the keeper stands again when the fire has gone out: under the lantern lit last in this garden, or by its
+ *  brazier. [x, y of the body's top-left] */
+export function farSpawn(save,id){
+  const r=FAR[id];let last=-1;
+  for(const l of save.lamps)if(l.startsWith(id+':'))last=Number(l.slice(id.length+1));
+  return last>=0?[r.lamps[last][0]-5,r.lamps[last][1]+40]:[r.checkpoint[0]-5,r.checkpoint[1]-18];
+}
+export const LAMP_SAFE=92;                                       // px round a burning lantern that the gloom cannot enter
+export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
+export function makeGrid(room){
+  const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
+  const grid = Array.from({length:rows},()=>Array(cols).fill('.'));
+  for(const p of geometry(room)) for(let y=Math.ceil(p.y/8);y<Math.ceil((p.y+p.h)/8);y++) for(let x=Math.floor(p.x/8);x<Math.ceil((p.x+p.w)/8);x++) {
+    if(y>=0&&y<rows&&x>=0&&x<cols) grid[y][x]=p.oneWay?'-':'#';
+  }
+  return grid.map(row=>row.join(''));
+}
+export const DEFAULT_SAVE = {room:'atrium',checkpoint:[390,254],abilities:[],seals:[],gems:[],visited:['atrium'],ended:false,seconds:0,rev:0};
+/** The two journeys keep separate saves. 'night' (the long night) has no abilities or seals to find: it has lanterns. */
+export const JOURNEYS=['day','night','far'];
+export const defaultSave=mode=>mode==='far'?{mode:'far',room:'atrium',checkpoint:[390,254],gems:[],lamps:[],lit:[],cut:[],freed:0,freedAt:[],outs:0,falls:0,visited:['atrium'],ended:false,seconds:0,rev:0}:mode==='night'?{room:'atrium',checkpoint:[390,254],gems:[],lamps:[],visited:['atrium'],ended:false,seconds:0,rev:0}:DEFAULT_SAVE;
+// only the one spelling of an id counts ("atrium:0", never "atrium:00"): a second spelling would be a second shard
+const realId=(v,key)=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&Object.hasOwn(ROOMS,m[1])&&Number(m[2])<ROOMS[m[1]][key].length;};
+/** The far road's save: which far lighthouses burn, which of the gardens' lanterns, which curtains are cut, how many
+ *  moths were let go, how often the fire went out. Nothing in it can be more than the gardens hold. */
+function sanitizeFar(source){
+  const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])],count=(v,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.min(max,Math.floor(n)):0;};
+  const room=Object.hasOwn(FAR,source.room)?source.room:'atrium';
+  const id=key=>v=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&m[1]!=='atrium'&&Object.hasOwn(FAR,m[1])&&Array.isArray(FAR[m[1]][key])&&Number(m[2])<FAR[m[1]][key].length;};
+  const visited=unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(FAR,v));
+  // (Codex, v3.0) a lighthouse lit in a garden that was never entered does not count; a count of outs that is missing
+  // or broken is not "never" once anything is lit; three lit lighthouses are the end, whatever the record says
+  const lit=unique(source.lit,v=>FAR_COURTS.includes(v)&&visited.includes(v)),lamps=unique(source.lamps,id('lamps')),cut=unique(source.cut,id('stems'));
+  const oc=source.outs,outs=typeof oc==='number'&&Number.isFinite(oc)&&oc>=0?Math.min(9999,Math.floor(oc)):lit.length?1:0;
+  const checkpoint=FAR[room].spawn.slice();
+  if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
+    const [x,y]=source.checkpoint,g=geometry(FAR[room]);
+    const clear=!g.some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y),held=g.some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
+    if(x>=8&&x<FAR[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held){checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
+  }
+  // the hill's moths let go, by the curtain each sat by (v3.3); a record from before kept only how many: the lowest seats
+  const S0=FAR.mint.stems.length-FAR.mint.moths,seat=v=>id('stems')(v)&&v.startsWith('mint:')&&Number(v.slice(5))>=S0;
+  const freedAt=Array.isArray(source.freedAt)?unique(source.freedAt,seat):Array.from({length:count(source.freed,FAR.mint.moths)},(_,k)=>'mint:'+(S0+k));
+  const gentle=source.gentle===true,eased=source.eased===true||gentle;
+  return {mode:'far',gentle,eased,harsh:false,falls:count(source.falls,9999),outs,freed:freedAt.length,freedAt,room,checkpoint,
+    abilities:[],seals:[],gems:[],lamps,lit,cut,visited,
+    ended:lit.length===FAR_COURTS.length,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
+}
+export function sanitizeSave(raw,mode='day'){
+  const source=raw&&typeof raw==='object'?raw:{};
+  if(mode==='far')return sanitizeFar(source);
+  const room=Object.hasOwn(ROOMS,source.room)?source.room:'atrium';
+  const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])];
+  const night=mode==='night';
+  const abilities=night?[]:unique(source.abilities,v=>v==='dash'||v==='double');
+  const seals=night?[]:unique(source.seals,v=>v==='leaf'||v==='tide');
+  const gems=unique(source.gems,v=>realId(v,'gems'));
+  // a lantern costs a shard: a save can never hold more burning lanterns than shards found
+  const lamps=night?unique(source.lamps,v=>realId(v,'lamps')).slice(0,gems.length):[];
+  if(abilities.includes('double')&&!abilities.includes('dash')) abilities.unshift('dash');
+  const checkpoint=ROOMS[room].spawn.slice();
+  if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
+    const [x,y]=source.checkpoint;
+    const clear=!geometry(ROOMS[room]).some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y);
+    // a floor or a ledge directly under the feet: a point over a pit would kill the explorer on every return
+    const held=geometry(ROOMS[room]).some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
+    if(x>=8&&x<ROOMS[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held) {checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
+  }
+  const ended=source.ended===true&&(night?lamps.length===LAMP_TOTAL:seals.length===2);
+  // the gentler night belongs to this night's record: on now, and whether it was ever on (its time is kept apart)
+  const gentle=night&&source.gentle===true,eased=night&&(source.eased===true||gentle);
+  // the harsh night (v2.11) is the other choice: never a night that was eased, and it counts the keeper's falls
+  // (a harsh night whose count of falls is missing or not a number was not written by the game: it counts as fallen)
+  const harsh=night&&source.harsh===true&&!eased,fr=source.falls,counted=typeof fr==='number'&&Number.isFinite(fr)&&fr>=0;
+  const falls=!night?0:counted?Math.min(9999,Math.floor(fr)):harsh?1:0;
+  // (v3.4) the night's side of the duel: whether he was met after seven lanterns, which of the duel's words were shown
+  // (a mask: the opening and the three layers), how often it was lost, whether it was won (the answer may still be owed),
+  // and the night's clock as it stood when the duel began (the record is that time: the duel is not raced)
+  const count=(v,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.min(max,Math.floor(n)):0;};
+  const all=lamps.length===LAMP_TOTAL,met=night&&source.met===true&&lamps.length>=MEETING.after;
+  const duelSeen=night&&all?count(source.duelSeen,15):0,duelLost=night&&all?count(source.duelLost,9999):0;
+  const duelWon=night&&all&&(source.duelWon===true||ended),stopped=night&&all?Math.min(count(source.stopped,864000),864000):0;
+  // a night of v3.3 reopened for its duel is counted already (main.js readSave); the scrap of his cloak lies where it fell
+  const tallied=night&&all&&source.tallied===true,sc=source.scrap;
+  const scrap=met&&sc&&typeof sc==='object'&&typeof sc.room==='string'&&sc.room!=='atrium'&&Object.hasOwn(ROOMS,sc.room)&&Number.isFinite(sc.x)&&sc.x>=0&&sc.x<=ROOMS[sc.room].width?{room:sc.room,x:Math.round(sc.x),read:sc.read===true}:null;
+  const duel=night?{met,duelSeen,duelLost,duelWon,stopped,tallied,scrap}:{};
+  return {mode:night?'night':'day',gentle,eased,harsh,falls,...duel,room,checkpoint,abilities,seals,gems,lamps,visited:unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(ROOMS,v)),ended,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
+}
+const isNight=save=>save.mode==='night'||save.mode==='far';                           // (the keeper of the far road, too, carries the wind and the wings)
+/** The keeper of the long night already moves like the wind and the dawn; on the first journey both are found. */
+export function can(save,ability){return isNight(save)||save.abilities.includes(ability);}
+export function canEnter(door,save){return isNight(save)||((!door.requires||save.abilities.includes(door.requires))&&(!door.shortcut||save.seals.includes(door.shortcut)));}
+/** The way back to the beacon from a seal's ledge: opened by that seal, always open in the long night. */
+export function returnOpen(room,save){return !!room.shortcut&&(isNight(save)||save.seals.includes(room.seal.id));}
+/** Shards found and not yet spent on a lantern. */
+export function shardsHeld(save){return save.mode==='far'?0:save.gems.length-(save.lamps?save.lamps.length:0);}   // (the far road has no shards: its lanterns cost fire)
+/** Does a cut by the keeper (body top-left at bx, by; facing ±1) reach the lantern hanging at [x, y]? One rule for
+ *  the game and for the test that proves every lantern can be reached. */
+export function bladeReaches(lamp,bx,by,facing){const dx=lamp[0]-(bx+5),dy=lamp[1]-4-(by+9);return Math.abs(dx)<36&&Math.abs(dy)<30&&dx*facing>-10;}
+export function litIn(save,id){let n=0;for(const l of save.lamps||[])if(l.startsWith(id+':'))n++;return n;}
+export function awake(save,id){return save.mode==='far'?!FAR[id].lighthouse||save.lit.includes(id):litIn(save,id)===ROOMS[id].lamps.length;}
+export function objective(save,named=false){
+  if(save.mode==='far'){
+    const left=FAR_COURTS.length-save.lit.length,here=FAR[save.room];
+    if(save.ended)return '세 등대가 다시 탑니다 · 깨어난 정원들을 거닐어 보세요';
+    if(!here.lighthouse)return `꺼진 먼 등대 ${left}곳 · 문을 골라 고향의 불씨를 나르세요`;
+    if(save.lit.includes(save.room))return '등대가 탑니다 · 등대에서 고향으로 돌아갈 수 있어요';
+    return '불씨를 지켜 등대까지 · 꺼진 등불은 칼날로 켜 둘 수 있어요 (불씨 한 칸)';
+  }
+  if(isNight(save)){
+    const lit=save.lamps.length,rooms=Object.keys(ROOMS).filter(id=>awake(save,id)).length;
+    if(save.ended)return '긴 밤이 끝났습니다 · 새벽의 정원을 거닐어 보세요';
+    if(lit===LAMP_TOTAL&&save.duelWon)return (named?'이안이':'그가')+' 답을 기다립니다 · 고요한 등대의 봉화 앞에서 답하세요';   // (v3.4: won, not yet answered)
+    if(lit===LAMP_TOTAL)return '모든 등불이 탑니다 · 고요한 등대, 장미창 아래 봉화에서 그가 기다립니다';   // (the world bot: he was met; one place, not two)
+    // a room whose own shards are gone and whose lanterns are not all lit wants light from elsewhere
+    const here=ROOMS[save.room];
+    if(!shardsHeld(save)&&litIn(save,save.room)<here.lamps.length&&here.gems.every((_,i)=>save.gems.includes(`${save.room}:${i}`)))return '이 방의 빛은 모자랍니다 · 다른 방에서 빛 조각을 가져오세요';
+    if(!lit)return shardsHeld(save)?'뛰어올라 빛의 칼날로 꺼진 등불을 깨우세요':'어둠 속 빛 조각을 모아 꺼진 등불을 깨우세요';
+    return `꺼진 등불 ${LAMP_TOTAL-lit}개 · 깨어난 방 ${rooms} / ${Object.keys(ROOMS).length}`;
+  }
+  if(save.ended)return '정원이 다시 깨어났습니다 · 남은 빛 조각을 찾아보세요';
+  if(save.seals.length===2)return '두 인장이 모였습니다 · 고요한 등대를 복원하세요';
+  if(!save.abilities.includes('dash'))return '서쪽 이슬 저장고에서 바람의 걸음을 찾으세요';
+  if(!save.abilities.includes('double'))return '동쪽 수로를 건너 뿌리 종탑의 빛을 찾으세요';
+  return '유리 온실과 잠긴 저수조에서 두 인장을 찾으세요';
+}
