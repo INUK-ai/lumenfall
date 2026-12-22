@@ -1,0 +1,215 @@
+[
+ {
+  "viewport": {
+   "width": 960,
+   "height": 540
+  }
+ },
+ {
+  "goto": "http://localhost:5173/?test=1&mute=1"
+ },
+ {
+  "waitFor": "window.__px && __px.ready"
+ },
+ {
+  "eval": "(async()=>{await import('/scripts/cap-duel.js');return 'loaded'})()"
+ },
+ {
+  "eval": "(async()=>await __C.day())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_01_day_rose.png"
+ },
+ {
+  "eval": "(async()=>await __C.glimpse())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "shots/du_02_glimpse.png"
+ },
+ {
+  "eval": "(async()=>await __C.meet())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "shots/du_03a_meet.png"
+ },
+ {
+  "eval": "(async()=>await __C.scrap())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_03b_scrap.png"
+ },
+ {
+  "eval": "(async()=>await __C.dim())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "shots/du_04_dim.png"
+ },
+ {
+  "eval": "(async()=>await __C.sign('m1'))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 100
+ },
+ {
+  "shot": "shots/du_05a_sign_m1.png"
+ },
+ {
+  "eval": "(async()=>await __C.sign('m2'))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 100
+ },
+ {
+  "shot": "shots/du_05b_sign_m2.png"
+ },
+ {
+  "eval": "(async()=>await __C.sign('m3'))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 100
+ },
+ {
+  "shot": "shots/du_05c_sign_m3.png"
+ },
+ {
+  "eval": "(async()=>await __C.parry())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 100
+ },
+ {
+  "shot": "shots/du_06a_parry.png"
+ },
+ {
+  "eval": "(async()=>await __C.layer(1))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_06b_layer2.png"
+ },
+ {
+  "eval": "(async()=>await __C.layer(2))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_06c_layer3.png"
+ },
+ {
+  "eval": "(async()=>await __C.beacon(2))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_07a_beacon2.png"
+ },
+ {
+  "eval": "(async()=>await __C.beacon(1))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_07b_beacon1.png"
+ },
+ {
+  "eval": "(async()=>await __C.person())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_08_person.png"
+ },
+ {
+  "eval": "(async()=>await __C.frost())()",
+  "timeout": 240000
+ },
+ {
+  "eval": "(async()=>await __C.frost2())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "shots/du_09a_frost.png"
+ },
+ {
+  "eval": "(async()=>await __C.opened())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "shots/du_09b_opened.png"
+ },
+ {
+  "eval": "(async()=>await __C.named())()",
+  "timeout": 240000
+ },
+ {
+  "wait": 900
+ },
+ {
+  "shot": "shots/du_09c_named.png"
+ },
+ {
+  "eval": "(async()=>await __C.far('open'))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_10a_far_open.png"
+ },
+ {
+  "eval": "(async()=>await __C.far('answer'))()",
+  "timeout": 240000
+ },
+ {
+  "wait": 300
+ },
+ {
+  "shot": "shots/du_10b_far_answer.png"
+ },
+ {
+  "eval": "(async()=>await __C.done())()",
+  "timeout": 240000
+ }
+]

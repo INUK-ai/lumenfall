@@ -1,0 +1,17 @@
+{"width":1280,"height":900,"steps":[
+  {"goto":"http://localhost:5173/?test=1&mute=1&nohud=1&all=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{__px.pause(true);document.getElementById('confirm-restart').click();__px.set({warp:{room:'archive',x:300,y:254}});__px.set({invulnerable:true});__px.step(40);return 1})()"},
+  {"capture":"shots/v27_archive.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'belfry',x:440,y:254}});__px.set({invulnerable:true});__px.step(40);return 1})()"},
+  {"capture":"shots/v27_belfry.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'canopy',x:360,y:254}});__px.set({invulnerable:true});__px.step(40);return 1})()"},
+  {"capture":"shots/v27_canopy_w.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'canopy',x:640,y:254}});__px.set({invulnerable:true});__px.step(40);return 1})()"},
+  {"capture":"shots/v27_canopy_e.png","scale":2},
+  {"goto":"http://localhost:5173/?mute=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{document.getElementById('play-night').click();return 1})()"},
+  {"wait":10500},
+  {"shot":"shots/v27_ui_night.png"}
+]}

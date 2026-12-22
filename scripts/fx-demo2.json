@@ -1,0 +1,1 @@
+[ { "at": 2, "tap": "interact", "ticks": 2 }, { "at": 70, "tap": "jump", "ticks": 3 }, { "at": 78, "tap": "jump", "ticks": 12 } ]

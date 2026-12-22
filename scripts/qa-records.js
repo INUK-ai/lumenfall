@@ -1,0 +1,83 @@
+// v3.5 the question of adding one's record, the credits, the first minutes' hints and the local log, in the real app
+// at ?test=1 (scripts/records.json). The records page itself is checked by the next steps of the suite.
+(async()=>{
+  const results=[];
+  const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
+  const $=id=>document.getElementById(id);
+  const state=()=>__px.state();
+  const warp=(room,x,y=254)=>{__px.input.releaseAll();__px.set({warp:{room,x,y}});__px.step(1);};
+  const tap=(action,ticks=1)=>{__px.input.tap(action,ticks);__px.step(ticks+1);};
+  const SET='lumenfall.qa.settings.v1',LOG='lumenfall.qa.log.v1';
+  const settings=()=>JSON.parse(localStorage.getItem(SET)||'null')||{};
+  const foreign=()=>performance.getEntriesByType('resource').map(e=>e.name).filter(u=>new URL(u).origin!==location.origin);
+  __px.pause(true);
+
+  // ---- the question: on the title, in the chronicle's place, asked once
+  __lumen.leaveToTitle();
+  check('a newcomer is asked on the title, in the place of the chronicle line',!$('consent-ask').hidden&&$('intro-chron').hidden,{ask:!$('consent-ask').hidden,chron:!$('intro-chron').hidden});
+  check('the question offers yes, no and what is sent',$('consent-ask').querySelectorAll('[data-consent]').length===2&&/records\.html\?test=1#sent$/.test($('consent-ask').querySelector('a').href),$('consent-ask').querySelector('a').href);
+  check('the first journey keeps the focus, not the question',document.activeElement&&!$('consent-ask').contains(document.activeElement),document.activeElement&&document.activeElement.id);
+  check('the title links read records · credits · keys',[...document.querySelectorAll('.title-links .title-keys')].map(e=>e.textContent).join('|')==='기록|만든 이|키 설정',[...document.querySelectorAll('.title-links .title-keys')].map(e=>e.textContent));
+  check('nothing is fetched from another site before an answer',foreign().length===0,foreign());
+  // settings are merged: the shake setting stays when the question is answered, and the answer stays when shake changes
+  __lumen.start('day');__px.step(5);$('pause-button').click();__px.step(2);
+  check('unanswered, the rest panel asks quietly at its foot',!$('pause-consent').hidden&&$('pause-share').hidden,{ask:!$('pause-consent').hidden,share:!$('pause-share').hidden});
+  const shake0=$('shake').textContent;$('shake').click();const noShake=settings().noShake;
+  {const y=$('pause-consent').querySelector('[data-consent=yes]');y.focus();y.click();}
+  const s1=settings();
+  check('yes is kept with a random player number, beside the shake setting',s1.consent==='yes'&&/^[a-z0-9-]{8,36}$/i.test(s1.player||'')&&s1.noShake===noShake&&typeof noShake==='boolean',s1);
+  const logRun=()=>{const l=JSON.parse(localStorage.getItem(LOG)||'null');return l&&l.runs[l.runs.length-1];};
+  check('after the answer the foot says what it is and, apart, what a press does',$('pause-consent').hidden&&!$('pause-share').hidden&&$('pause-share-state').textContent==='기록 보태기: 켜짐'&&$('pause-share').textContent==='끄기',{state:$('pause-share-state').textContent,button:$('pause-share').textContent});
+  check('the keyboard is not left on the question that went',document.activeElement===$('pause-share'),document.activeElement&&document.activeElement.id);
+  check('the run in hand is from now on one that may be sent, under that number',logRun()&&logRun().share===s1.player,logRun()&&logRun().share);
+  $('shake').click();const s2=settings();
+  check('changing shake keeps the answer',s2.consent==='yes'&&s2.player===s1.player&&s2.noShake===!noShake,s2);
+  $('pause-share').click();const s3=settings();
+  check('turning it off drops the number but keeps it among those to forget',s3.consent==='no'&&s3.player===null&&Array.isArray(s3.forget)&&s3.forget.includes(s1.player)&&$('pause-share-state').textContent==='기록 보태기: 꺼짐'&&$('pause-share').textContent==='켜기',s3);
+  check('and the run in hand is no longer one to send',logRun()&&logRun().share===null,logRun()&&logRun().share);
+  $('shake').click();if($('shake').textContent!==shake0)$('shake').click();
+  check('nothing is fetched from another site after an answer either',foreign().length===0,foreign());
+
+  // ---- the credits, from the rest panel: a dialog that the keyboard can close, and rest stays open behind it
+  $('pause-credits').click();
+  check('the credits open over the rest panel with focus on their close button',!$('credits-panel').hidden&&document.activeElement===$('close-credits'),document.activeElement&&document.activeElement.id);
+  check('the credits name INUK-ai and the tools, and link the source',/INUK-ai/.test($('credits-panel').textContent)&&/Claude/.test($('credits-panel').textContent)&&/Codex/.test($('credits-panel').textContent)&&/Gemini/.test($('credits-panel').textContent)&&!!$('credits-panel').querySelector('a[href="https://github.com/INUK-ai/lumenfall"]'),'');
+  const behind=$('pause-panel').inert||$('pause-panel').closest('[inert]')!==null;
+  check('behind the credits the rest panel cannot be reached',behind,{inert:behind});
+  window.dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true}));__px.step(2);
+  check('ESC closes the credits only: rest stays, focus goes back',$('credits-panel').hidden&&state().paused!==false&&!$('pause-panel').hidden&&document.activeElement===$('pause-credits'),{credits:$('credits-panel').hidden,pause:!$('pause-panel').hidden,focus:document.activeElement&&document.activeElement.id});
+  $('resume').click();__px.step(2);
+
+  // ---- the first minutes: ↑ says which key jumps, once
+  __lumen.forgetHint('upJump');
+  window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',key:'ArrowUp',bubbles:true}));
+  check('↑ says once which key jumps',!$('hint').hidden&&/점프는/.test($('hint').textContent)&&/Space/.test($('hint').textContent),$('hint').textContent);
+  check('the phone line stays away from a mouse and keys',$('turn-hint').hidden,'');
+
+  // ---- the log: a run of this journey, its rooms, a fall, a map; the ending's quiet question when unanswered
+  localStorage.removeItem(SET);__lumen.leaveToTitle();
+  check('a reload of settings brings the question back (nothing kept)',!$('consent-ask').hidden,'');
+  // Enter on a link of the title opens the link; it does not start the game (Codex, Gemini)
+  $('title-records').focus();$('title-records').dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true,cancelable:true}));__px.step(2);
+  check('Enter on the records link does not start the game',!$('intro').hidden,{intro:!$('intro').hidden});
+  check('the long night is the second journey until the first has been played to its end',$('night-sub').textContent.startsWith('두 번째 여정'),$('night-sub').textContent);
+  __lumen.start('day');document.getElementById('confirm-restart').click();__px.step(2);
+  warp('atrium',35);tap('interact');__px.step(160);
+  tap('map');tap('map');
+  warp('canopy',753,134);tap('interact');
+  warp('depths',831,142);tap('interact');
+  warp('depths',875,142);tap('interact');__px.step(160);
+  warp('atrium',495);tap('interact');__px.step(2);
+  check('the day ending opens',!$('ending').hidden,{ended:__lumen.save.ended});
+  check('unanswered, the ending asks quietly too',!$('ending-consent').hidden,'');
+  check('the ending has the records one press away, beside the game',$('ending-records').getAttribute('href').startsWith('records.html')&&$('ending-records').target==='_blank',$('ending-records').outerHTML);
+  check('the ending keeps the keyboard on its own button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
+  $('ending-consent').querySelector('[data-consent=no]').click();
+  check('no is kept and every place of the question goes',settings().consent==='no'&&$('ending-consent').hidden&&$('consent-ask').hidden&&$('pause-consent').hidden,settings());
+  $('keep-exploring').click();window.dispatchEvent(new Event('pagehide'));      // (the log writes what is left)
+  const log=JSON.parse(localStorage.getItem(LOG)||'null'),run=log&&log.runs[log.runs.length-1];
+  check('the log keeps the run with its rooms, the seals, a map and the end',!!run&&run.journey==='day'&&run.ended&&!!run.rooms.garden&&run.ev.some(e=>e[1]==='get'&&e[2]==='leaf')&&run.ev.some(e=>e[1]==='get'&&e[2]==='tide')&&run.ev.some(e=>e[1]==='end')&&Object.keys(run.maps).length>0,run&&{rooms:run.rooms,maps:run.maps,ev:run.ev.slice(-6)});
+  check('the log has no position and no float noise',!!run&&!JSON.stringify(run).match(/"x"|"y"|\d\.\d{2,}/),'');
+  check('nothing was fetched from another site in the whole run',foreign().length===0,foreign());
+  return results;
+})()

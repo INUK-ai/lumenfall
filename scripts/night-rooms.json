@@ -1,0 +1,12 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1&mode=night&nohud=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{__px.pause(true);document.getElementById('confirm-restart').click();__px.set({warp:{room:'aqueduct',x:270,y:254}});__px.set({invulnerable:true});__px.step(50);return 1})()"},
+  {"capture":"shots/r_aqueduct.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'depths',x:215,y:254}});__px.set({invulnerable:true});__px.step(50);return 1})()"},
+  {"capture":"shots/r_depths.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'canopy',x:300,y:254}});__px.set({invulnerable:true});__px.step(50);return 1})()"},
+  {"capture":"shots/r_canopy.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'belfry',x:380,y:254}});__px.set({invulnerable:true});__px.step(50);return 1})()"},
+  {"capture":"shots/r_belfry.png","scale":2}
+]

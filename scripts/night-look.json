@@ -1,0 +1,14 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1&mode=night&nohud=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{__px.pause(true);document.getElementById('confirm-restart').click();__px.set({gems:['atrium:0','atrium:1','atrium:2','garden:0','garden:1']});__px.set({warp:{room:'atrium',x:262,y:254}});__px.step(40);return __px.state().held})()"},
+  {"capture":"shots/n_dark.png","scale":2},
+  {"eval":"(()=>{__px.input.tap('jump',20);__px.step(16);__px.input.tap('attack',2);__px.step(6);const a=JSON.stringify({lamps:__px.state().lamps,held:__px.state().held,rings:__px.state().rings});return a})()"},
+  {"capture":"shots/n_kindle.png","scale":2},
+  {"eval":"(()=>{__px.step(120);return JSON.stringify({dark:__px.state().dark,sight:__px.state().sight,en:__px.state().enemies})})()"},
+  {"capture":"shots/n_one.png","scale":2},
+  {"eval":"(()=>{__px.set({warp:{room:'atrium',x:842,y:254}});__px.step(30);__px.input.tap('jump',20);__px.step(16);__px.input.tap('attack',2);__px.step(90);__px.set({warp:{room:'atrium',x:700,y:214}});__px.step(20);__px.input.hold('left');__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(4);__px.input.releaseAll();return JSON.stringify({lamps:__px.state().lamps,dark:__px.state().dark,x:__px.state().x,y:__px.state().y})})()"},
+  {"capture":"shots/n_wake.png","scale":2},
+  {"eval":"(()=>{__px.step(150);return JSON.stringify({lamps:__px.state().lamps,dark:__px.state().dark,after:__px.state().afterglow,en:__px.state().enemies,health:__px.state().health})})()"},
+  {"capture":"shots/n_awake.png","scale":2}
+]

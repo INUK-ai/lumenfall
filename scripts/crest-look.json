@@ -1,0 +1,17 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(async()=>{__px.pause(true);const ST=await import('/story.js');__lumen.setStory({memories:ST.MEMORIES.map(m=>m.id),heard:ST.MEMORIES.map(m=>m.id),rested:Object.keys(ST.ECHOES)});document.getElementById('confirm-restart').click();__px.step(2);__px.set({abilities:['dash','double']});__px.set({warp:{room:'garden',x:440,y:254}});__px.step(30);return JSON.stringify({crest:__px.state().crest,cam:__px.state().cam})})()"},
+  {"capture":"shots/cr_garden.png","scale":3},
+  {"eval":"(()=>{__px.set({warp:{room:'archive',x:226,y:254}});__px.step(30);return JSON.stringify(__px.state().cam)})()"},
+  {"capture":"shots/cr_archive.png","scale":3},
+  {"eval":"(()=>{__px.set({warp:{room:'aqueduct',x:570,y:254}});__px.step(30);return JSON.stringify(__px.state().cam)})()"},
+  {"capture":"shots/cr_aqueduct.png","scale":3},
+  {"eval":"(()=>{__px.set({warp:{room:'belfry',x:455,y:94}});__px.step(30);return JSON.stringify(__px.state().cam)})()"},
+  {"capture":"shots/cr_belfry.png","scale":3},
+  {"eval":"(()=>{__px.set({warp:{room:'canopy',x:350,y:254}});__px.step(30);return JSON.stringify(__px.state().cam)})()"},
+  {"capture":"shots/cr_canopy.png","scale":3},
+  {"eval":"(()=>{__px.set({warp:{room:'depths',x:430,y:254}});__px.step(30);return JSON.stringify(__px.state().cam)})()"},
+  {"capture":"shots/cr_depths.png","scale":3},
+  {"eval":"(()=>{__lumen.forgetStory();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
+]

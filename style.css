@@ -1,0 +1,323 @@
+@font-face{font-family:'Noto Sans KR';src:url('fonts/noto-sans-kr.woff2') format('woff2');font-weight:400 600;font-display:swap}@font-face{font-family:'Cormorant Garamond';src:url('fonts/cormorant-garamond.woff2') format('woff2');font-weight:400 600;font-display:swap}/* (v3.5) the two fonts ship with the game, holding only the glyphs it shows: scripts/fonts.py; nothing is fetched from elsewhere */
+:root{color-scheme:dark;--bg:#0c1415;--surface:#111d1e;--ink:#d4d9cc;--muted:#6d8580;--line:#263733;--gold:#d8b77c;--mint:#8fac95;--deep:#081214}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px 'Noto Sans KR',sans-serif}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer;color:inherit}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:1px solid var(--gold);outline-offset:5px}button{border:0;background:none}a{color:inherit;text-decoration:none}[hidden]{display:none!important}.icon-button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;color:#9eafa1}.icon-button:hover{color:var(--gold)}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}.game-frame{position:absolute;background:#0b1a1b;overflow:hidden;isolation:isolate}#view{display:block;position:absolute;left:0;top:0;image-rendering:pixelated;outline:none}.hud{position:absolute;left:3.3%;right:3.3%;top:5.7%;display:flex;justify-content:space-between;pointer-events:none}.hud-caption{font:8px Arial;letter-spacing:2px;color:#b2c8ae99}.vitality{display:flex;flex-direction:column;gap:9px}#hearts{display:flex;gap:6px}.heart{width:15px;height:22px;clip-path:polygon(50% 0,90% 20%,100% 50%,50% 100%,0 50%,10% 20%);background:#d8bb7e;position:relative;filter:drop-shadow(0 0 3px #dfc58c80)}.heart:after{content:'';position:absolute;left:7px;top:5px;width:1px;height:12px;background:#746b48}.heart.empty{background:#566b5b55;filter:none}.hud-right{display:flex;align-items:flex-start;gap:26px}.shards{display:flex;align-items:center;gap:8px;font:16px Georgia;color:#d8c58f}.shards>span:first-child{font-size:25px}.map-button{pointer-events:auto;display:flex;align-items:center;gap:10px;font:10px Arial;color:#d4d9b2}.map-button svg{width:23px;height:23px}.map-button span{border:1px solid #86957566;padding:3px}.scene-heading{position:absolute;top:7%;left:25%;right:25%;text-align:center;text-shadow:0 2px 12px #001516;pointer-events:none;transition:opacity 1.6s;opacity:1}.scene-heading.subtle{opacity:0}.scene-heading>span:first-child{font:8px Arial;letter-spacing:3px;color:#cad5b6aa}.scene-heading h1{font:400 20px 'Noto Sans KR';letter-spacing:6px;margin:8px 0 11px;color:#e0e2cb}.area-line{display:block;margin:auto;width:33px;height:1px;background:#dfc38d88}.loading{position:absolute;inset:0;background:var(--deep);display:flex;flex-direction:column;gap:20px;align-items:center;justify-content:center;z-index:30;font-size:11px;letter-spacing:3px}.loading-rune{font:40px Georgia;color:var(--gold);animation:breathe 1.5s infinite alternate}@keyframes breathe{to{opacity:.3;transform:translateY(-4px)}}.interaction-prompt{position:absolute;bottom:12%;left:50%;transform:translateX(-50%);color:#e3e2c4;border:1px solid #8b9c6d55;background:#0b1b1aeb;padding:9px 17px;font-size:11px;white-space:nowrap;box-shadow:0 5px 22px #0004}.interaction-prompt kbd{color:var(--gold);border-color:#af99587a;margin-right:8px}.toast{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);background:#0c1c1df5;border:1px solid #81916a55;display:flex;align-items:center;gap:18px;padding:18px 25px;width:max-content;max-width:85%;box-shadow:0 10px 40px #0008;pointer-events:none}.toast-mark{font:30px Georgia;color:var(--gold)}.toast small{display:block;font:8px Arial;letter-spacing:2px;color:var(--gold);margin-bottom:7px}.toast strong{font-size:15px;font-weight:500;letter-spacing:2px}.toast p{color:#a5b99e;font-size:11px;margin:7px 0 0;line-height:1.7}.modal-backdrop{position:fixed;inset:0;display:grid;place-items:center;background:#061417b8;backdrop-filter:blur(3px);z-index:20}.intro-panel{text-align:center;width:min(440px,90%);padding:25px 20px}.eyebrow{font:8px Arial;letter-spacing:2.8px;color:#adbb9d}.intro-glyph{font:37px Georgia;color:var(--gold);margin:22px 0 12px}.intro-panel h2{font:400 clamp(30px,4vw,58px) 'Cormorant Garamond',Georgia;letter-spacing:9px;margin:0;color:#eddfb6}.intro-subtitle{font-size:13px;letter-spacing:8px;color:#d2caa7;margin:8px 0}.intro-copy{font-size:12px;line-height:2.1;color:#b1c0a9;margin:22px 0}.primary-button{display:flex;align-items:center;justify-content:space-between;gap:25px;background:#d1bb88;color:#15231f;border:1px solid #e5d3a8;padding:14px 20px;min-width:230px;margin:20px auto 12px;font-size:12px;letter-spacing:1px;transition:background .2s}.primary-button:hover{background:#efdeb2}.primary-button span{font:20px Georgia}.intro-note{font-size:9px;color:#809b8c;letter-spacing:1px}.pause-panel{text-align:center;width:340px;max-width:90%}.pause-panel h2{font-size:25px;font-weight:400;letter-spacing:2px;margin:25px 0}.pause-panel p{font-size:11px;color:#a5b398}.text-button{display:block;margin:18px auto;color:#9fb298;font-size:11px;text-decoration:underline;text-underline-offset:5px}.atlas{width:85%;max-width:740px;border:1px solid #63715866;background:#0b1b1cf5;padding:28px}.atlas-header{display:flex;justify-content:space-between;align-items:center}.atlas h2{font-weight:400;font-size:23px;letter-spacing:3px;margin:9px 0 0}.atlas-rooms{position:relative;height:210px;margin:30px 0 20px;background:radial-gradient(ellipse at center,#19322d55,transparent 70%)}.atlas-room{position:absolute;width:22%;height:52px;border:1px solid #56715f;background:#19302b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:11px;color:#adbea5;z-index:1}.atlas-room.unknown{border-style:dashed;background:transparent;color:#5d786b;border-color:#3a5549}.atlas-room.active{border-color:var(--gold);background:#333c29;color:#eddbad;box-shadow:0 0 22px #cbb97c15}.atlas-room small{font-size:9px;color:#809681}.atlas-connector{position:absolute;background:#3b5749;height:1px;transform-origin:left center}.atlas-legend{display:flex;gap:20px;flex-wrap:wrap;font-size:9px;color:#8b9d85}.atlas-legend>span{display:flex;align-items:center;gap:6px}.map-dot{display:inline-block;width:6px;height:6px;background:#65866d}.map-dot.current{background:var(--gold)}#map-objective{font-size:11px;color:#c1c6a1;margin:20px 0 0;border-top:1px solid #344a3b;padding-top:15px}.ending-title{font:400 36px 'Noto Sans KR'!important;letter-spacing:8px!important}#end-stats{font-size:10px;color:#9ba98a}kbd{font:9px Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:20px;padding:3px 5px;border:1px solid #384d42;border-radius:2px;color:#9aad96;background:#15221c}.touch-controls{display:none;position:absolute;bottom:15px;left:15px;right:15px;justify-content:space-between;z-index:16;pointer-events:none}.touch-controls>div{display:flex;gap:8px}.touch-controls button{pointer-events:auto;background:#122b29b8;border:1px solid #91a87966;width:40px;height:40px;color:#d4d9ad;touch-action:none;border-radius:50%;font-size:15px}@media(pointer:coarse){.touch-controls{display:flex}.interaction-prompt{bottom:26%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* overlays inside a small (1x) frame: sized by the frame, whatever the window is */
+.game-frame.compact .scene-heading{top:9%}.game-frame.compact .scene-heading>span:first-child{font-size:6px;letter-spacing:1px}.game-frame.compact .scene-heading h1{font-size:13px;letter-spacing:3px;margin:5px 0 7px}
+.game-frame.compact .hud-caption{font-size:6px}.game-frame.compact .vitality{gap:6px}.game-frame.compact .heart{width:10px;height:16px}.game-frame.compact .heart:after{left:5px;top:4px;height:8px}.game-frame.compact .hud-right{gap:13px}.game-frame.compact .shards{font-size:13px}.game-frame.compact .shards>span:first-child{font-size:20px}.game-frame.compact .map-button svg{width:18px;height:18px}.game-frame.compact .map-button span{font-size:8px}
+.game-frame.compact .intro-panel{padding:8px}.game-frame.compact .intro-panel h2{font-size:30px;letter-spacing:6px}.game-frame.compact .intro-subtitle{font-size:10px;letter-spacing:6px;margin:3px}.game-frame.compact .intro-copy{font-size:10px;margin:8px 0;line-height:1.8}.game-frame.compact .eyebrow{font-size:6px;letter-spacing:1.5px}.game-frame.compact .intro-glyph{font-size:22px;margin:6px 0 4px}.game-frame.compact .primary-button{min-width:190px;padding:9px 15px;font-size:10px;margin:10px auto 8px}.game-frame.compact .primary-button span{font-size:15px}.game-frame.compact .intro-note{font-size:7px;letter-spacing:0}
+.game-frame.compact .toast{padding:10px 13px;gap:10px;max-width:92%}.game-frame.compact .toast-mark{font-size:20px}.game-frame.compact .toast strong{font-size:12px}.game-frame.compact .toast p{font-size:9px;max-width:250px;margin-top:4px}.game-frame.compact .toast small{font-size:6px;margin-bottom:4px}.game-frame.compact .interaction-prompt{font-size:9px;padding:7px 10px}
+.game-frame.compact .atlas{padding:14px;width:93%}.game-frame.compact .atlas h2{font-size:16px;margin-top:5px}.game-frame.compact .atlas-rooms{height:120px;margin:14px 0 8px}.game-frame.compact .atlas-room{font-size:8px;height:30px;gap:2px}.game-frame.compact .atlas-room small{font-size:7px}.game-frame.compact .atlas-legend{font-size:7px;gap:10px}.game-frame.compact #map-objective{font-size:9px;margin-top:8px;padding-top:8px}
+.game-frame.compact .pause-panel h2{font-size:18px;margin:12px 0}.game-frame.compact .pause-panel p{margin:6px 0}.game-frame.compact .text-button{margin:9px auto;font-size:10px}.game-frame.compact .ending-title{font-size:22px!important}.game-frame.compact #end-stats{margin:4px 0}
+
+/* v2.0 — two journeys on the title, the lantern count of the long night, a woken room on the map */
+.journeys{display:flex;gap:10px;justify-content:center;margin:20px auto 12px}
+.journeys .primary-button{margin:0;min-width:0;flex:1 1 0;max-width:210px;gap:12px;padding:10px 16px;text-align:left}
+.primary-button b{font-weight:500;display:flex;flex-direction:column;gap:3px}
+.primary-button small{font-size:9px;letter-spacing:.5px;opacity:.72;font-weight:400}
+.primary-button.night{background:#14262a;color:#e6d9ae;border-color:#b79a5e}
+.primary-button.night:hover{background:#20393d}
+.lamps{display:flex;align-items:center;gap:8px;font:16px Georgia;color:#d8c58f}
+.lamp-icon{display:block;width:9px;height:14px;border:1px solid #b79a5e;border-top-width:3px;border-bottom-width:2px;background:#f1d594;box-shadow:0 0 7px #f1d59470}
+.atlas-room.awake{border-color:#b79a5e}.atlas-room.awake small{color:#d8c58f}
+.game-frame.compact .journeys{margin:9px auto 7px;gap:8px}
+.game-frame.compact .journeys .primary-button{padding:6px 11px;min-width:0;margin:0}
+.game-frame.compact .primary-button small{font-size:7px}
+.game-frame.compact .lamps{font-size:13px;gap:6px}.game-frame.compact .lamp-icon{width:7px;height:11px;border-top-width:2px}
+
+/* v2.7 (the UI bot): readable in a dark room, not told by colour alone, larger touch targets, less on a small screen */
+.hud-caption{display:none}
+.heart.empty{background:#4a6259;filter:none}
+.map-button span{font-size:10px;color:#e4ebd2;border-color:#aebfa0cc;padding:3px 6px}
+.lamps,.shards{background:#081315b8;padding:5px 10px;border-radius:4px}
+.lamps small,.shards small{font:10px 'Noto Sans KR',sans-serif;color:#c5d6bd;letter-spacing:0}
+.shards>span:first-of-type{font-size:25px}
+.atlas-room.unknown{color:#8da89a}
+.atlas-room.awake{border:3px double #e6cf95}
+.hint{position:absolute;left:50%;bottom:30%;transform:translateX(-50%);width:max-content;max-width:320px;word-break:keep-all;text-align:center;font-size:11px;line-height:1.6;color:#e3e2c4;background:#0b1b1ad9;border:1px solid #8b9c6d55;padding:7px 12px;pointer-events:none;z-index:12}
+.hint kbd{color:var(--gold);margin:0 3px}
+.hint.low,.game-frame.compact .hint.low{bottom:4%}
+/* v3.2 the key settings panel: two columns of five actions, three keys each; the key waiting for a press is gold,
+   an action without a key is amber. In a 1x frame the panel leaves the frame for the window (the visual review: at 1x
+   its keys were 7 px text on 15 px buttons) */
+.atlas.keys{max-width:780px;padding:22px 26px}
+.keys-status{font-size:11px;line-height:1.6;color:#a5b398;margin:10px 0 14px;min-height:1.6em}
+.keys-status.warn{color:#e3b27a}
+.keys-head,.keys-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:48px;background:linear-gradient(#344a3b,#344a3b) center/1px 100% no-repeat}
+.keys-head>div,.keys-row{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,.8fr));column-gap:6px;align-items:center}
+.keys-head span{font:8px Arial;letter-spacing:1.5px;color:#6f877c;text-align:center;padding-bottom:4px}
+.keys-grid{grid-auto-flow:column;grid-template-rows:repeat(5,auto);row-gap:5px}
+.keys-name{font-size:11px;color:#cfd8c0;align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:4px}
+.keys-row.waiting .keys-label{color:#d8b77c}
+.keys-row.empty .keys-label{color:#e3b27a}
+.keys-tag{margin-left:6px;font-size:9px;color:#15231f;background:#e3b27a;padding:1px 4px;border-radius:2px;vertical-align:1px}
+.key-slot{font:10px Arial,sans-serif;min-height:26px;border:1px solid #384d42;border-radius:2px;background:#15221c;color:#cfd8c0;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.key-slot:hover{border-color:#6f8b78;background:#1b2c25}
+.key-slot.blank{border-style:dashed;background:transparent;color:#809b8c}
+.key-slot.blank:hover::after,.key-slot.blank:focus-visible::after{content:'+'}
+.keys-row.empty .key-slot{border-style:dashed;border-color:#e3b27a99}
+.key-slot.listening{border-color:var(--gold);color:#15231f;background:#d1bb88;box-shadow:0 0 14px #d8b77c33;font-size:12px}
+.key-slot:focus-visible{outline-offset:1px}
+.keys-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #384d42;font-size:10px;color:#809b8c}
+.keys-fixed kbd{margin-right:6px;color:#7f978c;background:#101916;border-color:#2a3b34}   /* (a locked key, not one to press: the art bot) */
+.keys-buttons{display:flex;gap:16px}
+.keys-text{color:#9fb298;font-size:11px;text-decoration:underline;text-underline-offset:5px}
+.keys-text.strong{color:#e6d9ae}
+.title-keys{display:block;margin:8px auto 0;min-height:28px;padding:0 14px;color:#d8b77c;font-size:12px;letter-spacing:1px;text-decoration:underline;text-underline-offset:5px}
+.game-frame.compact #keys-panel{position:fixed;inset:0;z-index:60}
+.game-frame.compact .atlas.keys{width:min(576px,96vw);max-height:96vh;overflow:auto;padding:14px 16px}
+.game-frame.compact .atlas.keys h2{font-size:18px;margin-top:4px}
+.game-frame.compact .keys-status{font-size:10px;margin:6px 0 10px}
+.game-frame.compact .keys-head,.game-frame.compact .keys-grid{column-gap:24px}
+.game-frame.compact .keys-head>div,.game-frame.compact .keys-row{column-gap:4px}
+.game-frame.compact .keys-grid{row-gap:4px}
+.game-frame.compact .keys-name{font-size:11px;padding-left:2px}
+.game-frame.compact .keys-tag{font-size:8px;margin-left:4px}
+.game-frame.compact .key-slot{font-size:10px;min-height:24px}
+.game-frame.compact .keys-foot{font-size:9px;margin-top:10px;padding-top:10px}
+.game-frame.compact .title-keys{display:inline-block;font-size:9px;min-height:16px;margin:0 0 0 8px;padding:0 4px}   /* (in a 1x frame the title has no room for a line of its own) */
+/* a narrow window: one column of ten, so '오른쪽으로 걷기' and '아래로 내려가기' are not cut (the art bot) */
+@media(max-width:520px){.keys-head,.keys-grid{grid-template-columns:1fr;background:none}.keys-head>div+div{display:none}.keys-grid{grid-auto-flow:row;grid-template-rows:none}.keys-foot{flex-wrap:wrap}}
+.touch-controls>div{gap:10px;align-items:flex-end}
+.touch-controls button{width:48px;height:48px;font-size:17px}
+.game-frame.compact .lamps,.game-frame.compact .shards{padding:3px 7px}
+.game-frame.compact .lamps small,.game-frame.compact .shards small{font-size:8px}
+.game-frame.compact .shards>span:first-of-type{font-size:20px}
+.game-frame.compact .hint{font-size:9px;max-width:230px;bottom:32%}
+.game-frame.compact .map-button span{font-size:9px}
+
+/* v2.7 (the QA bot): messages sit above the play, not on the floor where the keeper fights */
+.toast{bottom:auto;top:23%}
+.game-frame.compact .toast{top:26%}
+
+/* v2.8 — the story: words over the scene, the chronicle, the room's epithet (measures from the art bot) */
+.area-epithet{display:block;font:10px 'Noto Sans KR',sans-serif;letter-spacing:3px;color:#b9c7a8cc;margin:-4px 0 10px}
+.game-frame.compact .area-epithet{font-size:7px;letter-spacing:2px;margin:-2px 0 6px}
+/* the counts above, the two buttons under them: the cluster stays clear of the room's name in the middle */
+.hud-right{flex-direction:column;align-items:flex-end;gap:9px}.hud-counts{display:flex;align-items:center;gap:18px}.hud-buttons{display:flex;gap:16px}
+.game-frame.compact .hud-right{gap:5px}.game-frame.compact .hud-counts{gap:9px}.game-frame.compact .hud-buttons{gap:10px}
+#journal-button.fresh span{border-color:var(--gold);color:var(--gold)}#journal-button.fresh svg{color:var(--gold)}
+.words{position:absolute;inset:0;background:#061214c7;z-index:18}
+.words.deep{background:#061214e6}
+.words p{position:absolute;left:14%;right:14%;top:42%;transform:translateY(-50%);margin:0;text-align:center;font:15px 'Noto Sans KR',sans-serif;letter-spacing:3px;line-height:1.9;color:#e3e2c4;opacity:0;text-shadow:0 2px 14px #000a;word-break:keep-all}
+.words p em{font-style:normal;color:#d8b77c}
+.words p.in{opacity:1;animation:word-in .9s ease-out both}
+.words p.out{opacity:0;animation:word-out .8s ease-in both}
+@keyframes word-in{from{opacity:0;transform:translateY(calc(-50% + 4px))}to{opacity:1;transform:translateY(-50%)}}
+@keyframes word-out{from{opacity:1}to{opacity:0}}
+.words small{position:absolute;left:0;right:0;bottom:8%;text-align:center;font-size:10px;letter-spacing:1px;color:#8fa79b}
+.words small button{font:inherit;letter-spacing:inherit;color:#c5d6bd;text-decoration:underline;text-underline-offset:4px;padding:8px 10px;margin:-8px -6px}
+.words .by-touch{display:none}
+@media(pointer:coarse){.words .by-key{display:none}.words .by-touch{display:inline}}
+.game-frame.compact .words p{font-size:11px;letter-spacing:2px}.game-frame.compact .words small{font-size:9px;letter-spacing:.5px}
+/* the panel never outgrows the frame: its body gives way first (Codex's review: full screen on a small screen) */
+#journal-panel{display:flex;align-items:center;justify-content:center}
+.journal{display:flex;flex-direction:column;max-height:calc(100% - 20px)}
+.journal .atlas-header{gap:12px}
+.crest{display:flex;gap:7px;margin-left:auto;align-items:center}
+.crest i{display:block;width:7px;height:7px;transform:rotate(45deg);border:1px solid #63715899}
+.crest i.lit{background:#e6cf95;border-color:#e6cf95;box-shadow:0 0 7px #e6cf9566}
+.journal-body{display:flex;gap:18px;margin:18px 0 12px;flex:0 1 262px;min-height:44px}
+.journal-list{flex:0 0 38%;overflow-y:auto;padding:1px 6px 1px 1px;scrollbar-width:thin;scrollbar-color:#3a5549 transparent}
+.journal-list h3{font:8px Arial,sans-serif;letter-spacing:1.6px;color:#adbb9d;margin:12px 0 6px;display:flex;justify-content:space-between}
+.journal-list h3:first-child{margin-top:0}.journal-list h3 small{color:#809681;letter-spacing:0}
+.journal-entry{display:block;width:100%;text-align:left;font-size:11px;padding:6px 9px;margin:0 0 4px;border:1px solid #56715f;background:#19302b;color:#cfd8c0}
+.journal-entry.missing{border:1px dashed #3a5549;background:transparent;color:#8da89a}
+.journal-entry.current{border-color:var(--gold);color:#eddbad}
+.journal-entry:focus-visible{outline-offset:0}
+.journal-page{flex:1 1 62%;border-left:1px solid #344a3b;padding-left:18px;overflow-y:auto}
+.journal-page small{font:8px Arial,sans-serif;letter-spacing:1.8px;color:#adbb9d}
+.journal-page h3{font-weight:400;font-size:17px;letter-spacing:2px;margin:10px 0 14px;color:#eddbad}
+.journal-page p{font-size:12px;line-height:2;color:#c9d2ba;margin:0 0 8px;word-break:keep-all}
+.journal-page.dim h3,.journal-page.dim p{color:#8da89a}
+.journal-legend{font-size:9px;color:#8b9d85;margin:0 0 10px;letter-spacing:.3px}
+.game-frame.compact .journal-legend{font-size:7px;margin:0 0 6px}
+#journal-foot{font-size:10px;color:#c1c6a1;margin:0;border-top:1px solid #344a3b;padding-top:12px}
+.game-frame.compact .journal-body{flex-basis:128px;gap:10px;margin:10px 0 8px}
+.game-frame.compact .journal-entry{font-size:8px;padding:3px 6px;margin-bottom:3px}
+.game-frame.compact .journal-list h3{font-size:6px;margin:7px 0 4px}
+.game-frame.compact .journal-page{padding-left:10px}
+.game-frame.compact .journal-page h3{font-size:12px;margin:5px 0 7px;letter-spacing:1px}
+.game-frame.compact .journal-page p{font-size:9px;line-height:1.8;margin-bottom:5px}
+.game-frame.compact .journal-page small{font-size:6px}
+.game-frame.compact #journal-foot{font-size:8px;padding-top:7px}
+.game-frame.compact .crest{gap:5px}.game-frame.compact .crest i{width:5px;height:5px}
+.intro-chron{display:block;font-size:9px;letter-spacing:1px;color:#b9a777;margin:0 0 8px}
+.game-frame.compact .intro-chron{font-size:7px;margin-bottom:4px}
+.ending-next{font-size:10px;color:#d8c58f;margin:6px 0 0}.ending-next:empty{display:none}
+
+/* v2.9 — the keepers have a face in the chronicle (the art bot: the echo's map at twice its size, 6 px of margin) */
+.portrait{float:right;margin:0 0 8px 14px;padding:6px;border:1px solid #56715f;background:radial-gradient(circle at 50% 62%,#19322d88,#081315 70%)}
+.portrait.gold{border-color:#b79a5e}
+.portrait canvas{display:block;width:48px;height:40px;image-rendering:pixelated}
+.game-frame.compact .portrait{padding:4px;margin:0 0 5px 8px}.game-frame.compact .portrait canvas{width:24px;height:20px}
+
+/* v2.10 — the last story is a scene: its lines sit under the picture (the art bot: a dark fall on the lowest 26 % only) */
+.words.caption{inset:auto 0 0 0;height:26%;background:linear-gradient(to top,#061214ee,#061214b8 45%,#06121400)}
+.words.caption p{left:10%;right:10%;top:auto;bottom:21%;transform:none;font-size:14px;letter-spacing:2.5px;line-height:1.6}
+.words.caption p.in{animation:caption-in .7s ease-out both}
+@keyframes caption-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.words.caption small{bottom:3%;text-align:right;right:3%;font-size:8px}
+.game-frame.compact .words.caption p{font-size:10px;letter-spacing:1.5px;bottom:24%}
+.game-frame.compact .words.caption small{font-size:7px}
+/* (Gemini's review) in the last scene the view is up at the window and the gathering is at the bottom of the frame:
+   the line goes to the top, over the vault, and the dark falls from above */
+.words.caption.high{inset:0 0 auto 0;background:linear-gradient(to bottom,#061214ee,#061214b8 45%,#06121400)}
+.words.caption.high p{bottom:auto;top:30%}
+.words.caption.high small{bottom:auto;top:6%}
+.game-frame.compact .words.caption.high p{top:32%}
+/* a page of the chronicle that runs on fades out at its foot: there is more below (the twelve gardens) */
+.journal-page{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);padding-bottom:22px}
+/* (the QA bot) the last scene's one prompt sits under its line at the top, clear of the keeper and the light it raises */
+.interaction-prompt.high{bottom:auto;top:19%}
+.game-frame.compact .interaction-prompt.high{top:21%}
+.game-frame.compact .words.caption small{font-size:9px}
+/* v3.0 the far road: its button on the title, the carried fire in the HUD (five cells; the art bot's colours) */
+.primary-button.far{background:#162b26;color:#dfead0;border-color:#7fa892}
+.primary-button.far:hover{background:#21403a}
+.ember{display:flex;align-items:center;gap:8px;background:#081315b8;padding:5px 10px;border-radius:4px}
+.ember small{font:10px 'Noto Sans KR',sans-serif;color:#c5d6bd;letter-spacing:0}
+.ember span{display:flex;gap:3px;align-items:flex-end}
+.ember i{display:block;width:7px;height:12px;background:#384d42;border-radius:1px}
+.ember i.on.s5,.ember i.on.s4{background:#ffe6ad}.ember i.on.s3{background:#e8c788}.ember i.on.s2{background:#ebad6d}.ember i.on.s1{background:#b86b42}
+.ember.low i.on{animation:emberLow .5s steps(2,end) infinite}
+@keyframes emberLow{50%{background:#6e3a28}}
+.game-frame.compact .ember{padding:3px 7px;gap:6px}.game-frame.compact .ember i{width:5px;height:9px}
+.journeys{flex-wrap:wrap}
+.nb{white-space:nowrap}
+/* v3.1 the story underneath: the question at the end of the last story, and what an echo kept back in the chronicle */
+/* two columns of the same width, side by side at every size (stacked, the upper one read as the first answer) */
+.interaction-prompt.choice{z-index:19;white-space:normal;pointer-events:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(440px,92%);background:none;border:0;box-shadow:none;padding:0}
+.interaction-prompt.choice button{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;color:#dfe6d6;background:#081315e6;border:1px solid #4d6656;border-radius:4px;padding:8px 11px;cursor:pointer}
+.interaction-prompt.choice button b{font-weight:500;font-size:1em;white-space:nowrap}
+.interaction-prompt.choice button small{font-size:.82em;color:#9fb3a6;line-height:1.35}
+.interaction-prompt.choice.has-pick button:not(.picked){opacity:.55}
+.interaction-prompt.choice button.picked{border-color:var(--gold);background:#1a2a22ee;color:#f4ead0}
+.interaction-prompt.choice button.picked small{color:#d7c9a2}
+.interaction-prompt.choice #choice-keys{grid-column:1 / -1;text-align:center;font-size:.85em;color:#b8c6b8;background:#081315b0;border-radius:3px;padding:3px 0}
+.game-frame.compact .interaction-prompt.choice{gap:6px;width:94%}.game-frame.compact .interaction-prompt.choice button{padding:5px 7px}.game-frame.compact .interaction-prompt.choice button small{font-size:8px}.game-frame.compact .interaction-prompt.choice #choice-keys{font-size:8px}.interaction-prompt.choice button b{overflow:hidden;text-overflow:ellipsis}
+.journal-page p.under-mark{color:#8d7a52;font-size:.85em;margin-top:22px;margin-bottom:6px;letter-spacing:.04em}
+.words.asking small{visibility:hidden}   /* (no 'E next' while the question waits)*/
+.journal-page p.under{color:#e2cf9c;border-left:2px solid #8a7446;padding-left:9px}
+/* v3.4 — the duel's words: short, at the top, over the play (the fight is on the floor, and it does not stop for them) */
+.words.caption.duel{inset:19% 0 auto 0;height:13%;background:linear-gradient(to bottom,#06121400,#061214b8 28%,#061214a0 62%,#06121400);pointer-events:none}
+.words.caption.duel p{top:30%;bottom:auto;font-size:13px;letter-spacing:2px;line-height:1.5}
+.words.caption.duel p .who{display:inline-block;margin-right:.9em;font-weight:500;color:#a5d7bd;letter-spacing:1px}
+.words.caption.duel.told p{color:#c9d3bd}
+.words.caption.duel small{display:none}
+.game-frame.compact .words.caption.duel p{font-size:10px;letter-spacing:1.2px;top:26%}
+
+/* v3.4.2 — the picture fills the window (the user: "화면 가득 채워줘"). main.js sizes the frame and the canvas in it;
+   what is written over the picture is drawn for 1280 x 640 (the compact set for 540 x 290) and grows with the frame
+   through --ui. The buttons under the thumbs keep the size of a thumb. */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:#060c0e}
+.stage{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden}
+.game-frame>:not(#view,.touch-controls){zoom:var(--ui,1)}
+.game-frame.compact #keys-panel{zoom:1}
+.hud{left:max(3.3%,env(safe-area-inset-left));right:max(3.3%,env(safe-area-inset-right))}
+.frame-tools{position:absolute;left:max(3.3%,env(safe-area-inset-left));top:calc(5.7% + 31px);display:flex;gap:2px;z-index:17;margin-left:-6px}
+.frame-tools .icon-button{width:28px;height:28px;color:#cfdad2;opacity:.8;filter:drop-shadow(0 0 2px #07111a) drop-shadow(0 1px 2px #07111a)}
+.frame-tools svg{width:17px;height:17px}
+.frame-tools .icon-button:hover,.frame-tools .icon-button:focus-visible{opacity:.95;color:#e8d9b5}
+.frame-tools .icon-button:focus-visible{outline-offset:0}
+.frame-tools #pause-button{width:auto;gap:5px;padding:0 4px}
+.frame-tools #pause-button span{font:9px Arial,sans-serif;border:1px solid #869575aa;padding:2px 4px}
+.game-frame.compact .frame-tools #pause-button span{font-size:7px}
+@media(pointer:coarse){.frame-tools #pause-button span{display:none}.frame-tools .icon-button{opacity:.85}.map-button span{display:none}.map-button{padding:6px}.hud-buttons{gap:8px}
+.game-frame.compact:not(.keyed) :is(#keys-open,.title-keys-wrap),.game-frame:not(.keyed) .intro-note{display:none}}
+#intro:not([hidden])~.frame-tools,#pause-panel:not([hidden])~.frame-tools,#ending:not([hidden])~.frame-tools{z-index:21}
+#intro:not([hidden])~.frame-tools #pause-button,#ending:not([hidden])~.frame-tools #pause-button{display:none}
+.game-frame.compact .frame-tools{top:calc(5.7% + 22px);gap:4px}
+.game-frame.compact .frame-tools .icon-button{width:24px;height:24px}
+.game-frame.compact .frame-tools svg{width:15px;height:15px}
+.whereabouts{position:absolute;left:max(3.3%,env(safe-area-inset-left));bottom:1.4%;max-width:60%;margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:#b8c2b4;text-shadow:0 1px 3px #07111aeb,0 0 8px #07111aeb;pointer-events:none;transition:opacity .7s;z-index:11}
+.whereabouts b{font-weight:600;color:#d9b36c}
+.whereabouts .compass{color:#d9b36c;font:16px/1 Georgia}
+.whereabouts.quiet{opacity:0}
+.game-frame.compact .whereabouts{font-size:9px;gap:5px}.game-frame.compact .whereabouts .compass{font-size:12px}
+/* (the design bot) under the thumbs there is no room for it: it stands where a message would, and never with one */
+@media(pointer:coarse){.whereabouts{left:50%;transform:translateX(-50%);bottom:auto;top:36%;max-width:92%}.whereabouts b{display:none}}
+.game-frame.narrow .scene-heading{top:31%}.game-frame.narrow .scene-heading>span:first-child{display:none}
+@media(pointer:coarse){.narrow .whereabouts{top:56%}}
+/* what stood round the frame and is still needed stands in the pause panel */
+.pause-panel{width:560px;max-height:100%;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a5549 transparent;padding:10px 0}
+.pause-panel h2{margin:16px 0 14px}
+.pause-panel .pause-goal{font-size:12px;color:#b8c2b4;margin:0 0 9px}.pause-goal b{font-weight:600;color:#d9b36c}
+.game-frame.compact .pause-panel .pause-goal{font-size:9px;margin:0 0 10px}
+.pause-panel #world-note{line-height:1.9;margin:0;color:#b8c5ae}
+.pause-panel #world-note span{font-size:10px;color:#809b88}
+.pause-panel .text-button{margin:13px auto}
+.controls{display:flex;gap:9px 15px;flex-wrap:wrap;justify-content:center;margin-top:18px;padding-top:16px;border-top:1px solid #344a3b}
+.controls>span{display:flex;align-items:center;gap:5px;font-size:9px;color:#8ba08f}
+.controls .alt{flex-basis:100%;justify-content:center;color:#7f978c}
+.pause-panel #save-state{font-size:9px;color:#7f978c;margin:12px 0 0}
+.game-frame.compact .pause-panel{width:min(340px,92%);padding:4px 0}
+.game-frame.compact .controls,.game-frame.compact .pause-panel #world-note{display:none}
+.game-frame.compact .pause-panel .text-button{margin:7px auto}
+.game-frame.compact .pause-panel .primary-button{margin:8px auto 4px}
+.game-frame.compact .pause-panel #save-state{font-size:7px;margin:6px 0 0}
+@media(pointer:coarse){.controls{display:none}}
+/* the prompt of what can be done here, and a hint while a foe is in the room, lie in the stone under the keeper's feet:
+   on a wide window that is a thin strip, and 12 % up from the foot was the keeper's face */
+.interaction-prompt:not(.choice,.high){bottom:max(var(--stone)/2,18px);transform:translate(-50%,50%);padding:5px 14px}
+.game-frame.compact .interaction-prompt:not(.choice,.high){padding:2px 10px}
+.hint.low,.game-frame.compact .hint.low{bottom:max(var(--stone)/2,18px);transform:translate(-50%,50%);max-width:92%;padding:5px 12px}
+.interaction-prompt:not([hidden])~.hint.low,.game-frame.compact .interaction-prompt:not([hidden])~.hint.low{bottom:calc(var(--stone) + 6px);transform:translateX(-50%)}
+@media(pointer:coarse){.hint.low,.game-frame.compact .hint.low{max-width:50%}}
+/* a phone held upright: the thumbs have the dark under the picture */
+@media(orientation:portrait){.touch-controls{position:fixed;bottom:max(28px,env(safe-area-inset-bottom))}}
+@media(pointer:coarse){.frame-tools .icon-button,.game-frame.compact .frame-tools .icon-button{width:34px;height:34px}}
+/* (a far garden asks for a long thing) beside a prompt in the same strip, what is asked gives way */
+@media not all and (pointer:coarse){.interaction-prompt:not([hidden],.high)~.whereabouts,.hint.low:not([hidden])~.whereabouts{max-width:34%}}
+.whereabouts #objective{overflow:hidden;text-overflow:ellipsis}
+/* (Gemini's review) what is said and asked is the picture's own voice: it grows at the full pace. In a scene the icons go
+   with the HUD, and on the title nothing of the play shows through behind the name. */
+.game-frame>:is(.words,.interaction-prompt.choice){zoom:var(--say,1)}
+#hud[hidden]~.frame-tools{visibility:hidden}
+.game-frame:has(#intro:not([hidden]))>:is(.hud,.scene-heading,.whereabouts,.interaction-prompt){visibility:hidden}
+/* the room's name on a wall in daylight: a soft dark behind it, gone with it */
+.scene-heading{isolation:isolate;text-shadow:0 1px 2px #040a0cd9,0 2px 10px #040a0cd9}
+.scene-heading::before{content:'';position:absolute;z-index:-1;inset:-34px 12% -26px;background:radial-gradient(closest-side,#060e1094,#060e1000)}
+/* (Codex's review) a window lower than a panel: the panel starts at the top and the rest is scrolled to */
+.modal-backdrop{place-items:safe center;overflow-y:auto;overscroll-behavior:contain}
+/* a small phone on its side: what is said at the foot stays between the two hands (106 px and 222 px of buttons) */
+@media(pointer:coarse) and (orientation:landscape){.game-frame.compact .interaction-prompt:not(.choice,.high),.game-frame.compact .hint.low{left:calc(50% - 58px/var(--ui));max-width:calc(100% - 374px/var(--ui));width:max-content;white-space:normal;word-break:keep-all;text-align:center}}
+.interaction-prompt.choice #choice-later{display:inline;font:inherit;color:inherit;background:none;border:0;padding:6px 8px;margin:-6px -4px;opacity:1}
+.interaction-prompt.choice #choice-later:hover{color:#f4ead0}
+@media(pointer:coarse){.interaction-prompt.choice #choice-later{text-decoration:underline;text-underline-offset:4px}}
+
+/* v3.5 (art bot, design bot): the consent line, the credits, the links under the title and the pause panel */
+.consent-ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:640px;margin:0 0 8px;position:relative;left:50%;transform:translateX(-50%);padding:8px 14px;background:rgba(11,27,28,.78);border:1px solid rgba(183,154,94,.32);font-size:12.5px;color:#b8c2b4;line-height:1.4}
+.consent-ask[hidden]{display:none}
+.consent-ask button{height:25px;padding:0 12px;font:12px 'Noto Sans KR',sans-serif;background:#14262a;border:1px solid rgba(183,154,94,.55);color:#ddd3b3;border-radius:0;cursor:pointer}
+.consent-ask button:hover,.consent-ask button:focus-visible{filter:brightness(1.3)}
+.consent-what{color:#9fb298;font-size:11.5px;text-decoration:underline;text-underline-offset:4px}
+.consent-ask.small{display:inline-flex;font-size:10px;padding:4px 9px;margin:0;gap:5px;position:static;transform:none;width:auto}
+.consent-ask.small button{height:21px;padding:0 9px;font-size:10px}
+.consent-ask.small .consent-what{font-size:10px}
+.title-links{display:flex;justify-content:center;align-items:center;margin-top:8px}
+#credits-panel{z-index:60}   /* (above the frame tools, which rise over the title and the rest panel) */
+.title-links .title-keys{display:inline-flex;align-items:center;line-height:1;margin:0;padding:0 6px}
+.title-links .dot,.pause-foot .dot{color:#6d8580;margin:0 2px;font-size:12px;line-height:1}
+.title-keys-wrap{display:inline-flex;align-items:center}
+.game-frame.compact :is(.title-links,.pause-foot) .dot{font-size:9px}
+.turn-hint{margin:6px 0 0;font-size:11px;color:#d1bb88;letter-spacing:.5px}
+.pause-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;margin:10px 0 0;font-size:10px;color:#9aa8a0}
+#pause-share-state{margin-right:2px}
+.foot-link{background:none;border:0;padding:0 2px;color:#9aa8a0;font:10px/1.4 'Noto Sans KR',sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.atlas.credits{width:min(520px,92%);padding:28px 32px;background:#0b1b1cf2;border:1px solid rgba(215,224,210,.18)}
+.credits .eyebrow{font-size:10.5px;color:#8b9b92}
+.credits-list{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:18px 0 4px;font-size:12.5px;line-height:1.65;color:#b8c2b4;text-align:left}
+.credits-list dt{font:11px Arial,sans-serif;letter-spacing:1.4px;color:#d1bb88;padding-top:3px}
+.credits-list dd{margin:0}.credits-list small{color:#9aaaa2;font-size:11px}.credits-list a{color:#d1bb88}
+.game-frame.compact .consent-ask{font-size:9px;padding:4px 8px;gap:4px;margin-bottom:4px;max-width:420px}
+.game-frame.compact .consent-ask button{height:18px;padding:0 7px;font-size:9px}
+.game-frame.compact .consent-what{font-size:8.5px}
+.game-frame.compact .title-links{margin-top:3px}
+.game-frame.compact .pause-foot{font-size:8.5px;margin-top:4px}.game-frame.compact .foot-link{font-size:8.5px}
+.ending-records{display:inline-block;margin-top:10px}.game-frame.compact .ending-records{margin-top:5px}
+.game-frame.compact .atlas.credits{padding:14px 16px;max-height:94%;overflow:auto}
+.game-frame.compact .credits-list{font-size:9.5px;gap:3px 10px;margin-top:8px;line-height:1.45}
+.game-frame.compact .credits-list dt{font-size:8px}
+.game-frame.compact .turn-hint{font-size:9px}

@@ -1,0 +1,15 @@
+[
+  {"goto":"http://localhost:5173/?mute=1"},
+  {"waitFor":"document.getElementById('loading').hidden"},
+  {"eval":"(()=>{localStorage.removeItem('lumenfall.keys.v1');document.getElementById('title-keys').click();document.getElementById('keys-reset').click();document.querySelector('#keys-grid .key-slot[data-act=dash][data-slot=\"2\"]').focus();return document.activeElement.getAttribute('aria-label');})()"},
+  {"key":"Enter"},
+  {"eval":"(()=>{const s=document.querySelector('#keys-grid .key-slot.listening');return JSON.stringify({listening:s&&s.getAttribute('aria-label'),intro:!document.getElementById('intro').hidden,status:document.getElementById('keys-status').textContent});})()"},
+  {"key":"Space"},
+  {"wait":100},
+  {"eval":"(()=>{const s=document.querySelector('#keys-grid .key-slot.listening');return JSON.stringify({stillListening:!!s,status:document.getElementById('keys-status').textContent,stored:localStorage.getItem('lumenfall.keys.v1')});})()"},
+  {"key":"Escape"},
+  {"eval":"(()=>JSON.stringify({panelOpen:!document.getElementById('keys-panel').hidden,intro:!document.getElementById('intro').hidden,focus:document.activeElement.id}))()"},
+  {"eval":"(()=>{document.getElementById('title-keys').click();document.getElementById('keys-reset').click();return 1;})()"},
+  {"key":"Escape"},
+  {"eval":"(()=>{const ok=document.getElementById('keys-panel').hidden&&document.getElementById('intro-keys').textContent.includes('Space');localStorage.removeItem('lumenfall.keys.v1');return ok;})()"}
+]

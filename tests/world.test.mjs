@@ -1,0 +1,356 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ROOMS, DEFAULT_SAVE, makeGrid, geometry, sanitizeSave, canEnter, gloomCount, FAR, FAR_COURTS, EMBER, farSpawn, FLOOR } from '../world.js';
+import { parseGrid, createTilemap, createMoverWorld, createPlatformer, createVirtualInput } from '../engine/pixelcore.js';
+
+test('all saved room spawns are clear and stand on a real floor',()=>{
+  for(const [id,r]of Object.entries(ROOMS)){
+    const world=createMoverWorld(createTilemap(parseGrid(makeGrid(r)),{walls:false}));
+    const [x,y]=r.spawn;assert.equal(world.collideRect(x,y,10,18),false,`${id}: spawn intersects terrain`);
+    assert.equal(world.collideRect(x,y+18,10,1),true,`${id}: no floor below spawn`);
+  }
+});
+test('visible solid geometry matches the collision grid',()=>{
+  for(const r of Object.values(ROOMS)){
+    const rows=makeGrid(r);
+    for(const p of geometry(r)){
+      assert.equal(p.x%8,0);assert.equal(p.y%8,0);assert.equal(p.w%8,0);assert.equal(p.h%8,0);
+      assert.equal(rows[p.y/8][p.x/8],p.oneWay?'-':'#');
+    }
+  }
+});
+test('ability gates leave a route to both seals and back',()=>{
+  const initial={room:'atrium',abilities:[],seals:[]};
+  const queue=[initial],seen=new Set();let winning=false;
+  while(queue.length){
+    const s=queue.shift();const key=[s.room,[...s.abilities].sort(),[...s.seals].sort()].join('|');if(seen.has(key))continue;seen.add(key);
+    const r=ROOMS[s.room];
+    if(s.room==='atrium'&&s.seals.length===2){winning=true;continue;}
+    if(r.upgrade&&!s.abilities.includes(r.upgrade.id))queue.push({...s,abilities:[...s.abilities,r.upgrade.id]});
+    if(r.seal&&!s.seals.includes(r.seal.id))queue.push({...s,seals:[...s.seals,r.seal.id]});
+    for(const d of r.doors)if(canEnter(d,s))queue.push({...s,room:d.to});
+    if(r.shortcut&&s.seals.includes(r.seal.id))queue.push({...s,room:r.shortcut[2]});
+    assert.ok(r.doors.some(d=>canEnter(d,s)),`${key}: no way back`);
+  }
+  assert.ok(winning,'beacon cannot be completed');
+  assert.equal(canEnter(ROOMS.atrium.doors.find(d=>d.to==='canopy'),initial),false);
+});
+test('corrupted save data cannot place the player inside a wall or forge completion',()=>{
+  const s=sanitizeSave({room:'atrium',checkpoint:[50,300],abilities:['double','double','fly'],seals:['leaf','leaf'],visited:['invalid'],ended:true});
+  assert.deepEqual(s.checkpoint,ROOMS.atrium.spawn);assert.deepEqual(s.abilities,['dash','double']);assert.deepEqual(s.seals,['leaf']);assert.equal(s.ended,false);
+  assert.equal(sanitizeSave({room:'__proto__'}).room,'atrium');
+  assert.deepEqual(sanitizeSave(null),sanitizeSave(DEFAULT_SAVE));
+});
+test('base jump cannot clear the aqueduct; its measured arc fits ordinary ledges',()=>{
+  const room=ROOMS.aqueduct,world=createMoverWorld(createTilemap(parseGrid(makeGrid(room)),{walls:false}));
+  const p=createPlatformer(world,300,254,{feel:{BODY_W:10,BODY_H:18,RUN_MAX:150,JUMP_SPEED:300,GRAVITY:950}});
+  const input=createVirtualInput(['left','right','up','down','jump']);
+  let highest=254,furthest=300;
+  input.hold('right');
+  for(let i=0;i<100;i++){
+    if(i===10)input.hold('jump');if(i===38)input.release('jump');input.update();world.update(1/60);p.update(1/60,input);
+    highest=Math.min(highest,p.body.y);if(p.body.y<=254)furthest=Math.max(furthest,p.body.x);
+  }
+  assert.ok(254-highest>40&&254-highest<60,`jump height ${254-highest}`);
+  assert.ok(furthest<486,`base jump crossed the ability gap: ${furthest}`);
+});
+
+test('a checkpoint is accepted only where something holds the feet, and the save revision survives',()=>{
+  // over the aqueduct pit: clear of terrain, but nothing underneath (a tampered or damaged save)
+  assert.deepEqual(sanitizeSave({room:'aqueduct',checkpoint:[420,288]}).checkpoint,ROOMS.aqueduct.spawn);
+  assert.deepEqual(sanitizeSave({room:'aqueduct',checkpoint:[420,200]}).checkpoint,ROOMS.aqueduct.spawn);
+  // on the floor beside the resting light, and on a one-way ledge
+  assert.deepEqual(sanitizeSave({room:'aqueduct',checkpoint:[559,254]}).checkpoint,[559,254]);
+  assert.deepEqual(sanitizeSave({room:'atrium',checkpoint:[500,174]}).checkpoint,[500,174]);
+  assert.equal(sanitizeSave({rev:7}).rev,7);
+  assert.equal(sanitizeSave({rev:'x'}).rev,0);
+});
+test('every door a player can arrive through sets the explorer down on solid footing',()=>{
+  for(const [id,r] of Object.entries(ROOMS))for(const d of r.doors){
+    const x=Math.max(20,Math.min(r.width-30,d.x+(d.x<r.width/2?24:-32))),y=d.y-18;
+    const held=geometry(r).some(p=>x<p.x+p.w&&x+10>p.x&&p.y===y+18);
+    assert.ok(held,`${id}: arriving from ${d.to} at x ${x} has nothing underfoot`);
+  }
+});
+
+// ---- v2.0: the long night ----
+import { LAMP_TOTAL, GEM_TOTAL, defaultSave, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective } from '../world.js';
+
+test('the long night: a lantern costs a shard, and there is always a shard for every lantern',()=>{
+  assert.equal(LAMP_TOTAL,15);assert.equal(GEM_TOTAL,24);
+  assert.ok(GEM_TOTAL>=LAMP_TOTAL);
+  // v2.7 (the design bot): the shards are not where the lanterns are. Three rooms cannot be woken with their own
+  // shards, so light must be carried in; nothing can strand the keeper, because every door of the night is open and
+  // a shard is never destroyed (a lost one goes back to where it was found).
+  const short=Object.entries(ROOMS).filter(([,r])=>r.gems.length<r.lamps.length).map(([id])=>id);
+  assert.deepEqual(short,['atrium','aqueduct','depths']);
+  for(const r of Object.values(ROOMS)){assert.ok(r.lamps.length>0);for(const d of r.doors)assert.ok(canEnter(d,sanitizeSave(null,'night')));}
+  const all=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`));
+  const gems=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));
+  const full=sanitizeSave({gems,lamps:all,ended:true},'night');
+  assert.equal(shardsHeld(full),GEM_TOTAL-LAMP_TOTAL);assert.equal(full.ended,true);
+  for(const id of Object.keys(ROOMS))assert.ok(awake(full,id));
+});
+test('the long night: a forged or damaged save cannot burn a lantern without a shard or forge the dawn',()=>{
+  const s=sanitizeSave({gems:['atrium:0','atrium:0','atrium:999','nowhere:1',7],lamps:['atrium:0','atrium:1','atrium:9','belfry:2'],abilities:['dash'],seals:['leaf','tide'],ended:true},'night');
+  assert.equal(s.mode,'night');
+  assert.deepEqual(s.gems,['atrium:0']);
+  assert.deepEqual(s.lamps,['atrium:0']);                       // two real lanterns named, one shard found: one burns
+  assert.ok(shardsHeld(s)>=0);
+  assert.deepEqual(s.abilities,[]);assert.deepEqual(s.seals,[]);
+  assert.equal(s.ended,false);
+  assert.equal(litIn(s,'atrium'),1);assert.equal(awake(s,'atrium'),false);
+  // 14 of 15 lanterns is not the dawn
+  const gems=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));
+  const most=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)).slice(1);
+  assert.equal(sanitizeSave({gems,lamps:most,ended:true},'night').ended,false);
+  // the first journey never reads lanterns, and its shard ids are checked against the rooms too
+  const day=sanitizeSave({gems:['atrium:0','atrium:999'],lamps:['atrium:0']});
+  assert.equal(day.mode,'day');assert.deepEqual(day.gems,['atrium:0']);assert.deepEqual(day.lamps,[]);
+  assert.deepEqual(sanitizeSave(null,'night'),sanitizeSave(defaultSave('night'),'night'));
+});
+test('the long night: every way is open from the start; the first journey keeps its gates',()=>{
+  const night=sanitizeSave(null,'night'),day=sanitizeSave(null);
+  for(const r of Object.values(ROOMS)){
+    for(const d of r.doors)assert.equal(canEnter(d,night),true);
+    if(r.shortcut){assert.equal(returnOpen(r,night),true);assert.equal(returnOpen(r,day),false);}
+  }
+  assert.ok(can(night,'dash')&&can(night,'double'));
+  assert.ok(!can(day,'dash')&&!can(day,'double'));
+  assert.equal(canEnter(ROOMS.atrium.doors.find(d=>d.to==='canopy'),day),false);
+  assert.match(objective(night),/빛 조각/);
+  // in the atrium its one shard is spent and two lanterns are dark: the room asks for light from elsewhere (v2.7)
+  assert.match(objective(sanitizeSave({gems:['atrium:0'],lamps:['atrium:0']},'night')),/다른 방에서 빛 조각/);
+  assert.match(objective(sanitizeSave({room:'garden',gems:['atrium:0'],lamps:['atrium:0']},'night')),/꺼진 등불 14개/);
+});
+test('the long night: every lantern hangs where the blade reaches it from the floor below',()=>{
+  for(const [id,room] of Object.entries(ROOMS)){
+    const world=createMoverWorld(createTilemap(parseGrid(makeGrid(room)),{walls:false}));
+    for(const [i,lamp] of room.lamps.entries()){
+      const p=createPlatformer(world,lamp[0]-12,254,{feel:{BODY_W:10,BODY_H:18,RUN_MAX:150,JUMP_SPEED:300,GRAVITY:950}});
+      const input=createVirtualInput(['left','right','up','down','jump']);
+      assert.equal(world.collideRect(lamp[0]-12,272,10,1),true,`${id}:${i}: no floor under the lantern`);
+      let reached=false,air=false;
+      for(let t=0;t<90&&!reached;t++){
+        if(t===2)input.hold('jump');if(t===30)input.release('jump');
+        input.update();world.update(1/60);p.update(1/60,input);
+        if(!air&&t>8&&p.vy>=0&&!p.grounded){air=true;p.vy=-315;}       // the air jump at the top of the first one (main.js)
+        reached=bladeReaches(lamp,p.body.x,p.body.y,1);
+      }
+      assert.ok(reached,`${id}:${i}: lantern at ${lamp} is out of the blade's reach`);
+    }
+  }
+});
+test('v2.1: an id has one spelling, so a shard or a lantern cannot be counted twice',()=>{
+  const s=sanitizeSave({gems:['atrium:0','atrium:00','atrium:01','atrium:1 ','atrium:+1'],lamps:['atrium:0','atrium:00']},'night');
+  assert.deepEqual(s.gems,['atrium:0']);assert.deepEqual(s.lamps,['atrium:0']);
+  // fifteen spellings of one lantern are one lantern: no dawn
+  const forged=Array.from({length:15},(_,i)=>'atrium:'+'0'.repeat(i+1));
+  const f=sanitizeSave({gems:Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`)),lamps:forged,ended:true},'night');
+  assert.equal(f.lamps.length,1);assert.equal(f.ended,false);
+  // every room has a stone for the night's words, standing on ground
+  for(const [id,r] of Object.entries(ROOMS))assert.ok(r.nightLore&&geometry(r).some(p=>p.kind==='ground'&&r.nightLore.x>p.x+12&&r.nightLore.x<p.x+p.w-12),`${id}: the night's stone has no ground`);
+});
+
+test('v2.7: every ledge can be climbed from something lower, and both relics stand on ground a walk and a hop reach',()=>{
+  const gap=(a,b)=>Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w));
+  for(const [id,room] of Object.entries(ROOMS)){
+    const P=geometry(room),ok=new Set(P.filter(p=>p.kind==='ground'));
+    for(let pass=0;pass<8;pass++)for(const L of P){
+      if(ok.has(L))continue;
+      for(const S of ok){
+        const rise=S.y-L.y,g=gap(S,L);
+        // a jump (47 px up) · the air jump on top of it (99) · a jump and a dash across · a drop
+        if((rise>=0&&rise<=44&&g<=72)||(rise>=0&&rise<=92&&g<=110)||(rise>=-8&&rise<=40&&g<=150)||(rise<0&&g<=150)){ok.add(L);break;}
+      }
+    }
+    for(const L of P)assert.ok(ok.has(L),`${id}: nothing leads up to the ledge at ${L.x},${L.y}`);
+    // the pits of the floor: none wider than the dash carries (the aqueduct's 152 px is the widest and is the dash's own gate)
+    const ground=P.filter(p=>p.kind==='ground').sort((a,b)=>a.x-b.x);
+    for(let i=1;i<ground.length;i++)assert.ok(ground[i].x-(ground[i-1].x+ground[i-1].w)<=152,`${id}: a pit too wide`);
+    const relic=room.upgrade;
+    if(relic)assert.ok(ground.some(p=>relic.x>p.x+16&&relic.x<p.x+p.w-16&&relic.y===p.y),`${id}: the relic does not stand on the floor`);
+  }
+});
+
+test('v2.7 (the QA bot): no creature of the ground patrols where a door sets the keeper down',()=>{
+  for(const [id,r] of Object.entries(ROOMS))for(const d of r.doors){
+    const x=Math.max(20,Math.min(r.width-30,d.x+(d.x<r.width/2?24:-32)))+5;
+    for(const e of r.enemies)if(!e.fly)assert.ok(x<e.min-36||x>e.max+36,`${id}: arriving from ${d.to} at x ${x} is inside a patrol (${e.min}..${e.max})`);
+  }
+});
+
+test('v2.11: the harsh night is a choice of the night alone, never of an eased one, and the night counts its falls',()=>{
+  const base={mode:'night',room:'atrium',gems:[],lamps:[]};
+  assert.equal(sanitizeSave({...base,harsh:true,falls:0},'night').harsh,true);
+  assert.equal(sanitizeSave({...base,harsh:true,falls:0},'night').falls,0);
+  // (Codex: a harsh night with no count of falls, or a broken one, is not the game's own and counts as fallen)
+  assert.equal(sanitizeSave({...base,harsh:true},'night').falls,1);
+  assert.equal(sanitizeSave({...base,harsh:true,falls:'0'},'night').falls,1);
+  assert.equal(sanitizeSave({...base,harsh:true,falls:NaN},'night').falls,1);
+  assert.equal(sanitizeSave({...base,harsh:'yes'},'night').harsh,false);
+  assert.equal(sanitizeSave({...base,harsh:true,eased:true},'night').harsh,false);
+  assert.equal(sanitizeSave({...base,harsh:true,gentle:true},'night').harsh,false);
+  assert.equal(sanitizeSave({...base,harsh:true,falls:4},'day').harsh,false);
+  assert.equal(sanitizeSave({...base,harsh:true,falls:4},'day').falls,0);
+  assert.equal(sanitizeSave({...base,falls:3.7},'night').falls,3);
+  assert.equal(sanitizeSave({...base,falls:-2},'night').falls,0);
+  assert.equal(sanitizeSave({...base,falls:'x'},'night').falls,0);
+  assert.equal(sanitizeSave(base,'night').harsh,false);
+  for(const r of Object.values(ROOMS)){assert.equal(gloomCount(r,{harsh:true}),2);assert.equal(gloomCount(r,{harsh:false}),r.gloom);}
+});
+
+// ---- v3.0: the far road
+const topAt=(room,x,y)=>geometry(room).find(p=>p.y===y&&x>=p.x&&x<=p.x+p.w);
+test('v3.0: the far road has a home with a door to each of three gardens, and each garden a way back, a brazier and a lighthouse on real ground',()=>{
+  assert.deepEqual(FAR.atrium.doors.map(d=>d.to).sort(),[...FAR_COURTS].sort());
+  assert.equal(FAR.atrium.doors.every(d=>!d.requires&&!d.shortcut),true);
+  for(const id of FAR_COURTS){
+    const r=FAR[id];
+    assert.equal(r.doors.length,1);assert.equal(r.doors[0].to,'atrium');
+    assert.ok(topAt(r,r.checkpoint[0],r.checkpoint[1]),id+': the brazier stands on nothing');
+    assert.ok(topAt(r,r.lighthouse[0],r.lighthouse[1]),id+': the lighthouse stands on nothing');
+    assert.ok(topAt(r,r.lighthouse[0]-14,r.lighthouse[1]),id+': there is no room to stand before the lighthouse');
+    assert.ok(Math.abs(r.spawn[0]-r.checkpoint[0])<60,id+': a keeper who arrives does not stand in the brazier\'s light');
+    assert.equal(r.gems.length,0);assert.equal(r.enemies.length,0);
+    // the grid is made of whole tiles
+    for(const p of geometry(r))assert.equal((p.x%8)+(p.y%8)+(p.w%8),0,id+': a platform off the tile grid');
+  }
+});
+test('v3.0: every ledge of a far garden can be climbed from something lower',()=>{
+  const gap=(a,b)=>Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.w,b.x+b.w));
+  for(const id of FAR_COURTS){
+    const P=geometry(FAR[id]),ok=new Set([P.find(p=>p.kind==='ground'&&p.x===0)]);
+    for(let pass=0;pass<12;pass++)for(const L of P){
+      if(ok.has(L))continue;
+      for(const S of ok){
+        const rise=S.y-L.y,g=gap(S,L);
+        if((rise>=0&&rise<=44&&g<=72)||(rise>=0&&rise<=92&&g<=110)||(rise>=-8&&rise<=40&&g<=150)||(rise<0&&g<=150)){ok.add(L);break;}
+      }
+    }
+    for(const L of P)assert.ok(ok.has(L),`${id}: nothing leads to the platform at ${L.x},${L.y}`);
+    const light=topAt(FAR[id],FAR[id].lighthouse[0],FAR[id].lighthouse[1]);
+    assert.ok(ok.has(light),id+': the lighthouse cannot be reached from the door');
+  }
+});
+test('v3.0: every lantern of a far garden hangs over ground and is reached by a jump and a cut, and is a place to stand again',()=>{
+  for(const id of FAR_COURTS){
+    const r=FAR[id];
+    assert.equal(r.lamps.length,2);
+    for(const [i,[x,y]] of r.lamps.entries()){
+      assert.ok(topAt(r,x-12,y+58)&&topAt(r,x,y+58),`${id}: lantern ${i} hangs over no ground`);
+      let reached=false;for(let up=0;up<=47;up++)if(bladeReaches([x,y],x-12-5,y+58-18-up,1))reached=true;
+      assert.ok(reached,`${id}: lantern ${i} is out of the blade's reach`);
+      const [sx,sy]=farSpawn({lamps:[`${id}:${i}`]},id);
+      assert.ok(topAt(r,sx+5,sy+18),`${id}: under lantern ${i} there is nowhere to stand again`);
+    }
+    const [bx,by]=farSpawn({lamps:[]},id);
+    assert.ok(topAt(r,bx+5,by+18)&&Math.abs(bx+5-r.checkpoint[0])<2,id+': the brazier is not where the keeper stands again');
+  }
+});
+test('v3.0 (salt): every wall shelters ground, the door is sheltered, no pit is wider than a jump and a dash, and each leg fits into the still air',()=>{
+  const r=FAR.salt,ground=r.platforms.filter(p=>p.kind==='ground').sort((a,b)=>a.x-b.x);
+  for(let i=1;i<ground.length;i++)assert.ok(ground[i].x-(ground[i-1].x+ground[i-1].w)<=150,'a pit too wide for a jump and a dash');
+  for(const [a,b] of r.breaks){assert.ok(b>a+40);assert.ok(ground.some(p=>a>=p.x-1&&b<=p.x+p.w),`the shelter ${a}..${b} is not over one floor`);}
+  assert.ok(r.breaks[0][0]<=r.spawn[0]&&r.breaks[0][1]>r.checkpoint[0],'the door and the brazier are not behind the first wall');
+  assert.ok(r.breaks.at(-1)[0]<r.lighthouse[0]-14&&r.breaks.at(-1)[1]>r.lighthouse[0]-14,'the lighthouse is not behind the last wall');
+  // from the far end of one shelter to the near end of the next, at a run, with a quarter of a second for each pit on the way
+  const still=EMBER.gustCycle-EMBER.gustBlow;
+  for(let i=1;i<r.breaks.length;i++){
+    const from=r.breaks[i-1][1],to=r.breaks[i][0],pits=ground.filter(p=>p.x>from&&p.x<=to).length;
+    assert.ok((to-from)/150+pits*.25<still-.5,`the leg ${from}..${to} does not fit into ${still} s of still air with half a second to spare`);
+  }
+  assert.ok(EMBER.gustPush>=150&&EMBER.gustDrain*EMBER.gustBlow>=60,'a gust in the open must be worth hiding from');
+});
+test('v3.0 (snow): the warm stones lie on ground, the way over them never asks for more than the fire holds, and the stones do not make it whole forever',()=>{
+  const r=FAR.snow;
+  for(const [x,y] of r.stones)assert.ok(topAt(r,x-12,y)&&topAt(r,x+12,y),`the stone at ${x},${y} lies on nothing`);
+  const low=r.stones.filter(s=>s[1]===FLOOR).map(s=>s[0]).sort((a,b)=>a-b);
+  // along the ground: from the brazier's light to the first stone and from stone to stone, at a run, plus a second for a pit
+  let from=r.checkpoint[0]+60;
+  for(const x of low){assert.ok(((x-from)/150+1)*EMBER.snowDrain<EMBER.stoneMax+20,`the stretch to the stone at ${x} costs more than a stone gives`);from=x;}
+  assert.ok(EMBER.stoneMax<EMBER.full&&EMBER.stoneCold>=8);
+  assert.ok(EMBER.full/EMBER.snowDrain>4&&EMBER.full/EMBER.snowDrain<10,'open snow should put a full fire out in 4 to 10 seconds');
+});
+test('v3.0 (mint): every curtain stands on a ledge with room to stand and cut before it, in the order of the way',()=>{
+  const r=FAR.mint;
+  for(const [i,[x,y]] of r.stems.entries()){
+    assert.ok(topAt(r,x,y)&&topAt(r,x-24,y),`curtain ${i} cannot be cut from where a keeper stands`);
+    if(i)assert.ok(x>r.stems[i-1][0]+80,'curtains too close');
+  }
+  assert.ok(r.lighthouse[0]>r.stems.at(-1)[0]+40);
+  assert.ok(r.moths>=6&&EMBER.clingDrain*2>=20&&EMBER.bushCuts===2);
+  // the first curtain is in the brazier's light: the hill's first lesson costs nothing
+  assert.ok(Math.abs(r.stems[0][0]-24-r.checkpoint[0])<60);
+});
+test('v3.0: the far road\'s record cannot hold more than the gardens do, and ends only with all three lighthouses',()=>{
+  const s=sanitizeSave({room:'mint',visited:['salt','mint'],lit:['salt','x','salt',3],lamps:['salt:0','salt:9','atrium:0','snow:1','snow:1'],cut:['mint:8','mint:9','snow:0'],freed:99,outs:2.9,falls:-1,ended:true,gems:['atrium:0'],abilities:['dash'],gentle:1,checkpoint:[5000,5]},'far');
+  assert.equal(s.mode,'far');assert.deepEqual(s.lit,['salt']);assert.deepEqual(s.lamps,['salt:0','snow:1']);assert.deepEqual(s.cut,['mint:8']);
+  assert.equal(s.freed,FAR.mint.moths);
+  { const S0=FAR.mint.stems.length-FAR.mint.moths;                  // (v3.3) the hill's moths let go are kept by seat
+    const old=sanitizeSave({freed:3},'far');assert.deepEqual(old.freedAt,[1,2,3].map(k=>'mint:'+(S0+k-1)));assert.equal(old.freed,3);
+    const now=sanitizeSave({freed:1,freedAt:['mint:8','mint:8','mint:'+(S0-1),'salt:1','mint:9','x',8]},'far');
+    assert.deepEqual(now.freedAt,['mint:8']);assert.equal(now.freed,1);
+    assert.deepEqual(sanitizeSave({},'far').freedAt,[]); }assert.equal(s.outs,2);assert.equal(s.falls,0);assert.equal(s.ended,false);assert.equal(s.gentle,false);assert.equal(s.eased,false);
+  assert.deepEqual(s.gems,[]);assert.deepEqual(s.checkpoint,FAR.mint.spawn);
+  assert.equal(sanitizeSave({visited:[...FAR_COURTS],lit:[...FAR_COURTS],outs:0},'far').ended,true);
+  // (Codex) a lighthouse of a garden never entered is not lit; with something lit, a missing count of outs is not "never"
+  assert.deepEqual(sanitizeSave({lit:['salt','snow']},'far').lit,[]);
+  assert.equal(sanitizeSave({visited:['salt'],lit:['salt']},'far').outs,1);
+  assert.equal(sanitizeSave({visited:['salt'],lit:['salt'],outs:-3},'far').outs,1);
+  assert.equal(sanitizeSave({visited:['salt'],lit:['salt'],outs:0},'far').outs,0);
+  assert.equal(sanitizeSave({},'far').outs,0);
+  assert.equal(sanitizeSave({room:'garden'},'far').room,'atrium');
+  assert.equal(sanitizeSave({eased:true},'far').eased,true);
+  // the rules the other journeys share with it
+  const far=sanitizeSave({visited:['snow'],lit:['snow'],outs:0},'far');
+  assert.equal(shardsHeld(far),0);assert.equal(awake(far,'snow'),true);assert.equal(awake(far,'salt'),false);assert.equal(awake(far,'atrium'),true);
+  assert.equal(FAR.atrium.doors.every(d=>canEnter(d,far)),true);
+  assert.equal(gloomCount(FAR.mint,far),0);
+  // and a save of another journey is not read as one of this
+  assert.equal(sanitizeSave({mode:'far',lit:[...FAR_COURTS],ended:true},'night').mode,'night');
+});
+test('v3.4: the night keeps the duel: the meeting after seven lanterns, the words shown, the losses, the win and the stopped clock',async()=>{
+  const W=await import('../world.js');
+  const lamps=Object.entries(W.ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),gems=Object.entries(W.ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));
+  const all=W.sanitizeSave({gems,lamps,met:true,duelSeen:5,duelLost:2.7,duelWon:true,stopped:301.9},'night');
+  assert.equal(all.met,true);assert.equal(all.duelSeen,5);assert.equal(all.duelLost,2);assert.equal(all.duelWon,true);assert.equal(all.stopped,301);
+  assert.equal(all.ended,false,'won is not ended: the answer may still be owed');
+  // none of it before all fifteen lanterns burn (the meeting: before seven), and nothing out of range
+  const few=W.sanitizeSave({gems,lamps:lamps.slice(0,6),met:true,duelSeen:5,duelLost:2,duelWon:true,stopped:30},'night');
+  assert.deepEqual([few.met,few.duelSeen,few.duelLost,few.duelWon,few.stopped],[false,0,0,false,0]);
+  assert.equal(W.sanitizeSave({gems,lamps:lamps.slice(0,7),met:true},'night').met,true);
+  const odd=W.sanitizeSave({gems,lamps,duelSeen:99,duelLost:-3,duelWon:'yes',stopped:'x'},'night');
+  assert.deepEqual([odd.duelSeen,odd.duelLost,odd.duelWon,odd.stopped],[15,0,false,0]);
+  assert.equal(W.sanitizeSave({gems,lamps,ended:true},'night').duelWon,true,'a night that ended was won');
+  assert.equal(W.sanitizeSave({met:true},'day').met,undefined,'the first journey has no duel');
+  // the duel's numbers (docs/decisions/0010): three nights, the harsh one with a smaller beacon, M3 only in the last layer
+  for(const k of ['gentle','normal','harsh'])for(const f of ['orbit','reach','whiff','heavier','fold','charge','m1','high','m2Reach','m3Reach','m3','beacon','rest'])assert.ok(Number.isFinite(W.DUEL_RULES[k][f]),k+'.'+f);
+  assert.deepEqual(W.DUEL_LAYERS.map(l=>l.opens),['m1','m2','m3']);
+  assert.ok(W.DUEL_RULES.harsh.beacon<W.DUEL_RULES.normal.beacon);
+  assert.equal(W.DUEL_RULES.gentle.heavier,0,'the gentle night forgives haste');
+  // the far road where the window was opened: darker, and the fire cools faster (Q8)
+  assert.ok(W.FAR_DARK.open>W.FAR_DARK.answer);
+  assert.equal(W.emberFor('answer'),W.EMBER);assert.ok(W.emberFor('open').gustDrain>W.EMBER.gustDrain&&W.emberFor('open').snowDrain>W.EMBER.snowDrain&&W.emberFor('open').mothHit>W.EMBER.mothHit);
+});
+test('v3.4: with all fifteen burning the line points to the beacon and him; once he is won, to the answer',()=>{
+  const lamps=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),gems=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));
+  const all=sanitizeSave({gems,lamps},'night'),won=sanitizeSave({gems,lamps,duelWon:true},'night');
+  assert.match(objective(all),/봉화에서 그가 기다립니다/);assert.ok(!won.ended&&won.duelWon);
+  assert.match(objective(won),/^그가 답을 기다립니다/);
+  assert.match(objective(won,true),/^이안이 답을 기다립니다/,'once the keeper can call him by his name, the line does too (the world bot)');
+  assert.match(objective(sanitizeSave({gems,lamps,ended:true},'night')),/긴 밤이 끝났습니다/);
+});
+test('v3.4: the scrap of his cloak is kept in the night save only where it can lie, and a night of v3.3 reopened for its duel stays counted',()=>{
+  const lamps=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),gems=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));
+  const seven=lamps.slice(0,7),base={gems,lamps:seven,met:true};
+  assert.deepEqual(sanitizeSave({...base,scrap:{room:'aqueduct',x:691.4,read:1}},'night').scrap,{room:'aqueduct',x:691,read:false});
+  assert.deepEqual(sanitizeSave({...base,scrap:{room:'aqueduct',x:691,read:true}},'night').scrap,{room:'aqueduct',x:691,read:true});
+  for(const scrap of [{room:'atrium',x:300},{room:'nowhere',x:300},{room:'aqueduct',x:-4},{room:'aqueduct',x:99999},{room:'aqueduct',x:'300'},'aqueduct',null])
+    assert.equal(sanitizeSave({...base,scrap},'night').scrap,null,JSON.stringify(scrap));
+  assert.equal(sanitizeSave({gems,lamps:seven,scrap:{room:'aqueduct',x:300}},'night').scrap,null,'no scrap without the meeting');
+  assert.equal(sanitizeSave({...base,scrap:{room:'aqueduct',x:300}},'day').scrap,undefined,'the first journey has none');
+  assert.equal(sanitizeSave({gems,lamps,tallied:true},'night').tallied,true);
+  assert.equal(sanitizeSave({gems,lamps:seven,tallied:true},'night').tallied,false,'only a night of fifteen lanterns was ended and counted');
+  assert.equal(sanitizeSave({gems,lamps,tallied:'yes'},'night').tallied,false);
+});

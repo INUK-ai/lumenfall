@@ -1,0 +1,10 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1&mode=night"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(async()=>{const W=await import('/world.js');__px.pause(true);document.getElementById('confirm-restart').click();__px.step(2);document.getElementById('harsh').click();__px.step(2);__px.set({gems:Object.entries(W.ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>id+':'+i)).slice(0,8)});__px.set({warp:{room:'atrium',x:560,y:254}});__px.step(30);__px.set({invulnerable:true,glooms:[{x:612,y:226,state:'orbit',cool:99,angle:0,marked:true},{x:516,y:216,state:'stun',timer:30,marked:true}]});__px.step(1);return JSON.stringify(__px.state().enemies);})()"},
+  {"capture":"shots/harsh_a.png","scale":3},
+  {"eval":"(()=>{__px.step(7);return 1;})()"},
+  {"capture":"shots/harsh_b.png","scale":3},
+  {"eval":"(()=>{document.getElementById('pause-button').click();return document.getElementById('harsh').textContent+' | '+document.getElementById('gentle').textContent;})()"},
+  {"shot":"shots/harsh_pause.png"}
+]

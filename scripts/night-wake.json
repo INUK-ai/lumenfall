@@ -1,0 +1,20 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1&mode=night&nohud=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(async()=>{const W=await import('/world.js');__px.pause(true);document.getElementById('confirm-restart').click();__px.set({gems:Object.entries(W.ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>id+':'+i))});window.__qa={W,strike(room,i){const [x,y]=W.ROOMS[room].lamps[i];__px.input.releaseAll();__px.set({warp:{room,x:x-12,y:254}});__px.step(1);__px.set({invulnerable:true});if(y<190){__px.input.tap('jump',18);__px.step(20);__px.input.tap('jump',16);__px.step(13);}else{__px.input.tap('jump',20);__px.step(15);}__px.input.tap('attack',2);__px.step(40);},wake(room,x,y,n){const k=W.ROOMS[room].lamps.length;for(let i=0;i<k;i++)this.strike(room,i);__px.set({teleport:[x,y]});__px.step(n||8);return __px.state().wake;}};return 1})()"},
+  {"eval":"__qa.wake('garden',430,254)"},
+  {"capture":"shots/w_garden.png","scale":2},
+  {"eval":"__qa.wake('archive',240,254,30)"},
+  {"capture":"shots/w_archive.png","scale":2},
+  {"eval":"__qa.wake('belfry',520,254,40)"},
+  {"capture":"shots/w_belfry.png","scale":2},
+  {"eval":"__qa.wake('depths',420,254)"},
+  {"capture":"shots/w_depths.png","scale":2},
+  {"eval":"__qa.wake('atrium',500,254)"},
+  {"capture":"shots/w_atrium.png","scale":2},
+  {"eval":"__qa.wake('aqueduct',300,254)"},
+  {"capture":"shots/w_aqueduct.png","scale":2},
+  {"eval":"__qa.wake('canopy',300,254,30)"},
+  {"capture":"shots/w_canopy.png","scale":2},
+  {"eval":"(()=>{localStorage.removeItem('lumenfall.qa.night.v1');localStorage.removeItem('lumenfall.qa.records.v1');return 1})()"}
+]

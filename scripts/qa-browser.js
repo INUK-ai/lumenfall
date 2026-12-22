@@ -1,0 +1,70 @@
+// Run in the actual app at ?test=1. Debug warps isolate scenarios; every action
+// inside each scenario goes through the same input and fixed-step game loop.
+(async()=>{
+  const results=[];
+  const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
+  const state=()=>__px.state();
+  const warp=(room,x,y=254)=>{__px.input.releaseAll();__px.set({warp:{room,x,y}});__px.step(1);};
+  const tap=(action,ticks=1)=>{__px.input.tap(action,ticks);__px.step(ticks+1);};
+  __px.pause(true);
+  document.getElementById('confirm-restart').click();
+  __px.set({abilities:[]});warp('atrium',300);__px.input.hold('right');__px.step(30);__px.input.releaseAll();
+  check('walk follows collision floor',state().x>350&&state().y===254,{x:state().x,y:state().y});
+  __px.input.tap('map');__px.step(1);const old=state().x;__px.input.hold('right');__px.step(30);
+  check('map pauses simulation',state().mapOpen&&state().x===old,{x:state().x});
+  __px.input.releaseAll();tap('map');
+  warp('atrium',35);tap('interact');__px.step(160);
+  check('room doorway transition enters the connected room safely',state().room==='garden'&&state().x>800&&state().y===254,{room:state().room,x:state().x,y:state().y});
+  warp('archive',786);__px.step(2);tap('interact');__px.step(160);
+  check('a door is reached from the wall beside it',state().room==='garden',{room:state().room,x:state().x});
+  warp('archive',150);__px.input.hold('right');__px.step(40);__px.input.releaseAll();
+  check('walking onto a relic is enough to take it',state().abilities.includes('dash'),{abilities:state().abilities,x:state().x});
+  __px.set({abilities:[]});document.getElementById('toast').hidden=true;
+  warp('archive',205);tap('interact');
+  check('dash relic acquired through interaction',state().abilities.includes('dash'),state().abilities);
+  check('ability persisted immediately',__lumen.save.abilities.includes('dash'),__lumen.save.abilities);
+  warp('aqueduct',304);__px.set({abilities:[]});
+  __px.input.timeline([{at:0,hold:'right'},{at:3,tap:'jump',ticks:28},{at:78,release:'right'}]);__px.step(85);
+  check('base jump cannot bypass aqueduct gate',state().x<490,{x:state().x,health:state().health});
+  warp('aqueduct',304);__px.set({abilities:['dash']});
+  __px.input.timeline([{at:0,hold:'right'},{at:3,tap:'jump',ticks:28},{at:18,tap:'dash'},{at:82,release:'right'}]);__px.step(85);
+  check('dash jump crosses aqueduct safely',state().x>=496&&state().health===5,{x:state().x,y:state().y,health:state().health});
+  warp('belfry',543);tap('interact');
+  check('double jump relic acquired',state().abilities.includes('double'),state().abilities);
+  warp('atrium',470);__px.input.tap('jump',28);__px.step(20);const first=state().y;
+  __px.input.releaseAll();__px.step(9);__px.input.tap('jump',20);__px.step(20);const second=state().y;
+  check('double jump reaches the upper beacon doorway',second<=174,{first,second});
+  warp('atrium',300);__px.input.tap('jump',3);__px.step(5);__px.input.tap('jump',16);__px.step(22);
+  check('a second press 4 ticks after take-off is the air jump',state().y<190,{y:state().y});
+  warp('garden',124);__px.set({invulnerable:true});__px.input.tap('attack');__px.step(19);   // (the beetle's patrol now starts at 112, clear of the door)
+  check('one swing hits each enemy at most once',state().enemies[1].hp===2,state().enemies[1]);
+  check('the swing and the hit play their effects',state().fx>=2,state().fx);
+  __px.step(120);
+  check('one-shot effects end by themselves',state().fx===0,state().fx);
+  warp('atrium',373);tap('interact');const checkpoint=state().checkpoint;
+  __px.set({teleport:[440,315],health:1});__px.step(1);
+  check('death restores full health at a clear checkpoint',state().health===5&&state().y<300,{checkpoint,x:state().x,y:state().y,health:state().health});
+  warp('canopy',753,134);tap('interact');
+  check('leaf seal acquired',state().seals.includes('leaf'),state().seals);
+  warp('depths',831,142);tap('interact');
+  check('tide seal acquired',state().seals.includes('tide'),state().seals);
+  warp('depths',875,142);tap('interact');__px.step(160);
+  check('seal unlocks the return shortcut to the beacon',state().room==='atrium',state().room);
+  warp('atrium',495);tap('interact');
+  check('both seals restore the beacon and open ending',state().done&&!document.getElementById('ending').hidden,{done:state().done,seals:state().seals});
+  check('completion persisted',__lumen.save.ended,__lumen.save.ended);
+  check('the ending hands the keyboard to its button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
+  document.getElementById('keep-exploring').click();__px.input.tap('map');__px.step(2);
+  check('the map shows the opened tide shortcut',document.querySelectorAll('.atlas-connector').length===8,document.querySelectorAll('.atlas-connector').length);
+  __px.input.tap('map');__px.step(2);
+  warp('atrium',258);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);
+  let far=0;for(let k=0;k<50;k++){__px.step(1);far=Math.max(far,Math.abs(state().swing[0]));}
+  __px.step(260);
+  check('a struck lantern swings and comes to rest',far===2&&state().swing[0]===0,{far,rest:state().swing[0]});
+  check('the garden answers the keeper',state().life.active>=6&&state().life.reactive>0,state().life);
+  const key='lumenfall.qa.v1',newer=JSON.parse(localStorage.getItem(key));newer.rev+=5;newer.gems=['atrium:0'];localStorage.setItem(key,JSON.stringify(newer));
+  __lumen.persist();
+  check('an older tab never overwrites a newer journey',JSON.parse(localStorage.getItem(key)).rev===newer.rev,JSON.parse(localStorage.getItem(key)).rev);
+  localStorage.removeItem(key);
+  return {pass:results.every(r=>r.pass),results};
+})()

@@ -1,0 +1,26 @@
+[
+ {
+  "goto": "http://localhost:5173/?test=1"
+ },
+ {
+  "waitFor": "window.__px && __px.ready"
+ },
+ {
+  "eval": "(()=>{const b=document.getElementById('sound');b.style.cssText='position:fixed;left:8px;top:8px;width:40px;height:40px;z-index:99999';return [__lumen.audio.enabled,!!__lumen.audio.ctx]})()"
+ },
+ {
+  "mouse": {
+   "action": "click",
+   "x": 28,
+   "y": 28,
+   "button": "left"
+  }
+ },
+ {
+  "wait": 300
+ },
+ {
+  "eval": "(async()=>{const a=__lumen.audio,an=a.ctx.createAnalyser();an.fftSize=2048;a.master.connect(an);const d=new Float32Array(2048);const listen=async ms=>{let top=0;const end=performance.now()+ms;while(performance.now()<end){an.getFloatTimeDomainData(d);let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];top=Math.max(top,Math.sqrt(s/d.length));await new Promise(r=>setTimeout(r,15));}return top;};__px.pause(false);const t0=a.ctx.currentTime;const until=performance.now()+9000;while(performance.now()<until&&!(Object.keys(a.files).length===9&&a.music.playing))await new Promise(r=>setTimeout(r,100));const loaded=Object.keys(a.files).length,fromFiles=a.music.playing;const level=a.music.level;a.music.level=0;a.music.out.gain.cancelScheduledValues(0);a.music.out.gain.value=0;await listen(500);const quiet=await listen(150);__px.input.tap('jump',6);const jump=await listen(450);__px.input.tap('attack',2);const swing=await listen(350);await listen(400);a.music.level=level;a.music.out.gain.value=level;const music=await listen(3800);const r={unlockedByARealClick:a.enabled&&a.ctx.state==='running',clockRuns:a.ctx.currentTime>t0,effectFilesLoaded:loaded,musicFromFiles:fromFiles,stemsInStep:fromFiles&&Object.values(a.music.stem).every(s=>s.src.loop&&Math.abs(s.src.loopEnd-a.music.loopSeconds)<1e-3&&s.src.loopEnd===Object.values(a.music.stem)[0].src.loopEnd),quietWithMusicMuted:+quiet.toFixed(4),afterJump:+jump.toFixed(4),afterSwingFile:+swing.toFixed(4),musicAlone:+music.toFixed(4),mood:a.music.state};r.pass=r.unlockedByARealClick&&r.clockRuns&&loaded===9&&fromFiles&&r.stemsInStep&&r.afterJump>0.004&&r.afterSwingFile>0.004&&r.afterJump>r.quietWithMusicMuted*3&&r.musicAlone>0.0008&&r.musicAlone<r.afterJump;if(!r.pass)throw new Error('live sound: '+JSON.stringify(r));return JSON.stringify(r);})()",
+  "timeout": 60000
+ }
+]

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+shots/
+.t0
+.round*
+.LOG*
+*.log
+.DS_Store
+.archive/
+.public/
+.publish-private.txt
+.public-site/

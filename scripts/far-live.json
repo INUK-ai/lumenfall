@@ -1,0 +1,23 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{__px.pause(true);__lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);document.getElementById('confirm-restart').click();__px.step(3);__px.set({warp:{room:'salt',x:395,y:254}});__px.set({roomClock:2.3,ember:100});__px.step(2);const x0=__px.state().x;__px.pause(false);return x0;})()"},
+  {"wait":1500},
+  {"shot":"shots/fl_gust_live.png"},
+  {"eval":"(()=>{const s=__px.state();return JSON.stringify({x:Math.round(s.x),ember:Math.round(s.far.ember),gust:s.far.gust,exposed:s.far.exposed,cam:s.cam});})()"},
+  {"eval":"(()=>{__px.set({ember:4});return 1;})()"},
+  {"wait":3200},
+  {"shot":"shots/fl_out_live.png"},
+  {"eval":"(()=>{const s=__px.state();return JSON.stringify({room:s.room,x:Math.round(s.x),ember:Math.round(s.far.ember),outs:s.far.outs,health:s.health,toast:document.getElementById('toast-title').textContent});})()"},
+  {"eval":"(()=>{__px.pause(true);const W=['salt','snow'];for(const g of W){const L={salt:[1720,272],snow:[720,96]}[g];__px.set({warp:{room:g,x:L[0]-14,y:L[1]-18}});__px.step(4);__px.input.tap('interact',2);__px.step(6);}__px.set({warp:{room:'mint',x:1386,y:254}});__px.step(4);__lumen.words(true);__px.pause(false);return JSON.stringify(__px.state().far.lit);})()"},
+  {"wait":400},
+  {"key":"KeyE"},
+  {"wait":1500},
+  {"shot":"shots/fl_light_live.png"},
+  {"wait":2200},
+  {"shot":"shots/fl_words_live.png"},
+  {"eval":"(()=>JSON.stringify({lit:__px.state().far.lit,done:__px.state().done,words:!document.getElementById('words').hidden,line:document.getElementById('words-line').textContent,cam:__px.state().cam}))()"},
+  {"key":"KeyE"},{"wait":500},{"key":"KeyE"},{"wait":500},{"key":"KeyE"},{"wait":500},{"key":"KeyE"},{"wait":900},
+  {"shot":"shots/fl_ending_live.png"},
+  {"eval":"(()=>{const r=JSON.stringify({ending:!document.getElementById('ending').hidden,title:document.getElementById('ending-title').textContent,stats:document.getElementById('end-stats').textContent});for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return r;})()"}
+]

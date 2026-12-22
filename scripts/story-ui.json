@@ -1,0 +1,29 @@
+[
+  {"viewport": {
+   "width": 960,
+   "height": 540
+  }},
+  {"goto": "http://localhost:5173/?test=1&mute=1&mode=night"},
+  {"waitFor": "window.__px && __px.ready"},
+  {"eval": "(()=>{__px.pause(true);__lumen.forgetStory();document.getElementById('confirm-restart').click();__px.step(20);return 1})()"},
+  {"wait": 400},
+  {"shot": "shots/st_ui_night2x.png"},
+  {"viewport": {
+   "width": 600,
+   "height": 760
+  }},
+  {"wait": 400},
+  {"eval": "(()=>{__px.step(5);const f=document.getElementById('game-frame').getBoundingClientRect();return JSON.stringify({x:f.x,y:f.y,w:f.width,h:f.height,compact:document.getElementById('game-frame').classList.contains('compact')})})()"},
+  {"shot": "shots/st_ui_night1x.png"},
+  {"eval": "(()=>{__lumen.setStory({memories:['atrium:a','atrium:b','garden:b','archive:a','archive:b','archive:c'],met:['sera','mir'],ended:{day:true}});__px.input.tap('journal');__px.step(2);const e=[...document.querySelectorAll('.journal-entry')];e[7].focus();const p=document.querySelector('.journal').getBoundingClientRect(),f=document.getElementById('game-frame').getBoundingClientRect();return JSON.stringify({panel:[p.x-f.x,p.y-f.y,p.width,p.height],frame:[f.width,f.height]})})()"},
+  {"wait": 300},
+  {"shot": "shots/st_ui_journal1x.png"},
+  {"eval": "(()=>{const f=document.getElementById('game-frame');f.classList.remove('compact');const p=document.querySelector('.journal').getBoundingClientRect(),r=f.getBoundingClientRect(),foot=document.getElementById('journal-foot').getBoundingClientRect();const out=JSON.stringify({fitsWithoutTheCompactClass:p.top>=r.top&&p.bottom<=r.bottom&&foot.bottom<=r.bottom,panel:[Math.round(p.top-r.top),Math.round(p.height)],frame:Math.round(r.height)});f.classList.add('compact');return out})()"},
+  {"eval": "(()=>{__px.input.tap('journal');__px.step(2);__lumen.words(true);__lumen.setStory({});__lumen.leaveToTitle();__lumen.start('night');__px.step(2);return __px.state().story.words})()"},
+  {"wait": 1200},
+  {"shot": "shots/st_ui_words1x.png"},
+  {"eval": "(()=>{__px.input.tap('pause');__px.step(2);__lumen.words(false);__lumen.leaveToTitle();return document.getElementById('intro-chron').textContent})()"},
+  {"wait": 300},
+  {"shot": "shots/st_ui_title1x.png"},
+  {"eval": "(()=>{__lumen.forgetStory();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
+]

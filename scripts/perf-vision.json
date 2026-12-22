@@ -1,0 +1,8 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{__lumen.forgetStory();document.getElementById('confirm-restart').click();__px.set({abilities:['dash','double']});__px.set({warp:{room:'archive',x:300,y:254}});__px.pause(false);return 'running'})()"},
+  {"wait":2500},
+  {"eval":"(async()=>{const sample=ms=>new Promise(done=>{const dts=[];let last=performance.now(),end=last+ms;const f=now=>{dts.push(now-last);last=now;if(now<end)requestAnimationFrame(f);else{dts.sort((a,b)=>a-b);done({frames:dts.length,median:+dts[dts.length>>1].toFixed(1),p99:+dts[Math.floor(dts.length*.99)].toFixed(1),max:+dts[dts.length-1].toFixed(1),over25:dts.filter(d=>d>25).length});}};requestAnimationFrame(f);});const base=await sample(3200);__px.set({teleport:[31,150]});const vision=await sample(3400);const st=__px.state();return JSON.stringify({base,vision,took:st.story.memories,after:st.vision,light:st.light})})()"},
+  {"eval":"(()=>{__px.pause(true);__lumen.forgetStory();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
+]

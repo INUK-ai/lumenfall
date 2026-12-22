@@ -1,0 +1,7 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1&mode=night"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{document.getElementById('confirm-restart').click();__px.set({gems:['atrium:0','atrium:1','atrium:2','garden:0']});__px.set({warp:{room:'aqueduct',x:600,y:254}});__px.set({invulnerable:true});__px.pause(false);return 1})()"},
+  {"perf":{"seconds":3}},
+  {"eval":"({quality:__px.stats().quality,gl:__px.stats().glErrors,mode:__px.state().mode,dark:__px.state().dark,enemies:__px.state().enemies.length})"}
+]

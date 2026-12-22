@@ -1,0 +1,7 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"__px.pause(false)"},
+  {"perf":{"seconds":3}},
+  {"eval":"({ready:__px.ready,quality:__px.stats().quality,gl:__px.stats().glErrors,state:__px.state()})"}
+]
