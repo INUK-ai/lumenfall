@@ -1,0 +1,2 @@
+Vendored from https://github.com/patch-gg/pixelfx (MIT, see LICENSE and NOTICE.md), version 0.3.1, commit 5294518.
+Only src/core and the eight effects LUMENFALL plays are copied (with fx/nature/_lib.js and fx/impacts/_lib.js, which two of them import); the files are unmodified.

@@ -1,7 +1,7 @@
 // LUMENFALL records page (v3.5, docs/decisions/0017): this browser's journeys, read from the log the game keeps
 // (records-log.js), and what would be sent when the player agrees. Nothing on this page leaves the device.
 import { sanitizeLog, buildPayload, consentPatch, consentState, createLog } from './records-log.js';
-import { ROOMS, FAR, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
+import { GARDEN, FAR, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
 import { CHOICE } from './story.js';
 import { VERSION } from './version.js';
 
@@ -12,7 +12,7 @@ const SENDING = false;                                   // (v3.5.2 opens sendin
 const $ = id => document.getElementById(id);
 const JOURNEY = { day: '잊힌 정원', night: '긴 밤', far: '먼 길' };
 const ENDS = { won: '이김', fall: '쓰러짐', out: '등불이 꺼짐', left: '그만둠' };
-const roomName = id => (ROOMS[id] || FAR[id])?.name || id;
+const roomName = id => (GARDEN[id] || FAR[id])?.name || id;
 const clock = s => {
   s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
@@ -40,7 +40,7 @@ const metIn = log => log.runs.some(r => r.duels.length > 0 || r.ev.some(e => e[1
 function milestones(run, met) {
   const at = p => { const e = run.ev.find(p); return e ? e[0] : null; };
   const got = id => at(e => e[1] === 'get' && e[2] === id), lamp = n => at(e => e[1] === 'lamp' && e[2] >= n), end = at(e => e[1] === 'end');
-  if (run.journey === 'day') return [['바람의 걸음', got('dash')], ['새벽의 날개', got('double')], ['잎의 인장', got('leaf')], ['물결의 인장', got('tide')], ['정원의 끝', end]];
+  if (run.journey === 'day') return [['바람의 걸음', got('dash')], ['새벽의 날개', got('double')], ...(got('stomp') === null ? [] : [['울림 내려찍기', got('stomp')]]), ['잎의 인장', got('leaf')], ['물결의 인장', got('tide')], ['정원의 끝', end]];
   if (run.journey === 'night') {
     const won = run.duels.find(d => d.end === 'won');
     return [['첫 등불', lamp(1)], [`등불 ${MEETING.after}`, lamp(MEETING.after)],

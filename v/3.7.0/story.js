@@ -22,7 +22,7 @@ export const CHAPTERS=[
   {id:'bell',name:'제4장 · 금 간 종이 부르는 새벽',rooms:['belfry']},
 ];
 /** What each room is called under its name. */
-export const EPITHETS={salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장'};
+export const EPITHETS={cellar:'저장고 밑 흙움',culvert:'수문 너머 물길',bellroot:'종탑 밑 뿌리굴',bellpit:'종 조각이 묻힌 터',deepdrain:'물길 아래 돌틈길',echoheart:'마지막 울림이 머문 터',seedroot:'뿌리 끝 씨앗의 틈',salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장'};
 /** The four who kept the garden. */
 export const PEOPLE={sera:'세라 · 마지막 등대지기',mir:'미르 · 이슬과 기록의 서기관',orin:'오린 · 물길의 장인',taren:'타렌 · 종지기',
   // the keepers of the three far gardens (v3.0, the lore bot)

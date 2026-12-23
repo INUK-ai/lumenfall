@@ -139,6 +139,23 @@ export class GardenAudio {
     if(id==='whiff'){const [f,fEnd,q,len,g,lo,loEnd,loLen,loG,oct,octLen]=[[880,380,1,.12,.11,92,60,.11,.09,0,0],[740,320,.9,.15,.125,84,58,.15,.085,.04,.14],[620,260,.85,.18,.14,76,54,.19,.08,.055,.18]][Math.min(2,stage)];
       this.noise(len,g,0,{f,fEnd,q});this.tone(lo,loLen,'sine',loG,0,loEnd);if(oct)this.tone(lo*2,octLen,'sine',oct,0,loEnd*2);return;}   // (v3.4: under the score at 520 Hz, above the duel's low pad)
     // (v3.4.1, the design bot) pressed while the blade is heavy: it stirs and falls back, small and low
+    // (v3.6) the garden's creatures: seen (two short notes up), folded (a dry rattle drawn in), thrown (a short rush)
+    if(id==='foe-notice'){if(this.ctx&&this.ctx.currentTime-(this.noticed??-1)<.12)return;this.noticed=this.ctx?.currentTime;this.tone(392,.07,'triangle',.09,0,440);this.tone(587.33,.1,'triangle',.095,.07,622);return;}   // (two that see the keeper at once say it once)
+    if(id==='foe-windup'){this.noise(.26,.11,0,{f:900,fEnd:2200,q:2.2});this.tone(146.83,.28,'sawtooth',.095,0,220,{lp:650,lpEnd:1300});return;}
+    if(id==='foe-lunge'){this.noise(.16,.12,0,{f:1100,fEnd:320,q:.9});this.tone(165,.16,'triangle',.11,0,78);return;}
+    // (v3.7) the stomp: drawn up (a short breath in), landed (a low bronze stroke under the grit); the slab gives, breaks;
+    // a shard hums on D and its fifth, a little sour, and closes on the clean fifth when it is stilled; the pod and its seed
+    if(id==='stomp-draw'){this.noise(.08,.095,0,{f:700,fEnd:2100,q:1.3});this.tone(220,.09,'triangle',.095,0,330);return;}
+    if(id==='stomp'){this.tone(98,.3,'triangle',.17,0,41);this.tone(196,.5,'sine',.06,.01,196,{fixed:true,room:.45});this.tone(541,.32,'sine',.028,.01,541,{fixed:true,room:.5});this.noise(.14,.16,0,{type:'lowpass',f:620});this.music.duck();return;}
+    if(id==='stomp-bounce'){this.tone(196,.14,'sine',.1,.02,392);return;}
+    if(id==='slab-stir'){this.noise(.11,.12,0,{f:680,fEnd:340,q:1});this.tone(115,.1,'triangle',.095,0,82);return;}
+    if(id==='slab'){this.noise(.3,.19,0,{type:'lowpass',f:1500,fEnd:260});for(let k=0;k<5;k++)this.noise(.03,.1,.05+k*.055+this.rand()*.02,{f:1500-k*190,q:1.6});this.tone(86,.36,'triangle',.14,0,46);return;}
+    if(id==='chime-hum'){this.tone(293.66,1.5,'sine',.045,0,293.66,{fixed:true,cents:-14,room:.7,echo:.3});this.tone(440,1.3,'sine',.03,.02,440,{fixed:true,cents:17,room:.7});return;}
+    if(id==='chime-still'){this.tone(293.66,1.6,'triangle',.1,.04,293.66,{fixed:true,lp:1500,room:.6,echo:.3});this.tone(440,1.7,'sine',.075,.05,440,{fixed:true,room:.7,echo:.35});this.tone(587.33,1.5,'sine',.045,.12,587.33,{fixed:true,room:.7});this.music.duck(-3,1.2);return;}
+    if(id==='pod-swell'){this.tone(174,.5,'triangle',.095,0,349,{lp:700,lpEnd:1500});return;}
+    if(id==='pod-spit'){this.tone(420,.1,'triangle',.11,0,150);this.noise(.05,.1,0,{f:1300,fEnd:600,q:1.2});return;}
+    if(id==='seed-back'){this.tone(880,.12,'triangle',.1,0,1320,{lp:3600});this.noise(.02,.07,0,{type:'highpass',f:3400});return;}
+    if(id==='seed-burst'){this.tone(320,.065,'triangle',.09,0,120);this.noise(.08,.12,0,{f:1200,fEnd:420,q:1});return;}
     if(id==='heft'){this.noise(.05,.09,0,{f:420,fEnd:240,q:1});this.tone(110,.07,'sine',.085,0,82);return;}
     if(id==='swing'){this.tone(180,.12,'triangle',.14,0,50);this.noise(.13,.1,0,{f:1800,fEnd:700,q:1});}
     if(id==='hit'){this.tone(90,.15,'sawtooth',.12,0,35);this.tone(700,.08,'triangle',.1);this.noise(.05,.13,0,{type:'lowpass',f:2400});this.music.duck();}
