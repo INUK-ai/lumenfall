@@ -48,6 +48,10 @@ export const MIX={
   // v3.0, on the far road with a dark garden ahead (the sound bot): the sleeping bed with the pulse of the top line
   // over it and no melody, so that it presses on without warmth
   road: {pad:.30,bass:.34,arp:.22,lead:0,shaker:.06,harmonic:0,cutoff:520,reverb:.6},
+  // v3.9, the way home (the sound bot): no new stems; the road's bed with a pulse under it, then, one garden from home,
+  // the melody opened a little
+  home1:{pad:.34,bass:.42,arp:.36,lead:0,shaker:.12,harmonic:0,cutoff:780,reverb:.52},
+  home2:{pad:.40,bass:.44,arp:.38,lead:.22,shaker:.15,harmonic:0,cutoff:1150,reverb:.46},
   // v3.4, the duel under the rose window (the sound bot): no melody, so his words and his folds are heard; the
   // arpeggio and the shaker carry the 76 BPM forward
   duel: {pad:.28,bass:.42,arp:.36,lead:0,shaker:.14,harmonic:0,cutoff:760,reverb:.52},
@@ -57,6 +61,10 @@ export const MIX={
   boss2:{pad:.30,bass:.44,arp:.36,lead:0,shaker:.12,harmonic:0,cutoff:720,reverb:.54},
   boss3:{pad:.36,bass:.46,arp:.40,lead:0,shaker:.16,harmonic:0,cutoff:1050,reverb:.48},
   'boss-end':{pad:.40,bass:.30,arp:.10,lead:0,shaker:0,harmonic:0,cutoff:340,reverb:.75},
+  // v4.0, over the greenhouse (the sound bot): the day's piece with its low end let go, open and light; in the trial of
+  // the wind the melody is silent, so that the five chimes are the tune
+  sky:  {pad:.42,bass:.24,arp:.38,lead:.36,shaker:.06,harmonic:0,cutoff:1450,reverb:.58},
+  'sky-trial':{pad:.40,bass:.20,arp:.26,lead:0,shaker:.04,harmonic:0,cutoff:1200,reverb:.64},
 };
 const LAYERS=['pad','bass','arp','lead','shaker','harmonic'];
 // The same piece from files (v2.6; rendered by the sound bot from this score): four loops of the 8 bars that start
@@ -69,11 +77,15 @@ export const STEM_MIX={
   sleep:{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:1,dawn:0},
   dawn: {bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:0,dawn:1},
   road: {bed_dorian:0,top_dorian:.4,lead_dorian:0,sleep:.84,dawn:0},
+  home1:{bed_dorian:.60,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
+  home2:{bed_dorian:.85,top_dorian:1,lead_dorian:.55,sleep:0,dawn:0},
   duel: {bed_dorian:.55,top_dorian:.9,lead_dorian:0,sleep:.45,dawn:0},
   boss1:{bed_dorian:.40,top_dorian:.50,lead_dorian:0,sleep:.60,dawn:0},
   boss2:{bed_dorian:.65,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
   boss3:{bed_dorian:.85,top_dorian:1,lead_dorian:0,sleep:.15,dawn:0},
   'boss-end':{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:.75,dawn:0},
+  sky:  {bed_dorian:.55,top_dorian:1,lead_dorian:.95,sleep:0,dawn:0},
+  'sky-trial':{bed_dorian:.45,top_dorian:.7,lead_dorian:0,sleep:0,dawn:0},
 };
 export const STEM_LEVEL=.5;
 /** The music's level on the master bus. Measured, not guessed: it puts the loudest state near 0.011 at the output,

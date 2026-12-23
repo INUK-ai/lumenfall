@@ -22,7 +22,7 @@ export const CHAPTERS=[
   {id:'bell',name:'제4장 · 금 간 종이 부르는 새벽',rooms:['belfry']},
 ];
 /** What each room is called under its name. */
-export const EPITHETS={cellar:'저장고 밑 흙움',culvert:'수문 너머 물길',bellroot:'종탑 밑 뿌리굴',bellpit:'종 조각이 묻힌 터',deepdrain:'물길 아래 돌틈길',echoheart:'마지막 울림이 머문 터',seedroot:'뿌리 끝 씨앗의 틈',salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장'};
+export const EPITHETS={windway:'거센 맞바람을 뚫는 길',frostway:'눈보라가 스미는 길',mistway:'고향 문턱 마지막 길',cellar:'저장고 밑 흙움',culvert:'수문 너머 물길',bellroot:'종탑 밑 뿌리굴',bellpit:'종 조각이 묻힌 터',deepdrain:'물길 아래 돌틈길',echoheart:'마지막 울림이 머문 터',seedroot:'뿌리 끝 씨앗의 틈',salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장',glassroof:'바람 오르는 유리 틈',mistspan:'안개 위 높은 아치',windnest:'풍경이 매달린 둥지',seedloft:'서리빛 씨앗의 다락'};
 /** The four who kept the garden. */
 export const PEOPLE={sera:'세라 · 마지막 등대지기',mir:'미르 · 이슬과 기록의 서기관',orin:'오린 · 물길의 장인',taren:'타렌 · 종지기',
   // the keepers of the three far gardens (v3.0, the lore bot)
@@ -87,8 +87,8 @@ export const LINES={
   // gardens that answered first have been dark since.
   farPrologue:['약속에 답한 *세 정원*이, 마지막 심지를 태운 채 다시 어두워진다.','함께 밤을 견디기로 한 그곳들에, 이제 우리가 불을 돌려줄 차례다.','등지기는 고향의 *작은 불씨*를 품고, *뿌리 길*로 발을 뗀다.'],
   farPrologueOpen:['창을 열자 아홉 등대가 침묵했고, *세 정원*만 희미하게 떨린다.','위쪽의 찬 기운이 뿌리까지 스며, 그곳의 밤은 더욱 깊고 매섭다.','등지기는 식어 가는 *불씨*를 품고, *뿌리 길*로 발을 뗀다.'],
-  farEpilogue:['바람과 첫눈, 박하 향이 깨어나 *세 등대*가 다시 불을 밝힌다.','손에서 손으로 건너간 *작은 불*이, 남은 아홉 등대까지 이어진다.'],
-  farEpilogueOpen:['짙은 냉기를 뚫고 *세 등대*가 깨어나, 제 계절의 숨을 되찾는다.','침묵한 아홉 등대 너머로, 손으로 나른 *불씨* 셋이 끝내 남는다.'],
+  farEpilogue:['어둠을 앞질러 돌아온 불씨가, 꺼져 가던 *고향 봉화*를 다시 살린다.','세 정원에서 깨어난 빛이 한 뿌리로 모여, 남은 *아홉 등대*까지 이어진다.'],
+  farEpilogueOpen:['매서운 어둠을 뚫고 돌아온 불씨가, 식어 가던 *고향 봉화*를 끝내 지킨다.','침묵한 아홉 등대 너머로, 손으로 나른 *불씨* 셋이 고향과 함께 남는다.'],
 };
 // ---- v3.1: the story underneath ------------------------------------------------------------------------------
 // The garden's morning was not grown: the rose window, the greenhouse and the wheel drew it down from the world above,
@@ -153,13 +153,23 @@ export const DISSENT={
 };
 /** A keeper who would have answered otherwise and has not yet said so. */
 export const dissentOf=(who,story)=>story.choice&&DISSENT[story.choice][who]&&!story.spoke.includes(who)?DISSENT[story.choice][who]:null;
-/** The far road's ending panel and what each garden does when its lighthouse burns again. */
-export const FAR_ENDING={title:'이어진 불씨',lines:['고향에서 건너간 작은 불씨가, 세 정원의 계절과 숨결을 다시 깨웠다.','뿌리 길 너머로, 같은 약속을 지킨 아홉 등대가 조용히 함께 빛난다.']};
-export const FAR_ENDING_OPEN={title:'꺼지지 않은 셋',lines:['차가워진 뿌리 길을 건너, 고향의 불씨가 세 정원의 숨결을 되살렸다.','아홉 등대는 끝내 침묵했지만, 손으로 나른 세 불빛만은 어둠에 남았다.']};
+/** The far road's ending panel (`home`: its first line since v3.9, for one who ran the road home) and what each garden does when its lighthouse burns again. */
+export const FAR_ENDING={title:'이어진 불씨',home:'세 정원의 계절을 깨우고 어둠을 앞질러 돌아온 불씨가, 꺼져 가던 고향 봉화를 다시 살렸다.',lines:['고향에서 건너간 작은 불씨가, 세 정원의 계절과 숨결을 다시 깨웠다.','뿌리 길 너머로, 같은 약속을 지킨 아홉 등대가 조용히 함께 빛난다.']};
+export const FAR_ENDING_OPEN={title:'꺼지지 않은 셋',home:'차가워진 뿌리 길을 넘어 돌아온 불씨가, 세 정원의 숨결과 식어 가던 고향 봉화를 끝내 지켰다.',last:'아홉 등대는 끝내 침묵했지만, 손으로 나른 세 불빛만은 고향과 함께 어둠에 남았다.',lines:['차가워진 뿌리 길을 건너, 고향의 불씨가 세 정원의 숨결을 되살렸다.','아홉 등대는 끝내 침묵했지만, 손으로 나른 세 불빛만은 어둠에 남았다.']};
 /** (v3.4, Q8) where the window was opened again, a far keeper's first line and one line of the mint hill are other. */
 export const FAR_OPEN={salt:{day0:'창을 열었구려. 아홉이 입을 닫은 뒤로, 이곳 바람이 유독 차갑소.'},snow:{day0:'창이 열린 뒤로 냉기가 깊어졌습니다. 불씨가 전보다 빨리 식을 겁니다.'},
   mint:{day0:'창을 열었구나… 아홉 정원이 꺼진 뒤로 안개가 너무 차가워졌어.',awake1:'차가운 안개 뚫고 여기까지 와 준 덕분이야. 이 향기, 꼭 전해 줘!'}};
 export const FAR_WAKE={salt:'거친 돌풍이 잔잔한 해풍으로 잦아들고, 갈대밭에 소금 향이 번집니다.',snow:'얼어붙은 돌들이 온기를 되찾고, 녹지 않던 눈송이가 부드럽게 흩날립니다.',mint:'무거운 안개가 맑게 걷히고, 언덕 가득 서늘하고 맑은 박하 향이 돕니다.'};
+/** (v3.9, docs/decisions/0027; the world bot's words) The way home. [label, title, text] of each message; what he says when
+ *  the fire is back, by the answer that was given and by whether his name was called. */
+export const HOMEWARD={
+  fades:['THE HOME FIRE FADES','고향의 불이 꺼져 갑니다','세 정원에서 밀려난 어둠이 뿌리를 타고 고향으로 쏟아져요. 등대에서 서둘러 돌아가세요.'],
+  prompt:'뿌리 길로 서둘러 돌아가기',give:'고향 봉화에 불씨 돌려주기',
+  caught:(lamp,why='dark')=>[...(why==='fall'?['THE KEEPER FELL','가시에 쓰러졌습니다']:why==='cold'?['THE FIRE WENT OUT','불씨가 다 꺼졌습니다']:['THE DARK CAUGHT UP','어둠이 불씨를 삼켰습니다']),lamp?'마지막 등불에서 다시 달려요.':'길 어귀에서 다시 · 등불을 켜면 거기서 다시 달려요.'],
+  ian:story=>['THE ONE WHO KEPT THE LAST SPARK',story.named?'이안':'마지막 불씨를 지킨 이웃',story.choice==='open'
+    ?'잘 돌아왔어. 창을 열어도 뿌리 끝은 시리더군. '+(story.named?'이 아침의 값은 내 이름으로 지켰어.':'네가 옮겨 온 불이 끊기게 둘 순 없었어.')
+    :story.named?'늦지 않았군. 네가 불러 준 이름값을 하느라, 이 불만큼은 끝까지 안 놓았어.':'늦지 않았군. 이름은 끝내 못 찾았지만, 이 작은 불 하나는 꺼뜨리지 않았어.'],
+};
 export const FAR_CHAPTER='제5장 · 뿌리 너머 이어진 불씨';
 /** One memory in each far garden (found by reaching it; it has no vision: these are other keepers' days). */
 export const FAR_MEMORIES=[

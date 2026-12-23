@@ -8,20 +8,30 @@
 // (v3.7, docs/decisions/0025) Two of the deep. The stoneback is a beetle whose front turns the blade: from behind, or
 // flipped by a stomp, it is soft. The seed pod stands where it grew and spits one seed in an arc at where the keeper was
 // when it swelled; a seed that is cut flies home.   flip  on its back          spit is the pod's lunge: one tick
+// (v4.0, docs/decisions/0028) Two of the high rooms. The glasswing hangs in the air, draws a line to where the keeper is and
+// throws itself down it; what it misses it sticks fast in, and there it is open. The bellowbloom stands where it grew,
+// draws breath and blows: it hurts no one, it only pushes, and a leaf that is open is carried further by it. A blade does
+// not end it, it only folds it up for a while: it is a thing to use (the design bot).
+//   stuck   the glasswing, fast in the ground      lift    pulling free, back up to its height
 import { geometry, pitsOf } from './world.js';
 
 export const FOE={
   ground:{walk:25,ahead:120,behind:60,seeY:40,notice:.30,chase:70,reach:48,level:24,windup:.40,lunge:180,lungeFor:.32,rest:.65,loseX:200,loseY:64,lose:1.5},
   shell:{walk:20,ahead:110,behind:55,seeY:40,notice:.30,chase:58,reach:48,level:24,windup:.45,lunge:175,lungeFor:.32,rest:.80,loseX:200,loseY:64,lose:1.5},
   pod:{see:144,seeY:110,notice:.25,windup:.60,rest:1.2,loseD:190},
+  dart:{walk:22,see:176,notice:.25,windup:.60,lock:.20,lead:.8,lunge:260,lungeFor:1.05,stuck:1.2,lift:62,cool:.7},
+  bellow:{see:170,seeY:72,notice:.20,windup:.70,blow:.90,rest:1.5,shut:2,loseD:220},
   fly:{walk:28,see:125,notice:.30,chase:60,reach:56,windup:.50,lunge:160,lungeFor:.45,rest:.85,loseD:200,lose:1.5},
 };
 /** Round a resting light, and at an edge or a landing where the keeper comes in, no creature of the garden goes. */
 export const FOE_REST=60,FOE_ENTRY=100,FOE_STAGGER=.35,FOE_FLIP=1.2;
 /** A seed's flight: s in the air, px/s² down; on its way home it is faster and strikes for `home`. */
 export const SEED={time:.8,back:.45,gravity:520,home:2,r:5};
-export const HEARTY={shell:3,pod:2};
-const rules=e=>e.fly?FOE.fly:FOE[e.kind]||FOE.ground;
+export const HEARTY={shell:3,pod:2,dart:2,bellow:1};
+/** The bellowbloom's breath: how far before it, how far over and under its mouth and how much it
+ *  opens on the way (a fan: whoever flies past is in it too), px/s; and how much more takes an open leaf. */
+export const BREATH={reach:168,high:38,fan:.6,push:120,leaf:1.7};
+const rules=e=>FOE[e.kind]||(e.fly?FOE.fly:FOE.ground);
 /** It turns back this far from thorns: a keeper it strikes is thrown some 50 px, and must not land in them (the design bot). */
 export const FOE_THORNS=60;
 
@@ -63,8 +73,10 @@ function sees(e,F,dx,dy){
 function away(e,F,dx,dy){return e.fly?Math.hypot(dx,dy)>F.loseD:Math.abs(dx)>F.loseX||Math.abs(dy)>F.loseY;}
 /** One tick. hero: {x, y} the middle of the keeper's body, `hidden` while nothing may notice them (just arrived, a
  *  scene). Each creature keeps its own time and waits for no other (the user, v3.6). @returns 'notice' | 'windup' | 'lunge' on the tick one begins, else '' */
-export function stepFoe(e,dt,hero,time=0){
+export function stepFoe(e,dt,hero,time=0,solid=null){
   if(e.kind==='pod')return stepPod(e,dt,hero);
+  if(e.kind==='bellow')return stepBellow(e,dt,hero);
+  if(e.kind==='dart')return stepDart(e,dt,hero,time,solid||((x,y)=>y>=272));
   const F=rules(e),ey=e.fly?e.y:e.y-7,dx=hero.x-e.x,dy=hero.y-ey,safe=inside(e.quiet,hero.x)||!!hero.hidden,was=e.x;
   let said='';
   e.flash=Math.max(0,e.flash-dt);
@@ -116,6 +128,67 @@ function stepPod(e,dt,hero){
   if(d>F.see||Math.abs(dy)>F.seeY){e.timer=.2;return '';}
   e.state='windup';e.timer=F.windup;e.aim=[hero.x,hero.y+4];return 'windup';
 }
+/** The bellowbloom: `lunge` is its breath, for as long as it lasts; it keeps the way it faced when it drew it. */
+function stepBellow(e,dt,hero){
+  const F=FOE.bellow,dx=hero.x-e.x,dy=hero.y-(e.y-10),d=Math.hypot(dx,dy),safe=inside(e.quiet,hero.x)||!!hero.hidden,seen=!safe&&Math.abs(dx)<=F.see&&Math.abs(dy)<=F.seeY;
+  e.flash=Math.max(0,e.flash-dt);e.timer-=dt;
+  if(e.state==='walk'){if(seen){e.state='notice';e.timer=F.notice;e.face=dx<0?-1:1;return 'notice';}return '';}
+  if(e.timer>0)return '';
+  if(e.state==='windup'){e.state='lunge';e.timer=F.blow;return 'lunge';}
+  if(e.state==='flip'){e.state='rest';e.timer=.3;return '';}
+  if(e.state==='lunge'){e.state='rest';e.timer=F.rest*e.pace;return '';}
+  if(safe||d>F.loseD){e.state='walk';return '';}
+  if(!seen){e.timer=.2;return '';}
+  e.face=dx<0?-1:1;e.state='windup';e.timer=F.windup;return 'windup';
+}
+/** What its breath does to a body whose middle is at (x, y): px/s across, 0 out of it. */
+export function breathAt(e,x,y,leaf=false){
+  if(e.kind!=='bellow'||e.hp<=0||e.state!=='lunge')return 0;
+  const dx=(x-e.x)*e.face;
+  return dx<-4||dx>BREATH.reach||Math.abs(y-(e.y-14))>BREATH.high+BREATH.fan*Math.max(0,dx)?0:e.face*BREATH.push*(leaf?BREATH.leaf:1)*Math.min(1,(BREATH.reach-dx)/40);
+}
+/** The glasswing's line. While it folds the line follows the keeper, faint; in the last `lock` of a second it is fixed on
+ *  where the keeper is going (hero.vx, vy), and lights up: one who stands steps aside, one who flies turns, folds or
+ *  dashes. Chosen at the start it always missed whoever was flying (the design bot). */
+function takeAim(e,F,hero,solid,lead){
+  let tx=hero.x,ty=hero.y;
+  if(lead)for(let k=0;k<3;k++){const s=Math.min(F.lead,F.lock+Math.hypot(tx-e.x,ty-e.y)/F.lunge);tx=hero.x+(hero.vx||0)*s;ty=Math.min(264,hero.y+Math.max(-120,Math.min(120,hero.vy||0))*s);}
+  const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy)||1;e.face=dx<0?-1:1;e.vx=dx/d*F.lunge;e.vy=dy/d*F.lunge;
+  let x=e.x,y=e.y;for(let k=0;k<F.lunge*F.lungeFor/4&&!stop(e,x,y,solid);k++){x+=dx/d*4;y+=dy/d*4;}e.aim=[x,y];
+}
+/** The glasswing. `aim` is where its line ends; `solid(x, y)` says what it sticks in. */
+function stepDart(e,dt,hero,time,solid){
+  const F=FOE.dart,dx=hero.x-e.x,dy=hero.y-e.y,d=Math.hypot(dx,dy)||1,safe=inside(e.quiet,hero.x)||!!hero.hidden;
+  e.flash=Math.max(0,e.flash-dt);e.timer-=dt;
+  if(e.state==='walk'){
+    if(e.x<e.min)e.face=1;else if(e.x>e.max)e.face=-1;
+    e.x+=e.face*F.walk*dt;const want=e.baseY+Math.round(Math.sin(time*2+e.phase)*5);e.y+=Math.max(-F.lift*dt,Math.min(F.lift*dt,want-e.y));
+    if(!safe&&e.timer<=0&&d<=F.see){e.state='notice';e.timer=F.notice;e.face=dx<0?-1:1;return 'notice';}
+    return '';
+  }
+  if(e.state==='notice'||e.state==='chase'){
+    if(e.timer>0)return '';
+    if(safe||d>F.see+40){e.state='walk';e.timer=0;return '';}
+    e.state='windup';e.timer=F.windup;e.locked=false;takeAim(e,F,hero,solid,false);return 'windup';
+  }
+  if(e.state==='windup'){
+    if(e.timer<=0){e.state='lunge';e.timer=F.lungeFor;return 'lunge';}
+    if(!e.locked){e.locked=e.timer<=F.lock;takeAim(e,F,hero,solid,e.locked);if(e.locked)return 'lock';}
+    return '';
+  }
+  if(e.state==='lunge'){
+    // (it sticks only in what is there: over thorns, or at the edge of its ground, it pulls up again. Codex)
+    for(let k=0;k<2;k++){e.x+=e.vx*dt/2;e.y+=e.vy*dt/2;if(stop(e,e.x,e.y,solid)){if(!solid(e.x,e.y)&&!solid(e.x,e.y+6)){e.state='lift';e.timer=0;return '';}e.state='stuck';e.timer=F.stuck;return 'stuck';}}
+    if(e.timer<=0){e.state='lift';e.timer=0;}
+    return '';
+  }
+  if(e.state==='stuck'){if(e.timer<=0)e.state='lift';return '';}
+  // pulling free ('rest' is a cut taken in the air): up to its height, then home
+  if(e.state==='rest'){if(e.timer<=0)e.state='lift';return '';}
+  e.y+=Math.max(-F.lift*dt,Math.min(F.lift*dt,e.baseY-e.y));if(Math.abs(e.y-e.baseY)<2){e.state='walk';e.timer=F.cool*e.pace;}
+  return '';
+}
+const stop=(e,x,y,solid)=>solid(x,y)||y>=268||y<24||x<e.lo||x>e.hi;
 /** The seed a pod lets go of: an arc from its mouth to `aim`. */
 export function seedOf(e){return arc(e.x+e.face*3,e.y-16,e.aim[0],e.aim[1],SEED.time,e);}
 function arc(x,y,tx,ty,s,from){return {x,y,vx:(tx-x)/s,vy:(ty-y)/s-SEED.gravity*s/2,age:0,from,back:false,life:1};}
@@ -130,13 +203,15 @@ export function stepSeed(q,dt,solid){
 /** Does its front turn this cut? (`facing` is the keeper's: a cut from in front runs against its face.) */
 export function shielded(e,facing){return e.kind==='shell'&&e.state!=='flip'&&facing===-e.face;}
 /** Struck from above: a creature of the ground goes over on its back; a pod is only shut up for a moment. */
-export function flipFoe(e){if(e.fly)return false;e.state='flip';e.timer=FOE_FLIP;e.lost=0;return true;}
+export function flipFoe(e){if(e.fly||e.kind==='bellow')return false;e.state='flip';e.timer=FOE_FLIP;e.lost=0;return true;}
 /** Its shell turned the blade: it is pushed, and does not lose what it was about. */
 export function pushFoe(e,facing){move(e,facing*6);}
 function move(e,by){e.x=Math.max(e.lo,Math.min(e.hi,e.x+by));}
 /** A cut that did not end it: it is thrown back, loses what it was about to do, and knows where the keeper is. */
 export function staggerFoe(e,facing){
+  if(e.kind==='bellow'){e.state='flip';e.timer=FOE.bellow.shut;return;}
   if(e.kind==='pod')return void(e.state!=='flip'&&(e.state='rest',e.timer=Math.max(.5,FOE_STAGGER)));
+  if(e.kind==='dart'){if(e.state!=='stuck'){e.state='rest';e.timer=FOE_STAGGER;e.x=Math.max(e.lo,Math.min(e.hi,e.x+facing*14));}return;}
   if(e.state==='flip')return void move(e,facing*6);
   if(e.fly)e.x=Math.max(e.lo,Math.min(e.hi,e.x+facing*14));else move(e,facing*14);
   e.state='rest';e.timer=FOE_STAGGER;e.lost=0;

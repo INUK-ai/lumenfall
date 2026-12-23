@@ -144,7 +144,7 @@
 .game-frame.compact .crest{gap:5px}.game-frame.compact .crest i{width:5px;height:5px}
 .intro-chron{display:block;font-size:9px;letter-spacing:1px;color:#b9a777;margin:0 0 8px}
 .game-frame.compact .intro-chron{font-size:7px;margin-bottom:4px}
-.ending-next{font-size:10px;color:#d8c58f;margin:6px 0 0}.ending-next:empty{display:none}
+.ending-next{font-size:10px;color:#d8c58f;margin:6px 0 8px}.ending-next:empty{display:none}
 
 /* v2.9 — the keepers have a face in the chronicle (the art bot: the echo's map at twice its size, 6 px of margin) */
 .portrait{float:right;margin:0 0 8px 14px;padding:6px;border:1px solid #56715f;background:radial-gradient(circle at 50% 62%,#19322d88,#081315 70%)}
@@ -319,6 +319,7 @@ body{background:#060c0e}
 .game-frame.compact .title-links{margin-top:3px}
 .game-frame.compact .pause-foot{font-size:8.5px;margin-top:4px}.game-frame.compact .foot-link{font-size:8.5px}
 .ending-records{display:inline-block;margin-top:10px}.game-frame.compact .ending-records{margin-top:5px}
+.game-frame.compact #ending .intro-glyph{margin:3px 0;font-size:16px}.game-frame.compact #ending .primary-button{min-height:0;height:38px;margin-top:9px}.game-frame.compact .ending-next{margin:3px 0 5px}
 .game-frame.compact .atlas.credits{padding:14px 16px;max-height:94%;overflow:auto}
 .game-frame.compact .credits-list{font-size:9.5px;gap:3px 10px;margin-top:8px;line-height:1.45}
 .game-frame.compact .credits-list dt{font-size:8px}
@@ -328,10 +329,11 @@ body{background:#060c0e}
 .game-frame:has(#toast:not([hidden])) .scene-heading{visibility:hidden}
 .atlas-room{z-index:1}.atlas-connector{z-index:0;background:#6e8c82}.atlas-room.unknown{background:#0b1a1f}
 .atlas-room.path{border-color:#3a5552;background:#0f1f21}.atlas-room.path.unknown{border-style:dashed;background:#0a1a20}
-.atlas-room.path.active{border-style:solid}
-/* (v3.7) four rows of rooms on the first journey's map */
-.atlas-rooms.deep{height:236px;margin:18px 0 14px}.atlas-rooms.deep .atlas-room{height:47px}
-.game-frame.compact .atlas-rooms.deep{height:134px;margin:8px 0 6px}.game-frame.compact .atlas-rooms.deep .atlas-room{height:28px;gap:0;line-height:1.35}
+.atlas-room.path.active{border-style:solid;border-color:var(--gold);background:#333c29}
+.atlas-connector.shut{background:none;border-left:1px dashed #6e8c82}.atlas-gate{position:absolute;z-index:1;transform:translate(-50%,-50%);padding:0 3px;background:#0c1c1d;color:#c8d7b8;font-size:11px;line-height:1.1}
+/* (v3.7, v4.0) five rows of rooms on the first journey's map */
+.atlas-rooms.deep{height:286px;margin:16px 0 12px}.atlas-rooms.deep .atlas-room{height:46px}
+.game-frame.compact .atlas-rooms.deep{height:150px;margin:6px 0 4px}.game-frame.compact .atlas-rooms.deep .atlas-room{height:26px;gap:0;line-height:1.35}
 /* (v3.8) a message in the fight with the bell stands at the very top, clear of the marks above it; no word is broken in two */
 .toast p{word-break:keep-all}
 @media(orientation:landscape){.toast.high,.game-frame.compact .toast.high{top:4%;max-width:56%}}
