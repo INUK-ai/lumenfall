@@ -2,10 +2,10 @@
 // nobody who drops into one at any point of the first journey is ever shut in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOMS, PATHS, GARDEN, FAR, FLOOR, ROOM_HEIGHT, geometry, pitsOf, canEnter, sanitizeSave, defaultSave, lightOf, awake, gloomCount, LAMP_TOTAL, GEM_TOTAL, THORN_TOP, objective } from '../world.js';
+import { DEEP, NIGHT_GARDEN, BREAKABLE, slabsOf, sealFree, heartsOf, can, ROOMS, PATHS, GARDEN, FAR, FLOOR, ROOM_HEIGHT, geometry, pitsOf, canEnter, sanitizeSave, defaultSave, lightOf, awake, gloomCount, LAMP_TOTAL, GEM_TOTAL, THORN_TOP, objective } from '../world.js';
 import { EPITHETS } from '../story.js';
 
-const worlds=[['garden',GARDEN],['far',FAR]],OPP={left:'right',right:'left',up:'down',down:'up'};
+const worlds=[['garden',GARDEN],['night',NIGHT_GARDEN],['far',FAR]],OPP={left:'right',right:'left',up:'down',down:'up'};
 const under=(room,x,y)=>geometry(room).find(p=>x-5<p.x+p.w&&x+5>p.x&&p.y===y);
 
 test('v3.6: every way out has its way back, and sets the keeper down on solid footing inside the room',()=>{
@@ -13,7 +13,7 @@ test('v3.6: every way out has its way back, and sets the keeper down on solid fo
     assert.ok(W[d.to],`${name}: ${id} leads to nowhere (${d.to})`);
     const back=W[d.to].doors.filter(b=>b.to===id);
     assert.equal(back.length,1,`${id} -> ${d.to}: one way back`);
-    if(name==='garden')assert.equal(back[0].side,OPP[d.side],`${id} -> ${d.to}: the way back is on the other side`);
+    if(name!=='far')assert.equal(back[0].side,OPP[d.side],`${id} -> ${d.to}: the way back is on the other side`);
     assert.equal(!!back[0].shortcut,!!d.shortcut,`${id} -> ${d.to}: a sluice is shut from both sides`);
     const [x,y]=d.land;
     assert.ok(under(r,x,y),`${id}: arriving from ${d.to} at ${x},${y} has nothing underfoot`);
@@ -29,11 +29,13 @@ test('v3.6: a hole is a way or it is full of thorns, never neither; the way cove
   }
   // on the upper floor only the wind's own gate is thorns; under it there is no way further down
   const thorns=Object.entries(ROOMS).flatMap(([id,r])=>pitsOf(r).filter(p=>!p.way).map(p=>id+p.w));
-  assert.deepEqual(thorns.sort(),['aqueduct152','depths64']);
+  assert.deepEqual(thorns.sort(),['aqueduct152']);
+  // (v3.7) and in the long night the three holes that lead to the deep are thorns, as they were in v3.6
+  assert.deepEqual(Object.entries(NIGHT_GARDEN).flatMap(([id,r])=>pitsOf(r).filter(p=>!p.way).map(p=>id+p.w)).sort(),['aqueduct152','bellroot56','cellar56','culvert152','culvert56','culvert64','depths64']);
   assert.ok(THORN_TOP<0,'the thorns show over the line of the floor');
 });
 test('v3.6: no creature starts or walks where a keeper arrives, or beside a resting light',()=>{
-  for(const [id,r] of Object.entries(GARDEN))for(const e of r.enemies)if(!e.fly){
+  for(const [id,r] of Object.entries(GARDEN))for(const e of r.enemies)if(!e.fly&&e.kind!=='pod'){
     for(const d of r.doors)if(d.land[1]===FLOOR&&under(r,d.land[0],FLOOR)===under(r,e.x,e.y))assert.ok(d.land[0]<e.min-80||d.land[0]>e.max+80,`${id}: arriving from ${d.to} at ${d.land[0]} is beside a beat (${e.min}..${e.max})`);
     if(r.checkpoint)assert.ok(r.checkpoint[0]<e.min-59||r.checkpoint[0]>e.max+59,`${id}: a beat runs through the resting light`);
     const g=under(r,e.x,e.y);assert.ok(g&&e.min>=g.x+8&&e.max<=g.x+g.w-8,`${id}: a beat runs over a hole`);
@@ -43,20 +45,31 @@ test('v3.6: no creature starts or walks where a keeper arrives, or beside a rest
 // ---- every state the first journey can reach. A keeper stands on a platform of a room with what they carry; a step is a
 // jump measured well inside what the body does (47 px up, 99 with the wings; about 90 px across, 150 with the wind).
 function steps(s){
-  const r=GARDEN[s.room],P=geometry(r),A=P[s.on],dash=s.has.includes('dash'),wing=s.has.includes('double'),out=[];
+  const r=GARDEN[s.room],P=geometry(r),A=s.on===VAULT?{x:VAULTS[s.room][1],y:FLOOR,w:VAULTS[s.room][2]-VAULTS[s.room][1],h:48,kind:'ground'}:P[s.on],dash=s.has.includes('dash'),wing=s.has.includes('double'),out=[];
   const gap=(a0,a1,b0,b1)=>Math.max(0,Math.max(a0,b0)-Math.min(a1,b1)),ok=(rise,g)=>rise<=42&&g<=72||dash&&rise<=36&&g<=152||wing&&(rise<=88&&g<=104||rise<=42&&g<=130);
-  const carry={abilities:s.has.filter(h=>h==='dash'||h==='double'),seals:s.has.filter(h=>h==='leaf'||h==='tide')};
-  P.forEach((B,on)=>{if(on!==s.on&&ok(A.y-B.y,gap(A.x,A.x+A.w,B.x,B.x+B.w)))out.push({...s,on});});
-  for(const it of [r.upgrade,r.seal])if(it&&!s.has.includes(it.id)&&it.y===A.y&&it.x>A.x&&it.x<A.x+A.w)out.push({...s,has:[...s.has,it.id].sort()});
-  const go=(to)=>{const b=GARDEN[to].doors.find(d=>d.to===s.room),g=under(GARDEN[to],...b.land);return {...s,room:to,on:geometry(GARDEN[to]).findIndex(p=>p.x===g.x&&p.y===g.y)};};
+  const carry={abilities:s.has.filter(h=>['dash','double','stomp','heart'].includes(h)),seals:s.has.filter(h=>h==='leaf'||h==='tide')};
+  // (v3.7) a room with rock in it: its floor is two places, before the wall and behind it; the slab joins them once broken
+  const stomp=s.has.includes('stomp');
+  if(VAULTS[s.room]){
+    const open=s.has.includes('b:'+s.room),roof=P.findIndex(p=>p.kind==='mass'&&p.x===VAULTS[s.room][0]);
+    if(s.on===VAULT){if(open&&wing)out.push({...s,on:roof});}
+    else if(s.on===roof&&stomp)out.push({...s,on:VAULT,has:[...new Set([...s.has,'b:'+s.room])].sort()});
+  }
+  // each shard is stilled from the ground it stands on (Codex: all three at once proved nothing)
+  if(stomp)(r.chimes||[]).forEach(([x,y],i)=>{if(!s.has.includes('c'+i)&&y===A.y&&x>A.x&&x<A.x+A.w)out.push({...s,has:[...s.has,'c'+i].sort()});});
+  if(s.on!==VAULT)P.forEach((B,on)=>{if(on!==s.on&&(B.kind!=='mass'||B.y>=184&&B.w>=32)&&ok(A.y-B.y,gap(A.x,A.x+A.w,B.x,B.x+B.w)))out.push({...s,on});});
+  for(const it of [r.upgrade,r.seal])if(it&&!s.has.includes(it.id)&&it.y===A.y&&it.x>A.x&&it.x<A.x+A.w&&(it.id!=='tide'||['c0','c1','c2'].every(c=>s.has.includes(c)))&&(!it.needs||s.has.includes(it.needs))&&(it.id!=='heart'||s.on===VAULT))out.push({...s,has:[...s.has,it.id].sort()});
+  const go=(to)=>{const b=GARDEN[to].doors.find(d=>d.to===s.room),g=under(GARDEN[to],...b.land);return {...s,room:to,on:VAULTS[to]&&b.side==='left'?VAULT:geometry(GARDEN[to]).findIndex(p=>p.x===g.x&&p.y===g.y)};};
   for(const d of r.doors){
-    const reach=d.side==='left'?A.y===FLOOR&&A.x===0:d.side==='right'?A.y===FLOOR&&A.x+A.w===r.width:d.side==='down'?gap(A.x,A.x+A.w,...d.at)<=72&&A.kind==='ground'||A.x+A.w>d.at[0]&&A.x<d.at[1]
-      :A.y-d.top<=(wing?88:42)&&gap(A.x,A.x+A.w,...d.at)<=20;
+    const reach=(!d.crack&&d.crack!==0||stomp)&&(d.side==='left'?A.y===FLOOR&&A.x===0&&(!VAULTS[s.room]||s.on===VAULT):d.side==='right'?A.y===FLOOR&&A.x+A.w===r.width:d.side==='down'?gap(A.x,A.x+A.w,...d.at)<=72&&A.kind==='ground'||A.x+A.w>d.at[0]&&A.x<d.at[1]
+      :A.y-d.top<=(wing?88:42)&&gap(A.x,A.x+A.w,...d.at)<=20);
     if(reach&&(d.side==='up'||canEnter(d,carry)))out.push(go(d.to));
   }
-  if(r.shortcut&&s.has.includes(r.seal.id)&&Math.abs(r.shortcut[1]-A.y)<1&&r.shortcut[0]>A.x-20&&r.shortcut[0]<A.x+A.w+20)out.push({...s,room:'atrium',on:0});
+  if(r.shortcut&&s.has.includes(r.shortcut[3])&&Math.abs(r.shortcut[1]-A.y)<1&&r.shortcut[0]>A.x-20&&r.shortcut[0]<A.x+A.w+20)out.push({...s,room:'atrium',on:0});
   return out;
 }
+const VAULTS={bellpit:[120,0,232],seedroot:[104,16,120],deepdrain:[240,0,288]};   // room: [the x of its roof, from, to of the floor behind the rock]
+const VAULT=-1;   // (behind the rock: the bell pit's tunnel, the seed hollow's vault)
 const key=s=>[s.room,s.on,s.has.join()].join('|');
 test('v3.6: from every place the first journey can reach, with whatever is carried there, the way to both seals and home is open',()=>{
   const first={room:'atrium',on:0,has:[]},seen=new Map([[key(first),first]]),into=new Map(),queue=[first];
@@ -70,14 +83,17 @@ test('v3.6: from every place the first journey can reach, with whatever is carri
   const states=[...seen.values()];
   for(const s of states){
     if(!s.has.includes('dash'))assert.ok(!['belfry','bellroot','culvert','canopy'].includes(s.room),`${key(s)}: past the gate without the wind's step`);
-    if(!s.has.includes('double'))assert.ok(s.room!=='canopy'&&!s.has.includes('tide')&&!s.has.includes('leaf'),`${key(s)}: over the beacon without the wings`);
+    if(!s.has.includes('double'))assert.ok(s.room!=='canopy'&&!s.has.includes('stomp')&&!s.has.includes('leaf'),`${key(s)}: over the beacon or on the terrace without the wings`);
+    if(!s.has.includes('stomp'))assert.ok(!['deepdrain','echoheart','seedroot'].includes(s.room)&&!s.has.includes('tide'),`${key(s)}: in the deep without the stomp`);
   }
   assert.deepEqual([...new Set(states.map(s=>s.room))].sort(),Object.keys(GARDEN).sort(),'every place can be reached');
 });
 test('v3.6: a keeper with nothing who drops through the garden comes up again beside it, and every way under it lets out by a plain jump',()=>{
-  const walk=(room,on,goal)=>{const seen=new Set(),q=[{room,on,has:[]}];while(q.length){const s=q.shift();if(seen.has(key(s)))continue;seen.add(key(s));if(s.room===goal)return true;q.push(...steps(s));}return false;};
+  const walk=(room,on,goal,has=[])=>{const seen=new Set(),q=[{room,on,has}];while(q.length){const s=q.shift();if(seen.has(key(s)))continue;seen.add(key(s));if(s.room===goal)return true;q.push(...steps(s));}return false;};
   assert.ok(walk('depths',geometry(ROOMS.depths).indexOf(under(ROOMS.depths,512,FLOOR)),'archive'));
-  for(const [id,up] of [['cellar','archive'],['culvert','aqueduct'],['bellroot','belfry']]){const d=PATHS[id].doors.find(d=>d.side==='up');assert.equal(d.to,up);assert.ok(walk(id,geometry(PATHS[id]).indexOf(under(PATHS[id],...d.land)),up),`${id}: no way up`);}
+  for(const [id,up] of [['cellar','archive'],['culvert','aqueduct'],['bellroot','belfry'],['bellpit','bellroot']]){const d=GARDEN[id].doors.find(d=>d.side==='up');assert.equal(d.to,up);assert.ok(walk(id,geometry(GARDEN[id]).indexOf(under(GARDEN[id],...d.land)),up),`${id}: no way up`);}
+  // (v3.7) under the bell pit everyone has the wings and the stomp, and the climbs ask for the wings
+  for(const [id,up] of [['deepdrain','culvert'],['echoheart','depths'],['seedroot','cellar']])assert.ok(walk(id,geometry(GARDEN[id]).indexOf(under(GARDEN[id],...GARDEN[id].doors.find(d=>d.side==='up').land)),up,['dash','double','stomp']),`${id}: no way up`);
 });
 test('v3.6: the ways under the garden are not gardens: the story\'s seven rooms, fifteen lanterns and twenty-four shards stay',()=>{
   assert.equal(Object.keys(ROOMS).length,7);assert.equal(LAMP_TOTAL,15);assert.equal(GEM_TOTAL,24);
@@ -104,5 +120,39 @@ test('one who falls into a lower room holding a direction still comes down on gr
     const to = GARDEN[d.to], back = to.doors.find(b => b.to === id), [x] = back.land;
     // 140 px of fall at a walk of 150 px/s: under 80 px to either side
     for (const p of pitsOf(to)) if (!p.way) assert.ok(x + 90 <= p.x || x - 80 >= p.x + p.w, `${id} to ${d.to}: ${x} is beside the thorns at ${p.x}`);
+  }
+});
+
+// ---- v3.7, the deep (docs/decisions/0025)
+test('v3.7: the deep holds nothing the story counts, belongs to the first journey, and its slabs lie flush in the floor',()=>{
+  for(const [id,r] of Object.entries(DEEP)){
+    assert.deepEqual([r.lamps,r.gems,r.path],[[],[],true]);assert.ok(EPITHETS[id]&&EPITHETS[id].length<=12);assert.ok(!NIGHT_GARDEN[id]);
+    assert.ok(under(r,...r.checkpoint));for(const l of r.lore)assert.ok(under(r,l.x,l.y));
+    for(const [x,y] of r.chimes||[])assert.ok(under(r,x,y),`${id}: a shard in the air`);
+    assert.equal(sanitizeSave({room:id},'night').room,'atrium');assert.equal(sanitizeSave({room:id},'day').room,id);
+  }
+  for(const [id,r] of Object.entries(GARDEN))for(const [x,y,w] of r.cracks||[]){
+    const flush=(px)=>geometry(r).some(p=>!p.oneWay&&p.y===y&&px>=p.x&&px<=p.x+p.w);
+    assert.ok(flush(x)&&flush(x+w)&&!geometry(r).some(p=>p.y===y&&p.x<x+w&&p.x+p.w>x),`${id}: the slab at ${x}`);
+  }
+});
+test('v3.7: what a stomp has broken stays broken, and only for one who has it, on the first journey',()=>{
+  const all=[...BREAKABLE],has={abilities:['stomp'],broken:[...all,'atrium:0','echoheart:c9',3]};
+  assert.deepEqual(sanitizeSave(has).broken,all);assert.deepEqual(sanitizeSave(has).abilities,['dash','double','stomp']);
+  assert.deepEqual(sanitizeSave({broken:all}).broken,[]);assert.equal(sanitizeSave(has,'night').broken,undefined);
+  const s=sanitizeSave({abilities:['stomp'],broken:['cellar:0']});
+  assert.equal(slabsOf('cellar',s).length,0);assert.equal(slabsOf('depths',s).length,1);assert.equal(slabsOf('depths',sanitizeSave({},'night')).length,0);
+  assert.equal(sealFree(GARDEN.echoheart,'echoheart',s),false);assert.equal(sealFree(GARDEN.echoheart,'echoheart',sanitizeSave(has)),true);
+  assert.equal(heartsOf(s),5);assert.equal(heartsOf(sanitizeSave({abilities:['heart']})),6);assert.equal(heartsOf(sanitizeSave({abilities:['heart']},'night')),5);
+  assert.equal(can(sanitizeSave({},'night'),'stomp'),false);assert.equal(can(sanitizeSave({},'far'),'stomp'),false);assert.equal(can(s,'stomp'),true);
+});
+test('v3.7: a garden finished before the deep was opened stays finished, and its seal still opens what it opened',()=>{
+  const old=sanitizeSave({room:'depths',checkpoint:[831,142],abilities:['dash','double'],seals:['leaf','tide'],ended:true});
+  assert.equal(old.ended,true);assert.deepEqual(old.checkpoint,[831,142]);assert.ok(canEnter(ROOMS.depths.doors.find(d=>d.to==='culvert'),old));
+});
+test('v3.7: a room of the long night is the day\'s room, but for the ways down to the deep and the slabs',()=>{
+  for(const [id,r] of Object.entries(NIGHT_GARDEN)){
+    const day=GARDEN[id];for(const k of Object.keys(day))if(k!=='doors'&&k!=='cracks')assert.equal(r[k],day[k],`${id}.${k}`);
+    assert.ok(r.lamps&&r.nightLore&&!r.cracks);assert.deepEqual(r.doors,day.doors.filter(d=>!d.day));
   }
 });

@@ -21,7 +21,7 @@
   check('a v3.5 record is taken up where it was left, by day and by night, and nothing carries the keeper off',!moved.length,moved);
   __px.input.tap('map');step(3);
   const unknown=[...document.querySelectorAll('.atlas-room.unknown')].filter(e=>e.classList.contains('path')).length;
-  check('the map of an old record has the three ways under the garden as yet unknown',document.querySelectorAll('.atlas-room.path').length===3&&unknown===3,{unknown});
+  check('the map of an old record of the night has the three ways under the garden as yet unknown',document.querySelectorAll('.atlas-room.path').length===3&&unknown===3,{unknown});
   __px.input.tap('map');step(3);
   __lumen.leaveToTitle();
   localStorage.setItem(KEY.day,JSON.stringify({room:'atrium',checkpoint:[390,254],abilities:['dash','double'],seals:['leaf','tide'],gems:[],visited:['atrium'],ended:true,seconds:300,rev:rev+=100}));
@@ -42,8 +42,6 @@
     warp(low,x,y);__px.input.hold('jump');__px.input.hold('right');for(let i=0;i<90&&state().room===low;i++)step(1);step(55);const a=state();__px.input.releaseAll();step(40);const b=state();
     if(a.room!==up||b.room!==up||!b.grounded)back.push({low,room:a.room,then:b.room,x:b.x,y:b.y});}
   check('leaping out of a way with the keys still held ends on the bank above',!back.length,back);
-  __px.set({abilities:['dash'],seals:[]});__px.input.releaseAll();__px.set({warp:{room:'depths',x:809,y:169}});step(1);__px.input.tap('interact',2);step(3);const reach=state().seals;warp('depths',831,142);__px.input.tap('interact',2);step(3);
-  check('a seal is taken standing on its ledge, not from under it',!reach.length&&state().seals.includes('tide'),{under:reach,on:state().seals});
   // each in its own time, in the room itself
   warp('garden',590);__px.set({health:5});let told=true;for(let i=0;i<900&&state().health===5;i++){step(1);const e=state().enemies.find(e=>e.x>500);if(state().health<5)told=e.state==='lunge'||e.state==='rest';}
   check('a creature only hurts in its leap, never by being touched',told&&state().health===4,{told,health:state().health});

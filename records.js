@@ -40,7 +40,7 @@ const metIn = log => log.runs.some(r => r.duels.length > 0 || r.ev.some(e => e[1
 function milestones(run, met) {
   const at = p => { const e = run.ev.find(p); return e ? e[0] : null; };
   const got = id => at(e => e[1] === 'get' && e[2] === id), lamp = n => at(e => e[1] === 'lamp' && e[2] >= n), end = at(e => e[1] === 'end');
-  if (run.journey === 'day') return [['바람의 걸음', got('dash')], ['새벽의 날개', got('double')], ['잎의 인장', got('leaf')], ['물결의 인장', got('tide')], ['정원의 끝', end]];
+  if (run.journey === 'day') return [['바람의 걸음', got('dash')], ['새벽의 날개', got('double')], ...(got('stomp') === null ? [] : [['울림 내려찍기', got('stomp')]]), ['잎의 인장', got('leaf')], ['물결의 인장', got('tide')], ['정원의 끝', end]];
   if (run.journey === 'night') {
     const won = run.duels.find(d => d.end === 'won');
     return [['첫 등불', lamp(1)], [`등불 ${MEETING.after}`, lamp(MEETING.after)],

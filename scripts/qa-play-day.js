@@ -36,12 +36,20 @@
   const HUMAN=!new URLSearchParams(location.search).has('swift'),think=n=>{if(HUMAN){rel();step(n);}};
   /** Cut whatever stands in the way at the keeper's height; @returns whether to stand and let it come into the blade. */
   // ?passive: the same route without ever lifting the blade (what the garden costs someone who only walks)
-  const PASSIVE=new URLSearchParams(location.search).has('passive');
+  const PASSIVE=new URLSearchParams(location.search).has('passive'),NAIVE=new URLSearchParams(location.search).has('naive');
   function fend(s,dir){
     if(PASSIVE)return false;
     const hx=s.x+5;let wait=false;
+    // (v3.7) a seed that comes is struck home; a stoneback is not cut from in front but come down on (?naive: it is hacked at)
+    if(s.seeds.some(q=>!q.back&&Math.abs(q.x-hx)<34&&Math.abs(q.y-s.y-9)<24)&&ticks-lastCut>17){const q=s.seeds.find(q=>!q.back);if((q.x-hx)*dir>-9){tap('attack');lastCut=ticks;}}
     for(const e of s.enemies){
       if(e.hp<=0)continue;
+      if(!NAIVE&&e.kind==='shell'&&e.state!=='flip'&&s.abilities.includes('stomp')){
+        const ex=(e.x-hx)*dir;
+        if(s.grounded&&ex>14&&ex<62&&Math.abs(e.y-7-s.y-9)<24){tap('jump',16);wait=false;return false;}
+        if(!s.grounded&&!s.stomp&&Math.abs(ex)<11&&s.y+18<e.y-18){__px.input.hold('down');tap('attack',2);step(3);__px.input.release('down');return false;}
+        if(ex>0)continue;
+      }
       const ex=(e.x-hx)*dir,ey=Math.abs((e.fly?e.y:e.y-7)-(s.y+9));
       if(ex>-4&&ex<40&&ey<24&&ticks-lastCut>17){tap('attack');lastCut=ticks;}
       if(ex>-4&&ex<48&&ey<24)wait=true;
@@ -138,24 +146,60 @@
     if(S().room==='atrium')think(90);
     return S().room==='atrium';
   }
+  /** (v3.7) Down on x from a jump: the stomp. */
+  function stomp(x,on){
+    for(let t=0;t<4;t++){
+      if(!(S().y===254?walkTo(x,4):walkOn(x,4))){step(10);continue;}
+      const before=(S().broken||[]).length;think(20);tap('jump',14);step(16);__px.input.hold('down');tap('attack',2);step(3);rel();
+      for(let k=0;k<60&&!S().grounded;k++)step();step(14);
+      if((S().broken||[]).length>before)return true;
+    }
+    return false;
+  }
+  /** The bell pit: up on the terrace, the stomp, and down through the slab. */
+  function bellpit(){
+    for(let t=0;t<4&&!S().abilities.includes('stomp');t++)if(climb([[274,238,184]])){walkOn(188,4);step(20);}
+    think(90);return S().abilities.includes('stomp')&&stomp(96)&&(land(),S().y===254);
+  }
+  /** The stoneway: to the rock that shuts it, over it and down through its roof. */
+  function drain(){
+    for(let t=0;t<5;t++){
+      if(S().y===254&&S().x<280)return true;
+      if(S().y===254&&!walkTo(326,4))continue;
+      think(20);if(!jumpOnto(296,184))continue;
+      if(stomp(216)){land();if(S().y===254&&S().x<280)return true;}
+      if(S().y<254&&S().x>300)descend();
+    }
+    return false;
+  }
+  /** The chime bed: still the three shards, take the seal, home by the light beside it. */
+  function chimes(){
+    if(!stomp(800)||!climb([[566,604,184]])||!stomp(624)||!climb([[654,726,136]])||!stomp(752))return false;
+    think(60);descend();
+    for(let t=0;t<4&&!S().seals.includes('tide');t++){walkTo(504,4);step(20);}
+    think(60);
+    for(let t=0;t<3&&S().room!=='atrium';t++){walkTo(560,5);rel();tap('interact');for(let k=0;k<220&&S().room!=='atrium';k++)step();step(20);}
+    if(S().room==='atrium')think(90);
+    return S().seals.includes('tide')&&S().room==='atrium';
+  }
   const go=(what,ok)=>{log.push(`${(ticks/60).toFixed(0)}s ${what}: ${ok?'ok':'FAILED'} @${S().room} x${Math.round(S().x)} y${Math.round(S().y)} hp${S().health}`);return ok;};
 
   __px.pause(true);
   document.getElementById('confirm-restart').click();step(2);
   const fresh=S().mode==='day'&&S().abilities.length===0&&S().seals.length===0&&S().gems===0,ranBefore=S().records.day?S().records.day.runs:0;
   think(90);
-  // the route a player who knows the garden takes: the wind's step in the west, the dawn's wings in the east, the leaf
-  // under the glass, the tide in the deep, and home
+  // the route a player who knows the garden takes: the wind's step in the west, the dawn's wings in the east, down under
+  // the bell for the stomp and the tide's seal, the leaf under the glass, and home
   const ROUTE=[
     ['door','garden'],['door','archive'],['relic','dash'],['door','garden'],['door','atrium'],
-    ['door','aqueduct'],['door','belfry'],['relic','double'],['door','aqueduct'],['door','atrium'],
+    ['door','aqueduct'],['door','belfry'],['relic','double'],
+    ['door','bellroot'],['door','bellpit'],['bellpit'],['door','deepdrain'],['drain'],['door','echoheart'],['chimes'],   // (v3.7) down under the bell to the tide's seal
     ['door','canopy'],['seal','leaf',[[540,548,232],[588,604,200],[656,720,152]],758,812],
-    ['down'],['door','garden'],['door','depths'],['seal','tide',[[700,700,216],[738,804,160]],836,880],
   ];
   let alive=true;
   for(const [verb,arg,hops,x,backX] of ROUTE){
     if(!alive)break;
-    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='seal'?seal(arg,hops,x,backX):descend());
+    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='bellpit'?bellpit():verb==='chimes'?chimes():verb==='drain'?drain():verb==='seal'?seal(arg,hops,x,backX):descend());
   }
   let ended=false;
   if(alive&&S().seals.length===2){

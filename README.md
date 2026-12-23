@@ -14,8 +14,9 @@ who stayed behind), and **the far road** (opens after the first two).
 | jump | Space, Z or K | ↑ |
 | attack | J or X | J |
 | dash | Shift, C or L | ⇢ |
+| stomp (once found) | in the air: ↓ + attack | ▼ |
 | look · next | E or Enter | E |
-| drop through a ledge | ↓ or S | |
+| drop through a ledge | ↓ or S | ▼ (with the stomp) |
 | map · chronicle | M · N | icons |
 | pause | Esc or P | Ⅱ |
 

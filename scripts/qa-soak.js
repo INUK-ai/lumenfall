@@ -2,7 +2,7 @@
 // &mode=night for the long night). Nothing is expected to be achieved: after every half second the things that must
 // always be true are checked, and the first breach of each is kept with its tick. The invariants are Codex's list.
 (async()=>{
-  const W=await import('/world.js'),ROOMS=W.GARDEN,ids=Object.keys(ROOMS),lit=Object.keys(W.ROOMS);
+  const W=await import('/world.js'),ROOMS=new URLSearchParams(location.search).get('mode')==='night'?W.NIGHT_GARDEN:W.GARDEN,ids=Object.keys(ROOMS),lit=Object.keys(W.ROOMS);
   let seed=0x2f6e2b1;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const state=()=>__px.state(),breach={},seen=new Set();
   const must=(name,ok,evidence)=>{if(!ok&&!breach[name])breach[name]={tick:state().tick??0,evidence};};
@@ -43,9 +43,9 @@
     if(s.lamps.length>lamps)kindled+=s.lamps.length-lamps;
     must('position and speed are finite',[s.x,s.y,s.vx,s.vy].every(Number.isFinite),{x:s.x,y:s.y,vx:s.vx,vy:s.vy});
     must('the keeper stays inside the room',!!R&&s.x>=0&&s.x<=R.width-8&&s.y>-40&&s.y<330,{room:s.room,x:s.x,y:s.y});
-    must('health stays between 1 and 5',s.health>=1&&s.health<=5,s.health);
+    must('health stays between 1 and what the save holds',s.health>=1&&s.health<=W.heartsOf(sv),s.health);
     const clean=W.sanitizeSave(sv,mode);
-    must('the save is what the sanitizer would keep',clean.gems.join()===sv.gems.join()&&clean.lamps.join()===sv.lamps.join()&&(clean.abilities.join()===sv.abilities.join()||sv.abilities.includes('double')&&clean.abilities.length===2)&&clean.seals.join()===sv.seals.join()&&clean.ended===sv.ended&&clean.room===sv.room,{gems:sv.gems,lamps:sv.lamps,abilities:sv.abilities,seals:sv.seals,room:sv.room,ended:sv.ended,clean});
+    must('the save is what the sanitizer would keep',clean.gems.join()===sv.gems.join()&&clean.lamps.join()===sv.lamps.join()&&(clean.abilities.join()===sv.abilities.join()||sv.abilities.includes('double')&&!sv.abilities.includes('dash')&&clean.abilities.filter(a=>a!=='dash').join()===sv.abilities.join())&&clean.seals.join()===sv.seals.join()&&clean.ended===sv.ended&&clean.room===sv.room,{gems:sv.gems,lamps:sv.lamps,abilities:sv.abilities,seals:sv.seals,room:sv.room,ended:sv.ended,clean});
     must('ids are unique',new Set(sv.gems).size===sv.gems.length&&new Set(sv.lamps).size===sv.lamps.length,{gems:sv.gems,lamps:sv.lamps});
     must('shards held never fall below zero',s.held>=0&&(mode==='night'?s.held===sv.gems.length-sv.lamps.length:sv.lamps.length===0),{held:s.held});
     must('a lantern never goes out',s.lamps.length>=lamps,{before:lamps,now:s.lamps.length});lamps=s.lamps.length;
@@ -57,7 +57,7 @@
     must('the living kits keep running',s.life&&s.life.kits>0,s.life);
   }
   __px.input.releaseAll();
-  const names=['position and speed are finite','the keeper stays inside the room','health stays between 1 and 5','the save is what the sanitizer would keep','ids are unique','shards held never fall below zero','a lantern never goes out','a woken room holds no gloom','the gloom stays inside the room','the gloom stays out of burning light','an ending has what it takes','the other journey is not touched','the living kits keep running','a lantern never goes out, look by look','the gloom stays out of burning light, look by look'];
+  const names=['position and speed are finite','the keeper stays inside the room','health stays between 1 and what the save holds','the save is what the sanitizer would keep','ids are unique','shards held never fall below zero','a lantern never goes out','a woken room holds no gloom','the gloom stays inside the room','the gloom stays out of burning light','an ending has what it takes','the other journey is not touched','the living kits keep running','a lantern never goes out, look by look','the gloom stays out of burning light, look by look'];
   const results=names.map(name=>({name:`soak (${mode}): ${name}`,pass:!breach[name],evidence:breach[name]||'held for every sample'}));
   results.push({name:`soak (${mode}): the run went somewhere`,pass:seen.size>=5&&hits>0&&entered>0&&(mode!=='night'||kindled>0)&&state().life.reacted>0,evidence:{reacted:state().life.reacted,ticks:ROUNDS*30,rooms:[...seen],doorsTaken:entered,hits,kindled,lamps}});
   localStorage.removeItem('lumenfall.qa.v1');localStorage.removeItem('lumenfall.qa.night.v1');localStorage.removeItem('lumenfall.qa.records.v1');

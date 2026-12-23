@@ -28,7 +28,10 @@
     ['duel-dim',1.38,[146,1800],1.4],['duel-fold-high',.42,[523,2200],.6],['duel-fold-back',.25,[100,1400],.3],['duel-fold-beacon',.5,[293,2400],.9],
     ['duel-peel-1',.9,[293,810],1.3],['duel-peel-2',1.1,[440,1318],1.6],['duel-peel-3',1.4,[587,1174],1.8],['duel-beacon-dim',.55,[220,1600],.9],
     ['duel-call-name',1.6,[293,587],1.6],['duel-question',1.25,[329,440],1.4],['duel-reset',1.05,[110,1800],1.2],
-    ['encounter-glimpse',.4,[196,700],.8,.01],['encounter-appear',.9,[146,1200],1.2],['encounter-retreat',.7,[220,900],1.2]];
+    ['encounter-glimpse',.4,[196,700],.8,.01],['encounter-appear',.9,[146,1200],1.2],['encounter-retreat',.7,[220,900],1.2],
+    // v3.7 (the sound bot): the stomp, the slabs, the shards of the bell, the pod and its seed
+    ['stomp-draw',.09,[220,2100],.2],['stomp',.51,[41,900],1.2],['stomp-bounce',.16,[196,392],.3],['slab-stir',.11,[82,680],.2],['slab',.36,[46,1500],.4],
+    ['chime-hum',1.5,[293,440],1.4,.01],['chime-still',1.75,[293,587],1.6],['pod-swell',.5,[174,1050],.2],['pod-spit',.1,[150,1300],.25],['seed-back',.12,[880,3600],.3],['seed-burst',.08,[120,1200],.2]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;

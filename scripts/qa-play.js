@@ -4,7 +4,7 @@
 // numbers flatter the game (Gemini: read its times as 1.8 to 2.5 times longer for a first-time player); what it
 // proves is that the night can be finished, and where it costs hearts and shards on the way.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),ROOMS=W.GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),ROOMS=W.NIGHT_GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0;

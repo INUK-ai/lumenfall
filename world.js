@@ -6,6 +6,8 @@ const ledge = (x,y,w) => ({x:Math.round(x/8)*8,y:Math.round(y/8)*8,w:Math.round(
 // (v3.6, docs/decisions/0024) The ways out of a room are its own edges, not doors: walk off the west or east side, drop
 // through a hole of the floor, leap up through a shaft. `land` is where a keeper who comes back through it stands:
 // [x of the body's middle, y of the ground]. `at` is the span of x of a hole or a shaft, `top` the height the feet pass.
+/** (v3.7) Living rock: solid from every side, for the walls and roofs of the deep rooms. */
+const mass = (x,y,w,h) => ({x,y,w,h,kind:'mass'});
 const west = (to,label,more={}) => ({side:'left',x:0,y:FLOOR,to,label,land:[32,FLOOR],...more});
 const east = (to,label,more={}) => ({side:'right',x:0,y:FLOOR,to,label,land:null,...more});          // (x and land: from the room's width, below)
 const down = (at,to,label,land,more={}) => ({side:'down',x:(at[0]+at[1])/2,y:ROOM_HEIGHT,at,to,label,land,...more});
@@ -39,20 +41,22 @@ export const ROOMS = {
   belfry: {name:'뿌리 종탑',english:'THE ROOT BELFRY',width:800,seed:59,theme:'belfry',map:[4,1],spawn:[52,254],
     // the belfry: two steps to the east floor and the relic; with the wings the keeper climbs back over the bell to a hidden loft
     platforms:[floor(0,456),floor(504,296),ledge(392,240,88),ledge(480,208,80),ledge(528,144,96),ledge(416,112,88),ledge(312,112,80)],lamps:[[368,208],[712,216]],
-    doors:[west('aqueduct','마른 수로'),down([456,504],'bellroot','메아리 뿌리굴',[392,272])],checkpoint:[108,272],upgrade:{id:'double',x:548,y:272,name:'새벽의 날개',label:'ABILITY DISCOVERED',text:'공중에서 {jump} 키를 한 번 더 · 등대 위 유리 온실로 뛰어오르고, 저수조의 높은 선반도 올라 보세요.'},
+    doors:[west('aqueduct','마른 수로'),down([456,504],'bellroot','메아리 뿌리굴',[392,272])],checkpoint:[108,272],upgrade:{id:'double',x:548,y:272,name:'새벽의 날개',label:'ABILITY DISCOVERED',text:'공중에서 {jump} 키를 한 번 더 · 등대 위 유리 온실로 뛰어오르고, 종탑 아래 울리는 뿌리굴도 살펴보세요.'},
     gems:[[416,224],[520,192],[344,96],[592,128],[180,176],[660,176]],enemies:[{x:290,y:272,min:196,max:288}],lore:[],
   },
   canopy: {name:'유리 온실',english:'THE GLASS CANOPY',width:880,seed:67,theme:'canopy',map:[2,0],spawn:[52,254],
     // the greenhouse: over the top and across (a dash from the second step), back along the floor; a low shelf hides past the way home
     platforms:[floor(0,384),floor(504,376),ledge(168,232,96),ledge(272,200,112),ledge(512,232,80),ledge(584,200,80),ledge(704,152,128),ledge(832,184,48)],lamps:[[144,208],[680,208]],
     doors:[down([384,504],'atrium','고요한 등대',[320,272])],checkpoint:[104,272],seal:{id:'leaf',x:758,y:152,name:'잎의 인장',text:'등대에 첫 꽃이 피어납니다. 등대로 돌아가는 빛이 열렸어요.'},
-    gems:[[192,216],[320,184],[856,168],[444,188],[548,216],[624,184],[768,136]],enemies:[{x:480,y:218,min:376,max:690,fly:true}],lore:[],shortcut:[812,152,'atrium'],
+    gems:[[192,216],[320,184],[856,168],[444,188],[548,216],[624,184],[768,136]],enemies:[{x:480,y:218,min:376,max:690,fly:true}],lore:[],shortcut:[812,152,'atrium','leaf'],
   },
   depths: {name:'잠긴 저수조',english:'THE SUBMERGED RESERVOIR',width:960,seed:79,theme:'depths',map:[1,2],spawn:[52,254],
     platforms:[floor(0,560),floor(624,336),ledge(176,216,96),ledge(392,176,96),ledge(648,216,96),ledge(792,160,96)],
-    doors:[west('cellar','묵은 뿌리 움'),east('culvert','숨은 지하 물길',{shortcut:'tide'}),up([392,488],104,'garden','이끼 묘상',[344,272],{requires:'double'})],
-    checkpoint:[112,272],seal:{id:'tide',x:836,y:160,name:'물결의 인장',text:'등대에 두 번째 꽃이 피어납니다. 저수조의 동쪽 수문이 열렸어요.'},gems:[],
-    enemies:[{x:716,y:272,min:690,max:744},{x:800,y:212,min:745,max:840,fly:true}],lore:[],shortcut:[880,160,'atrium'],
+    doors:[west('cellar','묵은 뿌리 움'),east('culvert','숨은 지하 물길',{shortcut:'tide'}),down([560,624],'echoheart','깊은 울림터',[440,272],{crack:0}),up([392,488],104,'garden','이끼 묘상',[344,272],{requires:'double'})],
+    checkpoint:[112,272],pedestal:[836,160],gems:[],
+    enemies:[{x:716,y:272,min:690,max:744},{x:800,y:212,min:745,max:840,fly:true}],
+    // (v3.7, docs/decisions/0025) the seal that stood on this ledge sank; its stone says where
+    lore:[{x:836,y:160,text:'축에 끼워 둔 물결의 인장은 종이 울던 밤 아래로 가라앉았어요. 종탑 아래, 울리는 뿌리를 따라가세요.',after:'물결의 인장이 놓여 있던 자리예요. 멈춘 물이 다시 당신을 따라 흘러요.'}],shortcut:[880,160,'atrium','tide'],
   },
 };
 /** (v3.6) The root ways under the garden: what the holes of the upper rooms lead to. They are ways, not gardens: no
@@ -62,26 +66,59 @@ const stairs=(x,step)=>[232,192,152,112,72].map((y,i)=>ledge(x+step*i,y,96));
 export const PATHS = {
   cellar: {name:'묵은 뿌리 움',english:'THE OLD ROOT CELLAR',width:800,seed:131,theme:'cellar',path:true,map:[0,2],spawn:[772,254],
     platforms:[floor(0,216),floor(272,528),...stairs(448,40)],
-    doors:[east('depths','잠긴 저수조'),up([608,704],40,'archive','이슬 저장고',[392,272])],
+    doors:[east('depths','잠긴 저수조'),down([216,272],'seedroot','깊은 씨앗굴',[330,272],{crack:0}),up([608,704],40,'archive','이슬 저장고',[392,272])],
     checkpoint:[312,272],gems:[],enemies:[{x:600,y:272,min:544,max:650}],
     lore:[{x:112,y:272,text:'일곱 방 밖의 뿌리 움이에요. 등불은 없지만, 동쪽 발판이 저장고의 빛으로 이어져요.'}],
     nightLore:{x:112,y:FLOOR,text:'위에서 켠 불빛이 흙틈으로 스며요. 긴 밤에도 뿌리 길은 빛을 기억해요.'}},
   culvert: {name:'숨은 지하 물길',english:'THE HIDDEN CONDUIT',width:1600,seed:149,theme:'culvert',path:true,map:[2,2],span:2,spawn:[1059,254],
     // (its hole lies past the aqueduct's own gate of thorns, so whoever falls here has the wind's step: the design bot)
     platforms:[floor(0,232),floor(296,288),floor(640,640),floor(1432,168),ledge(376,232,96),...stairs(640,40)],
-    doors:[west('depths','잠긴 저수조',{shortcut:'tide'}),east('bellroot','메아리 뿌리굴'),up([800,896],40,'aqueduct','마른 수로',[1056,272])],
-    checkpoint:[968,272],gems:[],enemies:[{x:390,y:272,min:360,max:450},{x:1190,y:272,min:1160,max:1216},{x:560,y:190,min:500,max:600,fly:true}],
+    doors:[west('depths','잠긴 저수조',{shortcut:'tide'}),east('bellroot','메아리 뿌리굴'),down([584,640],'deepdrain','깊은 돌수로',[544,272],{crack:0}),up([800,896],40,'aqueduct','마른 수로',[1056,272])],
+    checkpoint:[968,272],gems:[],enemies:[{x:390,y:272,min:360,max:436},{x:1190,y:272,min:1160,max:1216},{x:560,y:190,min:500,max:600,fly:true}],
     lore:[{x:1136,y:272,text:'등불 없이 이어진 물길이에요. 동쪽 가시밭은 바람의 걸음으로 건너고, 서쪽 끝 수문은 물결의 인장으로 열려요.'}],
     nightLore:{x:1136,y:FLOOR,text:'위의 불빛이 늘수록, 마른 물길의 깊은 곳도 훤해져요.'}},
   bellroot: {name:'메아리 뿌리굴',english:'THE ECHO ROOT HOLLOW',width:800,seed:163,theme:'bellroot',path:true,map:[4,2],spawn:[475,254],
     platforms:[floor(0,280),floor(336,464),...stairs(344,-40)],
-    doors:[west('culvert','숨은 지하 물길'),up([184,280],40,'belfry','뿌리 종탑',[480,272])],
+    doors:[west('culvert','숨은 지하 물길'),down([280,336],'bellpit','청동 뿌리터',[424,272],{day:true}),up([184,280],40,'belfry','뿌리 종탑',[480,272])],
     checkpoint:[552,272],gems:[],enemies:[{x:174,y:272,min:136,max:216},{x:690,y:206,min:640,max:750,fly:true}],
     lore:[{x:728,y:272,text:'금 간 종의 울림만 뿌리 끝에 맴돌아요. 서쪽 발판이 종탑으로 이어져요.'}],
     nightLore:{x:728,y:FLOOR,text:'일곱 방의 불빛이 종탑 아래까지 닿아요. 침묵하던 뿌리굴도 서서히 밝아 와요.'}},
 };
-/** Every place of the home garden: its seven rooms and the ways under them. */
-export const GARDEN = {...ROOMS,...PATHS};
+/** (v3.7, docs/decisions/0025) The deep: four rooms under the ways, of the first journey alone. The bell pit teaches the
+ *  stomp, the stoneway asks for it, the chime bed holds the tide's seal, the seed hollow is a way one may choose. The
+ *  names are the world bot's. `mass` is rock, `cracks` are the slabs a stomp breaks [x, y, w, h], `chimes` the shards of
+ *  the bell that still sound [x, y of the ground] and hold the seal until each is struck still. */
+export const DEEP = {
+  bellpit: {name:'청동 뿌리터',english:'THE BRONZE ROOTBED',width:800,seed:181,theme:'bellpit',map:[4,3],spawn:[395,254],
+    // (the terrace is a double jump over the floor: whoever has no wings yet climbs back up the stairs)
+    platforms:[floor(0,800),mass(0,0,24,216),mass(24,184,48,32),mass(120,184,128,32),mass(232,216,16,56),ledge(456,232,80),ledge(560,192,72),ledge(664,152,80),ledge(568,112,72),ledge(656,72,96)],cracks:[[72,184,48,32]],
+    doors:[west('deepdrain','깊은 돌수로'),up([656,752],40,'bellroot','메아리 뿌리굴',[400,272])],
+    checkpoint:[332,272],upgrade:{id:'stomp',needs:'double',x:184,y:184,name:'울림 내려찍기',label:'ABILITY DISCOVERED',text:'공중에서 {stomp} 내려찍기 · 금 간 바닥을 깨고, 단단한 등껍질을 뒤집습니다.'},gems:[],enemies:[],
+    lore:[{x:752,y:272,text:'타렌은 종의 떨림을 굳은 흙과 뿌리 끝까지 내려 보내 잠든 싹을 깨우곤 했어요. 그 울림이 아직 이 아래 남아 있어요.'}]},
+  deepdrain: {name:'깊은 돌수로',english:'THE DEEP STONEWAY',width:1600,seed:191,theme:'deepdrain',map:[2,3],span:2,spawn:[1555,254],
+    // (its west end is shut by rock: over it, down through its roof, and out below)
+    platforms:[floor(0,520),floor(640,416),floor(1120,480),mass(120,0,24,216),mass(144,184,48,32),mass(240,184,64,32),mass(288,216,16,56),ledge(1184,232,80),ledge(752,208,72),ledge(872,144,64),ledge(784,80,88)],cracks:[[192,184,48,32]],
+    doors:[west('echoheart','깊은 울림터'),east('bellpit','청동 뿌리터'),up([784,872],40,'culvert','숨은 지하 물길',[964,272])],
+    checkpoint:[1500,272],gems:[],enemies:[{x:1340,y:272,min:1220,max:1390,kind:'shell'},{x:720,y:272,min:720,max:720,kind:'pod'},{x:400,y:272,min:350,max:440,kind:'shell'},{x:284,y:184,min:284,max:284,kind:'pod'}],
+    lore:[{x:1452,y:272,text:'돌등벌레의 앞은 바위 같고 배는 무르대요. 씨앗꼬투리가 뱉은 건, 칼로 치면 온 길로 돌아가고요.'}]},
+  echoheart: {name:'깊은 울림터',english:'THE SUNKEN CHIMEBED',width:960,seed:197,theme:'echoheart',map:[1,3],spawn:[915,254],
+    platforms:[floor(0,960),ledge(584,184,80),ledge(712,136,80),ledge(168,216,64),ledge(272,152,64),ledge(144,88,88)],
+    doors:[west('seedroot','깊은 씨앗굴'),east('deepdrain','깊은 돌수로'),up([144,232],40,'depths','잠긴 저수조',[448,272])],
+    checkpoint:[888,272],seal:{id:'tide',x:504,y:272,name:'물결의 인장',text:'마지막 울림이 잦아들고, 인장이 깨어납니다. 저수조의 동쪽 수문도 열렸어요.'},shortcut:[560,272,'atrium','tide'],
+    chimes:[[800,272],[624,184],[752,136]],gems:[],enemies:[{x:720,y:272,min:660,max:770,kind:'shell'},{x:620,y:272,min:620,max:620,kind:'pod'}],
+    lore:[{x:96,y:272,text:'너무 세게 울린 종은 스스로 멎지 못해요. 조각마다 남은 떨림을, 누군가 내려 눌러 재워야 해요.'}]},
+  seedroot: {name:'깊은 씨앗굴',english:'THE DEEP SEEDHOLLOW',width:800,seed:211,theme:'seedroot',map:[0,3],spawn:[755,254],
+    platforms:[floor(0,800),mass(16,200,40,24),mass(104,200,32,24),mass(120,224,16,48),ledge(592,216,72),ledge(216,208,56),ledge(304,152,64),ledge(208,88,88)],cracks:[[56,200,48,24]],
+    doors:[east('echoheart','깊은 울림터'),up([208,296],40,'cellar','묵은 뿌리 움',[448,272])],
+    checkpoint:[496,272],upgrade:{id:'heart',x:76,y:272,name:'뿌리 심장',label:'A HEART OF THE ROOTS',text:'하트가 한 칸 늘었습니다. 가장 깊은 씨앗이 당신과 함께 뛰어요.'},gems:[],
+    enemies:[{x:632,y:216,min:632,max:632,kind:'pod'},{x:640,y:272,min:570,max:660,kind:'shell'}],
+    lore:[{x:552,y:272,text:'봄마다 가장 튼튼한 씨앗 하나는 심지 않고 여기 묻어 두었대요. 언젠가 정원을 처음부터 다시 시작할 수 있도록.'}]},
+};
+for(const r of Object.values(DEEP)){r.path=true;r.deep=true;r.lamps=[];r.gloom=0;}
+// a way down that is cracked is shut by a slab of the floor itself, until it is broken (the first journey's alone)
+for(const r of [ROOMS.depths,PATHS.cellar,PATHS.culvert]){const d=r.doors.find(d=>d.crack===0);d.day=true;r.cracks=[[d.at[0],FLOOR,d.at[1]-d.at[0],16]];}
+/** Every place of the home garden: its seven rooms, the ways under them and the deep under those. */
+export const GARDEN = {...ROOMS,...PATHS,...DEEP};
 const settle=r=>{for(const d of r.doors)if(d.side==='right'){d.x=r.width;d.land??=[r.width-32,FLOOR];}};
 for(const r of Object.values(GARDEN))settle(r);
 for(const r of Object.values(PATHS)){r.lamps=[];r.gloom=1;}
@@ -115,6 +152,9 @@ const NIGHT_LORE={
   depths:[200,'멈춘 수차 아래 가장 깊은 밤이 고여 있어요. 불을 밝히면 물이 흘러요.'],
 };
 for(const [id,[x,text]] of Object.entries(NIGHT_LORE))ROOMS[id].nightLore={x,y:FLOOR,text};
+/** The garden as the long night has it: no deep, no slabs; the holes that led there are full of thorns, as they were. (Made
+ *  here, when the rooms have their lanterns and the night's words.) */
+export const NIGHT_GARDEN = Object.fromEntries(Object.entries({...ROOMS,...PATHS}).map(([id,r])=>[id,r.doors.some(d=>d.day)?{...r,doors:r.doors.filter(d=>!d.day),cracks:undefined}:r]));
 /** How many moths a dark room holds: in the harsh night every room holds two. (The far road keeps its own, apart.) */
 export const gloomCount=(room,save)=>save.mode==='far'?0:room.path?1:save.harsh?Math.max(2,room.gloom):room.gloom;
 // ---------------------------------------------------------------------------------------------------------------
@@ -150,7 +190,7 @@ export const FAR={
 for(const r of Object.values(FAR))settle(r);
 export const FAR_COURTS=['salt','snow','mint'];
 /** The rooms a journey is played in. */
-export const roomsOf=mode=>mode==='far'?FAR:GARDEN;
+export const roomsOf=mode=>mode==='far'?FAR:mode==='night'?NIGHT_GARDEN:GARDEN;
 /** The fire that is carried (0..100) and what the far road does to it, per second unless said otherwise. The shape of
  *  the rules is the design bot's; the numbers lie between its and the balance bot's and were set by the play bot. */
 export const EMBER={full:100,relight:60,lampCost:20,lampGain:15,restGain:60,hit:25,mothHit:20,
@@ -195,6 +235,14 @@ export function farSpawn(save,id){
   return last>=0?[r.lamps[last][0]-5,r.lamps[last][1]+40]:[r.checkpoint[0]-5,r.checkpoint[1]-18];
 }
 export const LAMP_SAFE=92;                                       // px round a burning lantern that the gloom cannot enter
+/** What a stomp can break or still, by the id it is saved under: the slabs `room:0`, the sounding shards `room:c0`. */
+export const BREAKABLE=new Set(Object.entries(GARDEN).flatMap(([id,r])=>[...(r.cracks||[]).map((_,i)=>`${id}:${i}`),...(r.chimes||[]).map((_,i)=>`${id}:c${i}`)]));
+/** The slabs of a room that still hold: [x, y, w, h, id]. */
+export const slabsOf=(id,save)=>(GARDEN[id]?.cracks||[]).map((c,i)=>[...c,`${id}:${i}`]).filter(c=>save.mode!=='night'&&save.mode!=='far'&&!(save.broken||[]).includes(c[4]));
+/** The seal lies free: every shard round it is still. */
+export const sealFree=(room,id,save)=>!room.chimes||room.chimes.every((_,i)=>(save.broken||[]).includes(`${id}:c${i}`));
+export const HEARTS=5;
+export const heartsOf=save=>HEARTS+(save.abilities?.includes('heart')?1:0);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
@@ -204,7 +252,7 @@ export function makeGrid(room){
   }
   return grid.map(row=>row.join(''));
 }
-export const DEFAULT_SAVE = {room:'atrium',checkpoint:[390,254],abilities:[],seals:[],gems:[],visited:['atrium'],ended:false,seconds:0,rev:0};
+export const DEFAULT_SAVE = {room:'atrium',checkpoint:[390,254],abilities:[],seals:[],broken:[],gems:[],visited:['atrium'],ended:false,seconds:0,rev:0};
 /** The two journeys keep separate saves. 'night' (the long night) has no abilities or seals to find: it has lanterns. */
 export const JOURNEYS=['day','night','far'];
 export const defaultSave=mode=>mode==='far'?{mode:'far',room:'atrium',checkpoint:[390,254],gems:[],lamps:[],lit:[],cut:[],freed:0,freedAt:[],outs:0,falls:0,visited:['atrium'],ended:false,seconds:0,rev:0}:mode==='night'?{room:'atrium',checkpoint:[390,254],gems:[],lamps:[],visited:['atrium'],ended:false,seconds:0,rev:0}:DEFAULT_SAVE;
@@ -238,22 +286,25 @@ function sanitizeFar(source){
 export function sanitizeSave(raw,mode='day'){
   const source=raw&&typeof raw==='object'?raw:{};
   if(mode==='far')return sanitizeFar(source);
-  const room=Object.hasOwn(GARDEN,source.room)?source.room:'atrium';
+  const G=roomsOf(mode),room=Object.hasOwn(G,source.room)?source.room:'atrium';
   const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])];
   const night=mode==='night';
-  const abilities=night?[]:unique(source.abilities,v=>v==='dash'||v==='double');
+  const abilities=night?[]:unique(source.abilities,v=>['dash','double','stomp','heart'].includes(v));
   const seals=night?[]:unique(source.seals,v=>v==='leaf'||v==='tide');
   const gems=unique(source.gems,v=>realId(v,'gems'));
   // a lantern costs a shard: a save can never hold more burning lanterns than shards found
   const lamps=night?unique(source.lamps,v=>realId(v,'lamps')).slice(0,gems.length):[];
+  if(abilities.includes('stomp')&&!abilities.includes('double')) abilities.unshift('double');
   if(abilities.includes('double')&&!abilities.includes('dash')) abilities.unshift('dash');
-  const checkpoint=GARDEN[room].spawn.slice();
+  // (v3.7) a slab or a shard is broken only by one who has the stomp
+  const broken=night||!abilities.includes('stomp')?[]:unique(source.broken,v=>BREAKABLE.has(v));
+  const checkpoint=G[room].spawn.slice();
   if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
     const [x,y]=source.checkpoint;
-    const clear=!geometry(GARDEN[room]).some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y);
+    const clear=!geometry(G[room]).some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y);
     // a floor or a ledge directly under the feet: a point over a pit would kill the explorer on every return
-    const held=geometry(GARDEN[room]).some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
-    if(x>=8&&x<GARDEN[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held) {checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
+    const held=geometry(G[room]).some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
+    if(x>=8&&x<G[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held) {checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
   }
   const ended=source.ended===true&&(night?lamps.length===LAMP_TOTAL:seals.length===2);
   // the gentler night belongs to this night's record: on now, and whether it was ever on (its time is kept apart)
@@ -273,14 +324,14 @@ export function sanitizeSave(raw,mode='day'){
   const tallied=night&&all&&source.tallied===true,sc=source.scrap;
   const scrap=met&&sc&&typeof sc==='object'&&typeof sc.room==='string'&&sc.room!=='atrium'&&Object.hasOwn(ROOMS,sc.room)&&Number.isFinite(sc.x)&&sc.x>=0&&sc.x<=ROOMS[sc.room].width?{room:sc.room,x:Math.round(sc.x),read:sc.read===true}:null;
   const duel=night?{met,duelSeen,duelLost,duelWon,stopped,tallied,scrap}:{};
-  return {mode:night?'night':'day',gentle,eased,harsh,falls,...duel,room,checkpoint,abilities,seals,gems,lamps,visited:unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(GARDEN,v)),ended,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
+  return {mode:night?'night':'day',gentle,eased,harsh,falls,...duel,room,checkpoint,abilities,seals,...(night?{}:{broken}),gems,lamps,visited:unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(G,v)),ended,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
 }
 const isNight=save=>save.mode==='night'||save.mode==='far';                           // (the keeper of the far road, too, carries the wind and the wings)
 /** The keeper of the long night already moves like the wind and the dawn; on the first journey both are found. */
-export function can(save,ability){return isNight(save)||save.abilities.includes(ability);}
+export function can(save,ability){return isNight(save)?ability!=='stomp':save.abilities.includes(ability);}
 export function canEnter(door,save){return isNight(save)||((!door.requires||save.abilities.includes(door.requires))&&(!door.shortcut||save.seals.includes(door.shortcut)));}
 /** The way back to the beacon from a seal's ledge: opened by that seal, always open in the long night. */
-export function returnOpen(room,save){return !!room.shortcut&&(isNight(save)||save.seals.includes(room.seal.id));}
+export function returnOpen(room,save){return !!room.shortcut&&(isNight(save)||save.seals.includes(room.shortcut[3]));}
 /** Shards found and not yet spent on a lantern. */
 export function shardsHeld(save){return save.mode==='far'?0:save.gems.length-(save.lamps?save.lamps.length:0);}   // (the far road has no shards: its lanterns cost fire)
 /** Does a cut by the keeper (body top-left at bx, by; facing ±1) reach the lantern hanging at [x, y]? One rule for
@@ -314,5 +365,8 @@ export function objective(save,named=false){
   if(save.seals.length===2)return '두 인장이 모였습니다 · 고요한 등대를 복원하세요';
   if(!save.abilities.includes('dash'))return '서쪽 이슬 저장고에서 바람의 걸음을 찾으세요';
   if(!save.abilities.includes('double'))return '동쪽 수로를 건너 뿌리 종탑의 빛을 찾으세요';
-  return '유리 온실과 잠긴 저수조에서 두 인장을 찾으세요';
+  const leaf=save.seals.includes('leaf');
+  if(save.seals.includes('tide'))return '등대 위 유리 온실에서 잎의 인장을 찾으세요';
+  const deep=save.abilities.includes('stomp')?'청동 뿌리터 서쪽, 깊은 울림터에서 물결의 인장을 찾으세요':'종탑 아래 메아리 뿌리굴에서 울리는 소리를 따라 내려가세요';
+  return leaf?deep:deep.replace(/세요$/,'세요 · 잎의 인장은 등대 위에');
 }
