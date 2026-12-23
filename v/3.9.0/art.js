@@ -84,6 +84,7 @@ export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
 const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
+export const SPRITES_CHIME=SPR.CHIME;
 
 // ---- the explorer: the engine's biped rig (gait, anticipation, landing squash, breath, blink) with a scarf of cloth
 let groundProbe=null;
@@ -539,10 +540,11 @@ function still(p,cx,FL,seed){
   }
   foliage(p,cx+40,FL-28,44,22,.603,seed+5,5);foliage(p,cx-62,FL-20,34,18,.603,seed+6,4);
 }
-/** What stands on the ground of a far garden: its lighthouse, and by garden the walls that keep the wind off, the
- *  stones that hold warmth, a cap of snow on everything walkable. The play layer: these are where the play is. */
-function farDressing(p,room){
-  const T=room.theme,[lx,ly]=room.lighthouse,seed=room.seed,r=rng(seed*9+5);
+/** The top of what stands at x: the floor, or a ledge over a hole of it. */
+const footing=(room,x)=>Math.min(FLOOR,...geometry(room).filter(p=>p.kind==='ledge'&&x>=p.x&&x+16<=p.x+p.w&&!room.platforms.some(q=>q.kind==='ground'&&x>=q.x&&x<q.x+q.w)).map(p=>p.y));
+/** The far lighthouse of a garden, unlit. */
+function farTower(p,room){
+  const T=room.theme,[lx,ly]=room.lighthouse,seed=room.seed;
   // the lighthouse: a plinth, a shaft, a gallery, a lantern room of four posts, a cap. Its fire is drawn live, in
   // front of the dark glass. The stone is kept dark: lit from its own lantern a pale shaft blew out into a pole.
   surface(p,shapeRect(lx-11,ly-8,22,8),stone(seed+80,5,.6),.412,formBevel(shapeRect(lx-11,ly-8,22,8),{width:2}));
@@ -556,11 +558,17 @@ function farDressing(p,room){
   if(T==='salt'){p.rect(lx,ly-76,1,9,BRONZE[5]);p.rect(lx-6,ly-76,6,1,0xcbc5a7);p.rect(lx-5,ly-75,5,1,0xcbc5a7);p.rect(lx-3,ly-74,3,1,0xb7b093);p.rect(lx-1,ly-73,1,1,0xb7b093);}   // a pennant, blown to the lee
   if(T==='snow'){p.rect(lx-9,ly-61,18,1,0xeae3c5);p.rect(lx-6,ly-64,12,1,0xeae3c5);p.rect(lx-3,ly-68,6,1,0xeae3c5);p.rect(lx-2,ly-69,4,1,0xffffff);p.rect(lx-8,ly-60,2,2,0xcfe6e0);p.rect(lx+6,ly-60,2,3,0xcfe6e0);}   // snow on its roof
   if(T==='mint'){p.rect(lx-1,ly-70,2,3,BRONZE[6]);for(let k=0;k<6;k++){const y=ly-12-k*6,x=lx+(k%2?4:-7);p.rect(x,y,4,2,MOSS[7]);p.rect(x+(k%2?3:0),y+1,1,2,MOSS[5]);}}
+}
+/** What stands on the ground of a far garden: its lighthouse, and by garden the walls that keep the wind off, the
+ *  stones that hold warmth, a cap of snow on everything walkable. The play layer: these are where the play is. */
+function farDressing(p,room){
+  const T=room.theme,seed=room.seed,r=rng(seed*9+5);
+  if(room.lighthouse)farTower(p,room);
   // salt: a wall of stone at the windward end of every shelter. Salt has crusted on the face the wind hits (in
   // patches: a column of dots read as a strip of lamps) and drifted into its lee; the ground is pale gravel, not grass.
   if(room.breaks){
     for(const [i,[,b]] of room.breaks.entries()){
-      const h=62+(i%3)*6,wall=shapeEdge(shapeRect(b,FLOOR-h,16,h+4),{kind:'chip',amp:4,cell:9,seed:seed+i,sides:'top'});
+      const h=62+(i%3)*6,FLOOR=footing(room,b),wall=shapeEdge(shapeRect(b,FLOOR-h,16,h+4),{kind:'chip',amp:4,cell:9,seed:seed+i,sides:'top'});
       surface(p,wall,{...stone(seed+90+i,6,.8),pattern:patternOf('courses',{cell:[10,8],jitter:.35,seed:seed+90+i,relief:2})},.411,formBevel(wall,{width:2}));
       brushAt(p,.4095);
       for(let k=0;k<h/4;k++){const y=FLOOR-h+5+Math.round(r()*(h-9)),w=1+Math.round(r()*2.4);p.rect(b+16-w+(r()<.3?1:0),y,w,1+Math.round(r()*2),r()<.3?0xeae3c5:0xcbc5a7);}
@@ -794,7 +802,7 @@ function underDressing(p,room,FL){
     }
   }
   if(T==='echoheart'){                                                 // the bed of the last bell: half of it hangs in the roots, ring in ring
-    const cx=640;
+    const cx=518;                                                      // (v3.8: this wall lies behind the play; from the bell's ground its rings stand round the bell)
     for(const [rr,b] of [[118,2],[88,3],[58,2]]){const ring=shapeOp(shapeEllipse(cx,150,rr,rr*.92),shapeEllipse(cx,150,rr-5,rr*.92-5),'sub');surface(p,ring,plain(b===3?VERDIGRIS:BRONZE,b,{light:{gloss:.3},detail:.6,vary:.6,seed:seed+rr}),.606+rr*.00004,formBevel(ring,{width:2}));}
     for(const [x,s] of [[cx-150,1],[cx+150,-1],[cx-60,1],[cx+64,-1]])root(p,[[x,-10],[x+s*24,50],[x+s*50,96],[x+s*30,180],[x+s*8,FL+16]],[10,4],.603,seed+x,WOOD,3);
   }
@@ -934,9 +942,10 @@ export function bakeRoom(room){
       if(T==='aqueduct'){
         for(let i=0;i<3;i++){const x=150+i*260;root(p,[[x,-20],[x+40,62],[x+5,144],[x+45,FL+20]],[17,8],.6,i+50);foliage(p,x+30,62,52,26,.59,i+70,5);}
       }
-      if(T==='salt'){windmill(p,470,FL,room.seed);windmill(p,1130,FL,room.seed+5);}   // (one in sight at either end of the court)
-      if(T==='snow')sundial(p,510,FL,room.seed);
-      if(T==='mint'){still(p,430,FL,room.seed);still(p,1010,FL,room.seed+4);}
+      if(room.way)wayDressing(p,room,FL);
+      else if(T==='salt'){windmill(p,470,FL,room.seed);windmill(p,1130,FL,room.seed+5);}   // (one in sight at either end of the court)
+      if(T==='snow'&&!room.way)sundial(p,510,FL,room.seed);
+      if(T==='mint'&&!room.way){still(p,430,FL,room.seed);still(p,1010,FL,room.seed+4);}
       if(room.path)underDressing(p,room,FL);
       if(CREST[T]&&CREST[T][0]==='wall')crestPlate(p,T);
       bakeOcclusion(p,{reach:4,strength:.3});
@@ -1003,7 +1012,7 @@ export function bakeRoom(room){
       bakeOcclusion(p,{reach:4,strength:.38});
     }},
     {name:'the far road',paint(ctx){
-      if(room.lighthouse)farDressing(ctx.layers.play,room);
+      if(room.lighthouse||room.way)farDressing(ctx.layers.play,room);
     }},
     {name:'near botanical frame',paint(ctx){
       const p=ctx.layers.fore,r=rng(room.seed*5+2);
@@ -1183,7 +1192,7 @@ const WARM={x:0,y:0,color:LAMP,radius:38,intensity:.7,kind:'spark',gi:0,name:'wa
  * and cold (per warm stone), bush (cuts left per curtain), age (seconds since the lighthouse was lit, or under 0).
  */
 export function drawFarRoom(r,room,t,V){
-  const b=r.batch,fx=r.fx,[lx,ly]=room.lighthouse,cx=r.camera.x,tk=Math.floor(t*12),seen=x=>x>cx-30&&x<cx+510;
+  const b=r.batch,fx=r.fx,[lx,ly]=room.lighthouse||[-999,0],cx=r.camera.x,tk=Math.floor(t*12),seen=x=>x>cx-30&&x<cx+510;
   if(V.lit){
     // the fire stands inside the lantern room, in front of its dark glass, and its light is cast from above the cap
     b.style(styles.glow);b.rect(lx-3,ly-58,6,8,0xffc782);b.rect(lx-2,ly-59,4,1,0xffc782);b.rect(lx-1,ly-57-(tk%2),2,6,0xfff4c2);
@@ -1194,13 +1203,14 @@ export function drawFarRoom(r,room,t,V){
       // the moment it catches: two broken arcs run out from it (clean rings read as vector art)
       if(V.age>=0&&V.age<1.2){const q=V.age/1.2,st=Math.floor(V.age*10);drawArcs(r,lx,ly-50,14+Math.round(q*190),0xffe6ad,.6*(1-q),st);drawArcs(r,lx,ly-50,10+Math.round(q*110),0xfff4c2,.45*(1-q),st+3);fx.style(FX_ADD);}
     }
-  }else if(Math.floor(t*1.4)%3){b.style(styles.lampEmber);b.rect(lx-1,ly-53,2,1,0x7a5632);}
+  }else if(room.lighthouse&&Math.floor(t*1.4)%3){b.style(styles.lampEmber);b.rect(lx-1,ly-53,2,1,0x7a5632);}
   if(room.breaks){
     // salt: a few motes while the air is still; for a second before it blows the air fills with short dashes that
     // quicken (the warning); then long lines pour in from the right. Behind a wall the lines stop short and a little
     // salt turns in the lee. Once the lighthouse burns it is a breeze.
     const g=V.lit?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room);
     fx.style(FX_AIR);
+    if(room.way===1)for(let i=0;i<18;i++){const u=t*(90+(i%5)*22)+i*83,x=Math.round(cx+520-(u%570));fx.rect(x,8+((i*37)%170),6+(i%4)*4,1,0x5f8c80,.3+.1*(i%3));}   // (this road's own air: it never rests up there)
     for(let i=0;i<n;i++){
       const x=Math.round(cx+520-((t*sp+i*97.3)%560)),y=14+((i*53+((t*sp/560)|0)*31)%244),len=g===2?6+(i%4)*3:g===1?2+(i%3):1;
       if(g===2&&x>=0&&x<lee.length&&lee[x]){if(i%6===0)fx.rect(x,y,1,1,0xcbc5a7,.35);continue;}
@@ -1213,7 +1223,8 @@ export function drawFarRoom(r,room,t,V){
     // snow: it falls slowly and sways. A warm stone shows a fissure of fire across its back, lights the snow round it
     // and breathes a little warmth upward; a spent one is only a stone.
     fx.style(FX_AIR);
-    for(let i=0;i<24;i++){const y=((t*22+i*41)%300)-10,x=Math.round(cx+((i*83+Math.sin(t*.7+i)*6+480)%480));fx.rect(x,Math.round(y),1+(i%5===0?1:0),1+(i%5===0?1:0),0xeae3c5,V.lit?.7:.45);}
+    if(room.way)for(let i=0;i<34;i++){const u=t*(70+(i%4)*14)+i*47,y=(u*.62+i*31)%300-10,x=Math.round(cx+480-(u%520));fx.rect(x,Math.round(y),1+(i%3===0?1:0),1,i%2?0xa5d7bd:0xeae3c5,.5);}
+    else for(let i=0;i<24;i++){const y=((t*22+i*41)%300)-10,x=Math.round(cx+((i*83+Math.sin(t*.7+i)*6+480)%480));fx.rect(x,Math.round(y),1+(i%5===0?1:0),1+(i%5===0?1:0),0xeae3c5,V.lit?.7:.45);}
     for(const [i,[sx,sy]] of room.stones.entries()){
       if(!seen(sx))continue;
       const warm=!V.cold[i],k=warm?1-V.gave[i]/50:0;
@@ -1248,6 +1259,91 @@ export function drawFarRoom(r,room,t,V){
       for(let k=0;k<7;k++){const q=(t*.25+k*.143+i*.3)%1,x=sx-50+((k*29+i*11)%100),y=sy-10-((k*17)%56)-Math.round(q*8);fx.rect(x+Math.round(Math.sin(t*.6+k)*4),y,3+(k%3),1,0xa5d7bd,.13*(1-Math.abs(q-.5)*2));}
     }
   }
+}
+/** (v3.9) What the three roads home share: the great roots every garden hangs on, as thick as pillars; and in the last of
+ *  them, far off, the round window of home. */
+function wayDressing(p,room,FL){
+  const seed=room.seed,r=rng(seed*3+7),ramp=room.theme==='snow'?HAZE:WOOD,W=p.w;
+  for(let x=40,i=0;x<W+60;x+=150+Math.floor(r()*50),i++){
+    const s=i%2?1:-1,w=15+Math.floor(r()*7);
+    root(p,[[x-s*46,-14],[x-s*12,54],[x+s*16,132],[x+s*2,206],[x+s*34,FL+18]],[w,w-6],.6,seed+x,ramp,3);
+    root(p,[[x+s*12,120],[x+s*58,158],[x+s*96,FL+14]],[7,2],.598,seed+x+1,ramp,4);
+    root(p,[[x-s*10,56],[x-s*70,88],[x-s*128,70]],[6,2],.599,seed+x+2,ramp,3);
+  }
+  for(let x=-30;x<W;x+=210)root(p,[[x,20+r()*14],[x+80,34+r()*12],[x+160,18+r()*12],[x+240,30]],[9,7],.602,seed+x+9,ramp,2);
+  if(room.way===3){
+    const cx=W-176,cy=108;roseWindow(p,cx,cy,58,seed);              // (home's own window, far off; its middle still holds a spark)
+    surface(p,shapeEllipse(cx,cy,4,4),plain(GOLD,5,{emis:120}),.59,formFlat());
+  }
+}
+const FX_DARK={blend:'alpha',lit:false,z:.03};
+/** (v3.9) The dark on the way home: weather, not a creature (the art bot): nothing in it looks back. Its body is shut, its
+ *  edge a slow wave with a cold rim; what floats before it is drawn into it. c: chase.js. A lantern lit in its way turns
+ *  the rim to gold while it stands. */
+export function drawDark(r,c,hx,hy,t,camY=0){
+  const fx=r.fx,cx=Math.floor(r.camera.x)-2,X=Math.round(c.x),top=Math.max(0,Math.floor(camY)-4),still=c.hold>0,ph=still?0:t;
+  const near=Math.max(0,Math.min(1,1-(cx-X)/170));                     // (off the glass it is a dusk at the left edge that deepens as it comes)
+  fx.style(FX_DARK);
+  if(near>0&&X<cx+60)for(let i=0;i<12;i++)fx.rect(cx+i*5,top,5,280,0x04090f,.5*near*(1-i/12));
+  if(X+40<cx)return;
+  const rim=still?(Math.floor(t*6)%2?0xffe6ad:0xd8b373):0x5f7482,rim2=still?0x8a5a2c:0x3b4b58,tk=still?0:Math.floor(t*9);
+  // the body: shut, but for what the lantern still holds open round a keeper it has reached
+  const body=(x,y,w,h,col,a)=>{
+    const x0=Math.max(cx,x),x1=x+w;if(x1<=x0)return;
+    const d=Math.abs(y+h/2-hy),q=d<36?Math.sqrt(1296-d*d):0,l=hx-q,g=hx+q;
+    if(!q||l>=x1||g<=x0){fx.rect(x0,y,x1-x0,h,col,a);return;}
+    if(l>x0)fx.rect(x0,y,Math.round(l)-x0,h,col,a);
+    const m0=Math.max(x0,Math.round(l)),m1=Math.min(x1,Math.round(g));fx.rect(m0,y,m1-m0,h,col,a*(q>28?.42:.7));
+    if(x1>g)fx.rect(Math.round(g),y,x1-Math.round(g),h,col,a);
+  };
+  for(let y=top&~1,j=y>>1;y<top+280;y+=2,j++){
+    // a slow swell with a torn hem on it: every few rows a tooth, and the teeth work as it moves (rows of two: rows of
+    // four read as a zip, a smooth edge as a tube)
+    const n=((j>>1)*73+((tk+j*3)>>2)*31)%11,o=Math.round(Math.sin(y*.031+ph*1.3)*9+Math.sin(y*.083-ph*2.1)*4)+((j*17)%3-1)+(n<2?n*2-5:n>8?(n-7)*2+(j&1):0),e=X+o;
+    if(e+2<cx)continue;
+    body(cx,y,e-22-cx-(j%2)*3,2,0x04090f,1);
+    body(e-22-(j%2)*3,y,12+(j%2)*3,2,0x07111a,.96);body(e-10,y,6-(j%3),2,0x0d202c,.86);body(e-4-(j%3),y,4+(j%3),2,j%4?0x16323c:0x0d202c,.7);
+    if(still){fx.rect(e-2,y,2,2,rim,.9);fx.rect(e-4,y,2,2,rim2,.6);}
+    else if(n%4)fx.rect(e-1,y,n>8?3:1,2,n%3?rim2:rim,.9);
+  }
+  // rolls inside it, a shade apart, so that it is seen to move even where it fills the glass
+  for(let i=0;i<14;i++){const q=(ph*.22+i*.0714)%1,y=top+((i*61)%256),x=X-26-Math.round(q*150),w=14+(i%4)*8,a=.6*Math.sin(q*Math.PI);body(x,y,w,2,0x0d202c,a);body(x+5,y+2,w-9,2,0x0d202c,a*.8);body(x+3,y-2,w>>1,2,0x07111a,a);}
+  // tongues that lick ahead, and what is drawn in
+  if(!still)for(let i=0;i<9;i++){const u=t*1.1+i*.111,q=u%1,y=top+14+((i*47+Math.floor(u)*29)%240),w=Math.round((10+(i%3)*7)*Math.sin(q*Math.PI));fx.rect(X,y,w,2,0x0d202c,.85);fx.rect(X,y+2,w>>1,1,0x0d202c,.7);fx.rect(X+w,y,2,1,0x3b4b58,.9);}
+  if(c.touch){const q=.5+.5*Math.sin(t*14);for(let i=0;i<14;i++)fx.rect(cx+480-i*3,top,3,280,0x4a1a18,(.2+.14*q)*(1-i/14));}   // (at the side still open: the other is the dark itself)
+  fx.style(FX_ADD);
+  if(c.touch)for(let i=0;i<7;i++){const q=(t*2.2+i*.143)%1;fx.rect(Math.round(hx-4-q*46),Math.round(hy+2-((i*5)%9)-q*(i%3)*5),2,1+(i&1),i%2?0xebad6d:0xffe6ad,.95*(1-q));}   // the fire torn off the lantern
+  if(!still)for(let i=0;i<18;i++){const q=(t*1.1+i*.0556)%1,y=top+10+((i*53)%256),x=X+6+Math.round((1-q)*(1-q)*(30+(i%5)*9));fx.rect(x,Math.round(y+Math.sin(i+q*4)*3),q>.6?3:2,1,i%3?0x5f8c80:0xa5d7bd,.75*q);}
+}
+/** (v3.9) The far lighthouses that answer the one who passes: small fires beyond the roots. Where the window was opened
+ *  only the three relit ones do. */
+export function drawAnswers(r,room,t,ages,open){
+  const fx=r.fx,cx=Math.floor(r.camera.x);fx.style(FX_FAR);
+  for(const [i,ax] of room.answers.entries()){
+    if(open&&i!==1)continue;
+    const x=Math.round(cx+290+(ax-cx-240)*.4),y=58+((i*37+room.way*19)%46),age=ages[i];
+    if(x<cx-10||x>cx+490)continue;
+    if(age<0){fx.rect(x,y,2,3,0x3b6664,.8);continue;}
+    const k=Math.min(1,age/.35);
+    fx.rect(x-1,y-1,4,5,0xe8c788,.5*k);fx.rect(x,y,2,3,0xfff4c2,k);fx.rect(x-6,y+1,14,1,0xffe6ad,(.3+.12*Math.sin(t*3+i))*k);fx.rect(x,y-5,2,13,0xffe6ad,.28*k);
+    if(age<1.1){drawArcs(r,x+1,y+1,6+Math.round(age*34),0xffe6ad,.8*(1-age/1.1),Math.floor(age*10));fx.style(FX_FAR);}
+  }
+}
+/** (v3.9) The home beacon on the night it was failing: a spark between two hands (age under 0), then, fed again, the fire
+ *  that grows by what was brought (n: 1..5 cells). */
+const HOME_LIGHT={x:0,y:0,color:LAMP,radius:26,intensity:1,kind:'point',name:'home-beacon',important:true};
+export function drawHomeFire(r,x,y,t,age,n){
+  const b=r.batch,cy=y-55;
+  if(age>=.9){drawBeacon(r,x,y,t,['leaf','tide'],true);return;}
+  b.style(styles.glow);
+  if(age<0){                                                         // the lantern room is cold: what is left of the fire is in his hands (drawShield)
+    r.fx.style(FX_ADD);for(let i=0;i<2;i++){const p=(t*.5+i*.5)%1;r.fx.rect(x+(i?1:-1),Math.round(cy-3-p*14),1,1,0x5c7b7d,.5*(1-p));}
+    return;
+  }else{
+    const k=age/.9,h=Math.round(3+k*6);b.rect(x-3,cy+4-h,6,h,0xffc782);b.rect(x-2,cy+4-h,4,h-1,0xffe6ad);b.rect(x-1,cy+3-h,2,h-1,0xfffbe8);
+    HOME_LIGHT.radius=40+k*(90+n*14);HOME_LIGHT.intensity=1.1+k*1.2;
+  }
+  HOME_LIGHT.x=x;HOME_LIGHT.y=cy;r.addLight(HOME_LIGHT);
 }
 /** A hanging lantern of the long night: an ember that breathes while it is out, a flame once it is kindled. */
 export function drawLamp(r,lamp,lit,t,i,dx=0,dim=false){
@@ -1530,6 +1626,22 @@ export function drawCage(r,x,y,t,left){
   for(let i=0;i<left*2;i++){const s=i%2?1:-1,o=3+Math.floor(i/2)*5;for(let k=0;k<13;k++){const bend=Math.round(Math.sin(k/12*Math.PI)*o),yy=y-20-k*3;b.rect(x+s*bend-1,yy,3,3,WOOD[4]);b.rect(x+s*bend-1,yy,1,3,WOOD[7]);}}
   r.fx.style(FX_ADD);r.fx.rect(x-1,y-40,2,2,0x7fb2b0,.5+.3*Math.sin(t*3));
 }
+/** The short way home, open: roots bent to an arch, the far side of it lit cool, the lighthouse's gold on its keystone. */
+export function drawReturn(r,x,y,t){
+  const b=r.batch,H=46;b.style(styles.slab);
+  for(let k=0;k<H;k++){const q=k/H,w=Math.round(12*Math.sqrt(Math.max(0,1-q**3)));if(w)b.rect(x-w,y-k-1,w*2,1,q>.7?0x0d2429:q>.35?0x123237:0x174246);}
+  b.style(styles.slabVein);
+  for(let i=0;i<3;i++)for(let k=2;k<H-10;k+=2){const X=x-6+i*6+Math.round(Math.sin(k*.16+t*1.3+i*2)*2),q=(k/H+t*.12+i*.33)%1;if(q<.5)b.rect(X,y-k-2,1,2,q<.2?0x9fd6c8:0x4f8f8a);}
+  b.style(styles.slab);
+  for(const s of [-1,1])for(let j=0;j<2;j++)for(let k=0;k<H+5-j*4;k++){
+    const q=k/(H+5-j*4),X=Math.round(x+s*((14+j*4)*Math.sqrt(Math.max(0,1-q**3))+(k<5?(5-k)*.8:0)+Math.sin(k*.3+j*2)*.8)),w=k<6?5:q>.8?3:4;
+    b.rect(X-2,y-k-1,w,1,WOOD[(k+j*3)%7<2?6:4+j]);if(k%9===j*4)b.rect(X+s*2-1,y-k-1,2,1,WOOD[7]);
+  }
+  for(let i=0;i<9;i++)b.rect(x-20+i*5,y-2-(i*5)%3,4,3,RAMPS.MOSS[3+i%3]);
+  b.style(styles.slabVein);b.rect(x-1,y-H-5,2,5,0xf7d98c);b.rect(x-2,y-H-4,4,3,0xe8c788);
+  BACK.x=x;BACK.y=y-20;BACK.intensity=.55+.1*Math.sin(t*2);r.addLight(BACK);
+}
+const BACK={x:0,y:0,color:COOL,radius:52,intensity:.6,kind:'point',name:'the-way-home'};
 /** A light shard: it bobs in held steps and glows by itself. */
 export function drawShard(r,x,y,t,i){
   drawRuns(r.batch,SPR.SHARD,x,y+5+Math.round(Math.sin(Math.floor(t*8)/8*2+i)*2),false,styles.relic,styles.relicGlow);
@@ -1972,14 +2084,32 @@ export function drawIanPerson(r,x,footY,t,pose){
   if(IAN_AT.x!==x){IAN_AT.x=x;ianFigure.reset(x,footY,face);IAN_AT.crouch=6;IAN_AT.bow=.28;}
   IAN_ANIM.x=x;IAN_ANIM.y=footY;IAN_ANIM.facing=face;
   ianFigure.update(dt,IAN_ANIM);
-  const want=pose.k==='kneel'?[1+5*(1-(pose.rise||0)),.10+.18*(1-(pose.rise||0))]:pose.k==='sit'?[0,.16]:pose.k==='look'?[0,-.12]:[1,.10];   // (Gemini: risen, a little of the bow stays)
+  const want=pose.k==='kneel'?[1+5*(1-(pose.rise||0)),.10+.18*(1-(pose.rise||0))]:pose.k==='sit'?[0,.16]:pose.k==='look'?[0,-.12]:pose.k==='shield'?[4.5,.42]:[1,.10];   // (Gemini: risen, a little of the bow stays)
   IAN_AT.crouch+=(want[0]-IAN_AT.crouch)*Math.min(1,dt*10);IAN_AT.bow+=(want[1]-IAN_AT.bow)*Math.min(1,dt*10);   // (eased: nothing snaps)
   const P=ianFigure.R.pose;P.crouch+=IAN_AT.crouch;P.bow+=IAN_AT.bow;
   if(pose.k==='sit')P.legs='sit';                                    // (Gemini: a crouch read as a squat; on the beacon's step)
   if(pose.k!=='look'){P.hands[0]=4.2;P.hands[1]=pose.k==='sit'?11:13.5;}
   if(pose.k==='sit'){P.hands[2]=7.5;P.hands[3]=8.5;}                   // (Gemini) the far hand on his knees, its arm straight: left to the rig it stuck out behind his back like a wing   // (the art bot) the near hand out toward the fire, off the body
+  if(pose.k==='shield'){P.hands[0]=7.5;P.hands[1]=11.5;P.hands[2]=6;P.hands[3]=9.5;}   // (v3.9) bent over the last spark, both hands round it
   ianFigure.R.build();
   ianFigure.draw(r);
+  if(pose.k==='shield')drawShield(r,x,footY,face,t,!!pose.spark);
+}
+/** (v3.9, the art bot) His cloak drawn round to the front over both hands, and in its hollow the last of the home fire. */
+const SHIELD=[[-4,3],[-5,6],[-6,8],[-6,10],[-7,11],[-7,12],[-7,8],[-8,7],[-8,6],[-8,6],[-8,7],[-9,8],[-9,9],[-9,9],[-9,8]];
+function drawShield(r,x,footY,face,t,spark){
+  const b=r.batch,tk=Math.floor(t*8),at=(l,w)=>face>0?x+l:x-l-w;
+  b.style(styles.ianBody);
+  SHIELD.forEach(([l,g],i)=>{
+    const y=footY-17+i,w=g-l;b.rect(at(l,w),y,w,1,i<4?0x24484f:0x1a3640);b.rect(at(l,1),y,1,1,0x5f8c80);
+    b.rect(at(l+3+(i>>2),1),y,1,1,0x0d202c);if(i>6)b.rect(at(l+8+(i>>3),1),y,1,1,0x0d202c);
+    b.rect(at(g-1,1),y,1,1,spark&&i>1&&i<12?0xd8b373:0x3b6664);
+  });
+  if(!spark)return;
+  const sx=x+face*12,sy=footY-10;
+  b.style(styles.glow);b.rect(sx-1,sy,3,2,0xb86b42);b.rect(sx-(tk%3?1:0),sy-2,2,3,0xebad6d);b.rect(sx,sy-1,1,2,0xffe6ad);
+  r.fx.style(FX_ADD);for(let i=0;i<3;i++){const q=(t*.6+i*.333)%1;r.fx.rect(sx+(i-1)*2,Math.round(sy-3-q*12),1,1,0xebad6d,.6*(1-q));}
+  HOME_LIGHT.x=sx;HOME_LIGHT.y=sy-2;HOME_LIGHT.radius=46+tk%3;HOME_LIGHT.intensity=1.25;r.addLight(HOME_LIGHT);
 }
 /** The frozen sky's frost, falling slowly inside the window (FX on the wall plane), and the breath of cold when the sky
  *  answers in the duel (burst: seconds left). a: 0 when the window has been opened. */
