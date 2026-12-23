@@ -81,7 +81,7 @@ test('a moth that is after the keeper does not follow them into a quiet place', 
 });
 test('a beetle turns back well before the thorns, on its beat and in its chase', () => {
   let near = 0;
-  for (const [id, room] of Object.entries(GARDEN)) for (const [i, def] of room.enemies.entries()) if (!def.fly) {
+  for (const [id, room] of Object.entries(GARDEN)) for (const [i, def] of room.enemies.entries()) if (!def.fly && def.kind !== 'bellow') {   // (a bellowbloom stands where it grew)
     const e = createFoe(def, i, room);
     assert.ok(def.min >= e.lo && def.max <= e.hi, `${id}: its beat ${def.min}..${def.max} leaves ${e.lo}..${e.hi}`);
     for (const p of pitsOf(room)) if (!p.way) { near++; assert.ok(e.hi <= p.x - FOE_THORNS || e.lo >= p.x + p.w + FOE_THORNS, `${id}: ${e.lo}..${e.hi} by ${p.x}`); }

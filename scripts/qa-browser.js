@@ -67,7 +67,7 @@
   warp('atrium',373);tap('interact');const checkpoint=state().checkpoint;
   warp('aqueduct',420,250);__px.set({teleport:[420,300],health:1});for(let k=0;k<20&&state().health<5;k++)__px.step(1);
   check('death restores full health at a clear checkpoint',state().health===5&&state().y<300,{checkpoint,x:state().x,y:state().y,health:state().health});
-  warp('canopy',753,134);tap('interact');
+  __px.set({abilities:['dash','double','glide'],chimed:true});warp('windnest',555,254);tap('interact');
   check('leaf seal acquired',state().seals.includes('leaf'),state().seals);
   __px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');
   check('tide seal acquired',state().seals.includes('tide'),state().seals);
@@ -78,7 +78,7 @@
   check('completion persisted',__lumen.save.ended,__lumen.save.ended);
   check('the ending hands the keyboard to its button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
   document.getElementById('keep-exploring').click();__px.input.tap('map');__px.step(2);
-  check('the map shows every way, the opened sluice too, and those of the deep',document.querySelectorAll('.atlas-connector').length===16,document.querySelectorAll('.atlas-connector').length);
+  check('the map shows every way, the opened sluice too, and those of the deep',document.querySelectorAll('.atlas-connector').length===21,document.querySelectorAll('.atlas-connector').length);
   __px.input.tap('map');__px.step(2);
   warp('atrium',258);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);
   let far=0;for(let k=0;k<50;k++){__px.step(1);far=Math.max(far,Math.abs(state().swing[0]));}

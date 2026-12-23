@@ -64,7 +64,7 @@
   __lumen.start('day');document.getElementById('confirm-restart').click();__px.step(2);
   warp('atrium',40);__px.step(30);__px.input.hold('left');for(let k=0;k<120&&__px.state().room==='atrium';k++)__px.step(1);__px.step(2);__px.input.releaseAll();__px.step(60);
   tap('map');tap('map');
-  warp('canopy',753,134);tap('interact');
+  __px.set({abilities:['dash','double','glide'],chimed:true});warp('windnest',555,254);tap('interact');
   __px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');
   warp('depths',875,142);tap('interact');__px.step(160);
   warp('atrium',495);tap('interact');__px.step(2);

@@ -89,6 +89,8 @@ export function createPlatformer(world, x, y, opts = {}) {
     vy: 0,
     facing: 1,
     anim,
+    /** (LUMENFALL v4.0) What carries the body in place of gravity: the speed it eases to (+ down) and how fast it gets there; null: gravity. @type {null|{to:number, rate:number}} */
+    lift: null,
     get grounded() { return body.onGround; },
     get climbing() { return climbing; },
     get sliding() { return sliding; },
@@ -217,7 +219,8 @@ export function createPlatformer(world, x, y, opts = {}) {
       if (!grounded || pl.vy < 0 || body.dropTimer > 0) {
         let g = F.GRAVITY;
         if (held && Math.abs(pl.vy) < F.HALF_GRAV_THRESHOLD) g *= 0.5;      // apex hang
-        pl.vy = approach(pl.vy, iy > 0 ? F.FAST_FALL_MAX : F.MAX_FALL, g * dt);
+        if (pl.lift) pl.vy = approach(pl.vy, pl.lift.to, pl.lift.rate * dt);
+        else pl.vy = approach(pl.vy, iy > 0 ? F.FAST_FALL_MAX : F.MAX_FALL, g * dt);
       } else if (pl.vy > 0) pl.vy = 0;
       // wall slide: falling while pressing into a wall
       const wallNow = F.WALL_SLIDE_MAX > 0 && !grounded && wallDir !== 0 && ix === wallDir && pl.vy > 0;

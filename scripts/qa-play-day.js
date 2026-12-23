@@ -6,7 +6,7 @@
 // closing words are not shown. Its numbers are a route simulation: a floor for the time (read it as 1.8 to 2.5 times
 // longer for a first-time player, as for the night's bot) and a floor for the cost.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),{makeFly}=await import('/scripts/qa-fly.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0,lastX=0,lastY=0,health=5,roomId=null,lastCut=-99,fallen=S().fallen;
@@ -43,7 +43,7 @@
     // (v3.7) a seed that comes is struck home; a stoneback is not cut from in front but come down on (?naive: it is hacked at)
     if(s.seeds.some(q=>!q.back&&Math.abs(q.x-hx)<34&&Math.abs(q.y-s.y-9)<24)&&ticks-lastCut>17){const q=s.seeds.find(q=>!q.back);if((q.x-hx)*dir>-9){tap('attack');lastCut=ticks;}}
     for(const e of s.enemies){
-      if(e.hp<=0)continue;
+      if(e.hp<=0||e.kind==='bellow')continue;                          // (it hurts no one, and no blade ends it)
       if(!NAIVE&&e.kind==='shell'&&e.state!=='flip'&&s.abilities.includes('stomp')){
         const ex=(e.x-hx)*dir;
         if(s.grounded&&ex>14&&ex<62&&Math.abs(e.y-7-s.y-9)<24){tap('jump',16);wait=false;return false;}
@@ -185,6 +185,30 @@
     if(S().room==='atrium')think(90);
     return S().seals.includes('tide')&&S().room==='atrium';
   }
+  /** (v4.0) Over the greenhouse: up through the roof, the leaf, the wall the wind goes over, the bridge, the five chimes,
+   *  the seal and home. Every flight is tried again until it is flown; what it cost is in the numbers. */
+  function sky(){
+    const F=makeFly({S,step,rel,tap}),T=M.sky={tries:{},trial:null,seconds:0,hearts:0},from=ticks,h0=M.hits;
+    const fly=(name,start,route,there,o)=>{for(let t=0;t<8;t++){if(there(S()))return true;if(S().y===254&&!walkTo(start,4))continue;think(30);T.tries[name]=(T.tries[name]||0)+1;F.fly(route,o);rel();for(let k=0;k<200&&!S().grounded;k++)step();step(20);}return there(S());};
+    for(let t=0;t<5&&S().room==='canopy';t++){if(!climb([[540,548,232],[588,604,200],[656,720,152]]))continue;walkOn(752,4);think(36);__px.input.hold('jump');step(16);rel();step(2);__px.input.hold('jump');for(let k=0;k<80&&S().room==='canopy';k++)step();rel();land();}
+    if(S().room!=='glassroof')return false;
+    think(90);for(let t=0;t<5&&!S().abilities.includes('glide');t++)if(climb([[238,206,232]])){walkOn(180,4);step(20);}
+    if(!S().abilities.includes('glide'))return false;
+    think(90);if(S().y<254)descend();
+    if(!fly('wall',640,[{x:648,up:92},{x:745,land:true}],s=>s.y===86||s.x>800))return false;
+    for(let k=0;k<200&&!(S().x>806&&S().grounded);k++){__px.input.hold('right');step();}rel();
+    if(!door('mistspan'))return false;
+    const w=ROOMS.mistspan.winds.map(q=>(q[0]+q[1])/2);
+    if(!fly('gap 1',190,[{x:w[0],up:122},{x:610,land:true}],s=>s.x>536)||!fly('gap 2',862,[{x:w[1],up:130},{x:1290,land:true}],s=>s.x>1240,{dash:true})||!fly('gap 3',1356,[{x:w[2],up:104},{x:1660,land:true}],s=>s.x>1592))return false;
+    for(let k=0;k<200&&S().y!==254;k++){__px.input.hold('right');step();}rel();
+    if(!door('windnest'))return false;
+    const t0=ticks;T.trial=F.chimes(ROOMS.windnest,20);T.trialSeconds=+((ticks-t0)/60).toFixed(0);if(!T.trial)return false;
+    land();step(150);for(let t=0;t<4&&!S().seals.includes('leaf');t++){walkTo(560,4);step(20);}
+    think(60);T.seconds=+((ticks-from)/60).toFixed(0);T.hearts=M.hits-h0;
+    for(let t=0;t<3&&S().room!=='atrium';t++){walkTo(640,5);rel();tap('interact');for(let k=0;k<220&&S().room!=='atrium';k++)step();step(20);}
+    if(S().room==='atrium')think(90);
+    return S().seals.includes('leaf')&&S().room==='atrium';
+  }
   const go=(what,ok)=>{log.push(`${(ticks/60).toFixed(0)}s ${what}: ${ok?'ok':'FAILED'} @${S().room} x${Math.round(S().x)} y${Math.round(S().y)} hp${S().health}`);return ok;};
 
   __px.pause(true);
@@ -192,17 +216,17 @@
   const fresh=S().mode==='day'&&S().abilities.length===0&&S().seals.length===0&&S().gems===0,ranBefore=S().records.day?S().records.day.runs:0;
   think(90);
   // the route a player who knows the garden takes: the wind's step in the west, the dawn's wings in the east, down under
-  // the bell for the stomp and the tide's seal, the leaf under the glass, and home
+  // the bell for the stomp and the tide's seal, the leaf over the glass, and home
   const ROUTE=[
     ['door','garden'],['door','archive'],['relic','dash'],['door','garden'],['door','atrium'],
     ['door','aqueduct'],['door','belfry'],['relic','double'],
     ['door','bellroot'],['door','bellpit'],['bellpit'],['door','deepdrain'],['drain'],['door','echoheart'],['toll'],   // (v3.7) down under the bell; (v3.8) the cracked toll before the tide's seal
-    ['door','canopy'],['seal','leaf',[[540,548,232],[588,604,200],[656,720,152]],758,812],
+    ['door','canopy'],['sky'],   // (v4.0) the leaf's seal is over the glass now
   ];
   let alive=true;
   for(const [verb,arg,hops,x,backX] of ROUTE){
     if(!alive)break;
-    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='seal'?seal(arg,hops,x,backX):descend());
+    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='sky'?sky():verb==='seal'?seal(arg,hops,x,backX):descend());
   }
   let ended=false;
   if(alive&&S().seals.length===2){
@@ -213,10 +237,11 @@
   rel();
   const rooms=Object.keys(M.rooms);
   const numbers={seconds:+(ticks/60).toFixed(0),paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',blade:PASSIVE?'never lifted':'cuts what stands in the way',heartsTakenBy:M.by,hearts:M.hits,deaths:M.deaths,
-    heartsPerRoom:+(M.hits/Math.max(1,rooms.length)).toFixed(2),toll:M.toll,foundAtSeconds:M.got,shardsOnTheWay:M.shards,byRoom:M.rooms};
+    heartsPerRoom:+(M.hits/Math.max(1,rooms.length)).toFixed(2),toll:M.toll,sky:M.sky,foundAtSeconds:M.got,shardsOnTheWay:M.shards,byRoom:M.rooms};
   check('the bot starts from an empty record of the first journey',fresh,{mode:S().mode});
   check('every door is taken, both relics and both seals are found, with real inputs',alive,log.filter(l=>l.includes('FAILED')).concat(log.slice(-3)));
   check('the wind\'s step and the dawn\'s wings are found',S().abilities.includes('dash')&&S().abilities.includes('double'),S().abilities);
+  check('the leaf is found over the greenhouse',S().abilities.includes('glide'),S().abilities);
   check('both seals are brought home',S().seals.length===2,S().seals);
   check('the light is given back at the beacon and the journey ends',ended,{done:S().done});
   check('the record of the journey is written by this run',!!(S().records.day&&S().records.day.best>0&&S().records.day.runs===ranBefore+1),S().records);

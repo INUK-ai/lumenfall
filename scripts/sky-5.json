@@ -1,0 +1,5 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1&part=5"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(async()=>JSON.stringify(await (0,eval)(await(await fetch('/scripts/qa-sky.js')).text())))()"}
+]

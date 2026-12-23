@@ -38,7 +38,10 @@
     ['boss-wall',.47,[49,760],.7],['boss-open',.63,[290,600],.8],['boss-crack-0',1.2,[146,300],1.4],['boss-crack-1',1.27,[146,450],1.5],['boss-crack-2',1.34,[146,600],1.6],['boss-still',2.98,[146,600],1.8],
     // v3.9 (the sound bot): the way home. The dark far off is quieter than a cue on purpose; at the keeper's back it is one
     ['dark-near:0',.28,[73,1000],1,.01],['dark-near:1',.28,[73,1300],1],['dark-burn',.14,[82,1700],.3],['dark-hold',.68,[82,1500],1.3],['dark-resume',.35,[98,600],.8],
-    ['bell-faint',1.8,[98,300],1.6,.01],...[0,1,2,3,4,5,6,7,8].map(k=>['far-answer-'+k,.75,[146,2300],1.4]),['home-beacon',3,[146,2300],1.8]];
+    ['bell-faint',1.8,[98,300],1.6,.01],...[0,1,2,3,4,5,6,7,8].map(k=>['far-answer-'+k,.75,[146,2300],1.4]),['home-beacon',3,[146,2300],1.8],
+    // v4.0 (the sound bot): over the greenhouse. A column of wind far off is quieter than a cue on purpose
+    ['updraft:0.35',.32,[293,1500],1.2,.006],['updraft:1',.32,[293,2000],1.2],['glide-open',.14,[392,2500],1],['glide-shut',.08,[293,1900],.2],...[587.33,698.46,880,1046.5,1174.66].map((f,k)=>['sky-chime-'+k,.95,[f,f*2.8],1.7]),
+    ['sky-chime-done',2.2,[293,1200],1.8],['sky-chime-drop',.28,[293,440],1.1],['glass-tell',.48,[1300,4800],1.1],['glass-dive',.18,[440,3700],.2],['glass-lock',.09,[1500,2700],.6],['glass-stick',.14,[392,2500],.2],['bellow-in',.55,[196,1100],1],['bellow-out',.75,[110,1300],1.1]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;
@@ -56,11 +59,14 @@
     return all>0?inside/all:0;
   }
   const measure=x=>{let peak=0,sum=0,last=0;for(let i=0;i<x.length;i++){const v=Math.abs(x[i]);if(v>peak)peak=v;sum+=v*v;if(v>.0015)last=i;}return {peak,rms:Math.sqrt(sum/x.length),seconds:last/RATE};};
-  for(const [id,dur,[lo,hi],tail,floor=CUE] of SOUNDS){
+  // (v4.0) ?part=1..3 runs a third of it in a page of its own: 1 and 2 every other effect, 3 all the rest; without it, everything
+  const PART=+new URLSearchParams(location.search).get('part')||0;
+  for(const [id,dur,[lo,hi],tail,floor=CUE] of SOUNDS.filter((_,i)=>!PART||i%2===PART-1)){
     const x=await render(a=>a.play(...id.split(':')),dur+tail+.3),m=measure(x),band=share(x,lo*.8,hi*1.25);
     const evidence={peak:+m.peak.toFixed(3),rms:+m.rms.toFixed(4),seconds:+m.seconds.toFixed(2),expected:dur,inBand:+band.toFixed(2)};
     check(`sound "${id}" is heard over the score, clean, no longer than written and at its pitch`,m.peak>=floor&&m.peak<.95&&m.rms>.0008&&m.seconds>dur*.2&&m.seconds<dur+tail&&band>.6,evidence);
   }
+  if(PART===1||PART===2)return {pass:results.every(r=>r.pass),results};
   // the fifteen notes of the dawn rise: each one's energy sits at its own pitch
   const scale=[294,330,392,440,494];let rising=true,prev=0;const pitches=[];
   for(let i=0;i<15;i++){

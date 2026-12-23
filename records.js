@@ -40,7 +40,7 @@ const metIn = log => log.runs.some(r => r.duels.length > 0 || r.ev.some(e => e[1
 function milestones(run, met) {
   const at = p => { const e = run.ev.find(p); return e ? e[0] : null; };
   const got = id => at(e => e[1] === 'get' && e[2] === id), lamp = n => at(e => e[1] === 'lamp' && e[2] >= n), end = at(e => e[1] === 'end');
-  if (run.journey === 'day') return [['바람의 걸음', got('dash')], ['새벽의 날개', got('double')], ...(got('stomp') === null ? [] : [['울림 내려찍기', got('stomp')]]), ['잎의 인장', got('leaf')], ['물결의 인장', got('tide')], ['정원의 끝', end]];
+  if (run.journey === 'day') return [['바람의 걸음', got('dash')], ['새벽의 날개', got('double')], ...(got('stomp') === null ? [] : [['울림 내려찍기', got('stomp')]]), ...(got('glide') === null ? [] : [['잎새 활공', got('glide')]]), ['잎의 인장', got('leaf')], ['물결의 인장', got('tide')], ['정원의 끝', end]];
   if (run.journey === 'night') {
     const won = run.duels.find(d => d.end === 'won');
     return [['첫 등불', lamp(1)], [`등불 ${MEETING.after}`, lamp(MEETING.after)],
@@ -70,9 +70,9 @@ function runView(run, met) {
   if (order.length) {
     const most = Math.max(1, ...order.map(id => run.rooms[id][1]));
     out.push(h('h3', {}, '머문 곳'), h('div', { class: 'rows' }, order.map(id => {
-      const [n, s] = run.rooms[id], f = falls.filter(e => e[2] === id).length, l = lost.filter(e => e[2] === id).length, m = run.maps[id] || 0;
+      const [n, s] = run.rooms[id], f = falls.filter(e => e[2] === id).length, l = lost.filter(e => e[2] === id).length, m = run.maps[id] || 0, w = id === 'windnest' ? run.ev.filter(e => e[1] === 'trial' && String(e[2]).startsWith('drop')).length : 0;
       return h('div', { class: 'row' }, h('span', { class: 'name' }, roomName(id), h('span', { class: 'tags' },
-        f ? h('span', { class: 'tag warn' }, `쓰러짐 ${f}`) : null, l ? h('span', { class: 'tag warn' }, '한참 헤맴') : null, m ? h('span', { class: 'tag' }, `지도 ${m}`) : null)),
+        f ? h('span', { class: 'tag warn' }, `쓰러짐 ${f}`) : null, l ? h('span', { class: 'tag warn' }, '한참 헤맴') : null, m ? h('span', { class: 'tag' }, `지도 ${m}`) : null, w ? h('span', { class: 'tag' }, `시련에서 땅을 디딤 ${w}`) : null)),
       h('span', { class: 'bar' }, s > 0 ? blocks(Math.max(1, Math.round(s / most * 40))) : null),
       h('span', { class: 'num' }, `${n}번 · ${clock(s)}`));
     })));

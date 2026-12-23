@@ -61,6 +61,10 @@ export const MIX={
   boss2:{pad:.30,bass:.44,arp:.36,lead:0,shaker:.12,harmonic:0,cutoff:720,reverb:.54},
   boss3:{pad:.36,bass:.46,arp:.40,lead:0,shaker:.16,harmonic:0,cutoff:1050,reverb:.48},
   'boss-end':{pad:.40,bass:.30,arp:.10,lead:0,shaker:0,harmonic:0,cutoff:340,reverb:.75},
+  // v4.0, over the greenhouse (the sound bot): the day's piece with its low end let go, open and light; in the trial of
+  // the wind the melody is silent, so that the five chimes are the tune
+  sky:  {pad:.42,bass:.24,arp:.38,lead:.36,shaker:.06,harmonic:0,cutoff:1450,reverb:.58},
+  'sky-trial':{pad:.40,bass:.20,arp:.26,lead:0,shaker:.04,harmonic:0,cutoff:1200,reverb:.64},
 };
 const LAYERS=['pad','bass','arp','lead','shaker','harmonic'];
 // The same piece from files (v2.6; rendered by the sound bot from this score): four loops of the 8 bars that start
@@ -80,6 +84,8 @@ export const STEM_MIX={
   boss2:{bed_dorian:.65,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
   boss3:{bed_dorian:.85,top_dorian:1,lead_dorian:0,sleep:.15,dawn:0},
   'boss-end':{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:.75,dawn:0},
+  sky:  {bed_dorian:.55,top_dorian:1,lead_dorian:.95,sleep:0,dawn:0},
+  'sky-trial':{bed_dorian:.45,top_dorian:.7,lead_dorian:0,sleep:0,dawn:0},
 };
 export const STEM_LEVEL=.5;
 /** The music's level on the master bus. Measured, not guessed: it puts the loudest state near 0.011 at the output,

@@ -4,7 +4,8 @@ A small pixel-art metroidvania that runs in the browser. Nothing to install.
 
 **Play:** https://inuk-ai.github.io/lumenfall/ · 한국어 (an English version is on the way)
 
-In an underground garden whose sky was closed long ago, a keeper carries the last lantern through seven rooms.
+In an underground garden whose sky was closed long ago, a keeper carries the last lantern through seven rooms,
+and through the ones found above and below them.
 Three journeys: **the first journey**, **the long night** (light fifteen lamps in the dark, and meet the neighbour
 who stayed behind), and **the far road** (opens after the first two).
 
@@ -15,6 +16,7 @@ who stayed behind), and **the far road** (opens after the first two).
 | attack | J or X | J |
 | dash | Shift, C or L | ⇢ |
 | stomp (once found) | in the air: ↓ + attack | ▼ |
+| glide (once found) | keep jump held after the second jump, or in a column of wind | keep ↑ held |
 | look · next | E or Enter | E |
 | drop through a ledge | ↓ or S | ▼ (with the stomp) |
 | map · chronicle | M · N | icons |
