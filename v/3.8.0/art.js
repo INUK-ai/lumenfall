@@ -56,6 +56,9 @@ export const styles={
   flash:makeStyle({z:.345,occ:0,emis:230,emisGI:null,outline:null,shade:'flat'}),
   relic:makeStyle({z:.31,occ:0,emis:55,emisGI:null,outline:null,shade:'flat'}),
   relicGlow:makeStyle({z:.309,occ:0,emis:150,emisGI:40,outline:null,shade:'flat'}),
+  pod:makeStyle({z:.345,occ:0,emis:34,emisGI:null,outline:null,shade:'flat'}),            // (v3.7) the seed pod: a little of its own light, or it is one more fern
+  slab:makeStyle({z:.404,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),            // (v3.7) a cracked slab, and the amber in it
+  slabVein:makeStyle({z:.403,occ:0,emis:105,emisGI:30,outline:null,shade:'flat'}),
   water:makeStyle({z:.5,occ:0,emis:30,emisGI:null,outline:null,shade:'flat'}),
   foam:makeStyle({z:.498,occ:0,emis:60,emisGI:null,outline:null,shade:'flat'}),
   lampFlame:makeStyle({z:.446,occ:0,emis:200,emisGI:60,outline:null,shade:'flat'}),
@@ -81,6 +84,7 @@ export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
 const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
+export const SPRITES_CHIME=SPR.CHIME;
 
 // ---- the explorer: the engine's biped rig (gait, anticipation, landing squash, breath, blink) with a scarf of cloth
 let groundProbe=null;
@@ -120,7 +124,7 @@ export const explorer=createHero({
 // ---- what the hands and the trunk do on top of the rig's own states. Numbers are rest-space px for a 30 px figure
 // (u ahead of the body axis, v up from the feet). Every change is eased over a few ticks: nothing snaps.
 const HAND=new Float64Array(2),LANTERN={x:NaN,d:0,v:0},LIGHT_OBJ={x:0,y:0,color:LAMP,intensity:.55,radius:40,kind:'spark',gi:0,name:'explorer'};
-const W={dash:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([8,16.5]);
+const W={dive:0,dash:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([8,16.5]);
 // where the lantern is carried in each state: at the waist, higher in the air, never down at the shins
 const CARRY={idle:[8,16.5],run:[8.5,17],anticipate:[8,16],rise:[8,18.5],apex:[8,18.5],fall:[7.5,19],land:[8.5,15.5],climb:[4,18]};
 const toward=(v,to,step)=>(v<to?Math.min(to,v+step):Math.max(to,v-step));
@@ -132,7 +136,7 @@ function reachFor(R,i,u,v){
 }
 /** Put the explorer down somewhere new (a room entry, a rescue): no pose, swing or lantern lag is carried over. */
 export function resetExplorer(x,y,facing){
-  SWING.t=-1;SWING.k=0;SWING.last=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dash=W.hurt=W.fall=W.run=0;FAR[0]=8;FAR[1]=16.5;
+  SWING.t=-1;SWING.k=0;SWING.last=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=8;FAR[1]=16.5;
   explorer.reset(x,y,facing);poseExplorer(0,false,0,1/60,false);
 }
 /**
@@ -141,9 +145,9 @@ export function resetExplorer(x,y,facing){
  * weight forward, 0.12 s back to rest. The dash is a low lunge on fixed feet. A hit throws the trunk back.
  * @param {number} attackLeft the game's attack timer (it jumps up when a cut begins) @param {boolean} dashing
  */
-export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false){
+export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false){
   const R=explorer.R,P=R.pose,J=R.J,s=R.H/30,state=explorer.states.state;
-  W.dash=toward(W.dash,dashing?1:0,dt/(dashing?.05:.067));W.hurt=toward(W.hurt,hurt?1:0,dt/(hurt?.05:.067));
+  W.dive=toward(W.dive,dive?1:0,dt/(dive?.05:.09));W.dash=toward(W.dash,dashing?1:0,dt/(dashing?.05:.067));W.hurt=toward(W.hurt,hurt?1:0,dt/(hurt?.05:.067));
   W.fall=toward(W.fall,state==='fall'?1:0,dt/.067);W.run=toward(W.run,state==='run'?1:0,dt/.1);
   const wd=smooth(W.dash),wh=smooth(W.hurt),wf=smooth(W.fall),carry=CARRY[state]||CARRY.idle,ph=(explorer.states.phase||0)*Math.PI*2;
   FAR[0]=toward(FAR[0],carry[0],dt*30);FAR[1]=toward(FAR[1],carry[1],dt*30);
@@ -166,7 +170,13 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false){
   if(wd>0){
     P.bow=mix(P.bow,.55,wd);P.crouch=mix(P.crouch,4,wd);nu=mix(nu,-8.5,wd);nv=mix(nv,14,wd);nw=Math.max(nw,wd);fu=mix(fu,-6,wd);fv=mix(fv,15,wd);
   }
-  if(wd>.5){P.legs='free';P.feet[0]=6*s;P.feet[1]=s;P.feet[2]=-7*s;P.feet[3]=2.5*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
+  const wv=smooth(W.dive);
+  if(wv>0){                                                          // (v3.7) the stomp: knees drawn up, both hands over the blade that points at the ground
+    P.bow=mix(P.bow,.34,wv);P.crouch=mix(P.crouch,3,wv);nu=mix(nu,4.5,wv);nv=mix(nv,10,wv);nw=Math.max(nw,wv);fu=mix(fu,-3,wv);fv=mix(fv,21,wv);
+    if(dive){SWING.k=1;SWING.th=-1.52;}
+  }
+  if(wv>.5){P.legs='free';P.feet[0]=4*s;P.feet[1]=6*s;P.feet[2]=-3.5*s;P.feet[3]=4*s;W.feet=true;}
+  else if(wd>.5){P.legs='free';P.feet[0]=6*s;P.feet[1]=s;P.feet[2]=-7*s;P.feet[3]=2.5*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
   else if(W.feet){P.feet[0]=P.feet[1]=P.feet[2]=P.feet[3]=NaN;W.feet=false;}
   if(wh>0){P.bow=mix(P.bow,-.22,wh);nu=mix(nu,-5,wh);nv=mix(nv,20,wh);nw=Math.max(nw,wh);}
   if(nw>0)reachFor(R,0,nu*s,nv*s);else{P.hands[0]=NaN;P.hands[1]=NaN;}
@@ -278,6 +288,18 @@ function ledgeDetail(p,g,seed){
     frameLeaves(p,{x:lx,y:g.y+9,dir:[r()<.5?-.25:.25,1],reach:12+Math.floor(r()*16),droop:5,clusters:2+Math.floor(r()*2),leaf:[5,3],leaves:5,ramp:MOSS,body:3,stem:1,seed:seed+k});
   }
 }
+/** (v3.7) Living rock in the middle of a room: a cap to walk on, coursed blocks, a chipped underside with roots. */
+function massDetail(p,g,seed){
+  const r=rng(seed*19+5);
+  if(g.w>=32&&g.y>0){
+    const cap=shapeRect(g.x,g.y+3,g.w,8);surface(p,cap,{...stone(seed+40,9),pattern:patternOf('courses',{cell:[26,8],jitter:.3,seed:seed+40,relief:2}),occ:255},.416,formBevel(cap,{width:1}));
+    brushAt(p,.414);p.rect(g.x,g.y+11,g.w,1,STONE[2]);mossCap(p,g.x,g.y+1,g.w,seed+5,.407);
+  }
+  const by=g.y+g.h;brushAt(p,.413);
+  if(by<FLOOR)for(let x=g.x;x<g.x+g.w;x+=3+Math.floor(r()*5)){const h=1+Math.floor(r()*3);p.rect(x,by-h,Math.min(4,g.x+g.w-x),h,STONE[1]);}
+  for(let cy=g.y+18;cy<by-14;cy+=26+Math.floor(r()*20))crack(p,g.x+4+Math.floor(r()*Math.max(1,g.w-8)),cy,8+Math.floor(r()*10),seed+cy,.412);
+  if(g.w>=32&&by<FLOOR)for(let k=0,n=Math.max(1,Math.round(g.w/44));k<n;k++){const x=g.x+6+Math.floor(r()*(g.w-12)),len=8+Math.floor(r()*12);root(p,[[x,by-4],[x+(r()-.5)*6,by+len*.5],[x+(r()-.5)*8,by+len]],[2,1],.411,seed+k,WOOD,4);}
+}
 // A column of the wall plane: flutes, volutes, a necking and a base, and ivy climbing most of them.
 function columnDetail(p,x,top,FL,seed){
   const r=rng(seed*7+11);
@@ -318,14 +340,18 @@ function mushrooms(pb,x,y,seed,z=.41){
 const BIG={atrium:['URN','DRUM','STATUE_HEAD','CAPITAL'],garden:['URN_BROKEN','STATUE_HEAD','DRUM','URN'],archive:['BOOKS','URN','BOOKS','CAPITAL'],
   aqueduct:['DRUM','CAPITAL','URN_BROKEN'],belfry:['DRUM','CAPITAL','URN'],canopy:['URN','URN_BROKEN','URN'],depths:['SKULL','URN_BROKEN','DRUM','SKULL'],
   salt:['DRUM','CAPITAL','URN_BROKEN'],snow:['DRUM','CAPITAL','URN'],mint:['URN','URN_BROKEN','STATUE_HEAD'],
+  bellpit:['CAPITAL','DRUM','SKULL'],deepdrain:['DRUM','URN_BROKEN','CAPITAL'],echoheart:['DRUM','STATUE_HEAD','CAPITAL'],seedroot:['URN','URN_BROKEN','SKULL'],
   cellar:['URN_BROKEN','URN','BOOKS','SKULL'],culvert:['DRUM','CAPITAL','URN_BROKEN'],bellroot:['SKULL','DRUM','CAPITAL']};
 const FLORA={atrium:['FERN_A','FLOWER_A','TUFT','FERN_B'],garden:['FLOWER_A','FERN_A','FLOWER_B','REEDS','FERN_B'],archive:['FERN_B','TUFT','FLOWER_A'],
   aqueduct:['REEDS','FERN_B','TUFT','FERN_A'],belfry:['TUFT','FERN_B','FLOWER_B'],canopy:['FLOWER_B','FLOWER_A','FERN_A','FERN_B','REEDS'],depths:['REEDS','FERN_B','TUFT'],
   salt:['REEDS','TUFT','REEDS','FERN_B'],snow:['TUFT','TUFT'],mint:['FLOWER_B','FERN_A','FLOWER_A','FERN_B','TUFT'],
+  bellpit:['TUFT','FERN_B'],deepdrain:['REEDS','TUFT'],echoheart:['TUFT','FERN_B'],seedroot:['FERN_A','FLOWER_B','FERN_B','TUFT'],
   cellar:['FERN_B','TUFT','FERN_A'],culvert:['REEDS','TUFT','FERN_B'],bellroot:['TUFT','FERN_B']};
 function clutter(p,room,g,seed){
   const r=rng(seed*41+9),T=room.theme,keep=[];                       // stretches that stay clear: what the player reads or uses
   for(const d of room.doors)if(d.y===g.y)keep.push([d.x-26,d.x+26]);
+  for(const c of room.chimes||[])if(c[1]===g.y)keep.push([c[0]-14,c[0]+14]);
+  for(const e of room.enemies)if(e.kind==='pod'&&e.y===g.y)keep.push([e.x-14,e.x+14]);
   if(room.checkpoint)keep.push([room.checkpoint[0]-22,room.checkpoint[0]+22]);
   if(room.beacon)keep.push([room.beacon[0]-46,room.beacon[0]+46]);
   for(const it of [room.upgrade,room.seal])if(it&&it.y===g.y)keep.push([it.x-32,it.x+32]);
@@ -750,6 +776,38 @@ function underDressing(p,room,FL){
     }
     vines(p,r,.61,seed+3,null,{step:110,reach:30,leaf:[5,3],body:3});
   }
+  if(T==='bellpit'){                                                  // under the bell: its rim stands sunk in the wall, green with age
+    for(const [cx,ry,rr] of [[330,250,58],[690,262,44]]){
+      const rim=shapeOp(shapeEllipse(cx,ry,rr,rr*.86),shapeEllipse(cx,ry+9,rr-9,rr*.86-9),'sub');surface(p,rim,plain(VERDIGRIS,2,{light:{gloss:.35},detail:.7,vary:.5,seed}),.6,formBevel(rim,{width:3,profile:'round'}));
+      for(let k=0;k<5;k++){const a=Math.PI*(1.15+k*.17),vx=cx+Math.cos(a)*(rr-4),vy=ry+Math.sin(a)*(rr*.86-4);brushAt(p,.598);p.rect(Math.round(vx),Math.round(vy),2,8+Math.floor(r()*14),BRONZE[3]);p.rect(Math.round(vx)+2,Math.round(vy)+2,1,6,BRONZE[2]);}
+    }
+    for(const x of [120,470,600]){root(p,[[x-10,-10],[x+16,80],[x-12,160],[x+10,FL+16]],[9,5],.606,seed+x,WOOD,3);root(p,[[x+14,82],[x+44,130],[x+38,204]],[5,2],.604,seed+x+1,BRONZE,2);}
+  }
+  if(T==='deepdrain'){                                                 // a square drain cut by hand: ribs, a dry gutter, chain
+    for(let x=-20;x<p.w;x+=148){
+      surface(p,shapeRect(x,40,22,ROOM_HEIGHT),{...stone(seed+x,5,.6),pattern:patternOf('courses',{cell:[15,11],jitter:.3,seed:seed+x,relief:3})},.62,formRound({of:'cylinder',box:[x,40,22,ROOM_HEIGHT],bands:4}));
+      const lintel=shapeEdge(shapeRect(x-8,58,164,15),{kind:'chip',amp:4,cell:10,seed:seed+x,sides:'bottom'});surface(p,lintel,stone(seed+x+3,6,.6),.617,formBevel(lintel,{width:3}));
+      if((x/148|0)%2)for(let c=0;c<5;c++)stampMap(p,PROPS.CHAIN,RAMPS,x+86,72+(c+1)*16,{z:.616});
+      surface(p,shapeRect(x+22,FL-9,126,4),plain(WATER,2),.615,formFlat());
+      for(let k=0;k<5;k++){brushAt(p,.6145);p.rect(x+26+k*24+Math.floor(r()*8),FL-8+k%2,9+Math.floor(r()*9),1,WATER[k%2?5:4]);}   // what water is left, shining
+      {const fx=x+44+Math.floor(r()*70);brushAt(p,.6142);p.rect(fx,73,2,FL-83,WATER[3]);for(let y=73+Math.floor(r()*8);y<FL-20;y+=9+Math.floor(r()*16))p.rect(fx+(r()<.4?1:0),y,1,5+Math.floor(r()*9),WATER[5]);p.rect(fx-5,FL-10,12,1,WATER[7]);}   // one thread still falls in each bay
+      for(let k=0;k<4;k++){brushAt(p,.614);p.rect(x+40+k*24+Math.floor(r()*10),74,1,18+Math.floor(r()*40),WATER[3]);}
+    }
+  }
+  if(T==='echoheart'){                                                 // the bed of the last bell: half of it hangs in the roots, ring in ring
+    const cx=518;                                                      // (v3.8: this wall lies behind the play; from the bell's ground its rings stand round the bell)
+    for(const [rr,b] of [[118,2],[88,3],[58,2]]){const ring=shapeOp(shapeEllipse(cx,150,rr,rr*.92),shapeEllipse(cx,150,rr-5,rr*.92-5),'sub');surface(p,ring,plain(b===3?VERDIGRIS:BRONZE,b,{light:{gloss:.3},detail:.6,vary:.6,seed:seed+rr}),.606+rr*.00004,formBevel(ring,{width:2}));}
+    for(const [x,s] of [[cx-150,1],[cx+150,-1],[cx-60,1],[cx+64,-1]])root(p,[[x,-10],[x+s*24,50],[x+s*50,96],[x+s*30,180],[x+s*8,FL+16]],[10,4],.603,seed+x,WOOD,3);
+  }
+  if(T==='seedroot'){                                                  // jars set into the earth, a seed asleep in each
+    for(let i=0;i<9;i++){
+      const x=40+i*88+Math.floor(r()*18),y=96+((i*53)%112),jar=shapeOp(shapeEllipse(x,y,15,18),shapeRect(x-7,y-24,14,9),'or');
+      surface(p,jar,{...stone(seed+i,5,.6),vary:.6},.61,formRound({of:'dome',box:[x-15,y-24,30,42],bands:4}));
+      const hole=shapeEllipse(x,y+1,8,10);surface(p,hole,plain(HAZE,0),.608,formFlat());
+      const seed0=shapeEllipse(x,y+3,4,6);surface(p,seed0,plain(MOSS,6,{emis:44}),.607,formRound({of:'dome',box:[x-4,y-3,8,12]}));
+    }
+    for(const x of [30,260,430,700]){root(p,[[x-8,-12],[x+20,70],[x-16,150],[x+12,FL+16]],[12,8],.614,seed+x,WOOD,3);foliage(p,x+10,30,46,22,.603,seed+x,4);}
+  }
   if(T==='bellroot'){
     for(const x of [64,300,612]){surface(p,shapeRect(x,-4,34,ROOM_HEIGHT),{...stone(seed+x,6,.7),pattern:patternOf('courses',{cell:[17,12],jitter:.3,seed:seed+x,relief:3})},.62,formRound({of:'cylinder',box:[x,-4,34,ROOM_HEIGHT],bands:4}));
       root(p,[[x-14,-10],[x+30,64],[x+2,140],[x+36,210],[x+8,FL+16]],[10,5],.6,seed+x,WOOD,4);}
@@ -893,8 +951,9 @@ export function bakeRoom(room){
         // the top is its own surface facing up, so the key and the lamps catch it
         surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
         if(g.kind==='ledge'){ledgeDetail(p,g,room.seed+i);if(g.w>=56&&(room.seed+i)%3){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}}
+        else if(g.kind==='mass')massDetail(p,g,room.seed+i);
         else{groundDetail(p,g,room.seed+i);clutter(p,room,g,room.seed+i);}
-        if(T!=='snow'&&T!=='salt')grass(p,g.x+4,g.y,g.w-8,room.seed+i*11);
+        if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11);
         if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
         if(g.kind==='ledge'){                                                                 // a few roots hang under it, never a comb
           for(let vx=g.x+6+Math.floor(r()*10);vx<g.x+g.w-5;vx+=14+Math.floor(r()*27)){
@@ -912,8 +971,8 @@ export function bakeRoom(room){
       for(const d of room.doors)if(d.side==='up')shaftUp(p,d,room.seed+31);
       if(!room.doors.some(d=>d.side==='left'))fallenWall(p,0,1,room.seed+41);
       if(!room.doors.some(d=>d.side==='right'))fallenWall(p,room.width,-1,room.seed+43);
-      if(room.upgrade||room.seal){
-        const item=room.upgrade||room.seal;
+      if(room.upgrade||room.seal||room.pedestal){
+        const item=room.upgrade||room.seal||{x:room.pedestal[0],y:room.pedestal[1]};
         surface(p,shapeRect(item.x-25,item.y-7,50,7),stone(71,9),.398);
         surface(p,shapePoly([item.x-16,item.y-7,item.x-9,item.y-24,item.x+9,item.y-24,item.x+16,item.y-7]),stone(72,8),.397);
         const band=shapeRect(item.x-10,item.y-23,20,2);surface(p,band,plain(BRONZE,5,{light:{gloss:.5}}),.3965,formFlat());
@@ -979,6 +1038,11 @@ export function environment(room,ended=false,night=false,dark=0){
     // the far gardens (v3.0, the art bot): a coastal gorge, a still snowfield, a green slope. `fog` is their own haze
     // (near, far); `morning` the colour and strength of their light once the lighthouse burns
     // the ways under the garden (v3.6, the art bot): a step darker and greyer than the rooms over them
+    // the deep (v3.7): old bronze under the bell, the cold of the stoneway, a gold that hums, the one green thing below
+    bellpit:{top:[.014,.013,.013],bottom:[.062,.046,.028],key:0xd0b080},
+    deepdrain:{top:[.005,.012,.022],bottom:[.016,.040,.056],key:0x86aebc},
+    echoheart:{top:[.010,.013,.022],bottom:[.046,.044,.050],key:0xd8c08c},
+    seedroot:{top:[.008,.020,.014],bottom:[.030,.060,.036],key:0xb2c48c},
     cellar:{top:[.009,.020,.019],bottom:[.026,.052,.043],key:0xa9b79a},
     culvert:{top:[.006,.015,.025],bottom:[.018,.046,.060],key:0x8fb8c4},
     bellroot:{top:[.012,.016,.020],bottom:[.042,.048,.046],key:0xc9b48c},
@@ -1366,9 +1430,9 @@ export function dawnEnvironment(room){
 }
 /** The ways out of a room, live (v3.6): light that rises out of a hole that leads down and falls from a shaft that leads
  *  up, light at an open side; a sluice while it is shut, and the two chevrons of a way that wants the wings. */
-export function drawWays(r,room,pits,t,can,dark=0){
+export function drawWays(r,room,pits,t,can,dark=0,shut=null){
   const fx=r.fx,b=r.batch,k=1-dark*.62,warm=room.theme==='canopy'||room.theme==='belfry',c=warm?0xe6cf95:0xbbe4ce,ph=Math.floor(t*8);
-  for(const p of pits)if(p.way){
+  for(const p of pits)if(p.way&&!(shut&&shut(p))){
     const m=p.x+p.w/2,a=(.085+((ph>>2)%2)*.008)*k;
     fx.style(FX_AIR);for(let i=0;i<9;i++)fx.band(m,ROOM_HEIGHT,m,FLOOR-62+i*8,p.w-4,p.w*(.42+i*.055),c,a*(.2+i*.045));
     fx.style(FX_ADD);                                                  // and the shaft itself is lit from below: a way is bright inside, a choked hole is not
@@ -1401,8 +1465,12 @@ export function drawWays(r,room,pits,t,can,dark=0){
 export function drawEnemy(r,e,t){
   if(e.hp<=0)return;
   const S=e.state,low=S==='windup'||S==='lunge',step=Math.floor(t*(S==='chase'?12:S==='notice'||S==='rest'?0:6)+e.phase)%2,solid=e.flash>0?styles.flash:styles.sprite;
+  if(e.kind==='pod'){drawPod(r,e,t,solid);return;}
+  if(S==='flip'){                                                     // on its back, legs going, until the last moment it rocks to get up
+    const up=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,SPR.SHELL_F,e.x+(up?1:0),e.y-(up?1:0),Math.floor(t*9)%2===0,solid,styles.sprite);return;
+  }
   const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,back=S==='windup'?-4*fwd+(e.timer<.15&&Math.floor(t*30)%2?1:0):S==='lunge'?2*fwd:0,hop=S==='notice'?(e.timer>.18?-2:0):S==='chase'&&!e.fly&&step?-1:0;
-  const x=e.x+back,y=(e.fly?e.y+7:e.y)+hop,spr=e.fly?(low?SPR.MOTH_C:step?SPR.MOTH_B:SPR.MOTH_A):low?SPR.CRAWLER_C:step?SPR.CRAWLER_B:SPR.CRAWLER_A;
+  const x=e.x+back,y=(e.fly?e.y+7:e.y)+hop,spr=e.fly?(low?SPR.MOTH_C:step?SPR.MOTH_B:SPR.MOTH_A):e.kind==='shell'?(low?SPR.SHELL_C:step?SPR.SHELL_B:SPR.SHELL_A):low?SPR.CRAWLER_C:step?SPR.CRAWLER_B:SPR.CRAWLER_A;
   drawRuns(r.batch,spr,x,y,fwd<0,solid,S==='rest'?styles.sprite:styles.spriteGlow);
   const X=Math.round(x),Y=Math.round(y);
   if(S==='notice'){
@@ -1413,6 +1481,72 @@ export function drawEnemy(r,e,t){
   if(S==='windup'){r.fx.style(FX_ADD);r.fx.star(X+(e.fly?fwd*3:fwd*9),Y-6,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,1);if(e.fly){const l=Math.hypot(e.vx,e.vy)||1;for(let k=2;k<5;k++)r.fx.rect(Math.round(X+e.vx/l*k*4),Math.round(Y-6+e.vy/l*k*4),1,1,0xe65c3e,.7);}}
   if(S==='lunge'){r.fx.style(FX_ADD);const l=Math.hypot(e.vx,e.vy)||1;for(let k=1;k<4;k++)r.fx.rect(Math.round(X-e.vx/l*(6+k*6)),Math.round(Y-5-e.vy/l*(4+k*6)),e.fly?2:5,e.fly?2:1,0xebad6d,.75-k*.16);}
 }
+/** The seed pod: it stands, swells and quivers before it spits, and hangs its head after. */
+function drawPod(r,e,t,solid){
+  const S=e.state,X=Math.round(e.x),flip=e.face<0,swell=S==='windup'&&e.timer<.42,shake=S==='windup'&&e.timer<.2&&Math.floor(t*30)%2?1:0;
+  const spr=S==='flip'||S==='rest'&&e.timer>.75?SPR.POD_C:swell?SPR.POD_B:SPR.POD_A,sway=S==='walk'&&Math.floor(t*1.6+e.phase)%2?1:0;
+  drawRuns(r.batch,spr,X+shake+sway,e.y+1,flip,e.flash>0?solid:styles.pod,styles.spriteGlow);
+  if(S==='notice'){const b=r.batch,my=e.y-33;b.style(styles.dark);b.rect(X-2,my-1,5,11,0x07111a);b.style(styles.blade);b.rect(X-1,my,3,2,0xf7d98c);b.rect(X-1,my+2,3,2,0xebad6d);b.rect(X,my+4,1,2,0xe07b42);b.rect(X-1,my+7,2,2,0xe07b42);}
+  if(S==='windup'){
+    const fx=r.fx;fx.style(FX_ADD);fx.star(X+e.face*4,e.y-12,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,1);
+    if(e.aim)for(let k=-2;k<3;k++)if(k)fx.rect(Math.round(e.aim[0])+k*5-1,Math.round(e.aim[1])+4,3,1,0xe65c3e,.35+.35*(1-e.timer/.6));   // where it will come down
+  }
+}
+/** A seed in the air: hot while it flies at the keeper, mint and gold once the blade has turned it. */
+export function drawSeed(r,q,t){
+  const x=Math.round(q.x),y=Math.round(q.y),b=r.batch,a=q.back?0xbbe4ce:0xf7d98c,c=q.back?0xeddfb6:0xe65c3e,l=Math.hypot(q.vx,q.vy)||1;
+  b.style(styles.dark);b.rect(x-3,y-3,6,6,0x07111a);b.style(styles.blade);b.rect(x-2,y-2,4,4,c);b.rect(x-1,y-2,2,2,a);
+  r.fx.style(FX_ADD);for(let k=1;k<5;k++)r.fx.rect(Math.round(x-q.vx/l*(2+k*4))-1,Math.round(y-q.vy/l*(2+k*4))-1,k<3?2:1,k<3?2:1,a,.6-k*.11);
+}
+const slabRuns=new Map();
+/** A slab that a stomp breaks: a closed stone a step under the floor's line, amber in its cracks (never the light of a
+ *  way, never the red of thorns). `stir` 0..1: someone stands on it or came down on it: it gives 1 px and sheds grit. */
+export function drawSlab(r,[x,y,w,h,id],t,stir=0){
+  let R=slabRuns.get(id);
+  if(!R){
+    const k=rng(x*7+w),body=[],veins=[];
+    body.push([0,1,w,1,STONE[12]],[0,2,w,2,STONE[9]],[0,4,w,1,STONE[3]],[0,5,w,h-6,STONE[6]],[1,h-1,w-2,1,STONE[2]]);
+    for(let c=0,cy=5;cy<h-2;cy+=5,c++){body.push([0,cy+4,w,1,STONE[3]]);for(let cx=(c%2?7:13)+Math.floor(k()*4);cx<w-3;cx+=13+Math.floor(k()*5))body.push([cx,cy,1,4,STONE[3]],[cx+1,cy,3,1,STONE[8]]);}
+    for(let v=0,n=Math.max(3,Math.round(w/14));v<n;v++){let cx=Math.max(5,Math.min(w-6,Math.round((v+.5)*w/n+(k()-.5)*6)));for(let cy=1;cy<h-1;cy+=2){veins.push([cx,cy,1,2]);body.push([cx-1,cy,1,2,0x0c1414]);const d=k()<.5?-1:1,len=1+Math.floor(k()*3);if(cx+d*len>4&&cx+d*len<w-5){veins.push([d<0?cx-len:cx,cy+1,len+1,1]);cx+=d*len;}}}
+    slabRuns.set(id,R={body,veins});
+  }
+  const b=r.batch,dy=stir>.5?1:0,q=.5+.5*Math.sin(t*3.5);
+  b.style(styles.slab);for(const [dx,ry,rw,rh,c] of R.body)b.rect(x+dx,y+ry+dy,rw,rh,c);
+  b.style(styles.slabVein);const c=stir>0?0xf7d98c:q>.55?0xe6cf95:0xd9b56c;for(const [dx,ry,rw,rh] of R.veins)b.rect(x+dx,y+ry+dy,rw,rh,c);
+  r.fx.style(FX_ADD);r.fx.rect(x+9,y+h,w-18,2,0xe6cf95,.05+.04*q);
+}
+const CHIME_LIGHT={x:0,y:0,color:LAMP,radius:46,intensity:.8,kind:'point',name:'chime',gi:0};
+/** A shard of the bell. While it sounds, rings of dots leave it and it shivers; stilled, it is cold bronze. */
+export function drawChime(r,x,y,t,still,k=0){
+  const shiver=!still&&Math.floor(t*14+k)%2?1:0;
+  drawRuns(r.batch,SPR.CHIME,x+shiver,y,k%2===1,styles.sprite,still?styles.sprite:styles.spriteGlow);
+  if(still)return;
+  CHIME_LIGHT.x=x;CHIME_LIGHT.y=y-10;CHIME_LIGHT.intensity=.6+.25*Math.sin(t*4+k);r.addLight(CHIME_LIGHT);
+  r.fx.style(FX_ADD);
+  for(let j=0;j<2;j++){const q=(t*.55+j*.5+k*.3)%1,R=8+q*26,n=14;for(let i=0;i<n;i++){const a=(i+j*.5)/n*Math.PI*2,yy=y-8+Math.sin(a)*R*.8;if(yy<y)r.fx.rect(Math.round(x+Math.cos(a)*R),Math.round(yy),1,1,0xeddfb6,.7*(1-q));}}
+}
+/** What holds the seal while a shard still sounds: roots grown shut round it, one gone for each shard at rest. */
+export function drawCage(r,x,y,t,left){
+  const b=r.batch;b.style(styles.leaf);
+  for(let i=0;i<left*2;i++){const s=i%2?1:-1,o=3+Math.floor(i/2)*5;for(let k=0;k<13;k++){const bend=Math.round(Math.sin(k/12*Math.PI)*o),yy=y-20-k*3;b.rect(x+s*bend-1,yy,3,3,WOOD[4]);b.rect(x+s*bend-1,yy,1,3,WOOD[7]);}}
+  r.fx.style(FX_ADD);r.fx.rect(x-1,y-40,2,2,0x7fb2b0,.5+.3*Math.sin(t*3));
+}
+/** The short way home, open: roots bent to an arch, the far side of it lit cool, the lighthouse's gold on its keystone. */
+export function drawReturn(r,x,y,t){
+  const b=r.batch,H=46;b.style(styles.slab);
+  for(let k=0;k<H;k++){const q=k/H,w=Math.round(12*Math.sqrt(Math.max(0,1-q**3)));if(w)b.rect(x-w,y-k-1,w*2,1,q>.7?0x0d2429:q>.35?0x123237:0x174246);}
+  b.style(styles.slabVein);
+  for(let i=0;i<3;i++)for(let k=2;k<H-10;k+=2){const X=x-6+i*6+Math.round(Math.sin(k*.16+t*1.3+i*2)*2),q=(k/H+t*.12+i*.33)%1;if(q<.5)b.rect(X,y-k-2,1,2,q<.2?0x9fd6c8:0x4f8f8a);}
+  b.style(styles.slab);
+  for(const s of [-1,1])for(let j=0;j<2;j++)for(let k=0;k<H+5-j*4;k++){
+    const q=k/(H+5-j*4),X=Math.round(x+s*((14+j*4)*Math.sqrt(Math.max(0,1-q**3))+(k<5?(5-k)*.8:0)+Math.sin(k*.3+j*2)*.8)),w=k<6?5:q>.8?3:4;
+    b.rect(X-2,y-k-1,w,1,WOOD[(k+j*3)%7<2?6:4+j]);if(k%9===j*4)b.rect(X+s*2-1,y-k-1,2,1,WOOD[7]);
+  }
+  for(let i=0;i<9;i++)b.rect(x-20+i*5,y-2-(i*5)%3,4,3,RAMPS.MOSS[3+i%3]);
+  b.style(styles.slabVein);b.rect(x-1,y-H-5,2,5,0xf7d98c);b.rect(x-2,y-H-4,4,3,0xe8c788);
+  BACK.x=x;BACK.y=y-20;BACK.intensity=.55+.1*Math.sin(t*2);r.addLight(BACK);
+}
+const BACK={x:0,y:0,color:COOL,radius:52,intensity:.6,kind:'point',name:'the-way-home'};
 /** A light shard: it bobs in held steps and glows by itself. */
 export function drawShard(r,x,y,t,i){
   drawRuns(r.batch,SPR.SHARD,x,y+5+Math.round(Math.sin(Math.floor(t*8)/8*2+i)*2),false,styles.relic,styles.relicGlow);
@@ -1444,11 +1578,11 @@ export function drawBeacon(r,x,y,t,seals,ended,D=null){
   BEACON_LIGHT.x=x;BEACON_LIGHT.y=y-55;BEACON_LIGHT.color=ended?LAMP:COOL;BEACON_LIGHT.radius=ended?160:75;BEACON_LIGHT.intensity=ended?2:1;
   r.addLight(BEACON_LIGHT);
 }
-const RELIC_SPRITE={dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
+const RELIC_SPRITE={stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
 export function drawPickup(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/2),false,styles.relic,styles.relicGlow);
-  r.addLight({x,y:yy,color:kind==='dash'||kind==='leaf'?LAMP:COOL,radius:65,intensity:1.5,kind:'point',name:'relic'});
+  r.addLight({x,y:yy,color:['dash','leaf','stomp','heart'].includes(kind)?LAMP:COOL,radius:65,intensity:1.5,kind:'point',name:'relic'});
   r.fx.style(FX_ADD);r.fx.star(x+15,yy-9,3,0xd6dec0,.8,1);
 }
 

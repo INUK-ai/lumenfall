@@ -9,6 +9,7 @@ import * as poof from './pixelfx/fx/spawn/poof.js';
 import * as collectBurst from './pixelfx/fx/pickups/collect-burst.js';
 import * as heal from './pixelfx/fx/holy/heal.js';
 import * as manaBurst from './pixelfx/fx/arcane/mana-burst.js';
+import * as heavyLanding from './pixelfx/fx/impacts/heavy-landing.js';
 import * as healingBloom from './pixelfx/fx/nature/healing-bloom.js';
 
 const W=480,H=270,frame=createFrame(W,H);
@@ -23,6 +24,8 @@ const KINDS={
   // v3.4 (the art bot): a layer of his cloak torn open by a parry, in the cloak's own dark blues to the bronze and a
   // point of gold (hit-spark, recoloured: never a poof of smoke, which reads as a thing made of dark going up in fire)
   tear:{mod:hitSpark,opts:{palette:['#07111a','#16323c','#24484f','#3b6664','#6ea692','#e8c788','#fff4c2'],height:14,light:.8},light:[COOL,68,1.6,.22]},
+  // v3.7: the stomp: the floor dents, two rings of dust roll out, pebbles hop (heavy-landing, in the garden's own dust)
+  slam:{mod:heavyLanding,opts:{palette:['#17313a','#30535b','#5c7b7d','#9ab1a3','#c9d3bd','#e3e2b9'],stone:'#30535b'},light:[WARM,60,1.5,.2]},
   poof:{mod:poof,opts:{palette:DUST,stars:GOLD,light:.7}},
   collect:{mod:collectBurst,opts:{palette:GOLD,light:.7},light:[WARM,56,1.2,.3]},
   heal:{mod:heal,opts:{palette:GOLD,light:.8},light:[WARM,80,1.4,.9]},

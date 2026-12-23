@@ -95,6 +95,8 @@ export function createPlatformer(world, x, y, opts = {}) {
     get wallSliding() { return walling; },
     get swimming() { return swimming; },
 
+    /** (LUMENFALL v3.7) Thrown up by something else than a jump: no key cuts it short, and no ledge is remembered. @param {number} speed */
+    spring(speed) { pl.vy = -speed; canCut = false; coyote = 0; body.rising = true; },
     /** Teleport (no velocity). @param {number} nx @param {number} ny */
     place(nx, ny) { body.place(nx, ny); pl.vx = 0; pl.vy = 0; peakY = body.y; body.updateContacts(); },
 
