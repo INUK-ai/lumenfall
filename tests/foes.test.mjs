@@ -1,0 +1,90 @@
+// v3.6: the garden's creatures see the keeper, come after them and throw themselves (foes.js).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GARDEN, geometry, pitsOf } from '../world.js';
+import { FOE, FOE_REST, FOE_THORNS, createFoe, stepFoe, staggerFoe, quietSpans } from '../foes.js';
+const dt=1/60,room=GARDEN.garden,beetle=()=>createFoe(room.enemies[0],0,room);
+const run=(e,hero,s,each)=>{const said=[];for(let i=0;i<Math.round(s*60);i++){const h=typeof hero==='function'?hero(i):hero,v=stepFoe(e,dt,h,i*dt);if(v)said.push([v,+(i*dt).toFixed(2)]);each&&each(e,h,i);}return said;};
+
+test('v3.6: a beetle that sees the keeper stops short, comes, folds, throws itself and rests, in that order',()=>{
+  const e=beetle();e.x=620;e.face=-1;
+  const said=run(e,{x:540,y:263},2.2);
+  assert.deepEqual(said.slice(0,3).map(s=>s[0]),['notice','windup','lunge']);
+  assert.ok(said[1][1]-said[0][1]>=FOE.ground.notice);assert.ok(said[2][1]-said[1][1]>=FOE.ground.windup-.02,'the fold is a warning');
+});
+test('v3.6: it sees far ahead, little behind, and not the keeper on another height',()=>{
+  const sees=(dx,dy,face)=>{const e=beetle();e.x=620;e.face=face;return stepFoe(e,dt,{x:620+dx,y:263+dy})==='notice';};
+  assert.ok(sees(110,0,1));assert.ok(!sees(135,0,1));assert.ok(sees(-50,0,1));assert.ok(!sees(-75,0,1));assert.ok(!sees(60,-60,1));
+});
+test('v3.6: the line of a lunge is chosen when it folds: a keeper who steps past it is not followed',()=>{
+  const e=beetle();e.x=620;e.face=-1;let dir=0;
+  run(e,()=>e.state==='windup'||e.state==='lunge'?{x:e.x+40,y:263}:{x:e.x-40,y:263},1.2,()=>{if(e.state==='lunge')dir=Math.sign(e.vx);});
+  assert.equal(dir,-1);
+});
+test('v3.6: it keeps to its own ground: no hole, no resting light, no entrance, whatever it runs after',()=>{
+  for(const [id,r] of Object.entries(GARDEN))for(const [i,def] of r.enemies.entries()){
+    if(def.fly)continue;
+    const g=geometry(r).find(p=>p.y===def.y&&def.x>=p.x&&def.x<=p.x+p.w),quiet=quietSpans(r);
+    for(const side of [-1,1]){
+      const e=createFoe(def,i,r);
+      run(e,()=>({x:e.x+side*70,y:263}),14,()=>{
+        assert.ok(e.x>=g.x+10&&e.x<=g.x+g.w-10,`${id}: over the edge at ${e.x}`);
+        assert.ok(!quiet.some(([a,b])=>e.x>a+.01&&e.x<b-.01),`${id}: in a quiet place at ${e.x}`);
+        if(e.state==='rest'&&e.timer>.6)staggerFoe(e,side);
+      });
+    }
+  }
+  assert.ok(quietSpans(room).some(([a,b])=>a===room.checkpoint[0]-FOE_REST&&b===room.checkpoint[0]+FOE_REST));
+});
+test('v3.6: a keeper who gets away, or stands in the resting light, is given up, and it goes home to its beat',()=>{
+  for(const hide of [{x:20,y:100},{x:812,y:263}]){
+    const e=beetle();e.x=640;e.face=1;run(e,{x:700,y:263},.6);assert.notEqual(e.state,'walk');
+    run(e,hide,12);assert.equal(e.state,'walk');assert.ok(e.x>=e.min-1&&e.x<=e.max+1,'home at '+e.x);
+  }
+});
+test('v3.6: nothing notices a keeper who has just arrived, and each creature strikes in its own time, whatever another is doing',()=>{
+  const e=beetle();e.x=620;e.face=1;assert.equal(run(e,{x:680,y:263,hidden:true},1).length,0);
+  // two of a kind side by side: neither waits for the other, and they do not keep in step
+  const room=GARDEN.garden,def=room.enemies.find(e=>!e.fly&&e.x>500),two=[0,1].map(i=>{const f=createFoe(def,i,room);f.x=620;f.face=1;return f;}),leaps=[[],[]];let together=0;
+  for(let k=0;k<60*20;k++){two.forEach((f,i)=>{if(stepFoe(f,1/60,{x:670,y:263},k/60)==='lunge')leaps[i].push(k);});if(two.every(f=>f.state==='windup'||f.state==='lunge'))together++;}
+  assert.ok(together>0,'they may strike together');assert.ok(leaps.every(l=>l.length>5));
+  assert.ok(leaps[0].filter(k=>!leaps[1].includes(k)).length>3,'and fall out of step');
+});
+test('v3.6: the moth of the air dives along the line it chose and stays inside the room; a cut throws either of them off',()=>{
+  const r=GARDEN.canopy,e=createFoe(r.enemies[0],0,r);e.x=500;e.y=200;
+  const said=run(e,{x:560,y:250},3,()=>assert.ok(e.x>=12&&e.x<=r.width-12&&e.y>=40&&e.y<=256));
+  assert.deepEqual(said.slice(0,3).map(s=>s[0]),['notice','windup','lunge']);
+  const b=beetle();b.x=620;b.state='windup';b.timer=.3;staggerFoe(b,1);assert.equal(b.state,'rest');assert.equal(b.x,634);
+});
+
+test('one who rests by a light, or has just come in, is left alone by every creature of the garden, the moths too', () => {
+  for (const [id, room] of Object.entries(GARDEN)) {
+    const spots = [room.checkpoint, ...room.doors.map(d => d.land)].filter(Boolean);
+    for (const [x, y] of spots) for (const [i, def] of room.enemies.entries()) {
+      const e = createFoe(def, i, room);
+      for (let k = 0; k < 60 * 25; k++) {
+        const said = stepFoe(e, 1 / 60, { x, y: y - 9, hidden: false }, k / 60);
+        assert.equal(said, '', `${id}: the creature at ${def.x} says ${said} to one who stands at ${x}`);
+      }
+    }
+  }
+});
+test('a moth that is after the keeper does not follow them into a quiet place', () => {
+  const room = GARDEN.bellroot, def = room.enemies.find(e => e.fly), e = createFoe(def, 1, room), edge = room.checkpoint[0] + 60;
+  let x = 660;
+  for (let k = 0; k < 60 * 12; k++) {
+    if (e.state !== 'walk') x = Math.max(560, x - 2.5);
+    stepFoe(e, 1 / 60, { x, y: 254, hidden: false }, k / 60);
+    assert.ok(e.x >= edge - 1e-6, `at ${e.x} in ${e.state}`);
+  }
+  assert.equal(e.state, 'walk', 'and it goes home');
+});
+test('a beetle turns back well before the thorns, on its beat and in its chase', () => {
+  let near = 0;
+  for (const [id, room] of Object.entries(GARDEN)) for (const [i, def] of room.enemies.entries()) if (!def.fly) {
+    const e = createFoe(def, i, room);
+    assert.ok(def.min >= e.lo && def.max <= e.hi, `${id}: its beat ${def.min}..${def.max} leaves ${e.lo}..${e.hi}`);
+    for (const p of pitsOf(room)) if (!p.way) { near++; assert.ok(e.hi <= p.x - FOE_THORNS || e.lo >= p.x + p.w + FOE_THORNS, `${id}: ${e.lo}..${e.hi} by ${p.x}`); }
+  }
+  assert.ok(near > 4);
+});

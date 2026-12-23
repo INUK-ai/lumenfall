@@ -62,7 +62,7 @@
   check('Enter on the records link does not start the game',!$('intro').hidden,{intro:!$('intro').hidden});
   check('the long night is the second journey until the first has been played to its end',$('night-sub').textContent.startsWith('두 번째 여정'),$('night-sub').textContent);
   __lumen.start('day');document.getElementById('confirm-restart').click();__px.step(2);
-  warp('atrium',35);tap('interact');__px.step(160);
+  warp('atrium',40);__px.step(30);__px.input.hold('left');for(let k=0;k<120&&__px.state().room==='atrium';k++)__px.step(1);__px.step(2);__px.input.releaseAll();__px.step(60);
   tap('map');tap('map');
   warp('canopy',753,134);tap('interact');
   warp('depths',831,142);tap('interact');

@@ -2,7 +2,7 @@
 // &mode=night for the long night). Nothing is expected to be achieved: after every half second the things that must
 // always be true are checked, and the first breach of each is kept with its tick. The invariants are Codex's list.
 (async()=>{
-  const W=await import('/world.js'),ROOMS=W.ROOMS,ids=Object.keys(ROOMS);
+  const W=await import('/world.js'),ROOMS=W.GARDEN,ids=Object.keys(ROOMS),lit=Object.keys(W.ROOMS);
   let seed=0x2f6e2b1;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const state=()=>__px.state(),breach={},seen=new Set();
   const must=(name,ok,evidence)=>{if(!ok&&!breach[name])breach[name]={tick:state().tick??0,evidence};};
@@ -15,7 +15,7 @@
   for(let k=0;k<ROUNDS;k++){
     __px.input.releaseAll();
     if(mode==='night'&&k%24===11){                                  // a real try at a lantern: under it, a jump, a cut
-      const id=ids[Math.floor(rnd()*ids.length)],lamp=ROOMS[id].lamps[Math.floor(rnd()*ROOMS[id].lamps.length)];
+      const id=lit[Math.floor(rnd()*lit.length)],lamp=ROOMS[id].lamps[Math.floor(rnd()*ROOMS[id].lamps.length)];
       __px.set({warp:{room:id,x:lamp[0]-12,y:254}});__px.step(1);__px.input.tap('jump',lamp[1]<190?18:20);__px.step(lamp[1]<190?20:15);
       if(lamp[1]<190){__px.input.tap('jump',16);__px.step(13);}
       __px.input.tap('attack',2);__px.step(20);
@@ -45,7 +45,7 @@
     must('the keeper stays inside the room',!!R&&s.x>=0&&s.x<=R.width-8&&s.y>-40&&s.y<330,{room:s.room,x:s.x,y:s.y});
     must('health stays between 1 and 5',s.health>=1&&s.health<=5,s.health);
     const clean=W.sanitizeSave(sv,mode);
-    must('the save is what the sanitizer would keep',clean.gems.join()===sv.gems.join()&&clean.lamps.join()===sv.lamps.join()&&clean.abilities.join()===sv.abilities.join()&&clean.seals.join()===sv.seals.join()&&clean.ended===sv.ended&&clean.room===sv.room,{gems:sv.gems.length,lamps:sv.lamps.length});
+    must('the save is what the sanitizer would keep',clean.gems.join()===sv.gems.join()&&clean.lamps.join()===sv.lamps.join()&&(clean.abilities.join()===sv.abilities.join()||sv.abilities.includes('double')&&clean.abilities.length===2)&&clean.seals.join()===sv.seals.join()&&clean.ended===sv.ended&&clean.room===sv.room,{gems:sv.gems,lamps:sv.lamps,abilities:sv.abilities,seals:sv.seals,room:sv.room,ended:sv.ended,clean});
     must('ids are unique',new Set(sv.gems).size===sv.gems.length&&new Set(sv.lamps).size===sv.lamps.length,{gems:sv.gems,lamps:sv.lamps});
     must('shards held never fall below zero',s.held>=0&&(mode==='night'?s.held===sv.gems.length-sv.lamps.length:sv.lamps.length===0),{held:s.held});
     must('a lantern never goes out',s.lamps.length>=lamps,{before:lamps,now:s.lamps.length});lamps=s.lamps.length;

@@ -6,7 +6,7 @@
 // closing words are not shown. Its numbers are a route simulation: a floor for the time (read it as 1.8 to 2.5 times
 // longer for a first-time player, as for the night's bot) and a floor for the cost.
 (async()=>{
-  const W=await import('/world.js'),ROOMS=W.ROOMS,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0,lastX=0,lastY=0,health=5,roomId=null,lastCut=-99,fallen=S().fallen;
@@ -100,23 +100,8 @@
     for(let t=0;t<4&&S().y<254;t++){rel();__px.input.hold('down');tap('jump',3);step(6);rel();land();}
     return S().y===254;
   }
-  function door(to){
-    const id=S().room,d=ROOMS[id].doors.find(d=>d.to===to);
-    for(let t=0;t<4;t++){
-      if(S().room===to)break;
-      if(d.y<W.FLOOR&&S().y>d.y-10){                                 // a door on a ledge: under it, then the air jump onto the ledge
-        if(!walkTo(d.x-6,3))continue;
-        think(36);rel();tap('jump',28);step(20);rel();step(9);tap('jump',20);step(24);land();
-        if(S().y>d.y-10)continue;
-      }else if(S().y<254&&d.y===W.FLOOR){if(!descend())continue;if(!walkTo(d.x,6))continue;}
-      else if(d.y===W.FLOOR){if(!walkTo(d.x,6))continue;}
-      rel();tap('interact');
-      for(let k=0;k<220&&S().room!==to;k++)step();
-      step(20);
-    }
-    if(S().room===to)think(90);
-    return S().room===to;
-  }
+  const leave=makeLeave({S,step,rel,tap,walkTo,land,think,descend:()=>descend()});
+  function door(to){const r=ROOMS[S().room],ok=leave(r,r.doors.find(d=>d.to===to))&&S().room===to;if(ok)think(90);return ok;}
   /** A relic on the floor is taken by walking onto it. */
   function relic(id){
     const u=ROOMS[S().room].upgrade;

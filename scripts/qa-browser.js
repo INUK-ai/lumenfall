@@ -13,10 +13,33 @@
   __px.input.tap('map');__px.step(1);const old=state().x;__px.input.hold('right');__px.step(30);
   check('map pauses simulation',state().mapOpen&&state().x===old,{x:state().x});
   __px.input.releaseAll();tap('map');
-  warp('atrium',35);tap('interact');__px.step(160);
-  check('room doorway transition enters the connected room safely',state().room==='garden'&&state().x>800&&state().y===254,{room:state().room,x:state().x,y:state().y});
-  warp('archive',786);__px.step(2);tap('interact');__px.step(160);
-  check('a door is reached from the wall beside it',state().room==='garden',{room:state().room,x:state().x});
+  warp('atrium',40);__px.step(30);__px.input.hold('left');for(let k=0;k<120&&state().room==='atrium';k++)__px.step(1);__px.step(2);__px.input.releaseAll();__px.step(60);
+  check('walking off the side of a room enters the next one, with no key to press',state().room==='garden'&&state().x>800&&state().y===254,{room:state().room,x:state().x,y:state().y});
+  warp('archive',760);__px.step(30);__px.input.hold('right');for(let k=0;k<120&&state().room==='archive';k++)__px.step(1);
+  // still holding the key: the next room is walked through, not bounced out of
+  __px.step(40);const on=state();__px.input.releaseAll();
+  check('a key held across the edge carries on into the next room',on.room==='garden'&&on.x>40&&on.x<200,{room:on.room,x:on.x});
+  __px.input.hold('left');for(let k=0;k<200&&state().room==='garden';k++)__px.step(1);__px.input.releaseAll();__px.step(30);
+  check('and turning round goes straight back',state().room==='archive',state().room);
+  warp('archive',60);__px.step(30);__px.input.hold('left');__px.step(60);__px.input.releaseAll();
+  check('the side that leads nowhere is a wall',state().room==='archive'&&state().x>=16,{room:state().room,x:state().x});
+  // the holes: a way down costs nothing and lands on ground; thorns cost a heart and set the keeper back on the bank
+  __px.set({abilities:[],seals:[]});warp('garden',463,250);__px.step(1);let hp=state().health;for(let k=0;k<200&&state().room==='garden';k++)__px.step(1);
+  const falling=JSON.parse(localStorage.getItem(__lumen.key)||'{}');for(let k=0;k<200&&!state().grounded;k++)__px.step(1);
+  check('a hole of the upper rooms is a way down: no heart is lost, and the record holds the ground, not the air',state().room==='depths'&&state().health===hp&&state().grounded&&state().y===254&&falling.room==='depths'&&falling.checkpoint[1]===254,{room:state().room,y:state().y,health:state().health,saved:falling.checkpoint});
+  warp('aqueduct',300);__px.step(80);hp=state().health;__px.input.hold('right');for(let k=0;k<90&&state().health===hp;k++)__px.step(1);__px.input.releaseAll();__px.step(20);
+  check('the thorns are no way: a heart, and back on the bank',state().room==='aqueduct'&&state().health===hp-1&&state().x<340&&state().y===254,{room:state().room,x:state().x,y:state().y,health:state().health});
+  warp('depths',900);__px.step(40);__px.input.hold('right');__px.step(60);__px.input.releaseAll();const shut=state(),why=document.getElementById('toast-title').textContent;
+  __px.set({seals:['tide']});warp('depths',900);__px.step(40);__px.input.hold('right');for(let k=0;k<90&&state().room==='depths';k++)__px.step(1);__px.input.releaseAll();__px.step(20);
+  check('the sluice is shut until the tide seal is found, and says so',shut.room==='depths'&&shut.x<=930&&why==='잠긴 수문'&&state().room==='culvert',{x:shut.x,why,room:state().room});
+  // up a stair of the root ways with nothing but the plain jump, and out by the shaft
+  __px.set({abilities:[],seals:[]});warp('cellar',640,54);__px.step(20);__px.input.tap('jump',26);for(let k=0;k<120&&state().room==='cellar';k++)__px.step(1);for(let k=0;k<120&&!state().grounded;k++)__px.step(1);
+  check('a leap into the shaft of light comes out on the bank above',state().room==='archive'&&state().y===254&&state().x<368,{room:state().room,x:state().x,y:state().y});
+  // the creatures: seen, chased, struck at
+  warp('garden',640);{const seen=[];for(let k=0;k<420;k++){__px.step(1);for(const e of state().enemies)if(e.state&&seen[seen.length-1]!==e.state&&e.x>500)seen.push(e.state);}
+   check('a beetle that sees the keeper stops short, comes after them, folds and throws itself, and it costs a heart',['notice','chase','windup','lunge','rest'].every((s,i,a)=>seen.includes(s)&&(!i||seen.indexOf(s)>seen.indexOf(a[i-1])))&&state().health<5,{seen:seen.slice(0,8),health:state().health});}
+  warp('garden',812);{let moved=false;for(let k=0;k<300;k++){__px.step(1);if(state().enemies.some(e=>e.x>752&&e.x<900))moved=true;}check('beside the resting light nothing comes',!moved&&state().health===5,{health:state().health});}
+
   warp('archive',150);__px.input.hold('right');__px.step(40);__px.input.releaseAll();
   check('walking onto a relic is enough to take it',state().abilities.includes('dash'),{abilities:state().abilities,x:state().x});
   __px.set({abilities:[]});document.getElementById('toast').hidden=true;
@@ -42,7 +65,7 @@
   __px.step(120);
   check('one-shot effects end by themselves',state().fx===0,state().fx);
   warp('atrium',373);tap('interact');const checkpoint=state().checkpoint;
-  __px.set({teleport:[440,315],health:1});__px.step(1);
+  warp('aqueduct',420,250);__px.set({teleport:[420,300],health:1});for(let k=0;k<20&&state().health<5;k++)__px.step(1);
   check('death restores full health at a clear checkpoint',state().health===5&&state().y<300,{checkpoint,x:state().x,y:state().y,health:state().health});
   warp('canopy',753,134);tap('interact');
   check('leaf seal acquired',state().seals.includes('leaf'),state().seals);
@@ -55,7 +78,7 @@
   check('completion persisted',__lumen.save.ended,__lumen.save.ended);
   check('the ending hands the keyboard to its button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
   document.getElementById('keep-exploring').click();__px.input.tap('map');__px.step(2);
-  check('the map shows the opened tide shortcut',document.querySelectorAll('.atlas-connector').length===8,document.querySelectorAll('.atlas-connector').length);
+  check('the map shows every way, the opened sluice too',document.querySelectorAll('.atlas-connector').length===12,document.querySelectorAll('.atlas-connector').length);
   __px.input.tap('map');__px.step(2);
   warp('atrium',258);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);
   let far=0;for(let k=0;k<50;k++){__px.step(1);far=Math.max(far,Math.abs(state().swing[0]));}

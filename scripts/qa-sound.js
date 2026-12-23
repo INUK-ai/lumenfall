@@ -8,7 +8,7 @@
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   // id, seconds until its last tone ends, [lowest, highest] pitch it is built from (Hz)
   // (the band now takes in the noise each sound is given; the fourth number is the tail its room or echo may leave)
-  const SOUNDS=[['jump',.13,[260,520],.15],['double',.34,[440,880],.15],['dash',.2,[65,2600],.15],['swing',.13,[50,1800],.15],['whiff',.12,[60,880],.2],['whiff:1',.15,[58,740],.2],['whiff:2',.19,[54,620],.2],['heft',.07,[82,420],.2],['hit',.15,[35,2400],.15],
+  const SOUNDS=[['foe-notice',.17,[392,622],.15],['foe-windup',.28,[146,2200],.15],['foe-lunge',.16,[78,1100],.15],['jump',.13,[260,520],.15],['double',.34,[440,880],.15],['dash',.2,[65,2600],.15],['swing',.13,[50,1800],.15],['whiff',.12,[60,880],.2],['whiff:1',.15,[58,740],.2],['whiff:2',.19,[54,620],.2],['heft',.07,[82,420],.2],['hit',.15,[35,2400],.15],
     ['hurt',.32,[50,1200],.15],['gem',.35,[880,1320],.8],['save',.84,[330,660],1.2],['upgrade',1.9,[294,1174],1.3],['land',.08,[35,420],.15],
     ['kindle',.78,[392,784],1.3],['wake',1.96,[196,784],1.4],['deny',.2,[90,140],.15],['gloom',.4,[180,1400],.15],['bell',3.2,[98,541],1.4],['clink',.23,[940,6000],.15],
     ['memory',1.2,[587,1174],1.4],                                                 // v2.8: a memory comes back (the echo's breath of v2.8 gave way to the keepers' own phrases)

@@ -157,4 +157,20 @@ Mitigation:    한 줄, 고르기 전에도 게임을 시작할 수 있음(그�
 Cheapest test: 처음 화면 캡처
 Stop/go:       가리면 자리를 옮김
 Status:        open
+
+R14  쫓아오는 몬스터가 첫 3분을 어렵게 만든다
+System:        전투 (0024)
+Likelihood:    medium   Impact: high   Evidence: 봇은 끝까지 가지만 처음 하는 사람은 재지 못함
+Mitigation:    보고 멈칫하고 웅크린 뒤에 덮침, 덮칠 때만 다침, 쉬는 등불과 방 입구에는 오지 않음
+Cheapest test: 처음 하는 사람에게 첫 세 방을 시켜 잃은 하트를 셈
+Stop/go:       세 방에서 두 번 넘게 쓰러지면 발견 거리부터 줄임
+Status:        open
+
+R15  끝으로 걸어가다 원치 않게 방을 옮긴다
+System:        이동 (0024)
+Likelihood:    low      Impact: medium   Evidence: 누른 채 넘어가도 되돌아오지 않음은 검사로 확인
+Mitigation:    끝에 가까우면 이어진 방의 이름이 보임, 돌아서면 바로 되돌아감
+Cheapest test: 첫 플레이에서 넘자마자 되돌아간 횟수
+Stop/go:       방마다 한 번 넘게 나오면 넘어가는 자리를 끝에서 더 바깥으로 옮김
+Status:        open
 ```

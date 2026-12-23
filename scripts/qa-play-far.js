@@ -8,7 +8,7 @@
 //             its path is still cut by it, which is why this keeper gets through, slower and with less fire left)
 //   ?upper    takes the short, open way through the court of first snow instead of the long way over the warm stones
 (async()=>{
-  const W=await import('/world.js'),R=W.FAR,E=W.EMBER,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),R=W.FAR,E=W.EMBER,log=[],results=[];
   const Q=new URLSearchParams(location.search),BLIND=Q.has('blind'),PASSIVE=Q.has('passive'),UPPER=Q.has('upper'),HUMAN=!Q.has('swift');
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),F=()=>S().far;
@@ -104,21 +104,8 @@
     }
     return false;
   }
-  function door(to){
-    const d=R.atrium.doors.find(d=>d.to===to);
-    for(let t=0;t<4&&S().room!==to;t++){
-      if(d.y<W.FLOOR&&S().y>d.y-10){
-        if(!walkTo(d.x-6,3))continue;
-        think(36);rel();tap('jump',28);step(20);rel();step(9);tap('jump',20);step(24);land();
-        if(S().y>d.y-10)continue;
-      }else if(d.y===W.FLOOR){if(S().y<254){rel();__px.input.hold('down');tap('jump',3);step(6);rel();land();}if(!walkTo(d.x,6))continue;}
-      rel();tap('interact');
-      for(let k=0;k<220&&S().room!==to;k++)step();
-      step(50);                                                        // (the passage: a garden is still for most of a second after a door)
-    }
-    if(S().room===to)think(90);
-    return S().room===to;
-  }
+  const leave=makeLeave({S,step,rel,tap,walkTo,land,think,descend:()=>{for(let t=0;t<4&&S().y<254;t++){rel();__px.input.hold('down');tap('jump',3);step(6);rel();land();}return S().y===254;}});
+  function door(to){const ok=leave(R.atrium,R.atrium.doors.find(d=>d.to===to))&&S().room===to;if(ok)think(90);return ok;}
   /** At the lighthouse: carry the fire over, then take the way home it opens. */
   function lighthouse(){
     const id=S().room,[lx]=R[id].lighthouse;

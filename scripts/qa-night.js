@@ -37,7 +37,7 @@
   warp('aqueduct',304);
   __px.input.timeline([{at:0,hold:'right'},{at:3,tap:'jump',ticks:28},{at:18,tap:'dash'},{at:82,release:'right'}]);__px.step(85);
   check('the keeper dashes across the aqueduct with no relic',state().x>=496&&state().health===5,{x:state().x,health:state().health});
-  warp('atrium',470,174);tap('interact');__px.step(160);
+  warp('atrium',470,174);__px.step(40);tap('jump',26);for(let k=0;k<200&&state().room==='atrium';k++)__px.step(1);__px.step(60);
   check('the high door is open from the start',state().room==='canopy',state().room);
   warp('archive',205);tap('interact');
   check('no relic waits in the night',__lumen.save.abilities.length===0,__lumen.save.abilities);
@@ -152,7 +152,7 @@
   __lumen.leaveToTitle();__lumen.start('night');__px.step(3);
   check('the night is as it was left',state().mode==='night'&&state().lamps.length===15&&state().done&&state().room==='atrium',{mode:state().mode,lamps:state().lamps.length,room:state().room});
   __px.input.tap('map');__px.step(2);
-  check('the map shows every room awake',document.querySelectorAll('.atlas-room.awake').length===7&&document.querySelectorAll('.atlas-connector').length===8,{awake:document.querySelectorAll('.atlas-room.awake').length});
+  check('the map shows every room awake',document.querySelectorAll('.atlas-room.awake').length===7&&document.querySelectorAll('.atlas-connector').length===12,{awake:document.querySelectorAll('.atlas-room.awake').length});
   __px.input.tap('map');__px.step(2);
   document.getElementById('confirm-restart').click();__px.step(2);
   check('starting the night again clears only the night',state().lamps.length===0&&state().held===0&&JSON.parse(localStorage.getItem('lumenfall.qa.v1')).abilities.includes('dash'),{lamps:state().lamps});

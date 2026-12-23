@@ -23,7 +23,8 @@ export function newId() {
   const h = [...b].map(x => x.toString(16).padStart(2, '0')).join('');
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
 }
-const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10);
+/** The day by the player's own clock. (toISOString() is the day in London: before nine in the morning in Seoul that is yesterday.) */
+export const today = (now = Date.now()) => { const d = new Date(now), two = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`; };
 export const emptyLog = () => ({ v: LOG_VERSION, runs: [] });
 
 /** A log read from storage, or anything else, made safe: unknown fields go, sizes are bounded. */

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createLog, sanitizeLog, LIMITS, buildPayload, consentPatch, consentState, newId, PAYLOAD_VERSION } from '../records-log.js';
+import { createLog, sanitizeLog, LIMITS, buildPayload, consentPatch, consentState, newId, today, PAYLOAD_VERSION } from '../records-log.js';
 
 const memory = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
 
@@ -183,4 +183,10 @@ test('rooms never counted as entered are entered once; the rules can change duri
   L.tick(7, 'garden', 7); L.rules('harsh');
   assert.deepEqual(L.run.rooms.garden, [1, 7]); assert.equal(L.run.rules, 'harsh');
   L.rules('=x'); assert.equal(L.run.rules, 'harsh');
+});
+
+test('a run is dated by the player\'s own clock, not by the one in London', () => {
+  const early = new Date(2026, 11, 23, 0, 30).getTime(), late = new Date(2026, 0, 5, 23, 30).getTime();   // (local times: one of the two is another day in UTC, east or west of it)
+  assert.equal(today(early), '2026-12-23'); assert.equal(today(late), '2026-01-05');
+  const L = createLog({ storage: memory(), now: () => early }); assert.equal(L.begin('day', 0, {}).at, '2026-12-23');
 });

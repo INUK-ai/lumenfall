@@ -4,7 +4,7 @@
 // numbers flatter the game (Gemini: read its times as 1.8 to 2.5 times longer for a first-time player); what it
 // proves is that the night can be finished, and where it costs hearts and shards on the way.
 (async()=>{
-  const W=await import('/world.js'),ROOMS=W.ROOMS,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0;
@@ -134,21 +134,8 @@
     }
     return false;
   }
-  function door(to){
-    const id=S().room,d=ROOMS[id].doors.find(d=>d.to===to);
-    for(let t=0;t<4;t++){
-      if(S().room===to)return true;
-      if(d.y<W.FLOOR&&S().y>d.y-10){                                 // a door on a ledge: under it, then the air jump onto the ledge
-        if(!walkTo(d.x-6,3))continue;
-        rel();tap('jump',28);step(20);rel();step(9);tap('jump',20);step(24);land();
-        if(S().y>d.y-10)continue;
-      }else if(!walkTo(d.x,6))continue;
-      rel();tap('interact');
-      for(let k=0;k<220&&S().room!==to;k++)step();
-      step(20);
-    }
-    return S().room===to;
-  }
+  const leave=makeLeave({S,step,rel,tap,walkTo,land,think,descend:()=>descend()});
+  function door(to){const r=ROOMS[S().room];return leave(r,r.doors.find(d=>d.to===to))&&S().room===to;}
   const go=(what,ok)=>{log.push(`${(ticks/60).toFixed(0)}s ${what}: ${ok?'ok':'FAILED'} @${S().room} x${Math.round(S().x)} y${Math.round(S().y)} hp${S().health} held${S().held} lit${S().lamps.length}`);return ok;};
 
   __px.pause(true);
@@ -161,8 +148,8 @@
   // (v2.7: the atrium, the aqueduct and the reservoir cannot pay for their own lanterns, so the stacks, the belfry and
   // the greenhouse are harvested on the way and the atrium is finished on the second pass)
   const ROUTE=[['clear','atrium'],['door','garden'],['clear','garden'],['door','archive'],['clear','archive'],['door','garden'],['door','atrium'],['clear','atrium'],
-    ['door','aqueduct'],['clear','aqueduct'],['door','belfry'],['clear','belfry'],['door','aqueduct'],['door','depths'],['clear','depths'],
-    ['door','aqueduct'],['door','atrium'],['door','canopy'],['clear','canopy'],['door','atrium']];
+    ['door','aqueduct'],['clear','aqueduct'],['door','belfry'],['clear','belfry'],['door','aqueduct'],['door','culvert'],['door','depths'],['clear','depths'],
+    ['door','cellar'],['door','archive'],['door','garden'],['door','atrium'],['door','canopy'],['clear','canopy'],['door','atrium']];
   let alive=true;
   for(const [verb,arg] of ROUTE){
     if(!alive)break;

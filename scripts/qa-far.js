@@ -33,8 +33,8 @@
   check('the page shows the far road: the lighthouses, the fire in five cells (all five lit at home), no shards',$('lamp-count').textContent==='0/3'&&document.querySelectorAll('#ember-cells i.on').length===5&&!$('ember-hud').hidden&&$('shard-hud').hidden&&$('chapter-title').textContent==='THE FAR ROAD'&&$('harsh').hidden,{count:$('lamp-count').textContent,ember:$('ember-hud').hidden,shard:$('shard-hud').hidden});
   check('home has three ways out, one to each garden',FAR.atrium.doors.map(d=>d.to).sort().join()==='mint,salt,snow',FAR.atrium.doors.map(d=>d.to));
   // through a door, by real input
-  warp('atrium',60);__px.step(3);tap('interact');for(let k=0;k<200&&state().room!=='salt';k++)__px.step(1);__px.step(30);
-  check('the west door leads to the salt-wind court, which is dark, and the fire is whole',state().room==='salt'&&state().dark>.8&&F().ember===100&&$('area-name').textContent==='소금바람 뜰'&&$('area-epithet').textContent==='바닷바람이 머문 뜰',{room:state().room,dark:state().dark,ember:F().ember,name:$('area-name').textContent});
+  warp('atrium',60);__px.step(30);__px.input.hold('left');for(let k=0;k<200&&state().room!=='salt';k++)__px.step(1);__px.step(30);const heldOn=state().room;__px.input.releaseAll();__px.step(2);
+  check('the west side leads to the salt-wind court (and a key still held does not carry the keeper back out), which is dark, and the fire is whole',heldOn==='salt'&&state().room==='salt'&&state().dark>.8&&F().ember===100&&$('area-name').textContent==='소금바람 뜰'&&$('area-epithet').textContent==='바닷바람이 머문 뜰',{room:state().room,dark:state().dark,ember:F().ember,name:$('area-name').textContent});
   check('the music of a dark garden is the road\'s',__lumen.audio.music.state==='road',__lumen.audio.music.state);
 
   // --- salt: the gusts

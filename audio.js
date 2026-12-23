@@ -139,6 +139,10 @@ export class GardenAudio {
     if(id==='whiff'){const [f,fEnd,q,len,g,lo,loEnd,loLen,loG,oct,octLen]=[[880,380,1,.12,.11,92,60,.11,.09,0,0],[740,320,.9,.15,.125,84,58,.15,.085,.04,.14],[620,260,.85,.18,.14,76,54,.19,.08,.055,.18]][Math.min(2,stage)];
       this.noise(len,g,0,{f,fEnd,q});this.tone(lo,loLen,'sine',loG,0,loEnd);if(oct)this.tone(lo*2,octLen,'sine',oct,0,loEnd*2);return;}   // (v3.4: under the score at 520 Hz, above the duel's low pad)
     // (v3.4.1, the design bot) pressed while the blade is heavy: it stirs and falls back, small and low
+    // (v3.6) the garden's creatures: seen (two short notes up), folded (a dry rattle drawn in), thrown (a short rush)
+    if(id==='foe-notice'){if(this.ctx&&this.ctx.currentTime-(this.noticed??-1)<.12)return;this.noticed=this.ctx?.currentTime;this.tone(392,.07,'triangle',.09,0,440);this.tone(587.33,.1,'triangle',.095,.07,622);return;}   // (two that see the keeper at once say it once)
+    if(id==='foe-windup'){this.noise(.26,.11,0,{f:900,fEnd:2200,q:2.2});this.tone(146.83,.28,'sawtooth',.095,0,220,{lp:650,lpEnd:1300});return;}
+    if(id==='foe-lunge'){this.noise(.16,.12,0,{f:1100,fEnd:320,q:.9});this.tone(165,.16,'triangle',.11,0,78);return;}
     if(id==='heft'){this.noise(.05,.09,0,{f:420,fEnd:240,q:1});this.tone(110,.07,'sine',.085,0,82);return;}
     if(id==='swing'){this.tone(180,.12,'triangle',.14,0,50);this.noise(.13,.1,0,{f:1800,fEnd:700,q:1});}
     if(id==='hit'){this.tone(90,.15,'sawtooth',.12,0,35);this.tone(700,.08,'triangle',.1);this.noise(.05,.13,0,{type:'lowpass',f:2400});this.music.duck();}

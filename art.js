@@ -8,7 +8,7 @@ import {
   massRecipe, stampSet, createHero, FACE_MIN_H, bladeFan, markMass, frameLeaves,
   bakeOcclusion, bakeReflection, makeStyle, setFrame,
 } from './engine/pixelcore.js';
-import { geometry, ROOM_HEIGHT, FLOOR } from './world.js';
+import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
 import { PROPS, CREATURES, stampMap, mapRuns, drawRuns } from './sprites.js';
 import { STAR_ROOMS } from './story.js';
 setFrame(480,270);
@@ -33,9 +33,10 @@ const BLADE=rampFrom([0x47847c,0xa5d7bd,0xe6fff0],4);
 const VOID=rampFrom([0x172526,0x223636,0x314a48,0x415e5a],4);                 // inside the hood there is only shadow
 const BOOT=rampFrom([0x241d19,0x3c2f26,0x594536,0x785e49],4);
 const FROST=rampFrom([0x24484f,0x3b6664,0x5f8c80,0x829b91,0xa5d7bd,0xcbc5a7,0xeae3c5],8);   // (v3.4) the frozen sky in the rose window
+const BRIAR=rampFrom([0x1c1216,0x2c1619,0x5a2629,0x8e3b34,0xc85a44,0xe08a5c],8);   // (v3.6, the art bot) the thorns of a hole that is no way: the one red in the garden
 const LAMP=hexToLinear(0xffc782),COOL=hexToLinear(0xbcdcd6),KEEPER=hexToLinear(0xffcf86);
 const MIX=mixRamps([STONE.slice(3,14)],[LAMP.map(v=>v*.8),COOL.map(v=>v*.65)],{fill:[.14,.18,.17],steps:10});
-registerPalette('garden',buildPalette({ramps:[STONE,MOSS,WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,...MIX]}));
+registerPalette('garden',buildPalette({ramps:[STONE,MOSS,WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]}));
 /** The ramps a pixel map may name (sprites.js). */
 // the mist an echo and a memory are made of (v2.8, the art bot): never the gold of a shard
 const ECHO=[0x3b6664,0x6ea692,0xa5d7bd,0xe6fff0];
@@ -316,10 +317,12 @@ function mushrooms(pb,x,y,seed,z=.41){
 // or three plants of different heights; no kind right after itself; the large ones never twice within a screen.
 const BIG={atrium:['URN','DRUM','STATUE_HEAD','CAPITAL'],garden:['URN_BROKEN','STATUE_HEAD','DRUM','URN'],archive:['BOOKS','URN','BOOKS','CAPITAL'],
   aqueduct:['DRUM','CAPITAL','URN_BROKEN'],belfry:['DRUM','CAPITAL','URN'],canopy:['URN','URN_BROKEN','URN'],depths:['SKULL','URN_BROKEN','DRUM','SKULL'],
-  salt:['DRUM','CAPITAL','URN_BROKEN'],snow:['DRUM','CAPITAL','URN'],mint:['URN','URN_BROKEN','STATUE_HEAD']};
+  salt:['DRUM','CAPITAL','URN_BROKEN'],snow:['DRUM','CAPITAL','URN'],mint:['URN','URN_BROKEN','STATUE_HEAD'],
+  cellar:['URN_BROKEN','URN','BOOKS','SKULL'],culvert:['DRUM','CAPITAL','URN_BROKEN'],bellroot:['SKULL','DRUM','CAPITAL']};
 const FLORA={atrium:['FERN_A','FLOWER_A','TUFT','FERN_B'],garden:['FLOWER_A','FERN_A','FLOWER_B','REEDS','FERN_B'],archive:['FERN_B','TUFT','FLOWER_A'],
   aqueduct:['REEDS','FERN_B','TUFT','FERN_A'],belfry:['TUFT','FERN_B','FLOWER_B'],canopy:['FLOWER_B','FLOWER_A','FERN_A','FERN_B','REEDS'],depths:['REEDS','FERN_B','TUFT'],
-  salt:['REEDS','TUFT','REEDS','FERN_B'],snow:['TUFT','TUFT'],mint:['FLOWER_B','FERN_A','FLOWER_A','FERN_B','TUFT']};
+  salt:['REEDS','TUFT','REEDS','FERN_B'],snow:['TUFT','TUFT'],mint:['FLOWER_B','FERN_A','FLOWER_A','FERN_B','TUFT'],
+  cellar:['FERN_B','TUFT','FERN_A'],culvert:['REEDS','TUFT','FERN_B'],bellroot:['TUFT','FERN_B']};
 function clutter(p,room,g,seed){
   const r=rng(seed*41+9),T=room.theme,keep=[];                       // stretches that stay clear: what the player reads or uses
   for(const d of room.doors)if(d.y===g.y)keep.push([d.x-26,d.x+26]);
@@ -653,6 +656,113 @@ function beaconBase(p,x,y,seed){
   stampMap(p,PROPS.IVY_A,RAMPS,x-36,y-2,{z:.4495});stampMap(p,PROPS.IVY_B,RAMPS,x+25,y+1,{z:.4495,flip:true});
 }
 // ---- the broken span over the gap, on the play plane so that its break stays over the pit
+// ---- the edges of a room (v3.6, docs/decisions/0024): a hole that is a way, a hole full of thorns, a side that is
+// open and a side that is not. They must be told apart at a glance, in a window that shows only 22 px under the floor.
+/** A hole that leads nowhere: briars from wall to wall, their tips over the floor's line. Salt and ice in the far courts. */
+function thorns(p,pit,T,seed){
+  const r=rng(seed),x0=pit.x,x1=pit.x+pit.w,K=[BRIAR[1],BRIAR[2],BRIAR[4],BRIAR[6],78];   // (the tips keep a glow of their own: a dark room still shows where they are)
+  surface(p,shapeRect(x0,FLOOR+2,pit.w,ROOM_HEIGHT-FLOOR-2),plain(HAZE,0),.489,formFlat());
+  // the hole is choked: packed earth and stones right under the briars, so that nothing below them can be taken for a way
+  const bed=shapeEdge(shapeRect(x0,FLOOR+12,pit.w,ROOM_HEIGHT-FLOOR),{kind:'chip',amp:3,cell:9,seed:seed+5,sides:'top'});
+  surface(p,bed,{ramp:STONE,body:6,pattern:patternOf('cells',{cell:[13,9],cracks:.5,seed:seed+9}),vary:.7,occ:0,seed},.4872,formRelief({shape:bed,round:3,seed:seed+9,depth:2}));
+  if(T==='salt'||T==='snow'){                                          // crystals: broad, two-faced, crowded; never a blade of grass
+    const C=T==='salt'?[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2]:[0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff];
+    for(let row=0;row<2;row++)for(let cx=x0+(row?5:1);cx<x1;cx+=8+Math.floor(r()*4)){
+      const tip=FLOOR+THORN_TOP+(row?5:0)+Math.floor(r()*6),half=5+Math.floor(r()*2),lean=(r()-.5)*.35,z=.484-row*.005;
+      for(let y=tip;y<FLOOR+15+((cx*5)%4);y++){
+        const d=y-tip,h=Math.min(half,.5+d*.36),m=cx+Math.round(lean*Math.min(d,16)),a=Math.max(x0,Math.round(m-h)),b=Math.min(x1,Math.round(m+h)),deep=d>11;
+        if(b<=a)continue;
+        brushAt(p,z,d<3?56:d<9?16:4);p.rect(a,y,b-a,1,d<3?C[4]:deep?C[0]:C[1]);
+        if(d>=3&&m>a){brushAt(p,z-.0005,d<9?18:4);p.rect(a,y,Math.max(1,Math.min(m,b)-a),1,deep?C[1]:d<9?C[3]:C[2]);}
+      }
+    }
+    return;
+  }
+  for(let k=0,n=Math.round(pit.w/13);k<n;k++){const x=x0+4+Math.floor(r()*(pit.w-10)),y=FLOOR+17+Math.floor(r()*22);root(p,[[x,FLOOR+8],[x+(r()-.5)*8,(FLOOR+8+y)/2],[x+(r()-.5)*14,y]],[2,1],.4868,seed+k*3,BRIAR,2);}
+  for(let row=0;row<3;row++){
+    const z=.486-row*.004,step=row===2?7:6,lift=[0,3,7][row];
+    for(let cx=x0+2+(row*3)%5;cx<x1-1;cx+=step-1+Math.floor(r()*3)){
+      const tip=FLOOR+THORN_TOP+lift+Math.floor(r()*r()*9),lean=Math.round((r()-.5)*5),half=row===2?4:3;
+      for(let y=tip;y<FLOOR+13+((cx*5)%4);y++){
+        const d=y-tip,w=Math.min(half*2,1+Math.floor(d*.42)),cy=cx+Math.round(lean*Math.max(0,1-d/14)),a=Math.max(x0,cy-(w>>1)),b=Math.min(x1,cy-(w>>1)+w);
+        if(b<=a)continue;
+        brushAt(p,z,d<3?K[4]:d<9?14:0);p.rect(a,y,b-a,1,d<2?K[3]:d<4?K[2]:d<13+((cx*7)%5)?K[row===0?0:1]:d<20?K[0]:HAZE[(cx+y)%5?0:1]);
+        if(d>=4&&d<13&&w>2){brushAt(p,z-.0005,d<9?14:0);p.rect(a,y,1,1,row===0?K[1]:K[2]);}
+      }
+    }
+  }
+  for(let k=0,n=Math.max(1,Math.round(pit.w/54));k<n;k++){                     // canes arched over them, barbed
+    const a=x0+k*pit.w/n+3,w=pit.w/n-6,top=FLOOR-3-Math.floor(r()*4);
+    for(let i=0;i<w;i++){
+      const u=i/w,y=Math.round(FLOOR+15-(FLOOR+15-top)*Math.sin(u*Math.PI));
+      brushAt(p,.4745,16);p.rect(Math.round(a+i),y,1,2,BRIAR[3]);p.rect(Math.round(a+i),y+2,1,1,BRIAR[1]);
+      if(i%6===3){brushAt(p,.474,46);p.rect(Math.round(a+i),y-2,1,2,BRIAR[6]);}
+    }
+  }
+  brushAt(p,.4055,12);                                                 // the lips are broken stone, stained
+  for(const [x,d] of [[x0,-1],[x1,1]])for(let k=0;k<4;k++)p.rect(d<0?x-2-k*3:x+k*3,FLOOR+(k%2),2,2+((k*5+seed)%3),BRIAR[k<2?3:2]);
+}
+/** A hole that is a way down: dressed lips, roots that hang into it, nothing in its middle. Its light is drawn live. */
+function shaftDown(p,pit,seed){
+  const r=rng(seed),x0=pit.x,x1=pit.x+pit.w;
+  surface(p,shapeRect(x0,FLOOR,pit.w,ROOM_HEIGHT-FLOOR),plain(HAZE,1),.505,formFlat());   // (behind the light that rises through it: no dark bar across its mouth)
+  for(const [x,d] of [[x0,-1],[x1,1]]){
+    const lip=shapeRect(d<0?x-9:x,FLOOR-2,9,6);surface(p,lip,plain(STONE,11),.4052,formBevel(lip,{width:2}));
+    brushAt(p,.405,35);p.rect(d<0?x-9:x,FLOOR-2,9,1,STONE[13]);p.rect(d<0?x-1:x,FLOOR-2,1,6,STONE[12]);
+    for(let k=0;k<2;k++){const rx=x-d*(4+k*7),len=20+Math.floor(r()*16);root(p,[[x+d*4,FLOOR+3],[rx,FLOOR+5],[rx-d*(1+k*2),FLOOR+5+len]],[3,1],.404,seed+k*7+d,WOOD,5);}
+  }
+}
+/** The side of a room that leads nowhere: a fallen wall, darker than anything one can walk to, and its rubble. */
+function fallenWall(p,x,dir,seed){
+  const r=rng(seed),wall=shapeEdge(shapeRect(dir>0?x-6:x-WALL,-4,WALL+6,ROOM_HEIGHT+8),{kind:'chip',amp:4,cell:12,seed,sides:dir>0?'right':'left'});
+  surface(p,wall,{...stone(seed,3,.9),pattern:patternOf('courses',{cell:[13,10],jitter:.4,seed,relief:3}),occ:0},.3995,formBevel(wall,{width:3}));
+  brushAt(p,.3988);p.rect(dir>0?x+WALL-1:x-WALL,0,1,FLOOR,STONE[6]);
+  for(let k=0;k<7;k++){
+    const w=12+Math.floor(r()*9),h=6+Math.floor(r()*4),bx=dir>0?x+WALL-9+k*2:x-WALL+9-k*2-w,by=FLOOR-4-(6-k)*6,b=shapeEdge(shapeRect(bx,by-h+4,w,h+(6-k)*6),{kind:'chip',amp:2,cell:5,seed:seed+k,sides:'top'});
+    surface(p,b,stone(seed+k,5,.7),.401+k*.0004,formBevel(b,{width:2}));
+  }
+  mossCap(p,dir>0?x+WALL-8:x-WALL-6,FLOOR-43,14,seed+3,.4);
+  crack(p,dir>0?x+6:x-8,60+Math.floor(r()*40),34,seed,.399);crack(p,dir>0?x+9:x-11,170+Math.floor(r()*20),26,seed+1,.399);
+}
+/** The roots that frame a shaft in the ceiling. */
+function shaftUp(p,d,seed){
+  const [a,b]=d.at,r=rng(seed);
+  for(const [x,s] of [[a-6,1],[b+6,-1]]){
+    root(p,[[x-s*10,-8],[x,d.top*.35],[x-s*5,d.top*.75],[x+s*3,d.top+22]],[8,2],.47,seed+x,WOOD,5);
+    root(p,[[x+s*6,-8],[x+s*9,d.top*.3],[x+s*4,d.top*.62]],[4,1],.468,seed+x+3,WOOD,6);
+    foliage(p,x,Math.max(12,d.top*.4),18,9,.466,seed+x+5,6,.6);
+  }
+}
+/** What stands in the three ways under the garden (v3.6, the art bot): fat roots and broken jars; low arches and a
+ *  gauge of the old water; the shards of the bell that fell through, and its chain. All of it darker than the rooms. */
+function underDressing(p,room,FL){
+  const T=room.theme,seed=room.seed,r=rng(seed*3+1);
+  if(T==='cellar')for(const [x,w] of [[150,17],[372,13],[560,16],[730,14]]){
+    root(p,[[x-8,-12],[x+6,70],[x-9,150],[x+3,215],[x-6,FL+16]],[w,w-3],.6,seed+x,WOOD,3);
+    root(p,[[x+3,150],[x+26,205],[x+44,FL+14]],[6,2],.598,seed+x+1,WOOD,4);root(p,[[x-4,160],[x-28,214],[x-40,FL+14]],[5,2],.598,seed+x+2,WOOD,3);
+  }
+  if(T==='culvert'){
+    for(let x=-60;x<p.w;x+=172){
+      const a=shapeOp(shapeRect(x,64,172,ROOM_HEIGHT-64),shapeOp(shapeRect(x+22,150,128,200),shapeEllipse(x+86,150,64,62),'or'),'sub');
+      surface(p,a,{...stone(seed+x,5,.6),vary:.8},.62,formBevel(a,{width:3}));
+      surface(p,shapeRect(x+22,FL-24,128,2),plain(WATER,3),.615,formFlat());                                // the line the water left
+      for(let k=0;k<6;k++){brushAt(p,.614);p.rect(x+6,FL-20-k*14,k%2?4:8,1,STONE[9]);}
+    }
+    vines(p,r,.61,seed+3,null,{step:110,reach:30,leaf:[5,3],body:3});
+  }
+  if(T==='bellroot'){
+    for(const x of [64,300,612]){surface(p,shapeRect(x,-4,34,ROOM_HEIGHT),{...stone(seed+x,6,.7),pattern:patternOf('courses',{cell:[17,12],jitter:.3,seed:seed+x,relief:3})},.62,formRound({of:'cylinder',box:[x,-4,34,ROOM_HEIGHT],bands:4}));
+      root(p,[[x-14,-10],[x+30,64],[x+2,140],[x+36,210],[x+8,FL+16]],[10,5],.6,seed+x,WOOD,4);}
+    // the half of the great bell that fell through: its crown up, sunk to the shoulder, split
+    const cx=424,top=FL-46,dome=shapeOp(shapeOp(shapeEllipse(cx,top+26,27,27),shapeRect(cx-27,top+26,54,40),'or'),shapePoly([cx+5,top-6,cx+14,top+16,cx+7,top+30,cx+17,top+48,cx+13,top+70,cx+40,top+70,cx+40,top-6]),'sub');
+    surface(p,dome,plain(BRONZE,2,{light:{gloss:.3},detail:.7,vary:.5,seed}),.59,formRound({of:'dome',box:[cx-27,top,54,62],bands:4}));
+    for(const y of [18,24,44]){const ring=shapeOp(shapeRect(cx-28,top+y,42,2),dome,'and');surface(p,ring,plain(BRONZE,4),.589,formFlat());}
+    for(const [vx,vy,vl] of [[cx-20,top+16,18],[cx-11,top+27,24],[cx-2,top+5,15]]){brushAt(p,.5885);p.rect(vx,vy,2,vl,VERDIGRIS[2]);p.rect(vx+2,vy+3,1,vl-7,VERDIGRIS[1]);}
+    surface(p,shapeRect(cx-5,top-6,10,7),plain(BRONZE,3),.5885,formFlat());
+    for(let c=0;c<8;c++)stampMap(p,PROPS.CHAIN,RAMPS,cx-1,16+(c+1)*16,{z:.592});
+  }
+}
+
 function brokenSpan(p,room,seed){
   const deckY=118,deckH=14,z=.53,below=deckY+deckH,mat=(b)=>({...stone(seed+b,b,.9),occ:0});
   for(const [a,b,side] of [[-4,340,'right'],[504,room.width+4,'left']]){
@@ -770,6 +880,7 @@ export function bakeRoom(room){
       if(T==='salt'){windmill(p,470,FL,room.seed);windmill(p,1130,FL,room.seed+5);}   // (one in sight at either end of the court)
       if(T==='snow')sundial(p,510,FL,room.seed);
       if(T==='mint'){still(p,430,FL,room.seed);still(p,1010,FL,room.seed+4);}
+      if(room.path)underDressing(p,room,FL);
       if(CREST[T]&&CREST[T][0]==='wall')crestPlate(p,T);
       bakeOcclusion(p,{reach:4,strength:.3});
     }},
@@ -797,25 +908,10 @@ export function bakeRoom(room){
         surface(p,shapeRect(x,y,w,h),plain(WATER,5,{light:{reflect:.5,receive:.4,gloss:.5}}),.396,formPlane({pitch:60}));
         bakeReflection(p,p,{line:y,x,w,h,tint:0x6eaaa0,alpha:.45});water.push({x,y,w,h});
       }
-      for(let i=0;i<room.platforms.length-1;i++){
-        const a=room.platforms[i],b=room.platforms[i+1];
-        if(a.kind==='ground'&&b.kind==='ground'&&b.x>a.x+a.w){                                // the pit: water far below
-          const x=a.x+a.w,w=b.x-x;
-          surface(p,shapeRect(x,308,w,ROOM_HEIGHT-308),plain(WATER,4,{light:{reflect:.45,receive:.35,gloss:.4}}),.49,formPlane({pitch:65}));
-          water.push({x,y:308,w,h:ROOM_HEIGHT-308});
-          stampMap(p,PROPS.REEDS,RAMPS,x-11,a.y+1,{z:.4035});stampMap(p,PROPS.REEDS,RAMPS,x+w+3,b.y+1,{z:.4035,flip:true});
-          surface(p,shapeRect(x-24,285,18,ROOM_HEIGHT-285),stone(72,5),.425);
-          surface(p,shapeRect(x+w+6,285,18,ROOM_HEIGHT-285),stone(73,5),.425);
-        }
-      }
-      for(const [i,d]of room.doors.entries()){                                                // doors are openings in the masonry
-        arch(p,d.x-19,d.y-48,38,48,.47,room.seed+100+i);
-        surface(p,shapeOp(shapeRect(d.x-9,d.y-30,18,30),shapeEllipse(d.x,d.y-30,9,9),'or'),plain(HAZE,0),.475,formFlat());
-        const reveal=shapeOp(shapeOp(shapeRect(d.x-9,d.y-30,18,30),shapeEllipse(d.x,d.y-30,9,9),'or'),shapeOp(shapeRect(d.x-6,d.y-28,12,28),shapeEllipse(d.x,d.y-28,6,6),'or'),'sub');
-        surface(p,reveal,plain(HAZE,2),.4745,formFlat());
-        const sill=shapeRect(d.x-23,d.y-3,46,3);surface(p,sill,stone(room.seed+120+i,10),.468,formBevel(sill,{width:1}));
-        stampMap(p,PROPS[i%2?'IVY_B':'IVY_A'],RAMPS,d.x+(i%2?10:-22),d.y-30,{z:.466,flip:i%2===0});
-      }
+      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x);}
+      for(const d of room.doors)if(d.side==='up')shaftUp(p,d,room.seed+31);
+      if(!room.doors.some(d=>d.side==='left'))fallenWall(p,0,1,room.seed+41);
+      if(!room.doors.some(d=>d.side==='right'))fallenWall(p,room.width,-1,room.seed+43);
       if(room.upgrade||room.seal){
         const item=room.upgrade||room.seal;
         surface(p,shapeRect(item.x-25,item.y-7,50,7),stone(71,9),.398);
@@ -882,6 +978,10 @@ export function environment(room,ended=false,night=false,dark=0){
     depths:{top:[.006,.014,.029],bottom:[.016,.044,.068],key:0x88bbd0},
     // the far gardens (v3.0, the art bot): a coastal gorge, a still snowfield, a green slope. `fog` is their own haze
     // (near, far); `morning` the colour and strength of their light once the lighthouse burns
+    // the ways under the garden (v3.6, the art bot): a step darker and greyer than the rooms over them
+    cellar:{top:[.009,.020,.019],bottom:[.026,.052,.043],key:0xa9b79a},
+    culvert:{top:[.006,.015,.025],bottom:[.018,.046,.060],key:0x8fb8c4},
+    bellroot:{top:[.012,.016,.020],bottom:[.042,.048,.046],key:0xc9b48c},
     salt:{top:hexToLinear(0x16323c),bottom:hexToLinear(0x3b6664),key:0x9ab1a3,fog:[0x1d494e,.45,0x5f8c80,.3],fogLit:[0x1d494e,.45,0x9a9478,.3],morning:[0xe9dcc0,1.02],amb:[.095,.10,.09]},
     snow:{top:hexToLinear(0x0d202c),bottom:hexToLinear(0x30535b),key:0xdde9f4,fog:[0x1b3348,.6,0x8fb0cc,.44],morning:[0xdde9f4,1.12],amb:[.09,.115,.15]},
     mint:{top:hexToLinear(0x0e2527),bottom:hexToLinear(0x285850),key:0xa5d7bd,fog:[0x0f3a30,.55,0x2f7a5a,.5],morning:[0xbfe8a8,1.0],amb:[.055,.12,.085]},
@@ -1264,11 +1364,54 @@ export function dawnEnvironment(room){
   e.fog={...e.fog,near:[.03,.032,.024],far:[.105,.09,.058]};          // warm haze on the far planes against the cool stone near by
   return e;
 }
+/** The ways out of a room, live (v3.6): light that rises out of a hole that leads down and falls from a shaft that leads
+ *  up, light at an open side; a sluice while it is shut, and the two chevrons of a way that wants the wings. */
+export function drawWays(r,room,pits,t,can,dark=0){
+  const fx=r.fx,b=r.batch,k=1-dark*.62,warm=room.theme==='canopy'||room.theme==='belfry',c=warm?0xe6cf95:0xbbe4ce,ph=Math.floor(t*8);
+  for(const p of pits)if(p.way){
+    const m=p.x+p.w/2,a=(.085+((ph>>2)%2)*.008)*k;
+    fx.style(FX_AIR);for(let i=0;i<9;i++)fx.band(m,ROOM_HEIGHT,m,FLOOR-62+i*8,p.w-4,p.w*(.42+i*.055),c,a*(.2+i*.045));
+    fx.style(FX_ADD);                                                  // and the shaft itself is lit from below: a way is bright inside, a choked hole is not
+    for(let i=0;i<8;i++){const y=FLOOR+(i?i*6:-1),q=Math.max(0,5-i)*2;fx.rect(p.x+1+q,y,p.w-2-q*2,ROOM_HEIGHT-y,c,.005*k);}
+    for(let i=0;i<6;i++){const q=(t*.16+i*.171)%1,x=Math.round(p.x+6+((i*37+Math.floor(p.x))%Math.max(8,p.w-12))+Math.sin(t+i*2)*2),y=Math.round(ROOM_HEIGHT-6-q*84);fx.rect(x,y,i%3?1:2,i%3?1:2,i%2?c:0xeddfb6,.75*Math.sin(q*Math.PI));}
+  }
+  for(const d of room.doors){
+    const open=can(d);
+    if(d.side==='up'){
+      const m=(d.at[0]+d.at[1])/2,w=d.at[1]-d.at[0],a=(open?.075:.03)*k;
+      fx.style(FX_AIR);for(let i=0;i<8;i++)fx.band(m,0,m,d.top+44-i*Math.min(14,d.top*.12+4),w*(.62-i*.035),w*(1.04-i*.07),c,a*(.2+i*.045));
+      fx.style(FX_ADD);                                                // two chevrons: rising while the way is open, dim and still while it is not
+      for(let j=0;j<2;j++){const y=Math.round(d.top+6+j*7-(open?(t*7)%7:0)),q=open?.6*(j?Math.min(1,1.2-((t*7)%7)/9):1-((t*7)%7)/8):.3;for(let i=0;i<5;i++){fx.rect(Math.round(m)-1-i,y+i,2,1,c,q);if(i)fx.rect(Math.round(m)-1+i,y+i,2,1,c,q);}}
+    }else if(d.side!=='down'){
+      const L=d.side==='left',X=x=>L?x:room.width-x;
+      if(open){
+        fx.style(FX_AIR);for(let i=0;i<10;i++)for(let j=0;j<4;j++){const h=34+j*13-i*(1+j*.4);fx.rect(L?i*4:room.width-(i+1)*4,Math.round(FLOOR-h),4,Math.round(h),c,(.034-i*.0034)*k);}
+        fx.style(FX_ADD);for(let i=0;i<3;i++){const q=(t*.2+i*.34)%1;fx.rect(Math.round(X(4+q*34)),FLOOR-18-i*17,2,1,c,.6*Math.sin(q*Math.PI));}
+      }else{                                                          // the sluice: bronze bars from the ceiling to the floor
+        const x0=L?4:room.width-16;b.style(styles.prop);
+        for(let i=0;i<3;i++){b.rect(x0+i*5,0,2,FLOOR,0x5b6e5e);b.rect(x0+i*5,0,1,FLOOR,0x8eaa8a);}
+        for(const y of [30,70,110,150,186,222,262])b.rect(x0-2,y,16,3,0x6d5b34);
+        b.style(styles.glow);b.rect(x0+4,204,4,4,0x5b8ea0);b.rect(x0+5,203,2,6,0x7fb2b0);
+      }
+    }
+  }
+}
+/** A creature of the garden. The tells (v3.6): it hops under a mark when it has seen the keeper; folded and drawn back,
+ *  its eye flares, before it throws itself; spent, its eye is out. */
 export function drawEnemy(r,e,t){
   if(e.hp<=0)return;
-  const step=Math.floor(t*6+e.phase)%2,solid=e.flash>0?styles.flash:styles.sprite;
-  if(e.fly)drawRuns(r.batch,step?SPR.MOTH_B:SPR.MOTH_A,e.x,e.y+7,e.face<0,solid,styles.spriteGlow);
-  else drawRuns(r.batch,step?SPR.CRAWLER_B:SPR.CRAWLER_A,e.x,e.y,e.face<0,solid,styles.spriteGlow);
+  const S=e.state,low=S==='windup'||S==='lunge',step=Math.floor(t*(S==='chase'?12:S==='notice'||S==='rest'?0:6)+e.phase)%2,solid=e.flash>0?styles.flash:styles.sprite;
+  const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,back=S==='windup'?-4*fwd+(e.timer<.15&&Math.floor(t*30)%2?1:0):S==='lunge'?2*fwd:0,hop=S==='notice'?(e.timer>.18?-2:0):S==='chase'&&!e.fly&&step?-1:0;
+  const x=e.x+back,y=(e.fly?e.y+7:e.y)+hop,spr=e.fly?(low?SPR.MOTH_C:step?SPR.MOTH_B:SPR.MOTH_A):low?SPR.CRAWLER_C:step?SPR.CRAWLER_B:SPR.CRAWLER_A;
+  drawRuns(r.batch,spr,x,y,fwd<0,solid,S==='rest'?styles.sprite:styles.spriteGlow);
+  const X=Math.round(x),Y=Math.round(y);
+  if(S==='notice'){
+    const b=r.batch,my=Y-27-(e.timer>.22?3:0);
+    b.style(styles.dark);b.rect(X-2,my-1,5,11,0x07111a);
+    b.style(styles.blade);b.rect(X-1,my,3,2,0xf7d98c);b.rect(X-1,my+2,3,2,0xebad6d);b.rect(X,my+4,1,2,0xe07b42);b.rect(X-1,my+7,2,2,0xe07b42);
+  }
+  if(S==='windup'){r.fx.style(FX_ADD);r.fx.star(X+(e.fly?fwd*3:fwd*9),Y-6,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,1);if(e.fly){const l=Math.hypot(e.vx,e.vy)||1;for(let k=2;k<5;k++)r.fx.rect(Math.round(X+e.vx/l*k*4),Math.round(Y-6+e.vy/l*k*4),1,1,0xe65c3e,.7);}}
+  if(S==='lunge'){r.fx.style(FX_ADD);const l=Math.hypot(e.vx,e.vy)||1;for(let k=1;k<4;k++)r.fx.rect(Math.round(X-e.vx/l*(6+k*6)),Math.round(Y-5-e.vy/l*(4+k*6)),e.fly?2:5,e.fly?2:1,0xebad6d,.75-k*.16);}
 }
 /** A light shard: it bobs in held steps and glows by itself. */
 export function drawShard(r,x,y,t,i){

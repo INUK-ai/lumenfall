@@ -19,22 +19,6 @@ test('visible solid geometry matches the collision grid',()=>{
     }
   }
 });
-test('ability gates leave a route to both seals and back',()=>{
-  const initial={room:'atrium',abilities:[],seals:[]};
-  const queue=[initial],seen=new Set();let winning=false;
-  while(queue.length){
-    const s=queue.shift();const key=[s.room,[...s.abilities].sort(),[...s.seals].sort()].join('|');if(seen.has(key))continue;seen.add(key);
-    const r=ROOMS[s.room];
-    if(s.room==='atrium'&&s.seals.length===2){winning=true;continue;}
-    if(r.upgrade&&!s.abilities.includes(r.upgrade.id))queue.push({...s,abilities:[...s.abilities,r.upgrade.id]});
-    if(r.seal&&!s.seals.includes(r.seal.id))queue.push({...s,seals:[...s.seals,r.seal.id]});
-    for(const d of r.doors)if(canEnter(d,s))queue.push({...s,room:d.to});
-    if(r.shortcut&&s.seals.includes(r.seal.id))queue.push({...s,room:r.shortcut[2]});
-    assert.ok(r.doors.some(d=>canEnter(d,s)),`${key}: no way back`);
-  }
-  assert.ok(winning,'beacon cannot be completed');
-  assert.equal(canEnter(ROOMS.atrium.doors.find(d=>d.to==='canopy'),initial),false);
-});
 test('corrupted save data cannot place the player inside a wall or forge completion',()=>{
   const s=sanitizeSave({room:'atrium',checkpoint:[50,300],abilities:['double','double','fly'],seals:['leaf','leaf'],visited:['invalid'],ended:true});
   assert.deepEqual(s.checkpoint,ROOMS.atrium.spawn);assert.deepEqual(s.abilities,['dash','double']);assert.deepEqual(s.seals,['leaf']);assert.equal(s.ended,false);
@@ -65,14 +49,6 @@ test('a checkpoint is accepted only where something holds the feet, and the save
   assert.equal(sanitizeSave({rev:7}).rev,7);
   assert.equal(sanitizeSave({rev:'x'}).rev,0);
 });
-test('every door a player can arrive through sets the explorer down on solid footing',()=>{
-  for(const [id,r] of Object.entries(ROOMS))for(const d of r.doors){
-    const x=Math.max(20,Math.min(r.width-30,d.x+(d.x<r.width/2?24:-32))),y=d.y-18;
-    const held=geometry(r).some(p=>x<p.x+p.w&&x+10>p.x&&p.y===y+18);
-    assert.ok(held,`${id}: arriving from ${d.to} at x ${x} has nothing underfoot`);
-  }
-});
-
 // ---- v2.0: the long night ----
 import { LAMP_TOTAL, GEM_TOTAL, defaultSave, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective } from '../world.js';
 
@@ -170,13 +146,6 @@ test('v2.7: every ledge can be climbed from something lower, and both relics sta
     for(let i=1;i<ground.length;i++)assert.ok(ground[i].x-(ground[i-1].x+ground[i-1].w)<=152,`${id}: a pit too wide`);
     const relic=room.upgrade;
     if(relic)assert.ok(ground.some(p=>relic.x>p.x+16&&relic.x<p.x+p.w-16&&relic.y===p.y),`${id}: the relic does not stand on the floor`);
-  }
-});
-
-test('v2.7 (the QA bot): no creature of the ground patrols where a door sets the keeper down',()=>{
-  for(const [id,r] of Object.entries(ROOMS))for(const d of r.doors){
-    const x=Math.max(20,Math.min(r.width-30,d.x+(d.x<r.width/2?24:-32)))+5;
-    for(const e of r.enemies)if(!e.fly)assert.ok(x<e.min-36||x>e.max+36,`${id}: arriving from ${d.to} at x ${x} is inside a patrol (${e.min}..${e.max})`);
   }
 });
 

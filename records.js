@@ -1,7 +1,7 @@
 // LUMENFALL records page (v3.5, docs/decisions/0017): this browser's journeys, read from the log the game keeps
 // (records-log.js), and what would be sent when the player agrees. Nothing on this page leaves the device.
 import { sanitizeLog, buildPayload, consentPatch, consentState, createLog } from './records-log.js';
-import { ROOMS, FAR, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
+import { GARDEN, FAR, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
 import { CHOICE } from './story.js';
 import { VERSION } from './version.js';
 
@@ -12,7 +12,7 @@ const SENDING = false;                                   // (v3.5.2 opens sendin
 const $ = id => document.getElementById(id);
 const JOURNEY = { day: '잊힌 정원', night: '긴 밤', far: '먼 길' };
 const ENDS = { won: '이김', fall: '쓰러짐', out: '등불이 꺼짐', left: '그만둠' };
-const roomName = id => (ROOMS[id] || FAR[id])?.name || id;
+const roomName = id => (GARDEN[id] || FAR[id])?.name || id;
 const clock = s => {
   s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;

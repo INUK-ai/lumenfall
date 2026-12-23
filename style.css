@@ -321,3 +321,9 @@ body{background:#060c0e}
 .game-frame.compact .credits-list{font-size:9.5px;gap:3px 10px;margin-top:8px;line-height:1.45}
 .game-frame.compact .credits-list dt{font-size:8px}
 .game-frame.compact .turn-hint{font-size:9px}
+/* v3.6: the name of the place a room's edge leads to; the ways under the garden on the map */
+.prompt .way,#prompt .way{color:#e6cf95;text-shadow:0 1px 3px rgba(7,17,26,.9)}
+.game-frame:has(#toast:not([hidden])) .scene-heading{visibility:hidden}
+.atlas-room{z-index:1}.atlas-connector{z-index:0;background:#6e8c82}.atlas-room.unknown{background:#0b1a1f}
+.atlas-room.path{border-style:dashed;background:#0a1a20}
+.atlas-room.path.active{border-style:solid}
