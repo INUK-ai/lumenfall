@@ -188,9 +188,27 @@ export const FAR={
     platforms:[floor(0,216),floor(296,168),floor(560,136),floor(800,160),floor(1240,200),ledge(152,240,144),ledge(312,208,136),ledge(480,176,128),ledge(648,144,112),ledge(808,112,152),ledge(1000,144,120),ledge(1160,176,120)],
     doors:[west('atrium','고요한 등대')],checkpoint:[64,272],lighthouse:[1400,272],lamps:[[380,150],[880,54]],
     stems:[[128,272],[256,240],[408,208],[568,176],[728,144],[864,112],[1064,144],[1224,176],[1330,272]],moths:8,gems:[],enemies:[],lore:[],gloom:0},
+  // (v3.9, docs/decisions/0027) the way home: three roads through the roots, from left to right, walked once and in one
+  // direction, with the dark behind (chase.js). `way`: which of the three. They have no way back (nothing on their left
+  // side) and are reached from the third lighthouse only. `answers`: where a far light answers the keeper who passes.
+  //   From one wall's shelter to the next is never more than 272 px; the lantern hangs in the middle one; a curtain stands in the lee of a wall.
+  windway:{name:'해풍 뿌리 길',english:'THE GALE ROOTWAY',width:1280,seed:211,theme:'salt',far:true,way:1,map:[1,2],spawn:[27,254],
+    platforms:[floor(0,208),floor(280,248),floor(600,192),floor(880,400),ledge(216,240,56),ledge(808,232,56)],
+    doors:[east('frostway','눈바람 뿌리 길')],checkpoint:[56,272],lamps:[[688,214]],
+    nightLore:{x:104,y:FLOOR,text:'불을 아끼면 어둠이 따라붙고, 등불에 나누면 밤이 잠시 멈춰 선다.'},
+    breaks:[[0,120],[384,488],[632,744],[1016,1120],[1208,1280]],answers:[340,800,1180],gems:[],enemies:[],lore:[],gloom:0},
+  frostway:{name:'눈바람 뿌리 길',english:'THE FROST-WIND ROOTWAY',width:1280,seed:223,theme:'snow',far:true,way:2,map:[2,2],spawn:[27,254],
+    // (the long steps over the thorns, here and in the last of them, are the map bot's)
+    platforms:[floor(0,216),floor(496,272),floor(976,304),ledge(248,240,240),ledge(800,232,144)],
+    doors:[east('mistway','안개 끝 뿌리 길')],checkpoint:[56,272],lamps:[[656,214]],
+    breaks:[[0,120],[344,440],[608,728],[832,912],[1040,1136],[1208,1280]],stones:[[176,272],[544,272],[872,232]],answers:[300,800,1160],gems:[],enemies:[],lore:[],gloom:0},
+  mistway:{name:'안개 끝 뿌리 길',english:'THE LAST MIST ROOTWAY',width:1280,seed:227,theme:'mint',far:true,way:3,map:[3,2],spawn:[27,254],
+    platforms:[floor(0,192),floor(592,232),floor(912,368),ledge(224,240,144),ledge(400,208,160)],
+    doors:[east('atrium','고요한 등대')],checkpoint:[56,272],lamps:[[672,214]],
+    breaks:[[0,120],[272,344],[432,536],[632,760],[1008,1120],[1208,1280]],stems:[[504,208],[736,272],[1088,272]],answers:[320,820,1170],gems:[],enemies:[],lore:[],gloom:0},
 };
 for(const r of Object.values(FAR))settle(r);
-export const FAR_COURTS=['salt','snow','mint'];
+export const FAR_COURTS=['salt','snow','mint'],WAY_HOME=['windway','frostway','mistway'];
 /** The rooms a journey is played in. */
 export const roomsOf=mode=>mode==='far'?FAR:mode==='night'?NIGHT_GARDEN:GARDEN;
 /** The fire that is carried (0..100) and what the far road does to it, per second unless said otherwise. The shape of
@@ -260,20 +278,25 @@ export function makeGrid(room){
 export const DEFAULT_SAVE = {room:'atrium',checkpoint:[390,254],abilities:[],seals:[],broken:[],gems:[],visited:['atrium'],ended:false,seconds:0,rev:0};
 /** The two journeys keep separate saves. 'night' (the long night) has no abilities or seals to find: it has lanterns. */
 export const JOURNEYS=['day','night','far'];
-export const defaultSave=mode=>mode==='far'?{mode:'far',room:'atrium',checkpoint:[390,254],gems:[],lamps:[],lit:[],cut:[],freed:0,freedAt:[],outs:0,falls:0,visited:['atrium'],ended:false,seconds:0,rev:0}:mode==='night'?{room:'atrium',checkpoint:[390,254],gems:[],lamps:[],visited:['atrium'],ended:false,seconds:0,rev:0}:DEFAULT_SAVE;
+export const defaultSave=mode=>mode==='far'?{mode:'far',room:'atrium',checkpoint:[390,254],gems:[],lamps:[],lit:[],way:0,cut:[],freed:0,freedAt:[],outs:0,falls:0,visited:['atrium'],ended:false,seconds:0,rev:0}:mode==='night'?{room:'atrium',checkpoint:[390,254],gems:[],lamps:[],visited:['atrium'],ended:false,seconds:0,rev:0}:DEFAULT_SAVE;
 // only the one spelling of an id counts ("atrium:0", never "atrium:00"): a second spelling would be a second shard
 const realId=(v,key)=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&Object.hasOwn(ROOMS,m[1])&&Number(m[2])<ROOMS[m[1]][key].length;};
 /** The far road's save: which far lighthouses burn, which of the gardens' lanterns, which curtains are cut, how many
  *  moths were let go, how often the fire went out. Nothing in it can be more than the gardens hold. */
 function sanitizeFar(source){
   const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])],count=(v,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.min(max,Math.floor(n)):0;};
-  const room=Object.hasOwn(FAR,source.room)?source.room:'atrium';
+  let room=Object.hasOwn(FAR,source.room)?source.room:'atrium';
   const id=key=>v=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&m[1]!=='atrium'&&Object.hasOwn(FAR,m[1])&&Array.isArray(FAR[m[1]][key])&&Number(m[2])<FAR[m[1]][key].length;};
   const visited=unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(FAR,v));
   // (Codex, v3.0) a lighthouse lit in a garden that was never entered does not count; a count of outs that is missing
   // or broken is not "never" once anything is lit; three lit lighthouses are the end, whatever the record says
   const lit=unique(source.lit,v=>FAR_COURTS.includes(v)&&visited.includes(v)),lamps=unique(source.lamps,id('lamps')),cut=unique(source.cut,id('stems'));
   const oc=source.outs,outs=typeof oc==='number'&&Number.isFinite(oc)&&oc>=0?Math.min(9999,Math.floor(oc)):lit.length?1:0;
+  // (v3.9) `way`: 0 before the road home and in every record of before v3.9; 1 on it; 2 to 6 home, with 1 to 5 cells of
+  // fire. It counts only with the three lit. A record of three lit lighthouses and no such field is one that ended there.
+  const way=lit.length===FAR_COURTS.length?count(source.way,6):0;
+  if(FAR[room].way&&way!==1)room='atrium';
+  if(way===1&&room==='atrium'&&!visited.includes('mistway'))room=WAY_HOME[0];   // (home before the road was walked: it is walked)
   const checkpoint=FAR[room].spawn.slice();
   if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
     const [x,y]=source.checkpoint,g=geometry(FAR[room]);
@@ -285,8 +308,10 @@ function sanitizeFar(source){
   const freedAt=Array.isArray(source.freedAt)?unique(source.freedAt,seat):Array.from({length:count(source.freed,FAR.mint.moths)},(_,k)=>'mint:'+(S0+k));
   const gentle=source.gentle===true,eased=source.eased===true||gentle;
   return {mode:'far',gentle,eased,harsh:false,falls:count(source.falls,9999),outs,freed:freedAt.length,freedAt,room,checkpoint,
-    abilities:[],seals:[],gems:[],lamps,lit,cut,visited,
-    ended:lit.length===FAR_COURTS.length,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
+    abilities:[],seals:[],gems:[],lamps,lit,cut,visited,way,fire:way===1?count(source.fire,100):0,
+    answered:way===1?unique(source.answered,id('answers')):[],               // (the balance bot: each far light gives its fire once, whatever the page does)
+    wayOuts:Object.fromEntries(WAY_HOME.map(w=>[w,way===1?count(source.wayOuts?.[w],3):0])),   // (Codex: how often the fire went out in each room of the road: it slows the dark there)
+    ended:lit.length===FAR_COURTS.length&&way!==1,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
 }
 export function sanitizeSave(raw,mode='day'){
   const source=raw&&typeof raw==='object'?raw:{};
@@ -348,11 +373,14 @@ export function litIn(save,id){let n=0;for(const l of save.lamps||[])if(l.starts
 /** [burning, of how many] that decide how light a place is at night: a room's own lanterns; for a way under the garden,
  *  all of them: each one that burns above lets a little more down to the roots. */
 export function lightOf(save,id){return PATHS[id]?[(save.lamps||[]).length,LAMP_TOTAL]:[litIn(save,id),ROOMS[id].lamps.length];}
-export function awake(save,id){if(save.mode==='far')return !FAR[id].lighthouse||save.lit.includes(id);const [n,of]=lightOf(save,id);return n===of;}
+/** (v3.9) On the way home: the three lighthouses burn, the home fire is going out. */
+export const homeward=save=>save.mode==='far'&&save.way===1;
+export function awake(save,id){if(save.mode==='far')return FAR[id].way||homeward(save)&&id==='atrium'?false:!FAR[id].lighthouse||save.lit.includes(id);const [n,of]=lightOf(save,id);return n===of;}
 export function objective(save,named=false){
   if(save.mode==='far'){
     const left=FAR_COURTS.length-save.lit.length,here=FAR[save.room];
-    if(save.ended)return '세 등대가 다시 탑니다 · 깨어난 정원들을 거닐어 보세요';
+    if(save.ended)return (save.way?'고향과 세 등대가':'세 등대가')+' 다시 탑니다 · 깨어난 정원들을 거닐어 보세요';
+    if(homeward(save))return here.way?'어둠보다 먼저 고향으로 · 돌풍은 벽 뒤에서, 등불을 켜면 어둠이 잠시 멎어요':save.room==='atrium'?'고향 봉화에 불씨를 돌려주세요':'고향의 불이 꺼져 갑니다 · 등대에서 뿌리 길로 돌아가세요';
     if(!here.lighthouse)return `꺼진 먼 등대 ${left}곳 · 길을 골라 고향의 불씨를 나르세요`;
     if(save.lit.includes(save.room))return '등대가 탑니다 · 등대에서 고향으로 돌아갈 수 있어요';
     return '불씨를 지켜 등대까지 · 꺼진 등불은 칼날로 켜 둘 수 있어요 (불씨 한 칸)';

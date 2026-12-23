@@ -8,7 +8,7 @@
 //             its path is still cut by it, which is why this keeper gets through, slower and with less fire left)
 //   ?upper    takes the short, open way through the court of first snow instead of the long way over the warm stones
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),R=W.FAR,E=W.EMBER,log=[],results=[];
+  const W=await import('/world.js'),{runRoad}=await import('/scripts/qa-road.js'),{makeLeave}=await import('/scripts/qa-walk.js'),R=W.FAR,E=W.EMBER,log=[],results=[];
   const Q=new URLSearchParams(location.search),BLIND=Q.has('blind'),PASSIVE=Q.has('passive'),UPPER=Q.has('upper'),HUMAN=!Q.has('swift');
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),F=()=>S().far;
@@ -111,7 +111,7 @@
     const id=S().room,[lx]=R[id].lighthouse;
     (S().y===254?walkTo:walkOn)(lx-14,4);rel();tap('interact');step(20);
     if(!F().lit.includes(id))return false;
-    if(S().done)return true;                                         // the third: the journey ends where the keeper stands
+    if(F().lit.length===3)return true;                               // the third: the road home begins (below)
     think(120);
     for(let t=0;t<3&&S().room!=='atrium';t++){rel();tap('interact');for(let k=0;k<220&&S().room!=='atrium';k++)step();step(50);}
     if(S().room==='atrium')think(90);
@@ -223,18 +223,30 @@
   __px.pause(true);
   // (v3.4) the far road opens only after his question is answered; ?open plays the road after the window was opened
   // again (Q8:C: darker courts, a fire that cools faster), which keeps its own record
-  const OPEN=new URLSearchParams(location.search).has('open'),SLOT=OPEN?'farOpen':'far';
+  const OPEN=new URLSearchParams(location.search).has('open'),SLOT=OPEN?'homeOpen':'home';
   __lumen.setStory({ended:{day:true,night:true},truth:true,choice:OPEN?'open':'answer'});__lumen.leaveToTitle();__lumen.start('far');step(3);
   document.getElementById('confirm-restart').click();step(2);
   const fresh=S().mode==='far'&&F().lit.length===0&&F().outs===0&&S().room==='atrium',ranBefore=S().records[SLOT]?S().records[SLOT].runs:0;
   outs=F().outs;think(90);
   let alive=true;
   for(const [id,run] of [['salt',salt],['snow',snow],['mint',mint]]){if(!alive)break;alive=garden(id,run);}
-  for(let k=0;k<500&&document.getElementById('ending').hidden&&alive;k++)step();
+  // (v3.9) the way home, out of the third garden's lighthouse: the dark behind, the beacon at its end
+  const road={ticks:0,rooms:{},lamps:0};
+  if(alive){
+    const outs0=F().outs,t0=ticks,early=S().done;
+    think(120);for(let t=0;t<3&&S().room!=='windway';t++){rel();tap('interact');for(let k=0;k<220&&S().room!=='windway';k++)step();}
+    const began=S().room==='windway'&&!early&&!S().story.ended.far;
+    const at=runRoad({W,S,run:road,kind:PASSIVE?'passive':'know',step:(k=1)=>{road.ticks+=k;return step(k);}});
+    rel();step(40);const cells=Math.ceil(F().ember/20);
+    for(let k=0;k<600&&S().x+5<486;k++){__px.input.hold('right');step();}rel();tap('interact');step(20);
+    M.home={seconds:+((ticks-t0)/60).toFixed(0),outs:F().outs-outs0,lanterns:road.lamps,rooms:road.rooms,brought:F().way-1,cells};
+    alive=go('home',at==='atrium'&&began&&S().done);
+  }
+  for(let k=0;k<700&&document.getElementById('ending').hidden&&alive;k++)step();
   const ended=S().done&&!document.getElementById('ending').hidden;
   rel();
   const numbers={seconds:+(S().clock).toFixed(0),botSeconds:+(ticks/60).toFixed(0),way:{wind:BLIND?'never waits':'waits behind the walls',snow:UPPER?'over the top':'stone to stone',moths:PASSIVE?'never aimed at':'cut'},paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',
-    saltLegs:trace.join(' '),mintFire:mtrace.join(' '),fireWentOut:M.outs,walkedBackForFire:M.walkBacks,hearts:M.hits,deaths:M.deaths,cutsAtMoths:M.parries,lanternsLit:M.lanterns,lightAtSeconds:M.lit,byRoom:M.rooms};
+    saltLegs:trace.join(' '),mintFire:mtrace.join(' '),fireWentOut:M.outs,walkedBackForFire:M.walkBacks,hearts:M.hits,deaths:M.deaths,cutsAtMoths:M.parries,lanternsLit:M.lanterns,wayHome:M.home,lightAtSeconds:M.lit,byRoom:M.rooms};
   check('the bot starts from an empty record of the far road',fresh,{mode:S().mode});
   // the keeper who never waits for the wind is the design's own negative test: that run passes when it does NOT get through
   if(BLIND){
@@ -244,7 +256,7 @@
     return {pass:results.every(r=>r.pass),results,numbers,log};
   }
   check('the three far lighthouses are lit, each reached with real inputs',alive&&F().lit.length===3,log.filter(l=>l.includes('FAILED')||l.startsWith('   ')).slice(-6).concat(log.slice(-2)));
-  check('the third ends the journey and its record is written by this run, in the place of the answer that opened the road',ended&&!!S().records[SLOT]&&S().records[SLOT].runs===ranBefore+1,{done:S().done,records:S().records,slot:SLOT});
+  check('the beacon at home ends the journey (not the third lighthouse) and its record is written by this run, in the place of the answer that opened the road',ended&&!!S().records[SLOT]&&S().records[SLOT].runs===ranBefore+1,{done:S().done,records:S().records,slot:SLOT});
   numbers.road=OPEN?'after the window was opened':'after the window was kept shut';
   results.push({name:'what the far road cost the bot (a person takes longer and loses more)',pass:true,evidence:numbers});
   for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);

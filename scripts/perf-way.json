@@ -1,0 +1,13 @@
+[
+  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(()=>{__px.pause(true);__lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);document.getElementById('confirm-restart').click();__px.step(3);const t0=performance.now();__px.set({way:'windway'});const bake=Math.round(performance.now()-t0);__px.set({teleport:[380,254],invulnerable:true,roomClock:3.05,chase:{x:260,hold:99},ember:100});__px.pause(false);return bake})()"},
+  {"perf":{"seconds":3}},
+  {"eval":"(()=>{const r={quality:__px.stats().quality,gl:__px.stats().glErrors,room:__px.state().room,far:__px.state().far.chase};__px.pause(true);const t0=performance.now();__px.set({way:'frostway'});r.bake=Math.round(performance.now()-t0);__px.set({teleport:[640,254],chase:{x:520,hold:99},ember:100});__px.pause(false);return r})()"},
+  {"perf":{"seconds":3}},
+  {"eval":"(()=>{const r={room:__px.state().room};__px.pause(true);const t0=performance.now();__px.set({way:'mistway'});r.bake=Math.round(performance.now()-t0);__px.set({teleport:[1050,254],chase:{x:930,hold:99},ember:100});__px.pause(false);return r})()"},
+  {"perf":{"seconds":3}},
+  {"eval":"(()=>{const r={room:__px.state().room};__px.pause(true);__px.set({way:'atrium'});__px.set({teleport:[440,254]});__px.pause(false);return r})()"},
+  {"perf":{"seconds":3}},
+  {"eval":"(()=>{for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return __px.stats().glErrors})()"}
+]

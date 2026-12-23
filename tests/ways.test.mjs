@@ -11,6 +11,7 @@ const under=(room,x,y)=>geometry(room).find(p=>x-5<p.x+p.w&&x+5>p.x&&p.y===y);
 test('v3.6: every way out has its way back, and sets the keeper down on solid footing inside the room',()=>{
   for(const [name,W] of worlds)for(const [id,r] of Object.entries(W))for(const d of r.doors){
     assert.ok(W[d.to],`${name}: ${id} leads to nowhere (${d.to})`);
+    if(r.way){assert.equal(d.side,'right',`${id}: the road home runs one way`);assert.equal(r.doors.length,1);continue;}   // (v3.9, tests/chase.test.mjs)
     const back=W[d.to].doors.filter(b=>b.to===id);
     assert.equal(back.length,1,`${id} -> ${d.to}: one way back`);
     if(name!=='far')assert.equal(back[0].side,OPP[d.side],`${id} -> ${d.to}: the way back is on the other side`);

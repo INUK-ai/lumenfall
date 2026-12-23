@@ -35,7 +35,10 @@
     // v3.8 (the sound bot): the cracked toll
     ['boss-wake',1.5,[100,420],1.4],['boss-ring-tell',.5,[140,300],.6],['boss-ring2-tell',.5,[140,335],.6],['boss-ring',.32,[70,520],.6],['boss-ring-2',.32,[78,520],.6],['boss-root-tell',.33,[600,3200],.3],['boss-root',.9,[700,3200],.8],
     ['boss-shard-tell',.42,[860,1200],.8],['boss-shard-land',.16,[290,6000],.3],['boss-orb-tell',.49,[218,900],.7],['boss-orb-throw',.12,[260,1700],.6],['boss-roll-tell',.55,[108,720],.3],['boss-roll',.45,[95,460],.3],
-    ['boss-wall',.47,[49,760],.7],['boss-open',.63,[290,600],.8],['boss-crack-0',1.2,[146,300],1.4],['boss-crack-1',1.27,[146,450],1.5],['boss-crack-2',1.34,[146,600],1.6],['boss-still',2.98,[146,600],1.8]];
+    ['boss-wall',.47,[49,760],.7],['boss-open',.63,[290,600],.8],['boss-crack-0',1.2,[146,300],1.4],['boss-crack-1',1.27,[146,450],1.5],['boss-crack-2',1.34,[146,600],1.6],['boss-still',2.98,[146,600],1.8],
+    // v3.9 (the sound bot): the way home. The dark far off is quieter than a cue on purpose; at the keeper's back it is one
+    ['dark-near:0',.28,[73,1000],1,.01],['dark-near:1',.28,[73,1300],1],['dark-burn',.14,[82,1700],.3],['dark-hold',.68,[82,1500],1.3],['dark-resume',.35,[98,600],.8],
+    ['bell-faint',1.8,[98,300],1.6,.01],...[0,1,2,3,4,5,6,7,8].map(k=>['far-answer-'+k,.75,[146,2300],1.4]),['home-beacon',3,[146,2300],1.8]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;

@@ -144,7 +144,7 @@
 .game-frame.compact .crest{gap:5px}.game-frame.compact .crest i{width:5px;height:5px}
 .intro-chron{display:block;font-size:9px;letter-spacing:1px;color:#b9a777;margin:0 0 8px}
 .game-frame.compact .intro-chron{font-size:7px;margin-bottom:4px}
-.ending-next{font-size:10px;color:#d8c58f;margin:6px 0 0}.ending-next:empty{display:none}
+.ending-next{font-size:10px;color:#d8c58f;margin:6px 0 8px}.ending-next:empty{display:none}
 
 /* v2.9 — the keepers have a face in the chronicle (the art bot: the echo's map at twice its size, 6 px of margin) */
 .portrait{float:right;margin:0 0 8px 14px;padding:6px;border:1px solid #56715f;background:radial-gradient(circle at 50% 62%,#19322d88,#081315 70%)}
@@ -319,6 +319,7 @@ body{background:#060c0e}
 .game-frame.compact .title-links{margin-top:3px}
 .game-frame.compact .pause-foot{font-size:8.5px;margin-top:4px}.game-frame.compact .foot-link{font-size:8.5px}
 .ending-records{display:inline-block;margin-top:10px}.game-frame.compact .ending-records{margin-top:5px}
+.game-frame.compact #ending .intro-glyph{margin:3px 0;font-size:16px}.game-frame.compact #ending .primary-button{min-height:0;height:38px;margin-top:9px}.game-frame.compact .ending-next{margin:3px 0 5px}
 .game-frame.compact .atlas.credits{padding:14px 16px;max-height:94%;overflow:auto}
 .game-frame.compact .credits-list{font-size:9.5px;gap:3px 10px;margin-top:8px;line-height:1.45}
 .game-frame.compact .credits-list dt{font-size:8px}

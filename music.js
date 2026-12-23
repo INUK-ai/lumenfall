@@ -48,6 +48,10 @@ export const MIX={
   // v3.0, on the far road with a dark garden ahead (the sound bot): the sleeping bed with the pulse of the top line
   // over it and no melody, so that it presses on without warmth
   road: {pad:.30,bass:.34,arp:.22,lead:0,shaker:.06,harmonic:0,cutoff:520,reverb:.6},
+  // v3.9, the way home (the sound bot): no new stems; the road's bed with a pulse under it, then, one garden from home,
+  // the melody opened a little
+  home1:{pad:.34,bass:.42,arp:.36,lead:0,shaker:.12,harmonic:0,cutoff:780,reverb:.52},
+  home2:{pad:.40,bass:.44,arp:.38,lead:.22,shaker:.15,harmonic:0,cutoff:1150,reverb:.46},
   // v3.4, the duel under the rose window (the sound bot): no melody, so his words and his folds are heard; the
   // arpeggio and the shaker carry the 76 BPM forward
   duel: {pad:.28,bass:.42,arp:.36,lead:0,shaker:.14,harmonic:0,cutoff:760,reverb:.52},
@@ -69,6 +73,8 @@ export const STEM_MIX={
   sleep:{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:1,dawn:0},
   dawn: {bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:0,dawn:1},
   road: {bed_dorian:0,top_dorian:.4,lead_dorian:0,sleep:.84,dawn:0},
+  home1:{bed_dorian:.60,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
+  home2:{bed_dorian:.85,top_dorian:1,lead_dorian:.55,sleep:0,dawn:0},
   duel: {bed_dorian:.55,top_dorian:.9,lead_dorian:0,sleep:.45,dawn:0},
   boss1:{bed_dorian:.40,top_dorian:.50,lead_dorian:0,sleep:.60,dawn:0},
   boss2:{bed_dorian:.65,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},

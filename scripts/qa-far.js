@@ -12,6 +12,8 @@
   // a cut at the top of a jump from the ground under a lantern
   const strike=(room,i)=>{const [x,y]=FAR[room].lamps[i];warp(room,x-12,y+40);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(14);__px.step(30);__px.set({invulnerable:false});};
   const light=room=>{const [x,y]=FAR[room].lighthouse;warp(room,x-14,y-18);__px.step(4);tap('interact');__px.step(4);};
+  // (v3.9) from the third lighthouse to the beacon by a warp: the road itself is run in qa-way.js and qa-play-way.js
+  const home=(ember=100)=>{__px.input.releaseAll();__px.set({way:'atrium'});__px.set({teleport:[481,254],ember});__px.step(20);tap('interact');__px.step(8);};
   __px.pause(true);
   for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   __lumen.forgetStory();__lumen.leaveToTitle();
@@ -168,18 +170,20 @@
   // --- the other two lighthouses, and the end
   light('snow');
   check('two far lighthouses burn and the journey goes on',F().lit.length===2&&!state().done,{lit:F().lit,done:state().done});
-  const ranBefore=state().records.far?state().records.far.runs:0;
+  const ranBefore=state().records.home?state().records.home.runs:0;
   light('mint');
-  check('the third ends the journey where the keeper stands: the record is written at once',state().done&&F().lit.length===3&&state().records.far&&state().records.far.runs===ranBefore+1&&state().records.far.best>0&&state().records.far.unbroken!==true&&__lumen.story.ended.far===true,{done:state().done,records:state().records,ended:__lumen.story.ended});
-  for(let k=0;k<400&&$('ending').hidden;k++)__px.step(1);
+  check('v3.9: the third does not end it: no record is written, the way home opens',!state().done&&F().lit.length===3&&F().way===1&&!state().records.home&&__lumen.story.ended.far!==true&&/고향의 불이 꺼져/.test($('toast-title').textContent)&&/뿌리 길/.test($('objective').textContent),{done:state().done,way:F().way,toast:$('toast-title').textContent,goal:$('objective').textContent});
+  home(70);
+  check('the beacon at home ends the journey: the record is written at once',state().done&&F().lit.length===3&&state().records.home&&state().records.home.runs===ranBefore+1&&state().records.home.best>0&&state().records.home.unbroken!==true&&__lumen.story.ended.far===true,{done:state().done,records:state().records,ended:__lumen.story.ended});
+  for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
   check('the ending is the far road\'s own, with what it cost',!$('ending').hidden&&$('ending-title').textContent==='이어진 불씨'&&/먼 등대 3곳/.test($('end-stats').textContent)&&/불씨가 꺼진 횟수 1/.test($('end-stats').textContent)&&/◌ 꺼지지 않은 불/.test($('end-stats').textContent),{title:$('ending-title').textContent,stats:$('end-stats').textContent});
   $('keep-exploring').click();__px.step(3);
   const kept=JSON.parse(localStorage.getItem('lumenfall.qa.far.v1'));
-  check('the end is in the stored record and survives being read back',kept.ended===true&&W.sanitizeSave(kept,'far').ended===true&&W.sanitizeSave({...kept,lit:['salt']},'far').ended===false,{ended:kept.ended,lit:kept.lit});
+  check('the end is in the stored record and survives being read back',kept.ended===true&&W.sanitizeSave(kept,'far').ended===true&&kept.way===5&&W.sanitizeSave({...kept,lit:['salt']},'far').ended===false,{ended:kept.ended,lit:kept.lit,way:kept.way});
   __lumen.leaveToTitle();
   check('the title shows the far road\'s time and marks',/최고 \d+:\d\d ◌[☼○]/.test($('far-sub').textContent)&&/먼 길 ✓/.test($('intro-chron').textContent),{sub:$('far-sub').textContent,chron:$('intro-chron').textContent});
   __lumen.start('far');__px.step(3);
-  check('an ending that was shown is not shown again',$('ending').hidden&&state().records.far.runs===ranBefore+1,{hidden:$('ending').hidden,runs:state().records.far.runs});
+  check('an ending that was shown is not shown again',$('ending').hidden&&state().records.home.runs===ranBefore+1,{hidden:$('ending').hidden,runs:state().records.home.runs});
   check('the far road is as it was left',state().mode==='far'&&state().done&&F().lit.length===3,{mode:state().mode,done:state().done});
   __lumen.leaveToTitle();__lumen.start('day');__px.step(3);
   check('the first journey is untouched by it',state().mode==='day'&&state().far===null&&!$('lamp-hud').hidden===false&&$('ember-hud').hidden&&!$('shard-hud').hidden,{mode:state().mode,ember:$('ember-hud').hidden});
@@ -191,27 +195,27 @@
   $('gentle').click();__px.step(2);
   warp('snow',260);__px.set({ember:100});__px.step(60);
   check('on the gentler road the fire fails half as fast, and the road is marked as eased',near(F().ember,100-E.snowDrain/2,1.5)&&state().gentle&&state().eased,{ember:F().ember,gentle:state().gentle});
-  for(const g of W.FAR_COURTS)light(g);
-  check('a gentler road keeps its record apart',state().done&&state().records.farGentle&&state().records.farGentle.runs===1&&state().records.far.runs===ranBefore+1,state().records);
-  for(let k=0;k<400&&$('ending').hidden;k++)__px.step(1);
+  for(const g of W.FAR_COURTS)light(g);home();
+  check('a gentler road keeps its record apart',state().done&&state().records.homeGentle&&state().records.homeGentle.runs===1&&state().records.home.runs===ranBefore+1,state().records);
+  for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
   $('keep-exploring').click();__px.step(3);$('confirm-restart').click();__px.step(3);
   // a road without the fire ever going out
-  for(const g of W.FAR_COURTS)light(g);
-  check('a road on which the fire never went out earns its mark',state().records.far.unbroken===true&&state().records.far.runs===ranBefore+2,state().records.far);
-  for(let k=0;k<400&&$('ending').hidden;k++)__px.step(1);
+  for(const g of W.FAR_COURTS)light(g);home();
+  check('a road on which the fire never went out earns its mark',state().records.home.unbroken===true&&state().records.home.runs===ranBefore+2,state().records.home);
+  for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
   check('and the ending says so',/❂ 꺼지지 않은 불/.test($('end-stats').textContent),$('end-stats').textContent);
   $('keep-exploring').click();__px.step(3);
   // --- (v3.4, Q8:C) the road after the window was opened again: darker, and the fire cools faster
-  {const runs=state().records.far.runs;
+  {const runs=state().records.home.runs;
    __lumen.leaveToTitle();__lumen.setStory({ended:{day:true,night:true,far:true},truth:true,choice:'open'});__lumen.start('far');__px.step(3);$('confirm-restart').click();__px.step(3);
    const EO=W.EMBER_OPEN;
    warp('snow',260);__px.step(90);const dark=state().dark;
    check('v3.4: on the road after the window was opened the courts are darker',near(dark,W.FAR_DARK.open,.02)&&W.FAR_DARK.open>W.FAR_DARK.answer,{dark,open:W.FAR_DARK.open,answer:W.FAR_DARK.answer});
    __px.set({ember:100});__px.step(60);
    check('v3.4: and open snow cools the fire faster',near(F().ember,100-EO.snowDrain,2.5)&&EO.snowDrain>E.snowDrain,{ember:F().ember,drain:EO.snowDrain});
-   for(const g of W.FAR_COURTS)light(g);
-   for(let k=0;k<400&&$('ending').hidden;k++)__px.step(1);
-   check('v3.4: that road keeps its own record and ends in its own words',state().done&&state().records.farOpen&&state().records.farOpen.runs===1&&state().records.far.runs===runs&&$('ending-title').textContent===ST.FAR_ENDING_OPEN.title,{records:state().records,title:$('ending-title').textContent});
+   for(const g of W.FAR_COURTS)light(g);home();
+   for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
+   check('v3.4: that road keeps its own record and ends in its own words',state().done&&state().records.homeOpen&&state().records.homeOpen.runs===1&&state().records.home.runs===runs&&$('ending-title').textContent===ST.FAR_ENDING_OPEN.title,{records:state().records,title:$('ending-title').textContent});
    $('keep-exploring').click();__px.step(3);}
   for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1','lumenfall.qa.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results};

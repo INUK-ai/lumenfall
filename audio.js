@@ -141,6 +141,15 @@ export class GardenAudio {
       this.tone(291.3,.45,'triangle',.095,.04,293.66,F({lp:1400,room:.65}));this.tone(444.3,.45,'sine',.075,.04,440,F({room:.7}));
       [146.83,293.66,440,587.33].forEach((f,k)=>this.tone(f,2.6-.1*k,'sine',.075-.012*k,.38,f,F({room:.85,echo:.45})));return;}
   }
+  /** The way home (v3.9, the sound bot): the dark at the keeper's back is a pulse that quickens as it nears (p: 0..1),
+   *  one short sound at a time, so that nothing is left sounding when a room changes or the game is paused. */
+  road(id,p){
+    const F=o=>({fixed:true,...o});
+    if(id==='dark-near'){this.tone(98,.28,'triangle',.04+.055*p,0,73,{lp:260+220*p,room:.45});this.tone(196,.24,'sine',.015+.035*p,0,146,{cents:-22,room:.5});this.noise(.22,.025+.06*p,0,{f:850+350*p,fEnd:460,q:1.8,room:.4});return;}
+    if(id==='dark-burn'){this.noise(.14,.12,0,{f:1600,fEnd:650,q:1.2});this.tone(130,.14,'sawtooth',.095,0,82,{lp:520});return;}
+    if(id==='dark-hold'){this.tone(146.83,.45,'triangle',.1,.06,82,{lp:520,lpEnd:180,room:.55});this.tone(587.33,.6,'sine',.075,.08,587.33,F({cents:4,room:.7,echo:.3}));this.noise(.35,.09,.06,{f:1400,fEnd:380,q:1.3,room:.5});return;}
+    if(id==='dark-resume'){this.tone(98,.35,'sawtooth',.1,0,130,{lp:320,lpEnd:600,room:.4});return;}
+  }
   /** The place's light, as the music hears it: 'day' | 'sleep' | 'awake' | 'dawn'. */
   mood(state){this.music.setState(state);}
   /** The game is paused: the music goes behind a wall. */
@@ -154,6 +163,14 @@ export class GardenAudio {
     this.pitch=1+(this.rand()-.5)*.08;this.gain=1+(this.rand()-.5)*.08;
     if(this.files[id]){this.sample(id);if(id==='hit'||id==='kindle')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
     const T={fixed:true};                                              // tuned: these stay in the music's key
+    if(id.startsWith('dark-')){this.road(id,stage);return;}
+    // the home bell, far off and failing: its four lowest partials behind a wall
+    if(id==='bell-faint'){for(const [k,v,len] of [[.5,.055,1.8],[1,.03,1.5],[1.2,.018,1.2],[1.5,.014,.9]])this.tone(196*k,len,'sine',v,0,196*k,{...T,lp:700,cents:-10,room:.85});return;}
+    if(id.startsWith('far-answer-')){const f=LIGHT_NOTES[Math.min(8,+id.slice(11)||0)][0];this.tone(f,.75,'sine',.09,0,f,{...T,room:.8,echo:.4});this.noise(.12,.03,0,{f:1200,fEnd:2200,q:1.5});return;}
+    if(id==='home-beacon'){                                            // the beacon catches: D opens into its major
+      this.noise(.32,.12,0,{f:600,fEnd:2200,q:1.1,room:.6});
+      for(const [f,d,w,v,at,o] of [[146.83,2.8,'triangle',.1,0,{lp:900,room:.75}],[293.66,2.6,'sine',.085,.18,{room:.8,echo:.35}],[440,2.5,'sine',.075,.24,{room:.85,echo:.4}],[369.99,2.5,'sine',.075,.36,{cents:4,room:.85,echo:.4}],[587.33,2.4,'sine',.06,.52,{cents:-4,room:.85,echo:.45}]])this.tone(f,d,w,v,at,f,{...T,...o});
+      return;}                                                       // (no duck: it would lift the home's hush at once; main.js brings the music back)
     if(id==='jump'){this.tone(260,.13,'sine',.12,0,520,{lp:2500});this.noise(.012,.05,0,{type:'highpass',f:3000});}
     if(id==='double'){this.tone(440,.18,'sine',.12,0,880,{lp:2500});this.tone(660,.3,'sine',.1,.04,660,{lp:2500});this.noise(.012,.05,0,{type:'highpass',f:3200});}
     if(id==='dash'){this.tone(320,.19,'triangle',.1,0,65);this.noise(.2,.09,0,{f:900,fEnd:2600,q:1.2});}                 // a breath of wind
