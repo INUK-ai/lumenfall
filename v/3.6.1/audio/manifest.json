@@ -1,0 +1,133 @@
+{
+  "sfx": {
+    "dash": {
+      "file": "sfx/dash.m4a",
+      "gain": 0.18,
+      "fixed": false
+    },
+    "swing": {
+      "file": "sfx/swing.m4a",
+      "gain": 0.25,
+      "fixed": false
+    },
+    "hit": {
+      "file": "sfx/hit.m4a",
+      "gain": 0.25,
+      "fixed": false
+    },
+    "hurt": {
+      "file": "sfx/hurt.m4a",
+      "gain": 0.35,
+      "fixed": false
+    },
+    "land": {
+      "file": "sfx/land.m4a",
+      "gain": 0.19,
+      "fixed": false
+    },
+    "kindle": {
+      "file": "sfx/kindle.m4a",
+      "gain": 0.33,
+      "fixed": true
+    },
+    "gloom": {
+      "file": "sfx/gloom.m4a",
+      "gain": 0.24,
+      "fixed": false
+    },
+    "clink": {
+      "file": "sfx/clink.m4a",
+      "gain": 0.32,
+      "fixed": false
+    },
+    "bell": {
+      "file": "sfx/bell.m4a",
+      "gain": 0.5,
+      "fixed": true
+    }
+  },
+  "stems": {
+    "bed_dorian": {
+      "file": "music/bed_dorian.m4a",
+      "states": [
+        "day",
+        "awake"
+      ],
+      "layers": [
+        "pad",
+        "bass"
+      ],
+      "bars": 8,
+      "bpm": 76,
+      "loopSeconds": 25.26315789,
+      "loopSamples": 1114105,
+      "sampleRate": 44100
+    },
+    "top_dorian": {
+      "file": "music/top_dorian.m4a",
+      "states": [
+        "day",
+        "awake"
+      ],
+      "layers": [
+        "arp",
+        "shaker"
+      ],
+      "bars": 8,
+      "bpm": 76,
+      "loopSeconds": 25.26315789,
+      "loopSamples": 1114105,
+      "sampleRate": 44100
+    },
+    "lead_dorian": {
+      "file": "music/lead_dorian.m4a",
+      "states": [
+        "day",
+        "awake"
+      ],
+      "layers": [
+        "lead"
+      ],
+      "bars": 8,
+      "bpm": 76,
+      "loopSeconds": 25.26315789,
+      "loopSamples": 1114105,
+      "sampleRate": 44100
+    },
+    "sleep": {
+      "file": "music/sleep.m4a",
+      "states": [
+        "sleep"
+      ],
+      "layers": [
+        "pad_open",
+        "bass",
+        "arp_sparse"
+      ],
+      "bars": 8,
+      "bpm": 76,
+      "loopSeconds": 25.26315789,
+      "loopSamples": 1114105,
+      "sampleRate": 44100
+    },
+    "dawn": {
+      "file": "music/dawn.m4a",
+      "states": [
+        "dawn"
+      ],
+      "layers": [
+        "pad",
+        "bass",
+        "arp",
+        "lead",
+        "shaker",
+        "harmonic"
+      ],
+      "bars": 8,
+      "bpm": 76,
+      "loopSeconds": 25.26315789,
+      "loopSamples": 1114105,
+      "sampleRate": 44100
+    }
+  }
+}

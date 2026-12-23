@@ -1,0 +1,234 @@
+// The game's sound (v2.5, after the sound bot's plan). Effects are synthesised here from tones and filtered noise and
+// go through one shared bus: a small room (reverb), a short echo, the master, and a soft ceiling that only ever bends
+// what would clip. The music of music.js sits on the same master and steps back 3 dB for the moments that must be heard.
+// Any effect can be replaced by a file without touching the game: put it in audio/manifest.json and it is played
+// instead of its synthesis (audio/CREDITS.md records where every sound comes from). Audio starts only after a gesture.
+import { Music, makeImpulse } from './music.js';
+import { noiseBuffer } from './engine/pixelcore.js';
+
+// tanh over the shaper's input range (-1..1): slope 1 at rest, so quiet sound passes unchanged, and a ceiling of 0.76
+const CEILING=Float32Array.from({length:2049},(_,i)=>Math.tanh((i-1024)/1024));
+// The keepers' phrases, the beds of the visions and the close of a remembered room (v2.9). Every number is the sound
+// bot's: D Dorian round D, E, G and A so that they sit on the score, 1.4 to 1.9 s for a voice, 3.4 to 3.8 s for a bed
+// that stays under the memory's own chime.
+const VOICES={
+  'voice-sera':[[440,.45,'sine',.09,0,{room:.45,echo:.25}],[392,.4,'sine',.085,.3,{room:.45,echo:.25}],[329.63,.45,'sine',.08,.58,{room:.5,echo:.3}],[293.66,.85,'sine',.09,.88,{room:.6,echo:.35}]],
+  'voice-mir':[[293.66,.38,'triangle',.085,0,{lp:1600,room:.5,echo:.3}],[329.63,.38,'triangle',.085,.18,{lp:1800,room:.5,echo:.3}],[392,.42,'sine',.09,.36,{room:.55,echo:.35}],[440,.48,'sine',.095,.56,{room:.55,echo:.35}],[587.33,.9,'sine',.085,.78,{cents:4,room:.65,echo:.4}]],
+  'voice-orin':[[146.83,.5,'sawtooth',.1,0,{lp:520,lpEnd:260,room:.35}],[110,.45,'triangle',.11,.32,{lp:420,lpEnd:220,room:.35}],[146.83,.75,'sawtooth',.1,.64,{lp:480,lpEnd:200,room:.45,echo:.2}]],
+  'voice-taren':[[440,1.05,'triangle',.085,0,{lp:2200,lpEnd:650,room:.7,echo:.4}],[659.25,.85,'sine',.055,.01,{cents:12,room:.7}],[329.63,1.25,'triangle',.09,.55,{lp:1800,lpEnd:500,room:.75,echo:.45}],[493.88,1,'sine',.05,.56,{cents:-10,room:.75}]],
+  rest:[[293.66,.55,'sine',.09,0,{room:.6,echo:.3}],[329.63,.55,'sine',.085,.14,{room:.6,echo:.3}],[440,.7,'triangle',.08,.28,{lp:1600,room:.7,echo:.35}],[587.33,1.35,'sine',.095,.44,{cents:4,room:.8,echo:.45}]],
+};
+const VISIONS={
+  'vision-ago':[[293.66,3.4,'sine',.065,0,{room:.75,echo:.3}],[440,3.2,'triangle',.045,.15,{lp:900,lpEnd:1400,cents:5,room:.8}],[659.25,2.8,'sine',.035,.45,{room:.85,echo:.4}]],
+  'vision-night':[[146.83,3.5,'triangle',.065,.05,{lp:420,lpEnd:200,room:.75}],[311.13,2.6,'sine',.035,.35,{room:.8,echo:.35},293.66]],
+  'vision-after':[[196,3.6,'sine',.055,0,{room:.8}],[293.66,3.4,'sine',.055,.25,{cents:-4,room:.8,echo:.35}],[587.33,2.9,'sine',.035,.65,{room:.85,echo:.45}]],
+};
+/** When each of the twelve far lighthouses answers, in seconds from the first (the picture lights them by this). */
+export const LIGHT_TIMES=[0,.34,.66,.96,1.24,1.5,1.74,1.96,2.16,2.34,2.5,2.66];
+const LIGHT_NOTES=[[293.66,.9,.07],[369.99,.9,.07],[440,.9,.072],[554.37,.9,.072],[587.33,.95,.075],[659.25,.95,.075],[739.99,.95,.078],[880,1,.078],[987.77,1,.075],[1108.73,1.05,.072],[1174.66,1.15,.075],[1479.98,1.4,.07]];
+const LIGHT_CHORD=[[146.83,3.2,'sine',.075,2.95,{room:.8}],[293.66,3.1,'triangle',.065,2.96,{lp:1100,room:.8}],[369.99,3,'sine',.06,2.97,{cents:4,room:.85,echo:.35}],[440,3,'sine',.06,2.98,{room:.85,echo:.35}],[659.25,2.9,'sine',.048,3,{cents:-4,room:.85,echo:.4}]];
+const TRUTH_BLOOM=[[293.66,2.4,'triangle',.075,.05,{lp:700,lpEnd:1800,room:.7,echo:.3}],[329.63,2.2,'sine',.065,.25,{room:.75,echo:.35},369.99],[587.33,2,'sine',.06,.6,{cents:4,room:.8,echo:.4}],[880,1.8,'sine',.045,.95,{room:.85,echo:.45}]];
+// (the sound bot wrote .075 and .08: measured, the pair peaked just under one tone of the score, so both are a fifth louder)
+// v3.0 (the sound bot): a far lighthouse is lit. One frame for the three (a low D, the first notes of the home chord)
+// and one note of each garden's own on top of it, then the close.
+const FAR_LIGHT=[[146.83,2.8,'sine',.08,0,{room:.75,fixed:true}],[293.66,.9,'sine',.075,.28,{room:.75,echo:.3,fixed:true}],[369.99,.9,'sine',.075,.54,{room:.75,echo:.3,fixed:true}],[440,.95,'sine',.078,.78,{room:.75,echo:.35,fixed:true}],
+  [587.33,1.55,'sine',.075,1.45,{room:.85,echo:.45,fixed:true}],[880,1.45,'sine',.055,1.5,{room:.85,echo:.45,fixed:true}]];
+const FAR_OWN={salt:[[659.25,1.45,'sine',.085,1.05,{cents:5,room:.85,echo:.4,fixed:true}]],snow:[[554.37,1.45,'sine',.085,1.05,{room:.85,echo:.4,fixed:true}]],mint:[[739.99,1.45,'sine',.085,1.05,{cents:-4,room:.85,echo:.4,fixed:true}]]};
+const TRUTH_TURN=[[440,.24,'triangle',.09,0,{lp:1400,lpEnd:700,room:.55}],[293.66,.44,'sine',.096,.09,{room:.65,echo:.25}]];
+export class GardenAudio {
+  constructor(){this.enabled=false;this.ctx=null;this.timer=null;this.music=new Music();this.files={};this.seed=20240;this.pitch=1;this.gain=1;}
+  /** A seeded coin for the small differences between two plays of one sound (the same run sounds the same). */
+  rand(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296;}
+  /** Build the buses on a context (the game's, or an OfflineAudioContext in a test). */
+  attach(ctx,out=ctx.destination){
+    this.ctx=ctx;
+    // The ceiling. The browser's compressor node was measured and is not used: it adds its own make-up gain (a quiet
+    // tone came out 46 % louder) and held short sounds at a third of their level. A tanh curve is the identity where
+    // the game plays (peaks near 0.03 to 0.2) and bends only what would otherwise clip.
+    this.limiter=ctx.createWaveShaper();this.limiter.curve=CEILING;this.limiter.oversample='2x';this.limiter.connect(out);
+    this.master=ctx.createGain();this.master.gain.value=.26;this.master.connect(this.limiter);
+    this.fx=ctx.createGain();this.fx.connect(this.master);
+    this.room=ctx.createConvolver();this.room.buffer=makeImpulse(ctx,1.3,211);this.roomOut=ctx.createGain();this.roomOut.gain.value=.5;this.room.connect(this.roomOut);this.roomOut.connect(this.master);
+    this.echo=ctx.createDelay(.5);this.echo.delayTime.value=.17;this.echoBack=ctx.createGain();this.echoBack.gain.value=.28;this.echo.connect(this.echoBack);this.echoBack.connect(this.echo);this.echo.connect(this.master);
+    this.music.attach(ctx,this.master);
+  }
+  unlock(){
+    if(!this.ctx){
+      const Audio=globalThis.AudioContext||globalThis.webkitAudioContext;if(!Audio)return;
+      this.attach(new Audio());
+      // five looks a second are enough: the music is scheduled a bar at a time on the context's own clock
+      this.timer=setInterval(()=>{this.music.on=this.enabled;this.music.tick(document.hidden);},200);
+      this.load();
+    }
+    this.ctx.resume().catch(()=>{});
+  }
+  /** Files that replace synthesised effects and music (audio/manifest.json, made by the sound bot), fetched and
+   *  decoded after the first gesture; until one is ready, and for every id without a file, the synthesis plays. */
+  async load(){
+    try{
+      const res=await fetch(new URL('audio/manifest.json',import.meta.url));if(!res.ok)return;
+      const man=await res.json(),get=async path=>this.ctx.decodeAudioData(await(await fetch(new URL('audio/'+path,import.meta.url))).arrayBuffer());
+      // an entry is a path, or { file, gain, fixed }: gain sets the file where its synthesis sat in the mix (the files
+      // come much hotter), fixed keeps a tuned sound at its pitch
+      await Promise.all(Object.entries(man.sfx||{}).map(async([id,e])=>{
+        try{const o=typeof e==='string'?{file:e}:e;this.files[id]={buffer:await get(o.file),gain:o.gain??1,fixed:!!o.fixed};}catch{}
+      }));
+      // the music's stems, when all of them decode: the same piece from files, in step with the synthesised one it replaces
+      const stems=Object.entries(man.stems||{});
+      if(stems.length){
+        try{const buffers={};await Promise.all(stems.map(async([name,s])=>{buffers[name]=await get(s.file);}));this.music.useStems(buffers,man.stems);}catch{}
+      }
+    }catch{}
+  }
+  set(on){this.enabled=on;if(on)this.unlock();if(this.master)this.master.gain.setTargetAtTime(on?.26:0,this.ctx.currentTime,.1);}
+  /** Where a voice goes: the dry bus, and as much of the room and of the echo as it asks for. */
+  route(node,o){
+    node.connect(this.fx);
+    if(o.room){const g=this.ctx.createGain();g.gain.value=o.room;node.connect(g);g.connect(this.room);}
+    if(o.echo){const g=this.ctx.createGain();g.gain.value=o.echo;node.connect(g);g.connect(this.echo);}
+  }
+  /** One tone: an oscillator that may glide, through an optional low-pass that may move, with a fast attack and an
+   *  exponential fall. o: { lp, lpEnd (Hz), cents (detune), room, echo (sends 0..1), fixed (no pitch variation) }. */
+  tone(freq,duration=.25,type='sine',volume=.12,delay=0,endFreq=freq,o={}){
+    if(!this.enabled||!this.ctx)return;
+    const ctx=this.ctx,t=ctx.currentTime+delay,osc=ctx.createOscillator(),gain=ctx.createGain(),p=o.fixed?1:this.pitch;
+    osc.type=type;osc.frequency.setValueAtTime(freq*p,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq*p),t+duration);
+    if(o.cents)osc.detune.value=o.cents;
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume*this.gain,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    let last=osc;
+    if(o.lp){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(o.lp,t);if(o.lpEnd)f.frequency.exponentialRampToValueAtTime(o.lpEnd,t+duration);osc.connect(f);last=f;}
+    last.connect(gain);this.route(gain,o);
+    osc.start(t);osc.stop(t+duration+.04);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  }
+  /** A burst of seeded noise through one filter that may sweep: the air, the grit and the strike that a tone lacks.
+   *  o: { type ('bandpass'), f, fEnd (Hz), q, room }. */
+  noise(duration,volume,delay=0,o={}){
+    if(!this.enabled||!this.ctx)return;
+    const ctx=this.ctx,t=ctx.currentTime+delay,src=ctx.createBufferSource(),f=ctx.createBiquadFilter(),gain=ctx.createGain();
+    src.buffer=noiseBuffer(ctx);src.loop=true;
+    f.type=o.type||'bandpass';f.Q.value=o.q??.8;f.frequency.setValueAtTime(o.f||1000,t);if(o.fEnd)f.frequency.exponentialRampToValueAtTime(o.fEnd,t+duration);
+    gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume*this.gain,t+.004);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
+    src.connect(f);f.connect(gain);this.route(gain,o);
+    src.start(t,this.rand()*.5);src.stop(t+duration+.03);src.onended=()=>{src.disconnect();gain.disconnect();};
+  }
+  /** A file that stands in for an effect. */
+  sample(id){
+    const ctx=this.ctx,src=ctx.createBufferSource(),gain=ctx.createGain();
+    const f=this.files[id];src.buffer=f.buffer;src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain;
+    src.connect(gain);gain.connect(this.fx);src.start();src.onended=()=>{src.disconnect();gain.disconnect();};
+  }
+  /** The place's light, as the music hears it: 'day' | 'sleep' | 'awake' | 'dawn'. */
+  mood(state){this.music.setState(state);}
+  /** The game is paused: the music goes behind a wall. */
+  pause(on){this.music.muffle(on);}
+  /** The score steps back for a scene and stays back (`on`), then returns over `seconds`. */
+  hush(on,seconds=1.8){this.music.hold(on?-8:0,on?.4:seconds);}
+  /** Play a sound by its name. `stage` (whiff only): 0, 1, 2, how much heavier the miss was: each a little lower. */
+  play(id,stage=0){
+    if(!this.enabled||!this.ctx)return;
+    // no two plays are quite alike: 4 % of pitch and of level, from a seeded coin (the tuned sounds keep their pitch)
+    this.pitch=1+(this.rand()-.5)*.08;this.gain=1+(this.rand()-.5)*.08;
+    if(this.files[id]){this.sample(id);if(id==='hit'||id==='kindle')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
+    const T={fixed:true};                                              // tuned: these stay in the music's key
+    if(id==='jump'){this.tone(260,.13,'sine',.12,0,520,{lp:2500});this.noise(.012,.05,0,{type:'highpass',f:3000});}
+    if(id==='double'){this.tone(440,.18,'sine',.12,0,880,{lp:2500});this.tone(660,.3,'sine',.1,.04,660,{lp:2500});this.noise(.012,.05,0,{type:'highpass',f:3200});}
+    if(id==='dash'){this.tone(320,.19,'triangle',.1,0,65);this.noise(.2,.09,0,{f:900,fEnd:2600,q:1.2});}                 // a breath of wind
+    // (v3.4, the design bot) a stroke that met nothing in the duel: a dull, short breath of air, lower than the swing
+    // (v3.4.1, the sound bot's numbers) the second and third miss in a row: lower, longer and fuller, the low tone kept at
+    // 54 Hz or more with its octave above it, so that a small speaker hears them as heavier and not as weaker
+    if(id==='whiff'){const [f,fEnd,q,len,g,lo,loEnd,loLen,loG,oct,octLen]=[[880,380,1,.12,.11,92,60,.11,.09,0,0],[740,320,.9,.15,.125,84,58,.15,.085,.04,.14],[620,260,.85,.18,.14,76,54,.19,.08,.055,.18]][Math.min(2,stage)];
+      this.noise(len,g,0,{f,fEnd,q});this.tone(lo,loLen,'sine',loG,0,loEnd);if(oct)this.tone(lo*2,octLen,'sine',oct,0,loEnd*2);return;}   // (v3.4: under the score at 520 Hz, above the duel's low pad)
+    // (v3.4.1, the design bot) pressed while the blade is heavy: it stirs and falls back, small and low
+    // (v3.6) the garden's creatures: seen (two short notes up), folded (a dry rattle drawn in), thrown (a short rush)
+    if(id==='foe-notice'){if(this.ctx&&this.ctx.currentTime-(this.noticed??-1)<.12)return;this.noticed=this.ctx?.currentTime;this.tone(392,.07,'triangle',.09,0,440);this.tone(587.33,.1,'triangle',.095,.07,622);return;}   // (two that see the keeper at once say it once)
+    if(id==='foe-windup'){this.noise(.26,.11,0,{f:900,fEnd:2200,q:2.2});this.tone(146.83,.28,'sawtooth',.095,0,220,{lp:650,lpEnd:1300});return;}
+    if(id==='foe-lunge'){this.noise(.16,.12,0,{f:1100,fEnd:320,q:.9});this.tone(165,.16,'triangle',.11,0,78);return;}
+    if(id==='heft'){this.noise(.05,.09,0,{f:420,fEnd:240,q:1});this.tone(110,.07,'sine',.085,0,82);return;}
+    if(id==='swing'){this.tone(180,.12,'triangle',.14,0,50);this.noise(.13,.1,0,{f:1800,fEnd:700,q:1});}
+    if(id==='hit'){this.tone(90,.15,'sawtooth',.12,0,35);this.tone(700,.08,'triangle',.1);this.noise(.05,.13,0,{type:'lowpass',f:2400});this.music.duck();}
+    if(id==='hurt'){this.tone(150,.32,'sawtooth',.14,0,50,{lp:900});this.noise(.08,.07,0,{type:'lowpass',f:1200});}
+    if(id==='gem'){for(const c of [0,4]){this.tone(880,.22,'sine',c?.06:.12,0,880,{...T,cents:c,echo:.5});this.tone(1320,.3,'sine',c?.04:.08,.05,1320,{...T,cents:c,echo:.5});}}
+    if(id==='save')for(let i=0;i<3;i++)for(const c of [0,4])this.tone([330,440,660][i],.6,'sine',c?.06:.13,i*.12,[330,440,660][i],{...T,cents:c,echo:.4,room:.2});
+    if(id==='upgrade'||id==='win')for(let i=0;i<6;i++)for(const c of [0,4])this.tone([294,440,587,660,880,1174][i],1.3,'sine',c?.05:.12,i*.12,[294,440,587,660,880,1174][i],{...T,cents:c,echo:.35,room:.3});
+    if(id==='land'){this.tone(65,.08,'triangle',.09,0,35);this.noise(.07,.11,0,{type:'lowpass',f:420});}
+    // the story (v2.8): a memory comes back (a fifth and its octave, in the score's key, softer and longer than a shard);
+    // an echo speaks (a low breath that falls a little)
+    if(id==='memory')for(const c of [0,5]){this.tone(587,.5,'sine',c?.05:.1,0,587,{...T,cents:c,echo:.5,room:.4});this.tone(880,.8,'sine',c?.04:.085,.14,880,{...T,cents:c,echo:.5,room:.4});this.tone(1174,.9,'sine',c?.02:.045,.3,1174,{...T,cents:c,echo:.5,room:.5});}
+    if(id==='memory')this.lastMemory=this.ctx.currentTime;
+    // v2.9 (the sound bot's numbers): each keeper has a few notes of their own, a vision has a bed under the play, and
+    // a room that is wholly remembered closes on four rising notes
+    if(Object.hasOwn(VOICES,id))this.seq(VOICES[id],this.ctx.currentTime-(this.lastMemory??-9)<.8?.25:0);   // (not on top of a memory that just rang)
+    // v2.10 (the sound bot): the last story's four scenes. A flower opens; the four keepers' phrases enter one after
+    // another and settle on one low note; a moth folds into a neighbour; twelve far lights answer up a D major ninth
+    // (never the dawn's five notes) and close on its chord.
+    // v3.0 (the sound bot's numbers): the far road. The gusts keep to the low push of the air and the high grain of it,
+    // out of the band the keeper's own sounds use; the fire has four small sounds; each garden has one of its own.
+    if(id==='gust-rise'){this.noise(.4,.16,0,{type:'bandpass',f:220,fEnd:680,q:1.1,room:.55});this.tone(110,.38,'sine',.05,.02,164.81,{room:.45,fixed:true});}
+    if(id==='gust-blow'){this.noise(1.3,.3,0,{type:'bandpass',f:320,fEnd:480,q:.9,room:.65});this.noise(1.1,.12,.1,{type:'bandpass',f:2400,fEnd:1800,q:1.6,room:.6});}
+    if(id==='gust-fall'){this.noise(.55,.16,0,{type:'bandpass',f:540,fEnd:140,q:1,room:.7});this.tone(146.83,.45,'sine',.045,0,82.41,{room:.55,fixed:true});}
+    if(id==='ember-take'){this.noise(.14,.045,0,{type:'bandpass',f:1400,fEnd:2800,q:1.3,room:.5});this.tone(293.66,.25,'triangle',.085,0,293.66,{lp:1600,room:.5,fixed:true});this.tone(440,.4,'sine',.095,.07,440,{cents:4,room:.65,echo:.3,fixed:true});}
+    if(id==='ember-low'){this.tone(587.33,.14,'sine',.055,0,440,{room:.45,fixed:true});this.noise(.08,.02,.02,{type:'bandpass',f:1900,fEnd:900,q:1.8,room:.35});}
+    if(id==='ember-out'){this.noise(.28,.14,0,{type:'bandpass',f:2600,fEnd:420,q:1.1,room:.6});this.tone(349.23,.38,'triangle',.11,.02,110,{lp:900,lpEnd:220,room:.55,fixed:true});}
+    if(id==='ember-back'){this.noise(.16,.035,0,{type:'bandpass',f:700,fEnd:2200,q:1.4,room:.5});this.tone(293.66,.24,'sine',.08,0,440,{room:.55,fixed:true});this.tone(587.33,.42,'sine',.085,.09,587.33,{room:.65,echo:.25,fixed:true});}
+    if(id==='warm-stone'){this.noise(.18,.022,0,{type:'bandpass',f:600,fEnd:1300,q:1.2,room:.6});this.tone(220,.36,'triangle',.075,0,220,{lp:950,lpEnd:1400,room:.6,fixed:true});this.tone(329.63,.38,'sine',.07,.06,329.63,{cents:4,room:.65,echo:.25,fixed:true});}
+    if(id==='mint-cut'){this.noise(.11,.2,0,{type:'bandpass',f:3200,fEnd:1400,q:1.5,room:.35});this.tone(880,.14,'triangle',.1,.01,587.33,{lp:2800,room:.4});}
+    if(id.startsWith('far-light-')&&FAR_OWN[id.slice(10)]){this.noise(.35,.03,0,{type:'bandpass',f:800,fEnd:2400,q:1.2,room:.6});this.seq(FAR_LIGHT);this.seq(FAR_OWN[id.slice(10)]);this.music.duck(-3,1.4);}
+    if(id==='truth-bloom'){this.noise(1.6,.03,0,{type:'bandpass',f:400,fEnd:1400,q:1.6,room:.75});this.seq(TRUTH_BLOOM);}
+    if(id==='truth-gather'){this.seq(VOICES['voice-orin'],0,.85);this.seq(VOICES['voice-sera'],.9,.9);this.seq(VOICES['voice-mir'],2.1,.9);this.seq(VOICES['voice-taren'],3.3,.85);this.tone(146.83,2,'sine',.065,3.85,146.83,{room:.75,fixed:true});}
+    if(id==='truth-turn'){this.noise(.16,.025,0,{type:'bandpass',f:900,fEnd:350,q:1.2,room:.55});this.seq(TRUTH_TURN);}
+    if(id==='truth-lights'){for(let i=0;i<12;i++){const [f,d,v]=LIGHT_NOTES[i];this.tone(f,d,'sine',v,LIGHT_TIMES[i],f,{room:.8,echo:.4,fixed:true});}this.seq(LIGHT_CHORD);}
+    if(Object.hasOwn(VISIONS,id)){
+      this.seq(VISIONS[id],.25);this.music.duck(-3,2.8);
+      if(id==='vision-night')this.noise(3.2,.035,.25,{type:'bandpass',f:380,fEnd:180,q:2.2,room:.75});                    // a cold wind
+    }
+    // the long night: a lantern catches, a room wakes, a lantern refuses, a gloom moth folds to strike
+    if(id==='kindle'){
+      this.tone(392,.5,'sine',.13,0,587,{...T,room:.3});this.tone(784,.7,'sine',.08,.08,784,{...T,room:.3});
+      for(let k=0;k<5;k++)this.noise(.02,.05,k*.045+this.rand()*.02,{type:'highpass',f:2600});                             // the wick crackles
+      this.music.duck();
+    }
+    if(id==='wake')for(let i=0;i<5;i++)this.tone([196,294,392,587,784][i],1.6,'sine',.12,i*.09,[196,294,392,587,784][i],{...T,lp:500,lpEnd:3200,room:.5});
+    if(id==='deny')this.tone(140,.2,'sawtooth',.11,0,90,{lp:600,lpEnd:200});
+    if(id==='gloom'){
+      this.tone(520,.4,'sawtooth',.1,0,180);this.tone(260,.4,'triangle',.07,0,90);
+      for(let k=0;k<6;k++)this.noise(.03,.045,k*.055,{f:1400,q:2});                                                      // wings
+    }
+    // v3.4 (the sound bot): the duel under the rose window is bell and glass ringing, never breaking. The lanterns
+    // sink as it begins; each of his three folds sounds its own (M1 is the night's own 'gloom'); each layer of cloak
+    // that comes away rings clearer than the last; the beacon losing a step, his name, his question, the meeting
+    if(id==='duel-dim'){
+      this.tone(440,.36,'triangle',.09,0,349.23,{...T,lp:1800,lpEnd:1100,room:.5});this.tone(349.23,.36,'triangle',.085,.34,293.66,{...T,lp:1100,lpEnd:640,room:.55});
+      this.tone(293.66,.7,'sine',.09,.68,146.83,{...T,lp:640,lpEnd:320,room:.6});this.noise(.9,.05,0,{type:'bandpass',f:600,fEnd:180,q:1.1,room:.65});
+    }
+    if(id==='duel-fold-high'){
+      this.tone(587.33,.2,'triangle',.09,0,880,{...T,room:.3});this.tone(783.99,.22,'sine',.08,.2,523.25,{...T,room:.35});
+      for(let k=0;k<6;k++)this.noise(.03,.04,k*.06,{f:2200,q:2});
+    }
+    if(id==='duel-fold-back'){this.tone(520,.25,'sawtooth',.09,0,200);this.tone(260,.25,'triangle',.065,0,100);for(let k=0;k<4;k++)this.noise(.03,.04,k*.05,{f:1400,q:2});}
+    if(id==='duel-fold-beacon'){
+      this.tone(392,.5,'sine',.1,0,293.66,{...T,room:.4});this.tone(1174.66,.18,'sine',.045,.05,1174.66,{...T,room:.5});
+      this.noise(.35,.05,0,{type:'bandpass',f:1100,fEnd:2400,q:1.4,room:.4});
+    }
+    if(id==='duel-peel-1'){this.tone(293.66,.9,'triangle',.1,0,293.66,{...T,lp:1400,room:.5});this.tone(587.33,.8,'sine',.07,0,587.33,{...T,room:.5});this.tone(810,.6,'sine',.03,0,810,{...T,room:.65});this.music.duck(-3,1.2);}
+    if(id==='duel-peel-2'){this.tone(440,1.1,'sine',.1,0,440,{...T,room:.75,echo:.35});this.tone(880,1,'sine',.07,0,880,{...T,room:.75,echo:.35});this.tone(1318.5,.9,'sine',.045,0,1318.5,{...T,cents:4,room:.75,echo:.35});this.music.duck(-3,1.2);}
+    if(id==='duel-peel-3'){this.tone(587.33,1.4,'sine',.1,0,587.33,{...T,room:.85,echo:.45});this.tone(880,1.3,'sine',.075,0,880,{...T,cents:4,room:.85,echo:.45});this.tone(1174.66,1.2,'sine',.05,0,1174.66,{...T,cents:-4,room:.85,echo:.45});this.music.duck(-3,1.2);}
+    if(id==='duel-beacon-dim'){this.tone(440,.45,'triangle',.1,0,220,{...T,lp:1200,lpEnd:350,room:.4});this.noise(.35,.06,0,{type:'bandpass',f:1600,fEnd:450,q:1.1,room:.55});}
+    if(id==='duel-call-name'){this.tone(293.66,.6,'sine',.09,0,293.66,{...T,room:.6});this.tone(440,1,'sine',.08,.6,440,{...T,cents:4,room:.8,echo:.4});this.tone(587.33,1,'sine',.06,.6,587.33,{...T,room:.8,echo:.4});}
+    if(id==='duel-question'){this.tone(329.63,.5,'sine',.09,0,329.63,{...T,room:.6});this.tone(440,.8,'sine',.09,.45,440,{...T,room:.75,echo:.35});}
+    if(id==='duel-reset'){this.tone(293.66,.8,'triangle',.1,0,110,{...T,lp:900,lpEnd:220,room:.7});this.noise(.5,.06,0,{type:'bandpass',f:1800,fEnd:300,q:1,room:.6});this.tone(293.66,.3,'sine',.045,.75,293.66,{...T,room:.6});}
+    if(id==='encounter-glimpse'){this.tone(220,.4,'sine',.07,0,196,{...T,room:.5});this.noise(.4,.03,0,{type:'bandpass',f:700,fEnd:350,q:1.2,room:.5});}
+    if(id==='encounter-appear'){this.tone(146.83,.9,'triangle',.1,0,146.83,{...T,lp:650,room:.5});this.tone(220,.8,'sine',.07,.05,220,{...T,room:.6});this.noise(.3,.05,0,{type:'bandpass',f:1200,fEnd:600,q:1.1,room:.7});}
+    if(id==='encounter-retreat'){this.tone(329.63,.7,'sine',.08,0,220,{...T,room:.75});this.noise(.6,.04,0,{type:'bandpass',f:900,fEnd:280,q:1.1,room:.75});}
+    // struck metal is not a chord of whole multiples: a clink and a bell are built from a bell's own partials
+    if(id==='clink'){this.tone(1180,.16,'triangle',.11,0,940);this.tone(3257,.22,'sine',.05,0,3257);this.tone(6372,.12,'sine',.022,0,6372);this.noise(.01,.05,0,{type:'highpass',f:5000});}
+    if(id==='bell'){
+      const P=[[.5,.16,3.2],[1,.09,2.6],[1.2,.05,2],[1.5,.045,1.8],[2,.04,1.4],[2.76,.02,.9]];
+      for(const [ratio,vol,len] of P)this.tone(196*ratio,len,'sine',vol,0,196*ratio,{...T,room:.6});
+      this.noise(.02,.05,0,{type:'bandpass',f:900,room:.4});this.music.duck(-3,1.4);
+    }
+  }
+  /** A written phrase: [Hz, seconds, wave, level, delay, options, end Hz] per note, all tuned; `late` delays the whole of it. */
+  seq(notes,late=0,gain=1){for(const [f,d,type,v,at,o,end] of notes)this.tone(f,d,type,v*gain,at+late,end??f,{...o,fixed:true});}
+  /** one step of a rising five-note scale: the sparks coming home in the dawn's finale */
+  note(i){const s=[294,330,392,440,494],f=s[i%5]*(i>=10?4:i>=5?2:1);this.tone(f,.5,'sine',.1,0,f,{fixed:true,echo:.3});}
+}
