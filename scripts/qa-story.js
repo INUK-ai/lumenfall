@@ -102,7 +102,7 @@
   $('confirm-restart').click();__px.step(2);
   check('starting the journey again keeps what was remembered, and does not offer it twice',S().memories.length===2&&S().here.length===0&&state().gems===0&&state().abilities.length===0,{memories:S().memories,here:S().here});
   __px.set({abilities:['dash','double']});
-  warp('canopy',753,134);tap('interact');__px.set({abilities:['dash','double','stomp'],broken:['echoheart:c0','echoheart:c1','echoheart:c2']});warp('echoheart',499,254);tap('interact');warp('atrium',495);tap('interact');
+  warp('canopy',753,134);tap('interact');__px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');warp('atrium',495);tap('interact');
   check('the first ending is written into the chronicle: one far lighthouse answers, and the ending says where the story goes on',state().done&&S().ended.day&&!S().ended.night&&S().far===1&&stored().ended.day&&!$('ending').hidden&&/기억 2 \/ 21/.test($('end-stats').textContent)&&/긴 밤/.test($('ending-next').textContent)&&S().stars===7,{ended:S().ended,far:S().far,stats:$('end-stats').textContent,next:$('ending-next').textContent,stars:S().stars});
   $('keep-exploring').click();warp('atrium',436);__px.step(12);tap('interact');
   check('in the garden that woke the same echo says something else',S().body===ST.ECHOES.atrium.awake[0]&&S().toast===ST.PEOPLE.sera,{body:S().body});
@@ -204,7 +204,7 @@
   __lumen.setStory({...__lumen.story,seen:['dayPrologue','nightPrologue']});
   __px.set({journey:'day'});__px.step(2);$('confirm-restart').click();__px.step(2);
   __px.set({abilities:['dash','double']});
-  warp('canopy',753,134);tap('interact');__px.set({abilities:['dash','double','stomp'],broken:['echoheart:c0','echoheart:c1','echoheart:c2']});warp('echoheart',499,254);tap('interact');warp('atrium',495);tap('interact');
+  warp('canopy',753,134);tap('interact');__px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');warp('atrium',495);tap('interact');
   const runs=state().records.day.runs,during={words:S().words,done:state().done,panel:!$('ending').hidden,owed:__lumen.story.owed};
   __lumen.leaveToTitle();__lumen.start('day');__px.step(2);
   check('an ending left during its last words is shown when the journey is opened again, and is counted once',during.words===0&&during.done&&!during.panel&&during.owed.includes('day')&&!$('ending').hidden&&__lumen.story.owed.length===0&&stored().owed.length===0&&state().records.day.runs===runs&&/기억 \d+ \/ 21/.test($('end-stats').textContent),{during,panel:!$('ending').hidden,owed:__lumen.story.owed,runs,now:state().records.day.runs});

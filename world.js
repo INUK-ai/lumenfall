@@ -86,8 +86,8 @@ export const PATHS = {
 };
 /** (v3.7, docs/decisions/0025) The deep: four rooms under the ways, of the first journey alone. The bell pit teaches the
  *  stomp, the stoneway asks for it, the chime bed holds the tide's seal, the seed hollow is a way one may choose. The
- *  names are the world bot's. `mass` is rock, `cracks` are the slabs a stomp breaks [x, y, w, h], `chimes` the shards of
- *  the bell that still sound [x, y of the ground] and hold the seal until each is struck still. */
+ *  names are the world bot's. `mass` is rock, `cracks` are the slabs a stomp breaks [x, y, w, h], `bell` where the
+ *  cracked toll stands [x, y of the ground], which holds the seal until it is quieted. */
 export const DEEP = {
   bellpit: {name:'청동 뿌리터',english:'THE BRONZE ROOTBED',width:800,seed:181,theme:'bellpit',map:[4,3],spawn:[395,254],
     // (the terrace is a double jump over the floor: whoever has no wings yet climbs back up the stairs)
@@ -102,11 +102,13 @@ export const DEEP = {
     checkpoint:[1500,272],gems:[],enemies:[{x:1340,y:272,min:1220,max:1390,kind:'shell'},{x:720,y:272,min:720,max:720,kind:'pod'},{x:400,y:272,min:350,max:440,kind:'shell'},{x:284,y:184,min:284,max:284,kind:'pod'}],
     lore:[{x:1452,y:272,text:'돌등벌레의 앞은 바위 같고 배는 무르대요. 씨앗꼬투리가 뱉은 건, 칼로 치면 온 길로 돌아가고요.'}]},
   echoheart: {name:'깊은 울림터',english:'THE SUNKEN CHIMEBED',width:960,seed:197,theme:'echoheart',map:[1,3],spawn:[915,254],
-    platforms:[floor(0,960),ledge(584,184,80),ledge(712,136,80),ledge(168,216,64),ledge(272,152,64),ledge(144,88,88)],
-    doors:[west('seedroot','깊은 씨앗굴'),east('deepdrain','깊은 돌수로'),up([144,232],40,'depths','잠긴 저수조',[448,272])],
-    checkpoint:[888,272],seal:{id:'tide',x:504,y:272,name:'물결의 인장',text:'마지막 울림이 잦아들고, 인장이 깨어납니다. 저수조의 동쪽 수문도 열렸어요.'},shortcut:[560,272,'atrium','tide'],
-    chimes:[[800,272],[624,184],[752,136]],gems:[],enemies:[{x:720,y:272,min:660,max:770,kind:'shell'},{x:620,y:272,min:620,max:620,kind:'pod'}],
-    lore:[{x:96,y:272,text:'너무 세게 울린 종은 스스로 멎지 못해요. 조각마다 남은 떨림을, 누군가 내려 눌러 재워야 해요.'}]},
+    platforms:[floor(0,960),ledge(168,216,64),ledge(272,152,64),ledge(144,88,88)],
+    // (v3.8) who falls in from the reservoir lands beside the bell's ground, not in it
+    doors:[west('seedroot','깊은 씨앗굴'),east('deepdrain','깊은 돌수로'),up([144,232],40,'depths','잠긴 저수조',[360,272])],
+    checkpoint:[888,272],seal:{id:'tide',x:504,y:272,name:'물결의 인장',text:'고요해진 뿌리 틈으로 물결이 돌아옵니다. 저수조의 동쪽 수문도 열렸어요.'},shortcut:[560,272,'atrium','tide'],
+    // (v3.8, docs/decisions/0026) the cracked toll stands before the seal: bell.js has its ground and its rules
+    bell:[620,272],gems:[],enemies:[],
+    lore:[{x:930,y:272,text:'너무 세게 울린 종은 스스로 멎지 못해요. 뿌리에 엉긴 그 여운을, 누군가 위에서 끝까지 눌러 재워야 해요.'}]},
   seedroot: {name:'깊은 씨앗굴',english:'THE DEEP SEEDHOLLOW',width:800,seed:211,theme:'seedroot',map:[0,3],spawn:[755,254],
     platforms:[floor(0,800),mass(16,200,40,24),mass(104,200,32,24),mass(120,224,16,48),ledge(592,216,72),ledge(216,208,56),ledge(304,152,64),ledge(208,88,88)],cracks:[[56,200,48,24]],
     doors:[east('echoheart','깊은 울림터'),up([208,296],40,'cellar','묵은 뿌리 움',[448,272])],
@@ -236,11 +238,14 @@ export function farSpawn(save,id){
 }
 export const LAMP_SAFE=92;                                       // px round a burning lantern that the gloom cannot enter
 /** What a stomp can break or still, by the id it is saved under: the slabs `room:0`, the sounding shards `room:c0`. */
-export const BREAKABLE=new Set(Object.entries(GARDEN).flatMap(([id,r])=>[...(r.cracks||[]).map((_,i)=>`${id}:${i}`),...(r.chimes||[]).map((_,i)=>`${id}:c${i}`)]));
+export const BREAKABLE=new Set(Object.entries(GARDEN).flatMap(([id,r])=>[...(r.cracks||[]).map((_,i)=>`${id}:${i}`),...(r.bell?[`${id}:bell`]:[])]));
+/** (v3.7) three shards rang there, each stilled by itself: who had stilled them all has the seal free; one or two of them
+ *  count for nothing now, the bell is met from its start. */
+const OLD_SHARDS=[0,1,2].map(i=>`echoheart:c${i}`),TOLL='echoheart:bell';
 /** The slabs of a room that still hold: [x, y, w, h, id]. */
 export const slabsOf=(id,save)=>(GARDEN[id]?.cracks||[]).map((c,i)=>[...c,`${id}:${i}`]).filter(c=>save.mode!=='night'&&save.mode!=='far'&&!(save.broken||[]).includes(c[4]));
-/** The seal lies free: every shard round it is still. */
-export const sealFree=(room,id,save)=>!room.chimes||room.chimes.every((_,i)=>(save.broken||[]).includes(`${id}:c${i}`));
+/** The seal lies free: what stands before it is quiet, or the seal was won before anything stood there. */
+export const sealFree=(room,id,save)=>!room.bell||(save.seals||[]).includes(room.seal.id)||(save.broken||[]).includes(`${id}:bell`);
 export const HEARTS=5;
 export const heartsOf=save=>HEARTS+(save.abilities?.includes('heart')?1:0);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
@@ -297,7 +302,7 @@ export function sanitizeSave(raw,mode='day'){
   if(abilities.includes('stomp')&&!abilities.includes('double')) abilities.unshift('double');
   if(abilities.includes('double')&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v3.7) a slab or a shard is broken only by one who has the stomp
-  const broken=night||!abilities.includes('stomp')?[]:unique(source.broken,v=>BREAKABLE.has(v));
+  const broken=night||!abilities.includes('stomp')?[]:unique(Array.isArray(source.broken)&&OLD_SHARDS.every(c=>source.broken.includes(c))?[...source.broken,TOLL]:source.broken,v=>BREAKABLE.has(v));
   const checkpoint=G[room].spawn.slice();
   if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
     const [x,y]=source.checkpoint;
@@ -306,6 +311,8 @@ export function sanitizeSave(raw,mode='day'){
     const held=geometry(G[room]).some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
     if(x>=8&&x<G[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held) {checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
   }
+  // (v3.8) a save of v3.7 may rest where the bell now stands: it wakes beside that ground, on the side it was on, not in the fight (the QA bot)
+  const bell=G[room].bell;if(!night&&bell&&Math.abs(checkpoint[0]+5-bell[0])<215&&!sealFree(G[room],room,{abilities,seals,broken})){checkpoint[0]=checkpoint[0]+5<bell[0]?355:883;checkpoint[1]=254;}
   const ended=source.ended===true&&(night?lamps.length===LAMP_TOTAL:seals.length===2);
   // the gentler night belongs to this night's record: on now, and whether it was ever on (its time is kept apart)
   const gentle=night&&source.gentle===true,eased=night&&(source.eased===true||gentle);

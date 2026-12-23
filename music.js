@@ -51,6 +51,12 @@ export const MIX={
   // v3.4, the duel under the rose window (the sound bot): no melody, so his words and his folds are heard; the
   // arpeggio and the shaker carry the 76 BPM forward
   duel: {pad:.28,bass:.42,arp:.36,lead:0,shaker:.14,harmonic:0,cutoff:760,reverb:.52},
+  // v3.8, the cracked toll (the sound bot): no melody, so that every warning is heard; each stage opens the filter and
+  // brings the pulse forward, and when the last of it rises the pulse is gone
+  boss1:{pad:.32,bass:.40,arp:.26,lead:0,shaker:.06,harmonic:0,cutoff:480,reverb:.62},
+  boss2:{pad:.30,bass:.44,arp:.36,lead:0,shaker:.12,harmonic:0,cutoff:720,reverb:.54},
+  boss3:{pad:.36,bass:.46,arp:.40,lead:0,shaker:.16,harmonic:0,cutoff:1050,reverb:.48},
+  'boss-end':{pad:.40,bass:.30,arp:.10,lead:0,shaker:0,harmonic:0,cutoff:340,reverb:.75},
 };
 const LAYERS=['pad','bass','arp','lead','shaker','harmonic'];
 // The same piece from files (v2.6; rendered by the sound bot from this score): four loops of the 8 bars that start
@@ -64,6 +70,10 @@ export const STEM_MIX={
   dawn: {bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:0,dawn:1},
   road: {bed_dorian:0,top_dorian:.4,lead_dorian:0,sleep:.84,dawn:0},
   duel: {bed_dorian:.55,top_dorian:.9,lead_dorian:0,sleep:.45,dawn:0},
+  boss1:{bed_dorian:.40,top_dorian:.50,lead_dorian:0,sleep:.60,dawn:0},
+  boss2:{bed_dorian:.65,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
+  boss3:{bed_dorian:.85,top_dorian:1,lead_dorian:0,sleep:.15,dawn:0},
+  'boss-end':{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:.75,dawn:0},
 };
 export const STEM_LEVEL=.5;
 /** The music's level on the master bus. Measured, not guessed: it puts the loudest state near 0.011 at the output,

@@ -69,7 +69,7 @@
   check('death restores full health at a clear checkpoint',state().health===5&&state().y<300,{checkpoint,x:state().x,y:state().y,health:state().health});
   warp('canopy',753,134);tap('interact');
   check('leaf seal acquired',state().seals.includes('leaf'),state().seals);
-  __px.set({abilities:['dash','double','stomp'],broken:['echoheart:c0','echoheart:c1','echoheart:c2']});warp('echoheart',499,254);tap('interact');
+  __px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');
   check('tide seal acquired',state().seals.includes('tide'),state().seals);
   warp('depths',875,142);tap('interact');__px.step(160);
   check('seal unlocks the return shortcut to the beacon',state().room==='atrium',state().room);

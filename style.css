@@ -301,6 +301,8 @@ body{background:#060c0e}
 .title-links .title-keys{display:inline-flex;align-items:center;line-height:1;margin:0;padding:0 6px}
 .title-links .dot,.pause-foot .dot{color:#6d8580;margin:0 2px;font-size:12px;line-height:1}
 .title-keys-wrap{display:inline-flex;align-items:center}
+.fresh{display:inline-flex;align-items:center}.fresh[hidden]{display:none}
+.title-links .fresh .title-keys{color:#f7d98c;font-weight:700}
 .game-frame.compact :is(.title-links,.pause-foot) .dot{font-size:9px}
 .turn-hint{margin:6px 0 0;font-size:11px;color:#d1bb88;letter-spacing:.5px}
 .pause-foot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;margin:10px 0 0;font-size:10px;color:#9aa8a0}
@@ -330,3 +332,6 @@ body{background:#060c0e}
 /* (v3.7) four rows of rooms on the first journey's map */
 .atlas-rooms.deep{height:236px;margin:18px 0 14px}.atlas-rooms.deep .atlas-room{height:47px}
 .game-frame.compact .atlas-rooms.deep{height:134px;margin:8px 0 6px}.game-frame.compact .atlas-rooms.deep .atlas-room{height:28px;gap:0;line-height:1.35}
+/* (v3.8) a message in the fight with the bell stands at the very top, clear of the marks above it; no word is broken in two */
+.toast p{word-break:keep-all}
+@media(orientation:landscape){.toast.high,.game-frame.compact .toast.high{top:4%;max-width:56%}}

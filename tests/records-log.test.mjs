@@ -117,6 +117,14 @@ test('the version is one: version.js, package.json and the title say the same', 
   assert.ok(readFileSync(new URL('index.html', root), 'utf8').includes(`ADVENTURE · v${VERSION}<`));
 });
 
+test('v3.8: the page knows the version folder it was loaded from, and which of two versions is newer', async () => {
+  const { versionIn, newerThan } = await import('../version.js');
+  assert.equal(versionIn('https://example.org/lumenfall/v/3.8.0/main.js'), '3.8.0');
+  assert.equal(versionIn('<link rel="stylesheet" href="v/3.10.2/style.css">'), '3.10.2');
+  for (const s of ['http://localhost:5173/main.js', 'ADVENTURE · v3.8.0<', '<script src="main.js">']) assert.equal(versionIn(s), null);
+  assert.ok(newerThan('3.10.0', '3.9.9') && newerThan('4.0.0', '3.9.9') && !newerThan('3.8.0', '3.8.0') && !newerThan('3.7.9', '3.8.0'));
+});
+
 test('records forgotten by another page are not written back by an open game', () => {
   const s = memory(), game = createLog({ storage: s, key: 'k' }); game.begin('day', 0); game.room('atrium', 0);
   createLog({ storage: s, key: 'k' }).clear();                                        // the records page

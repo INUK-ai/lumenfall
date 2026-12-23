@@ -17,7 +17,7 @@
   check('a newcomer is asked on the title, in the place of the chronicle line',!$('consent-ask').hidden&&$('intro-chron').hidden,{ask:!$('consent-ask').hidden,chron:!$('intro-chron').hidden});
   check('the question offers yes, no and what is sent',$('consent-ask').querySelectorAll('[data-consent]').length===2&&/records\.html\?test=1#sent$/.test($('consent-ask').querySelector('a').href),$('consent-ask').querySelector('a').href);
   check('the first journey keeps the focus, not the question',document.activeElement&&!$('consent-ask').contains(document.activeElement),document.activeElement&&document.activeElement.id);
-  check('the title links read records · credits · keys',[...document.querySelectorAll('.title-links .title-keys')].map(e=>e.textContent).join('|')==='기록|만든 이|키 설정',[...document.querySelectorAll('.title-links .title-keys')].map(e=>e.textContent));
+  check('the title links read records · credits · keys (and no newer version is offered here)',$('fresh').hidden&&[...document.querySelectorAll('.title-links>:not(.fresh) .title-keys,.title-links>.title-keys')].map(e=>e.textContent).join('|')==='기록|만든 이|키 설정',[...document.querySelectorAll('.title-links .title-keys')].map(e=>e.textContent));
   check('nothing is fetched from another site before an answer',foreign().length===0,foreign());
   // settings are merged: the shake setting stays when the question is answered, and the answer stays when shake changes
   __lumen.start('day');__px.step(5);$('pause-button').click();__px.step(2);
@@ -65,7 +65,7 @@
   warp('atrium',40);__px.step(30);__px.input.hold('left');for(let k=0;k<120&&__px.state().room==='atrium';k++)__px.step(1);__px.step(2);__px.input.releaseAll();__px.step(60);
   tap('map');tap('map');
   warp('canopy',753,134);tap('interact');
-  __px.set({abilities:['dash','double','stomp'],broken:['echoheart:c0','echoheart:c1','echoheart:c2']});warp('echoheart',499,254);tap('interact');
+  __px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');
   warp('depths',875,142);tap('interact');__px.step(160);
   warp('atrium',495);tap('interact');__px.step(2);
   check('the day ending opens',!$('ending').hidden,{ended:__lumen.save.ended});

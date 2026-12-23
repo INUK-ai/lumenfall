@@ -117,12 +117,36 @@ export class GardenAudio {
     const f=this.files[id];src.buffer=f.buffer;src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain;
     src.connect(gain);gain.connect(this.fx);src.start();src.onended=()=>{src.disconnect();gain.disconnect();};
   }
+  /** The cracked toll's own sounds (v3.8). */
+  toll(id){
+    const F=o=>({fixed:true,...o});
+    if(id==='wake'){this.tone(146.83,1.5,'triangle',.11,0,146.83,F({cents:-16,lp:900,room:.6}));this.tone(220,1.4,'sine',.06,.06,220,F({cents:19,room:.6,echo:.3}));this.noise(.5,.08,0,{type:'lowpass',f:420});return;}
+    if(id==='ring-tell'){this.tone(294,.5,'triangle',.1,0,147,{lp:700});this.tone(196,.45,'sine',.06,.05,196,F({cents:-18,room:.4}));return;}
+    if(id==='ring2-tell'){for(const [u,at] of [[1,0],[9/8,.26]]){this.tone(294*u,.26,'triangle',.1,at,147*u,{lp:700});this.tone(196*u,.24,'sine',.06,at+.03,196*u,F({cents:-18,room:.4}));}return;}   // two of them are coming, the second a tone higher
+    if(id==='ring'||id==='ring-2'){const u=id==='ring-2'?165/147:1;this.tone(147*u,.32,'triangle',.1,0,73*u);this.tone(235*u,.28,'sine',.055,0,196*u,F({room:.4}));this.noise(.22,.095,0,{f:480,fEnd:240,q:1.2});return;}
+    if(id==='root-tell'){for(let k=0;k<3;k++)this.noise(.06,.34,k*.14,{f:1800+k*350,q:2.2});this.tone(620,.18,'triangle',.07,.1,780,{lp:1400});return;}
+    if(id==='root'){for(let k=0;k<4;k++)this.noise(.34,.22-.02*k,k*.19,{f:2400-k*330,fEnd:1700-k*260,q:1.3,room:.3});return;}
+    if(id==='shard-tell'){for(let k=0;k<3;k++){const f=[988,880,1175][k];this.tone(f,.16,'sine',.09,k*.13,f,F({cents:k%2?18:-15,room:.5}));}return;}
+    if(id==='shard-land'){this.noise(.06,.08,0,{type:'highpass',f:2200});this.tone(587,.16,'triangle',.078,0,294,{lp:1800});return;}
+    if(id==='orb-tell'){this.tone(220,.48,'triangle',.1,0,440,{lp:800,lpEnd:1800,room:.4});this.tone(440,.45,'sine',.05,.04,880,{cents:16,room:.45});return;}
+    if(id==='orb-throw'){this.tone(523,.12,'triangle',.11,0,261,{room:.3});this.noise(.05,.1,0,{f:1600,fEnd:700,q:1.4});return;}
+    if(id==='roll-tell'){this.tone(110,.55,'sawtooth',.11,0,165,{lp:380,lpEnd:720});this.noise(.5,.1,0,{f:360,fEnd:620,q:1.5});return;}
+    if(id==='roll'){this.noise(.45,.12,0,{f:420,fEnd:260,q:.9});this.tone(130,.4,'triangle',.1,0,98);return;}
+    if(id==='wall'){this.tone(98,.32,'triangle',.14,0,49);this.noise(.18,.15,0,{type:'lowpass',f:750});this.tone(235,.45,'sine',.055,.02,235,F({cents:-20,room:.5}));return;}
+    if(id==='open'){this.tone(392,.28,'triangle',.1,.06,294);this.tone(587.33,.45,'sine',.07,.18,587.33,F({room:.6}));return;}
+    if(id.startsWith('crack-')){                                     // each crack that goes dark leaves one more true note
+      const n=+id.slice(6);this.tone(146.83,1.1,'triangle',.08,0,146.83,F({lp:900,room:.5}));
+      [293.66,440,587.33].slice(0,n+1).forEach((f,k)=>this.tone(f,1.2,'sine',.085-.015*k,k*.07,f,F({room:.65,echo:.3})));this.music.duck(-3,1.2);return;}
+    if(id==='still'){                                                // two notes that never agreed come together, and only then ring out
+      this.tone(291.3,.45,'triangle',.095,.04,293.66,F({lp:1400,room:.65}));this.tone(444.3,.45,'sine',.075,.04,440,F({room:.7}));
+      [146.83,293.66,440,587.33].forEach((f,k)=>this.tone(f,2.6-.1*k,'sine',.075-.012*k,.38,f,F({room:.85,echo:.45})));return;}
+  }
   /** The place's light, as the music hears it: 'day' | 'sleep' | 'awake' | 'dawn'. */
   mood(state){this.music.setState(state);}
   /** The game is paused: the music goes behind a wall. */
   pause(on){this.music.muffle(on);}
   /** The score steps back for a scene and stays back (`on`), then returns over `seconds`. */
-  hush(on,seconds=1.8){this.music.hold(on?-8:0,on?.4:seconds);}
+  hush(on,seconds=1.8,db=-8){this.music.hold(on?db:0,on?.4:seconds);}
   /** Play a sound by its name. `stage` (whiff only): 0, 1, 2, how much heavier the miss was: each a little lower. */
   play(id,stage=0){
     if(!this.enabled||!this.ctx)return;
@@ -152,6 +176,9 @@ export class GardenAudio {
     if(id==='slab'){this.noise(.3,.19,0,{type:'lowpass',f:1500,fEnd:260});for(let k=0;k<5;k++)this.noise(.03,.1,.05+k*.055+this.rand()*.02,{f:1500-k*190,q:1.6});this.tone(86,.36,'triangle',.14,0,46);return;}
     if(id==='chime-hum'){this.tone(293.66,1.5,'sine',.045,0,293.66,{fixed:true,cents:-14,room:.7,echo:.3});this.tone(440,1.3,'sine',.03,.02,440,{fixed:true,cents:17,room:.7});return;}
     if(id==='chime-still'){this.tone(293.66,1.6,'triangle',.1,.04,293.66,{fixed:true,lp:1500,room:.6,echo:.3});this.tone(440,1.7,'sine',.075,.05,440,{fixed:true,room:.7,echo:.35});this.tone(587.33,1.5,'sine',.045,.12,587.33,{fixed:true,room:.7});this.music.duck(-3,1.2);return;}
+    // v3.8 (the sound bot): the cracked toll. What is jumped sounds of low bronze, what is stood under of dry root with no
+    // pitch at all, what is struck back is the pod's own swell with metal in it; only the charge has a saw in it.
+    if(id.startsWith('boss-')){this.toll(id.slice(5));return;}
     if(id==='pod-swell'){this.tone(174,.5,'triangle',.095,0,349,{lp:700,lpEnd:1500});return;}
     if(id==='pod-spit'){this.tone(420,.1,'triangle',.11,0,150);this.noise(.05,.1,0,{f:1300,fEnd:600,q:1.2});return;}
     if(id==='seed-back'){this.tone(880,.12,'triangle',.1,0,1320,{lp:3600});this.noise(.02,.07,0,{type:'highpass',f:3400});return;}

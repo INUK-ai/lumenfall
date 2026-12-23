@@ -84,6 +84,7 @@ export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
 const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
+export const SPRITES_CHIME=SPR.CHIME;
 
 // ---- the explorer: the engine's biped rig (gait, anticipation, landing squash, breath, blink) with a scarf of cloth
 let groundProbe=null;
@@ -794,7 +795,7 @@ function underDressing(p,room,FL){
     }
   }
   if(T==='echoheart'){                                                 // the bed of the last bell: half of it hangs in the roots, ring in ring
-    const cx=640;
+    const cx=518;                                                      // (v3.8: this wall lies behind the play; from the bell's ground its rings stand round the bell)
     for(const [rr,b] of [[118,2],[88,3],[58,2]]){const ring=shapeOp(shapeEllipse(cx,150,rr,rr*.92),shapeEllipse(cx,150,rr-5,rr*.92-5),'sub');surface(p,ring,plain(b===3?VERDIGRIS:BRONZE,b,{light:{gloss:.3},detail:.6,vary:.6,seed:seed+rr}),.606+rr*.00004,formBevel(ring,{width:2}));}
     for(const [x,s] of [[cx-150,1],[cx+150,-1],[cx-60,1],[cx+64,-1]])root(p,[[x,-10],[x+s*24,50],[x+s*50,96],[x+s*30,180],[x+s*8,FL+16]],[10,4],.603,seed+x,WOOD,3);
   }
@@ -1530,6 +1531,22 @@ export function drawCage(r,x,y,t,left){
   for(let i=0;i<left*2;i++){const s=i%2?1:-1,o=3+Math.floor(i/2)*5;for(let k=0;k<13;k++){const bend=Math.round(Math.sin(k/12*Math.PI)*o),yy=y-20-k*3;b.rect(x+s*bend-1,yy,3,3,WOOD[4]);b.rect(x+s*bend-1,yy,1,3,WOOD[7]);}}
   r.fx.style(FX_ADD);r.fx.rect(x-1,y-40,2,2,0x7fb2b0,.5+.3*Math.sin(t*3));
 }
+/** The short way home, open: roots bent to an arch, the far side of it lit cool, the lighthouse's gold on its keystone. */
+export function drawReturn(r,x,y,t){
+  const b=r.batch,H=46;b.style(styles.slab);
+  for(let k=0;k<H;k++){const q=k/H,w=Math.round(12*Math.sqrt(Math.max(0,1-q**3)));if(w)b.rect(x-w,y-k-1,w*2,1,q>.7?0x0d2429:q>.35?0x123237:0x174246);}
+  b.style(styles.slabVein);
+  for(let i=0;i<3;i++)for(let k=2;k<H-10;k+=2){const X=x-6+i*6+Math.round(Math.sin(k*.16+t*1.3+i*2)*2),q=(k/H+t*.12+i*.33)%1;if(q<.5)b.rect(X,y-k-2,1,2,q<.2?0x9fd6c8:0x4f8f8a);}
+  b.style(styles.slab);
+  for(const s of [-1,1])for(let j=0;j<2;j++)for(let k=0;k<H+5-j*4;k++){
+    const q=k/(H+5-j*4),X=Math.round(x+s*((14+j*4)*Math.sqrt(Math.max(0,1-q**3))+(k<5?(5-k)*.8:0)+Math.sin(k*.3+j*2)*.8)),w=k<6?5:q>.8?3:4;
+    b.rect(X-2,y-k-1,w,1,WOOD[(k+j*3)%7<2?6:4+j]);if(k%9===j*4)b.rect(X+s*2-1,y-k-1,2,1,WOOD[7]);
+  }
+  for(let i=0;i<9;i++)b.rect(x-20+i*5,y-2-(i*5)%3,4,3,RAMPS.MOSS[3+i%3]);
+  b.style(styles.slabVein);b.rect(x-1,y-H-5,2,5,0xf7d98c);b.rect(x-2,y-H-4,4,3,0xe8c788);
+  BACK.x=x;BACK.y=y-20;BACK.intensity=.55+.1*Math.sin(t*2);r.addLight(BACK);
+}
+const BACK={x:0,y:0,color:COOL,radius:52,intensity:.6,kind:'point',name:'the-way-home'};
 /** A light shard: it bobs in held steps and glows by itself. */
 export function drawShard(r,x,y,t,i){
   drawRuns(r.batch,SPR.SHARD,x,y+5+Math.round(Math.sin(Math.floor(t*8)/8*2+i)*2),false,styles.relic,styles.relicGlow);

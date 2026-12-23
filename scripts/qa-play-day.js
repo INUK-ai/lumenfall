@@ -6,7 +6,7 @@
 // closing words are not shown. Its numbers are a route simulation: a floor for the time (read it as 1.8 to 2.5 times
 // longer for a first-time player, as for the night's bot) and a floor for the cost.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),ROOMS=W.GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0,lastX=0,lastY=0,health=5,roomId=null,lastCut=-99,fallen=S().fallen;
@@ -172,10 +172,13 @@
     }
     return false;
   }
-  /** The chime bed: still the three shards, take the seal, home by the light beside it. */
-  function chimes(){
-    if(!stomp(800)||!climb([[566,604,184]])||!stomp(624)||!climb([[654,726,136]])||!stomp(752))return false;
-    think(60);descend();
+  /** (v3.8) The chime bed: quiet the cracked toll, take the seal, home by the light beside it. The bot of qa-bell.js plays
+   *  it, in every kind of run: a cry cannot be sent home without the blade. */
+  function toll(){
+    const {know}=makeKnow({S,I:__px.input,step,B}),K={t:0},from=ticks,f0=M.deaths,h0=M.hits;
+    for(let k=0;k<9000&&!(S().broken||[]).includes('echoheart:bell');k++)know(K);
+    rel();M.toll={seconds:+((ticks-from)/60).toFixed(0),hearts:M.hits-h0,falls:M.deaths-f0};step(170);
+    if(!(S().broken||[]).includes('echoheart:bell'))return false;
     for(let t=0;t<4&&!S().seals.includes('tide');t++){walkTo(504,4);step(20);}
     think(60);
     for(let t=0;t<3&&S().room!=='atrium';t++){walkTo(560,5);rel();tap('interact');for(let k=0;k<220&&S().room!=='atrium';k++)step();step(20);}
@@ -193,13 +196,13 @@
   const ROUTE=[
     ['door','garden'],['door','archive'],['relic','dash'],['door','garden'],['door','atrium'],
     ['door','aqueduct'],['door','belfry'],['relic','double'],
-    ['door','bellroot'],['door','bellpit'],['bellpit'],['door','deepdrain'],['drain'],['door','echoheart'],['chimes'],   // (v3.7) down under the bell to the tide's seal
+    ['door','bellroot'],['door','bellpit'],['bellpit'],['door','deepdrain'],['drain'],['door','echoheart'],['toll'],   // (v3.7) down under the bell; (v3.8) the cracked toll before the tide's seal
     ['door','canopy'],['seal','leaf',[[540,548,232],[588,604,200],[656,720,152]],758,812],
   ];
   let alive=true;
   for(const [verb,arg,hops,x,backX] of ROUTE){
     if(!alive)break;
-    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='bellpit'?bellpit():verb==='chimes'?chimes():verb==='drain'?drain():verb==='seal'?seal(arg,hops,x,backX):descend());
+    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='seal'?seal(arg,hops,x,backX):descend());
   }
   let ended=false;
   if(alive&&S().seals.length===2){
@@ -210,7 +213,7 @@
   rel();
   const rooms=Object.keys(M.rooms);
   const numbers={seconds:+(ticks/60).toFixed(0),paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',blade:PASSIVE?'never lifted':'cuts what stands in the way',heartsTakenBy:M.by,hearts:M.hits,deaths:M.deaths,
-    heartsPerRoom:+(M.hits/Math.max(1,rooms.length)).toFixed(2),foundAtSeconds:M.got,shardsOnTheWay:M.shards,byRoom:M.rooms};
+    heartsPerRoom:+(M.hits/Math.max(1,rooms.length)).toFixed(2),toll:M.toll,foundAtSeconds:M.got,shardsOnTheWay:M.shards,byRoom:M.rooms};
   check('the bot starts from an empty record of the first journey',fresh,{mode:S().mode});
   check('every door is taken, both relics and both seals are found, with real inputs',alive,log.filter(l=>l.includes('FAILED')).concat(log.slice(-3)));
   check('the wind\'s step and the dawn\'s wings are found',S().abilities.includes('dash')&&S().abilities.includes('double'),S().abilities);

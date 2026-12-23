@@ -55,10 +55,10 @@ function steps(s){
     if(s.on===VAULT){if(open&&wing)out.push({...s,on:roof});}
     else if(s.on===roof&&stomp)out.push({...s,on:VAULT,has:[...new Set([...s.has,'b:'+s.room])].sort()});
   }
-  // each shard is stilled from the ground it stands on (Codex: all three at once proved nothing)
-  if(stomp)(r.chimes||[]).forEach(([x,y],i)=>{if(!s.has.includes('c'+i)&&y===A.y&&x>A.x&&x<A.x+A.w)out.push({...s,has:[...s.has,'c'+i].sort()});});
+  // (v3.8) the cracked toll is quieted from the ground it stands on, by one who has the stomp, the wings and the wind; tests/bell.test.mjs has its rules
+  if(stomp&&wing&&dash&&r.bell&&A.y===r.bell[1]&&r.bell[0]>A.x&&r.bell[0]<A.x+A.w&&!s.has.includes('bell'))out.push({...s,has:[...s.has,'bell'].sort()});
   if(s.on!==VAULT)P.forEach((B,on)=>{if(on!==s.on&&(B.kind!=='mass'||B.y>=184&&B.w>=32)&&ok(A.y-B.y,gap(A.x,A.x+A.w,B.x,B.x+B.w)))out.push({...s,on});});
-  for(const it of [r.upgrade,r.seal])if(it&&!s.has.includes(it.id)&&it.y===A.y&&it.x>A.x&&it.x<A.x+A.w&&(it.id!=='tide'||['c0','c1','c2'].every(c=>s.has.includes(c)))&&(!it.needs||s.has.includes(it.needs))&&(it.id!=='heart'||s.on===VAULT))out.push({...s,has:[...s.has,it.id].sort()});
+  for(const it of [r.upgrade,r.seal])if(it&&!s.has.includes(it.id)&&it.y===A.y&&it.x>A.x&&it.x<A.x+A.w&&(it.id!=='tide'||s.has.includes('bell'))&&(!it.needs||s.has.includes(it.needs))&&(it.id!=='heart'||s.on===VAULT))out.push({...s,has:[...s.has,it.id].sort()});
   const go=(to)=>{const b=GARDEN[to].doors.find(d=>d.to===s.room),g=under(GARDEN[to],...b.land);return {...s,room:to,on:VAULTS[to]&&b.side==='left'?VAULT:geometry(GARDEN[to]).findIndex(p=>p.x===g.x&&p.y===g.y)};};
   for(const d of r.doors){
     const reach=(!d.crack&&d.crack!==0||stomp)&&(d.side==='left'?A.y===FLOOR&&A.x===0&&(!VAULTS[s.room]||s.on===VAULT):d.side==='right'?A.y===FLOOR&&A.x+A.w===r.width:d.side==='down'?gap(A.x,A.x+A.w,...d.at)<=72&&A.kind==='ground'||A.x+A.w>d.at[0]&&A.x<d.at[1]
@@ -128,7 +128,7 @@ test('v3.7: the deep holds nothing the story counts, belongs to the first journe
   for(const [id,r] of Object.entries(DEEP)){
     assert.deepEqual([r.lamps,r.gems,r.path],[[],[],true]);assert.ok(EPITHETS[id]&&EPITHETS[id].length<=12);assert.ok(!NIGHT_GARDEN[id]);
     assert.ok(under(r,...r.checkpoint));for(const l of r.lore)assert.ok(under(r,l.x,l.y));
-    for(const [x,y] of r.chimes||[])assert.ok(under(r,x,y),`${id}: a shard in the air`);
+    if(r.bell)assert.ok(under(r,...r.bell),`${id}: the bell in the air`);
     assert.equal(sanitizeSave({room:id},'night').room,'atrium');assert.equal(sanitizeSave({room:id},'day').room,id);
   }
   for(const [id,r] of Object.entries(GARDEN))for(const [x,y,w] of r.cracks||[]){
@@ -137,7 +137,7 @@ test('v3.7: the deep holds nothing the story counts, belongs to the first journe
   }
 });
 test('v3.7: what a stomp has broken stays broken, and only for one who has it, on the first journey',()=>{
-  const all=[...BREAKABLE],has={abilities:['stomp'],broken:[...all,'atrium:0','echoheart:c9',3]};
+  const all=[...BREAKABLE],has={abilities:['stomp'],broken:[...all,'atrium:0','echoheart:c1',3]};
   assert.deepEqual(sanitizeSave(has).broken,all);assert.deepEqual(sanitizeSave(has).abilities,['dash','double','stomp']);
   assert.deepEqual(sanitizeSave({broken:all}).broken,[]);assert.equal(sanitizeSave(has,'night').broken,undefined);
   const s=sanitizeSave({abilities:['stomp'],broken:['cellar:0']});

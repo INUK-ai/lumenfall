@@ -31,7 +31,11 @@
     ['encounter-glimpse',.4,[196,700],.8,.01],['encounter-appear',.9,[146,1200],1.2],['encounter-retreat',.7,[220,900],1.2],
     // v3.7 (the sound bot): the stomp, the slabs, the shards of the bell, the pod and its seed
     ['stomp-draw',.09,[220,2100],.2],['stomp',.51,[41,900],1.2],['stomp-bounce',.16,[196,392],.3],['slab-stir',.11,[82,680],.2],['slab',.36,[46,1500],.4],
-    ['chime-hum',1.5,[293,440],1.4,.01],['chime-still',1.75,[293,587],1.6],['pod-swell',.5,[174,1050],.2],['pod-spit',.1,[150,1300],.25],['seed-back',.12,[880,3600],.3],['seed-burst',.08,[120,1200],.2]];
+    ['chime-hum',1.5,[293,440],1.4,.01],['chime-still',1.75,[293,587],1.6],['pod-swell',.5,[174,1050],.2],['pod-spit',.1,[150,1300],.25],['seed-back',.12,[880,3600],.3],['seed-burst',.08,[120,1200],.2],
+    // v3.8 (the sound bot): the cracked toll
+    ['boss-wake',1.5,[100,420],1.4],['boss-ring-tell',.5,[140,300],.6],['boss-ring2-tell',.5,[140,335],.6],['boss-ring',.32,[70,520],.6],['boss-ring-2',.32,[78,520],.6],['boss-root-tell',.33,[600,3200],.3],['boss-root',.9,[700,3200],.8],
+    ['boss-shard-tell',.42,[860,1200],.8],['boss-shard-land',.16,[290,6000],.3],['boss-orb-tell',.49,[218,900],.7],['boss-orb-throw',.12,[260,1700],.6],['boss-roll-tell',.55,[108,720],.3],['boss-roll',.45,[95,460],.3],
+    ['boss-wall',.47,[49,760],.7],['boss-open',.63,[290,600],.8],['boss-crack-0',1.2,[146,300],1.4],['boss-crack-1',1.27,[146,450],1.5],['boss-crack-2',1.34,[146,600],1.6],['boss-still',2.98,[146,600],1.8]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;
