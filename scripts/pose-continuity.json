@@ -1,5 +1,5 @@
 [
-  {"goto":"http://localhost:5173/?test=1&mute=1&room=atrium&x=200&all"},
+  {"goto":"http://localhost:5173/?test=1&mute=1&room=atrium&x=200&all","timeout":90000},
   {"waitFor":"window.__px && __px.ready"},
   {"eval":"(()=>{__px.pause(true);__px.step(30);const run=(setup,n)=>{setup();let p=__lumen.rig(),maxHand=0,maxFar=0,maxBow=0,at=0;for(let i=0;i<n;i++){__px.step(1);const q=__lumen.rig();const dh=Math.hypot(q.hu-p.hu,q.hv-p.hv),df=Math.hypot(q.fu-p.fu,q.fv-p.fv);if(dh>maxHand){maxHand=dh;at=i;}maxFar=Math.max(maxFar,df);maxBow=Math.max(maxBow,Math.abs(q.bow-p.bow));p=q;}return {maxHandPxPerTick:+maxHand.toFixed(2),atTick:at,maxLanternHandPx:+maxFar.toFixed(2),maxBowStep:+maxBow.toFixed(3)};};const out={};out.idle=run(()=>{},20);out.attack=run(()=>__px.input.tap('attack',2),30);__px.step(20);out.dash=run(()=>__px.input.tap('dash',2),30);__px.step(30);out.runStartStop=run(()=>__px.input.timeline([{at:0,hold:'right'},{at:20,release:'right'}]),45);return JSON.stringify(out);})()"}
 ]

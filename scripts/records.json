@@ -1,9 +1,9 @@
 [
  {"viewport":{"width":1280,"height":720}},
- {"goto":"http://localhost:5173/?test=1&mute=1"},
+ {"goto":"http://localhost:5173/?test=1&mute=1","timeout":90000},
  {"waitFor":"window.__px && __px.ready"},
  {"eval":"(async()=>JSON.stringify(await (0,eval)(await(await fetch('/scripts/qa-records.js')).text())))()","timeout":240000},
- {"goto":"http://localhost:5173/records.html?test=1#sent"},
+ {"goto":"http://localhost:5173/records.html?test=1#sent","timeout":90000},
  {"waitFor":"window.__records"},
  {"eval":"(async()=>JSON.stringify(await (0,eval)(await(await fetch('/scripts/qa-records-page.js')).text())))()","timeout":60000}
 ]

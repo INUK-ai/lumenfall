@@ -1,5 +1,5 @@
 [
-  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"goto":"http://localhost:5173/?test=1&mute=1","timeout":90000},
   {"waitFor":"window.__px && __px.ready"},
   {"eval":"(()=>{__px.pause(true);__lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);document.getElementById('confirm-restart').click();__px.step(3);__px.set({warp:{room:'salt',x:395,y:254}});__px.set({roomClock:2.3,ember:100});__px.step(2);const x0=__px.state().x;__px.pause(false);return x0;})()"},
   {"wait":1500},

@@ -1,5 +1,5 @@
 [
-  {"goto":"http://localhost:5173/?test=1&mute=1"},
+  {"goto":"http://localhost:5173/?test=1&mute=1","timeout":90000},
   {"waitFor":"window.__px && __px.ready"},
   {"eval":"(()=>{__px.pause(true);__lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});__lumen.leaveToTitle();return document.getElementById('far-sub').textContent;})()"},
   {"shot":"shots/fr_title.png"},

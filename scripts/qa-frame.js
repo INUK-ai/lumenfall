@@ -48,13 +48,17 @@ export const F={
   /** Eight seconds of being seen, a message put before it, no showing for a count alone, and once more when nothing is found. */
   where(){
     const on=()=>!$('whereabouts').classList.contains('quiet');
-    // (v3.5, the design bot: one at a time) it waits while the room's name is shown at the top, then has its eight seconds
-    warp('garden',600);__px.step(2);const early=on();quiet();let h=0;while(!on()&&h<600){__px.step(1);h++;}let t=0;while(on()&&t<1200){__px.step(1);t++;}
-    check('where and what: on entering a room it waits for the room name, then is shown about eight seconds, then gone',!early&&h<=320&&t>400&&t<=482,{early,h,t});
-    __px.step(60*70);const still=!on();let w=0;while(!on()&&w<60*40){__px.step(1);w++;}
+    // (v4.0.2, the user: the words came up too often) a visit begins with the room's name, then what is asked; a room
+    // already known says neither again
+    const name=()=>!$('scene-heading').classList.contains('subtle');
+    $('confirm-restart').click();__px.step(2);const early=on(),named=name();quiet();let h=0;while(!on()&&h<900){__px.step(1);h++;}let t=0;while(on()&&t<1200){__px.step(1);t++;}
+    check('where and what: where a run begins the room name comes first, then what is asked for about eight seconds, then gone',!early&&named&&h<=900&&t>400&&t<=482,{early,named,h,t});
+    warp('garden',600);__px.step(2);const first=name();__px.step(400);warp('atrium',390);__px.step(2);const back=name();warp('garden',600);let words=0;for(let i=0;i<900;i++){__px.step(1);if(name()||on())words++;}
+    check('where and what: a room says its name the first time only; back in it neither name nor goal comes up',first&&!back&&!words,{first,back,words});
+    __px.step(60*60);const still=!on();let w=0;while(!on()&&w<60*40){__px.step(1);w++;}
     check('where and what: again after 90 s in the room without a find, and not before',still&&on()&&w<60*21,{still,more:+(w/60).toFixed(1)});
-    for(let i=0;i<600&&on();i++)__px.step(1);let again=false;for(let i=0;i<60*100&&!again;i++){__px.step(1);again=on();}
-    check('where and what: only once more in one stay',!again);
+    let up=0;const says=new Set();for(let i=0;i<60*12;i++){__px.step(1);up+=on();}warp('atrium',300);for(let i=0;i<60*100;i++){__px.step(1);if(on()){up++;says.add($('objective').textContent);}}
+    check('where and what: only its eight seconds for one thing asked (a message may part them), in the next room too',up<=482,{up,says:[...says]});
     const u=$('pause-panel').hidden&&$('controls').closest('#pause-panel')&&$('save-state').closest('#pause-panel')&&$('chapter-name').closest('#pause-panel');
     check('the keys, the chapter and the state of the record are in the pause panel',u&&$('controls').textContent.includes('내려가기')&&$('save-state').textContent.length>3);
     return results.length;
@@ -65,11 +69,13 @@ export const F={
     warp('garden',600);let before=false;for(let i=0;i<600;i++){__px.step(1);if($('hint').textContent.includes('아래로 내려가기')&&!$('hint').hidden)before=true;}
     __px.set({teleport:[g.x+g.w/2,g.y-18]});let said=false;for(let i=0;i<1500&&!said;i++){__px.step(1);said=!$('hint').hidden&&$('hint').textContent.includes('아래로 내려가기');}
     check('the key that drops through a ledge is said on the first ledge, not on the floor',said&&!before&&$('hint').querySelector('kbd'),{said,before});
-    const put=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full');};
-    __lumen.persist();let told=0;for(let i=0;i<1800&&!told;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))told=1;}
+    __px.step(180);const told=()=>(JSON.parse(localStorage.getItem('lumenfall.qa.settings.v1')||'{}').told||[]).includes('drop');const kept=told();__lumen.forgetHint('drop');
+    check('(v4.0.2) a line of help that was read is kept by the browser, for the next visit too',kept&&!told(),{kept});
+        const put=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full');};
+    __lumen.persist();let said2=0;for(let i=0;i<1800&&!said2;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))said2=1;}
     quiet();__lumen.persist();let twice=false;for(let i=0;i<600;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))twice=true;}
     Storage.prototype.setItem=put;__lumen.persist();
-    check('a record that cannot be kept is said in the game, once',told&&!twice,{told,twice});
+    check('a record that cannot be kept is said in the game, once',said2&&!twice,{told:said2,twice});
     return results.length;
   },
   async duel(){await SW.C.day();await SW.C.glimpse();await SW.C.meet();await SW.C.scrap();await SW.C.dim();F.was={x:S().x,layer:S().duel&&S().duel.layer,beacon:S().duel&&S().duel.beacon};return JSON.stringify(F.was);},

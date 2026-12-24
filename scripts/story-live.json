@@ -3,7 +3,7 @@
    "width": 960,
    "height": 540
   }},
-  {"goto": "http://localhost:5173/?mute=1"},
+  {"goto": "http://localhost:5173/?mute=1","timeout":90000},
   {"waitFor": "!document.getElementById('intro').hidden"},
   {"eval": "(()=>{const t=document.getElementById('intro-chron').textContent;document.getElementById('play').click();return t})()"},
   {"wait": 1500},

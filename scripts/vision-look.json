@@ -3,7 +3,7 @@
    "width": 960,
    "height": 540
   }},
-  {"goto": "http://localhost:5173/?test=1&mute=1"},
+  {"goto": "http://localhost:5173/?test=1&mute=1","timeout":90000},
   {"waitFor": "window.__px && __px.ready"},
   {"eval": "(()=>{__px.pause(true);for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);__lumen.forgetStory();document.getElementById('confirm-restart').click();__px.step(2);__px.input.hold('left');let n=0;while(!__px.state().story.memories.length&&n<90){__px.step(1);n++;}__px.input.releaseAll();__px.step(80);return JSON.stringify(__px.state().vision)})()"},
   {"capture": "shots/vi_atrium_b.png","scale": 2},

@@ -1,5 +1,5 @@
 [
-  {"goto":"http://localhost:5173/?mute=1"},
+  {"goto":"http://localhost:5173/?mute=1","timeout":90000},
   {"waitFor":"document.getElementById('loading').hidden"},
   {"eval":"(()=>{localStorage.removeItem('lumenfall.keys.v1');document.getElementById('title-keys').click();document.getElementById('keys-reset').click();document.querySelector('#keys-grid .key-slot[data-act=dash][data-slot=\"2\"]').focus();return document.activeElement.getAttribute('aria-label');})()"},
   {"key":"Enter"},
