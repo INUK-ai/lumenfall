@@ -174,8 +174,10 @@
   const M=mash(22*60),gN=gaps(M.strokes),wN=W.DUEL_RULES.normal.whiff,long=gN.slice(3,6),stages=played.slice(0,5);
   check('v3.4.1: mashed, the blade comes back later with each miss (x1, x1.35, x1.7, x2 of the first), and the miss sounds lower each time',Math.abs(gN[0]-wN)<.05&&Math.abs(gN[1]-wN*1.35)<.05&&Math.abs(gN[2]-wN*1.7)<.05&&long.every(g=>Math.abs(g-wN*W.DUEL_HEAVY.max)<.05)&&stages.join()==='0,1,2,2,2',{gaps:gN.slice(0,6),stages});
   check('v3.4.1 (the design bot): the line about haste comes once, after the third miss, while he rests and no words are up',M.hintAt.length===1&&M.hintAt[0].strokes>=3&&M.hintAt[0].leg==='rest'&&!M.hintAt[0].cue&&!M.hintAt[0].words,M.hintAt);
+  // (v4.0.1: from a stroke that has only just begun. It is not heavy until it has missed, so the wait for light ended at once when the mashing stopped there)
+  for(let i=0;i<200&&!mash(2).strokes.length;i++);const early=state().duel.swing.heavy;__px.step(17);
   until(()=>state().duel&&!state().duel.swing.heavy,200);__px.step(Math.ceil(W.DUEL_HEAVY.calm*60)+3);const calm0=mash(20).strokes;
-  check('v3.4.1: a short wait once the blade is light again starts the count over',calm0.length===1&&calm0[0].misses===0,calm0);
+  check('v3.4.1: a short wait once the blade is light again starts the count over',calm0.length===1&&calm0[0].misses===0,{calm0,heavyAsItBegan:early});
   // (Codex, the design bot) the line goes with what it speaks of: the gentle night chosen, a new room; the blade answers a press
   const mashTo=n=>{for(let i=0;i<900&&state().duel&&state().duel.swing.misses<n;i++){if(i%2)__px.input.tap('attack',1);__px.step(1);}};
   const fresh=()=>{seed({gems:GEMS,lamps:LAMPS,met:true,room:'atrium',duelSeen:15});atBeacon();until(()=>D()&&!D().hold&&D().phase==='fight',600);__px.set({invulnerable:true});};

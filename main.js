@@ -5,7 +5,8 @@ import {
 import { ABILITIES, skyOf, withSky, lidOf, slabsOf, sealFree, heartsOf, ROOMS, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, roomsOf, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
 import { drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlab, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawRune, inSolid, darkness, easeDark, explorer, poseExplorer, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, budAt, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
-import { drawBellFight, drawBell } from './bell-art.js';
+import { drawBellFight, drawBell, warmBell } from './bell-art.js';
+import { folk } from './folk.js';
 import { CREATURES, mapColor } from './sprites.js';
 import { createFoe, stepFoe, staggerFoe, SEED, shielded, flipFoe, pushFoe, seedOf, stepSeed, returnSeed, breathAt } from './foes.js';
 import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STAR_ROOMS, defaultStory, sanitizeStory, memoriesHere, echoOf, needsAnswer, canName, farLit, chronicle, IAN, ENCOUNTER, DUEL, NAMED_END, NAMED_MORE, FAR_ENDING_OPEN,
@@ -26,7 +27,7 @@ const $=id=>document.getElementById(id),THUMBS=matchMedia('(pointer:coarse)').ma
 // seen, and the camera is told that size, so nothing of the play is ever left outside the glass. A wide window first gives
 // up the stone under the floor (SOIL_CUT of its 48 px), where nothing is played, then a little of the vault. Past
 // VIEW_MIN the window keeps dark bars.
-const VIEW_MAX=[480,270],VIEW_MIN=[432,216],SOIL_CUT=26;
+const VIEW_MAX=[480,270],VIEW_MIN=[432,216],SNAP=[1.126,426,216],SOIL_CUT=26;   // (SNAP: how much nearer it may come to be even, and the least of the room it then shows; 2560 x 1440 is 6 to 1)
 let VIEW={w:480,h:270},pixelScale=0;                                // (pixelScale: screen pixels to an art pixel, as the canvas really is)
 const within=(v,a,b)=>Math.max(a,Math.min(b,v));
 function fitGameFrame(){
@@ -35,7 +36,7 @@ function fitGameFrame(){
   let vw=within(VIEW_MAX[1]*W/H,VIEW_MIN[0],VIEW_MAX[0]),vh=within(VIEW_MAX[0]*H/W,VIEW_MIN[1],VIEW_MAX[1]),s=Math.min(W/vw,H/vh);
   // an art pixel close to a whole number of screen pixels is made exactly that (crisp), for a few px less of the room
   const d=s*dpr,n=Math.ceil(d-.001);
-  if(n>d&&n/d<=1.06&&W*dpr/n>=VIEW_MIN[0]&&H*dpr/n>=VIEW_MIN[1]){s=n/dpr;vw=Math.min(VIEW_MAX[0],W/s);vh=Math.min(VIEW_MAX[1],H/s);}
+  if(n>d&&n/d<=SNAP[0]&&W*dpr/n>=SNAP[1]&&H*dpr/n>=SNAP[2]){s=n/dpr;vw=Math.min(VIEW_MAX[0],W/s);vh=Math.min(VIEW_MAX[1],H/s);}
   const w=Math.min(W,vw*s),h=Math.min(H,vh*s),at=v=>Math.round(v*dpr)/dpr;
   frame.style.width=`${w}px`;frame.style.height=`${h}px`;frame.style.left=`${at((W-w)/2)}px`;frame.style.top=`${at((H-h)*(H>W?.3:.5))}px`;   // (a phone held upright: the picture above, the thumbs under it)
   const view=$('view');view.style.width=`${VIEW_MAX[0]*s}px`;view.style.height=`${VIEW_MAX[1]*s}px`;
@@ -581,6 +582,15 @@ function finishTruth(quiet=false){
   if(!T.lightsOn&&T.choice==='answer')audio.play('win');
   if(T.ended)showEnding();                                           // the night's own panel: what was answered, the time, the marks
 }
+/** The figures of mist this room may show, and its bell, are posed while the room is made, not when they are first seen. */
+function warmRoom(){
+  if(room.bell&&!night)warmBell();
+  const who=new Set(currentRoom==='atrium'?['sera','mir','orin','taren','elder','worker','hooded','child','far']:[]);if(night)for(const w of ['folk','elder','worker','child'])who.add(w);
+  for(const m of MEMORIES)if(m.room===currentRoom)for(const c of VISIONS[m.id].cast){const F=folk(c[0]);if(c[3]==='walk')F.walk;}
+  for(const w of who)folk(w);
+}
+/** How fast a figure of mist walks (px/s), and how far its arm is up `q` seconds in, raised from `from` to `to`. */
+const WALK=9,armUp=(q,from,to)=>Math.max(0,Math.min(1,(q-from)/.4,(to-q)/.4));
 /** The question's picture (v3.4): the four keepers stand by the beacon, the old neighbours a step behind and fainter
  *  (more of them once the answer is given), he kneels by the beacon, and the light the keeper raises goes to the
  *  window. (It counts what it draws: the QA runs read that the cast is really there.) */
@@ -618,7 +628,7 @@ function drawGathering(r,t){
     const g=GATHER[i],sera=g[0]==='sera',a=sera?(.34+.21*echoGlow)*echoVis:(Math.abs(hx-g[1])<40?.55:.34)*shadeVis(g[1],FLOOR_Y-14);
     drawShade(r,g[0],g[1],FLOOR_Y,t,a,sera?echoFace<0:hx<g[1],0,false,false);
     if(a>.05){r.fx.style(FX_RING);r.fx.rect(g[1]-1,FLOOR_Y-shadeHeight(g[0])+10,2,2,0xffe6ad,Math.min(1,a*1.8));}
-    if(sera&&echoCall&&a>.05){const p=(t%1.2)/1.2,gy=FLOOR_Y-shadeHeight('sera')-3-Math.round(p*9),ga=echoVis*(1-p*.8);r.fx.rect(g[1],gy-1,1,3,0xffd27a,ga);r.fx.rect(g[1]-1,gy,3,1,0xffd27a,ga);r.fx.rect(g[1],gy,1,1,0xfffbe8,ga);}
+    if(sera&&echoCall&&a>.05){const p=(t%1.2)/1.2,gy=FLOOR_Y-shadeHeight('sera')-7-Math.round(p*9),ga=echoVis*(1-p*.8);r.fx.rect(g[1],gy-1,1,3,0xffd27a,ga);r.fx.rect(g[1]-1,gy,3,1,0xffd27a,ga);r.fx.rect(g[1],gy,1,1,0xfffbe8,ga);}
   }
   const who=Math.floor(t/3.6)%4,p=(t%3.6)/1.2;                         // now and then a mote leaves one of them
   if(p<1&&!dark){r.fx.style(FX_RING);r.fx.rect(GATHER[who][1]+4,FLOOR_Y-shadeHeight(GATHER[who][0])+8-Math.round(p*8),1,1,0xfff4c2,.8*(1-p));}
@@ -1068,7 +1078,7 @@ function loadRoom(id,from=null,position=null){
   // The far road: home is in its morning; a far garden is dark until its lighthouse burns again.
   const [lit,lamps]=night&&!far?lightOf(save,id):[far?litIn(save,id):0,room.lamps.length],farLit=far&&awake(save,id),onWay=homeward(save)&&(!!room.way||id==='atrium');
   darkTarget=far?(farLit?0:FAR_DARK[story.choice==='open'&&!onWay?'open':'answer']):night?(save.ended?0:darkness(lit,lamps)):0;
-  art=bakeRoom(room);lampBase=art.lamps.map(l=>[l.radius,l.intensity]);env=far?(room.lighthouse||onWay?environment(room,farLit,true,darkTarget):dawnEnvironment(room)):night&&(save.ended||save.duelWon)?dawnEnvironment(room):environment(room,save.ended,night,darkTarget);if(openHere())env=truthEnvironment(env,4);   // (the morning that was let in stays under the window)
+  art=bakeRoom(room);warmRoom();lampBase=art.lamps.map(l=>[l.radius,l.intensity]);env=far?(room.lighthouse||onWay?environment(room,farLit,true,darkTarget):dawnEnvironment(room)):night&&(save.ended||save.duelWon)?dawnEnvironment(room):environment(room,save.ended,night,darkTarget);if(openHere())env=truthEnvironment(env,4);   // (the morning that was let in stays under the window)
   app.renderer.setEnvironment(env);app.setLayers(art.baked);
   lampSwitch=null;sconceSwitch=null;lampLit=room.lamps.map((_,i)=>farLit||night&&save.lamps.includes(`${id}:${i}`));
   if(night){
@@ -1631,7 +1641,7 @@ function startToll(replay=false){
   if(vision)endVision();
   $('prompt').hidden=true;lastPrompt='';near=null;headingTime=0;
   {const h=$('scene-heading');h.style.transition='none';h.classList.add('subtle');void h.offsetWidth;h.style.transition='';}
-  hurt=Math.max(hurt,.6);lockView(380,860,{blend:.8});audio.mood(TOLL_MOOD[toll.d.stage]);audio.play('boss-wake');trauma=2;living.impact(BELL.home,FLOOR,220,200);
+  hurt=Math.max(hurt,.6);lockView(BELL.arena[0]-2,BELL.arena[1]+2,{blend:.8});audio.mood(TOLL_MOOD[toll.d.stage]);audio.play('boss-wake');trauma=2;living.impact(BELL.home,FLOOR,220,200);
   // (the card is for the first meeting: who comes back from a loss is let in at once, the design bot)
   if(!tollKept.met)notify('THE STROKE THAT COULD NOT END','금 간 종의 여운',replay?'잠시 깨어난 여운이, 다시 한 번 떨기 시작해요.':'너무 세게 울린 소리가 종 조각과 뿌리에 엉겨 떨고 있어요.',2.8);
   tollKept.met=true;
@@ -1783,16 +1793,16 @@ function render(r){
     const sh=shades[i];if(vision&&vision.m===sh.m)continue;
     const cast=sh.def.cast,ph=(t+i*1.3)%4;
     for(let j=0;j<cast.length;j++){
-      const c=cast[j],far=c[4]==='far',x=c[1]+(c[3]!=='walk'?0:ph<1.6?Math.floor(ph*5):ph<3.2?Math.floor((3.2-ph)*5):0);
-      drawShade(r,c[0],x,c[2],t,far?.14:.2*shadeVis(x,c[2]-14),c[3]!=='walk'&&x>sh.m.x,c[3]==='raise'&&ph<1.3?(ph<.15||ph>1.15?.5:1):0,far,false);
+      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',gone=!walk?0:ph<1.6?ph*WALK:ph<2?1.6*WALK:ph<3.6?(3.6-ph)*WALK:0,back=walk&&ph>=1.8&&ph<3.8,x=c[1]+Math.floor(gone);   // (there, a breath, and back: it turns round first)
+      drawShade(r,c[0],x,c[2],t,far?.14:.2*shadeVis(x,c[2]-14),walk?back:x>sh.m.x,c[3]==='raise'?armUp(ph,0,1.6):0,far,false,walk&&(ph<1.6||ph>=2&&ph<3.6)?(back?1.6*WALK*2-gone:gone):null);
     }
   }
   if(vision){
     // the vision itself: it comes in .4 s and goes in .6; a raised arm goes up at half a second and is held; a walker takes its few steps
     const v=vision,q=v.t,k=q<VISION_IN?q/VISION_IN:q>VISION_SECONDS-VISION_OUT?Math.max(0,(VISION_SECONDS-q)/VISION_OUT):1,cast=v.def.cast,hx=hero.body.x+5;
     for(let j=0;j<cast.length;j++){
-      const c=cast[j],far=c[4]==='far',x=c[1]+(c[3]==='walk'?Math.min(20,Math.floor(Math.max(0,q-.3)*5)):0);
-      drawShade(r,c[0],x,c[2],t,(far?.38:.72)*k*(!far&&Math.abs(x-hx)<14?.6:1),c[3]!=='walk'&&x>v.m.x,c[3]!=='raise'||q<.5?0:q<.65?.5:q<2.4?1:q<2.55?.5:0,far,v.ember);
+      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',x=c[1]+(walk?Math.floor(Math.max(0,q-.2)*WALK):0);
+      drawShade(r,c[0],x,c[2],t,(far?.38:.72)*k*(!far&&Math.abs(x-hx)<14?.6:1),!walk&&x>v.m.x,c[3]==='raise'?armUp(q,.4,2.7):0,far,v.ember,walk&&q>=.2?x-c[1]:null);
     }
     const far0=cast[0][4]==='far';
     drawVisionMarks(r,v.def.marks,far0?v.m.x:cast[0][1],far0?v.m.y+18:cast[0][2],q,v.def.light,k);

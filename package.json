@@ -1,6 +1,6 @@
 {
   "name": "lumenfall",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "private": true,
   "type": "module",
   "description": "A small pixel-art metroidvania in a forgotten underground garden, in the browser. Three journeys: the first one, the long night, and the far road.",

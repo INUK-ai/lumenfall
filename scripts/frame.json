@@ -1,368 +1,381 @@
 [
- {
-  "goto": "http://localhost:5173/?test=1&mute=1&mode=night"
- },
- {
-  "waitFor": "window.__px && __px.ready"
- },
- {
-  "eval": "(async()=>{await import('/scripts/qa-frame.js');return __F.begin()})()"
- },
- {
-  "viewport": {
-   "width": 1280,
-   "height": 720
+  {
+    "goto": "http://localhost:5173/?test=1&mute=1&mode=night"
+  },
+  {
+    "waitFor": "window.__px && __px.ready"
+  },
+  {
+    "eval": "(async()=>{await import('/scripts/qa-frame.js');return __F.begin()})()"
+  },
+  {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1920,
+      "height": 945
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 2560,
+      "height": 1440
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1366,
+      "height": 650
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 2560,
+      "height": 1305
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 3440,
+      "height": 1300
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.size())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.ledges())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 3440,
+      "height": 1300
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.ledges())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1920,
+      "height": 945
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.ledges())()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.where())()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.hints())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.duel())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1920,
+      "height": 945
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('duel'))()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 3440,
+      "height": 1300
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('duel'))()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('duel'))()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('duel'))()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.ask())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 1920,
+      "height": 945
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('question'))()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.choice())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 3440,
+      "height": 1300
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('question'))()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.choice())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('question'))()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.choice())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 844,
+      "height": 390
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.held('question'))()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.choice())()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.later())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 640,
+      "height": 250
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.low())()",
+    "timeout": 240000
+  },
+  {
+    "viewport": {
+      "width": 960,
+      "height": 500
+    }
+  },
+  {
+    "wait": 350
+  },
+  {
+    "eval": "(async()=>await __F.low())()",
+    "timeout": 240000
+  },
+  {
+    "eval": "(async()=>await __F.end())()",
+    "timeout": 240000
   }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1920,
-   "height": 945
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1920,
-   "height": 1080
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1366,
-   "height": 650
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1440,
-   "height": 900
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1024,
-   "height": 768
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 2560,
-   "height": 1305
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 3440,
-   "height": 1300
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 844,
-   "height": 390
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 390,
-   "height": 844
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.size())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1440,
-   "height": 900
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.ledges())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 3440,
-   "height": 1300
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.ledges())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1920,
-   "height": 945
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.ledges())()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.where())()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.hints())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1280,
-   "height": 720
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.duel())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1920,
-   "height": 945
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('duel'))()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 3440,
-   "height": 1300
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('duel'))()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1440,
-   "height": 900
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('duel'))()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 844,
-   "height": 390
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('duel'))()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1280,
-   "height": 720
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.ask())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 1920,
-   "height": 945
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('question'))()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.choice())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 3440,
-   "height": 1300
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('question'))()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.choice())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 390,
-   "height": 844
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('question'))()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.choice())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 844,
-   "height": 390
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.held('question'))()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.choice())()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.later())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 640,
-   "height": 250
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.low())()",
-  "timeout": 240000
- },
- {
-  "viewport": {
-   "width": 960,
-   "height": 500
-  }
- },
- {
-  "wait": 350
- },
- {
-  "eval": "(async()=>await __F.low())()",
-  "timeout": 240000
- },
- {
-  "eval": "(async()=>await __F.end())()",
-  "timeout": 240000
- }
 ]

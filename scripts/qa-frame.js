@@ -17,7 +17,8 @@ export const F={
     const full=a>=1.6&&a<=480/216+.001;
     check(`${name}: ${full?'the picture covers the whole window':'one side of the window is filled, the rest is two even bars or the room of the thumbs'}`,
       full?Math.abs(f.width-w)<1&&Math.abs(f.height-h)<1&&f.x<1&&f.y<1:(Math.abs(f.width-w)<1||Math.abs(f.height-h)<1)&&f.x>=0&&f.y>=0&&f.right<=w+1&&f.bottom<=h+1,{f:[f.x,f.y,f.width,f.height].map(n=>+n.toFixed(1))});
-    check(`${name}: what is seen is 432 to 480 by 216 to 270, and the canvas is drawn at its scale`,v.w>=432&&v.w<=480&&v.h>=216&&v.h<=270&&Math.abs(c.width/480-v.scale)<.01&&Math.abs(v.w*v.scale/dpr-f.width)<=v.scale/dpr+1&&Math.abs(v.h*v.scale/dpr-f.height)<=v.scale/dpr+1,{v,canvas:[c.width,c.height]});
+    check(`${name}: what is seen is 426 to 480 by 216 to 270, and the canvas is drawn at its scale`,v.w>=426&&v.w<=480&&v.h>=216&&v.h<=270&&Math.abs(c.width/480-v.scale)<.01&&Math.abs(v.w*v.scale/dpr-f.width)<=v.scale/dpr+1&&Math.abs(v.h*v.scale/dpr-f.height)<=v.scale/dpr+1,{v,canvas:[c.width,c.height]});
+    if([[1280,720],[1920,945],[1920,1080],[2560,1305],[2560,1440]].some(([p,q])=>p===w&&q===h))check(`${name}: (v4.0.1) every art px is a whole number of screen px`,Number.isInteger(v.scale)&&c.width===480*v.scale,{scale:v.scale,canvas:c.width});
     check(`${name}: the page does not scroll`,document.documentElement.scrollHeight<=h&&document.documentElement.scrollWidth<=w,[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
     quiet();warp('atrium',390);quiet();
     const hit=id=>{const r=rect($(id)),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&$(id).contains(e);};

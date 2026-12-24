@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 /** The pages: they stay at the top of the site and point into the version folder. */
 export const PAGES = ['index.html', 'records.html'];
 /** Everything the pages load (a new module or asset folder must be added here, or the public game will miss it). */
-export const RUNTIME = ['style.css', 'main.js', 'world.js', 'keys.js', 'duel.js', 'bell.js', 'chase.js', 'foes.js', 'sky.js', 'art.js', 'bell-art.js', 'audio.js', 'effects.js', 'sprites.js', 'living.js', 'music.js', 'story.js', 'records.js', 'records.css', 'records-log.js', 'version.js', 'audio', 'pixelfx', 'engine', 'fonts'];
+export const RUNTIME = ['style.css', 'main.js', 'world.js', 'keys.js', 'duel.js', 'bell.js', 'chase.js', 'foes.js', 'sky.js', 'art.js', 'bell-art.js', 'audio.js', 'effects.js', 'folk.js', 'sprites.js', 'living.js', 'music.js', 'story.js', 'records.js', 'records.css', 'records-log.js', 'version.js', 'audio', 'pixelfx', 'engine', 'fonts'];
 /** Files the site keeps at its top, beside the pages (the picture a shared link shows). */
 export const SITE_FILES = ['og.png'];
 

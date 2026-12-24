@@ -38,6 +38,7 @@
     check('who first lands past the middle is still put back on the side come from',over.west===355&&over.east===883,over);
     // ---- the ground is shut
     fresh();warp('echoheart',870);I.hold('left');until(s=>s.toll);__px.set({invulnerable:true});I.releaseAll();const edge=[];
+    step(90);{const v=__lumen.view;check('(v4.0.1) both ends of its ground are in the picture, also in the nearer view of this window',v.x<=B.BELL.arena[0]&&v.x+v.w>=B.BELL.arena[1],v);}
     for(const d of ['left','right']){I.hold(d);for(let k=0;k<5;k++){I.tap('dash',2);step(50);}edge.push(S().x);I.releaseAll();}
     check('nobody leaves while it rings: both curtains hold, against a dash too, and nothing there answers a key',edge[0]>=B.BELL.arena[0]&&edge[1]<=B.BELL.arena[1]-10&&S().room==='echoheart'&&$('prompt').hidden,{edge,prompt:$('prompt').textContent});
     // ---- paused, it waits
