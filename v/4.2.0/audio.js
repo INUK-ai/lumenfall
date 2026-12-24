@@ -221,6 +221,10 @@ export class GardenAudio {
     if(id==='seed-back'){this.tone(880,.12,'triangle',.1,0,1320,{lp:3600});this.noise(.02,.07,0,{type:'highpass',f:3400});return;}
     if(id==='seed-burst'){this.tone(320,.065,'triangle',.09,0,120);this.noise(.08,.12,0,{f:1200,fEnd:420,q:1});return;}
     if(id==='heft'){this.noise(.05,.09,0,{f:420,fEnd:240,q:1});this.tone(110,.07,'sine',.085,0,82);return;}
+    // (v4.1) the other cuts: up = the breath rises, the thrust = short and thin, in the air = a longer turn of it
+    if(id==='swing-rise'){this.tone(120,.12,'triangle',.13,0,230);this.noise(.13,.1,0,{f:800,fEnd:2300,q:1});}
+    if(id==='swing-thrust'){this.tone(260,.08,'triangle',.13,0,90);this.noise(.09,.12,.02,{f:3200,fEnd:1500,q:1.6});}
+    if(id==='swing-air'){this.tone(200,.17,'triangle',.12,0,70);this.noise(.19,.1,0,{f:1200,fEnd:2400,q:1.2});}
     if(id==='swing'){this.tone(180,.12,'triangle',.14,0,50);this.noise(.13,.1,0,{f:1800,fEnd:700,q:1});}
     if(id==='hit'){this.tone(90,.15,'sawtooth',.12,0,35);this.tone(700,.08,'triangle',.1);this.noise(.05,.13,0,{type:'lowpass',f:2400});this.music.duck();}
     if(id==='hurt'){this.tone(150,.32,'sawtooth',.14,0,50,{lp:900});this.noise(.08,.07,0,{type:'lowpass',f:1200});}
