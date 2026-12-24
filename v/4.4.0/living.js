@@ -3,9 +3,9 @@
 // fireflies that gather where a lantern burns. Everything is seeded per room and nothing is allocated per tick.
 import { createWind, createCollider, createLife, createBlades, createStrands, createCritters, makeStyle, liftArt, createPainted, createSprite } from './engine/pixelcore.js';
 import { geometry } from './world.js';
-import { RAMPS, rng } from './art.js';
+import { RAMPS, BARE, coverOf, rng } from './art.js';
 
-const GRASS=RAMPS.MOSS.slice(3,10),VINE=RAMPS.MOSS.slice(2,8);
+
 const BIRD=[RAMPS.STONE[11],RAMPS.STONE[7],RAMPS.GOLD[4]],BAT=[RAMPS.HAZE[4],RAMPS.HAZE[7],RAMPS.HAZE[9]];
 const FLY=makeStyle({z:.33,occ:0,emis:190,emisGI:null,outline:null,shade:'flat'});
 const BOX={x:0,y:0,w:10,h:18};
@@ -29,27 +29,28 @@ function unlit(art){
  *   hanging lanterns and the belfry's bell are lifted out of them, so that they can move); night + lit: which burn
  */
 export function createLiving(room,o={}){
-  const random=rng(room.seed*31+5),platforms=geometry(room);
+  const random=rng(room.seed*31+5),platforms=geometry(room),cover=coverOf(room);
   const wind=createWind({x:room.theme==='canopy'?4:9,gust:room.theme==='aqueduct'?20:13,seed:room.seed});
   const life=createLife({wind,collider:createCollider({rects:platforms.map(g=>[g.x,g.y,g.w,g.h])}),view:[480,270],seed:room.seed});
   const flocks=[];
   let widest=null;
   for(const [i,g] of platforms.entries()){
+    if(g.kind==='ground'&&room.theme==='snow')continue;
     if(g.kind==='ground'){
       // patches, never one lawn: the baked tufts stay between them
       for(let x=g.x+12+Math.floor(random()*40);x<g.x+g.w-44;x+=96+Math.floor(random()*90)){
         const w=Math.min(36+Math.floor(random()*52),g.x+g.w-10-x);
-        life.add(createBlades({x,y:g.y,w,colors:GRASS,preset:random()<.2?'sprouts':'grass',z:.405,front:.3,seed:room.seed+i*7+x}));
+        life.add(createBlades({x,y:g.y,w,colors:cover.slice(3,9),preset:random()<.2?'sprouts':'grass',th:2,gap:5,z:.405,front:.3,seed:room.seed+i*7+x}));
       }
     }else{
-      if(g.w>=56)life.add(createStrands({x:g.x+5,y:g.y+8,w:g.w-10,len:11,lenVar:.6,preset:'vine',colors:VINE,density:.55,z:.416,seed:room.seed+i*13}));
+      if(g.w>=56&&!BARE.has(room.theme))life.add(createStrands({x:g.x+14,y:g.y+10,w:g.w-28,len:14,lenVar:.6,preset:'vine',colors:cover.slice(1,6),th:2,loops:0,density:.3,z:.416,seed:room.seed+i*13}));
       if(!widest||g.w>widest.w)widest=g;
     }
   }
   // long vines from above, away from the doors
-  for(let k=0;k<3;k++){
+  if(!BARE.has(room.theme))for(let k=0;k<3;k++){
     const x=Math.round(room.width*(.2+.3*k)+(random()-.5)*60);
-    life.add(createStrands({x,y:0,w:0,len:46+Math.floor(random()*44),preset:'vine',colors:VINE,z:.5,seed:room.seed+90+k}));
+    life.add(createStrands({x,y:0,w:0,len:46+Math.floor(random()*44),preset:'vine',colors:cover.slice(2,8),th:2,z:.5,seed:room.seed+90+k}));
   }
   // one flock: birds on the widest ledge of a room that is awake, bats under it while the room sleeps
   // (v2.2: when the room wakes the bats leave for good and, once they are gone, the birds are there)
