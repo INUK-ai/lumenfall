@@ -58,7 +58,7 @@ const BLADES = {
  * tip follows one spring and dips as it bends. `head` px of the top are a seed head in the lightest tone.
  * `x` (root px) and `off` (tip offset px) are readable state.
  * @param {KitCommon & { x?: number, y?: number, w?: number, count?: number, height?: number, heightVar?: number,
- *   stiff?: number, damp?: number, reach?: number, windGain?: number, gap?: number, head?: number, lean?: number }} [o]
+ *   stiff?: number, damp?: number, reach?: number, windGain?: number, gap?: number, head?: number, lean?: number, th?: number }} [o]
  * @returns {LiveKit & { x: Float32Array, off: Float32Array }}
  */
 export function createBlades(o = {}) {
@@ -78,7 +78,7 @@ export function createBlades(o = {}) {
     ph[q] = hash2(i, 3, seed) * TAU; wv[q] = TAU / periodOf(h, seed + i); amp[q] = ampOf(h, 1, seed + i) * Math.min(1, h / 8);
     lean[q] = (hash2(i, 4, seed) - 0.5) * h * 0.5 * (p.lean ?? 1);
     const a = hash2(i, 5, seed) * 0.5, o0 = q * per * S;
-    for (let r = 0; r < per; r++) { buf[o0 + r * S + 4] = 1; buf[o0 + r * S + 5] = tone(ramp, r === 2 ? 1 : a + r * 0.34); }
+    for (let r = 0; r < per; r++) { buf[o0 + r * S + 4] = p.th ?? 1; buf[o0 + r * S + 5] = tone(ramp, r === 2 ? 1 : a + r * 0.34); }
   }
   /** write blade i from its offset @param {number} i */
   const put = (i) => {
@@ -231,9 +231,10 @@ export function createStrands(o = {}) {
           if (!sd) continue;
           const X = Math.floor(xs[o0 + j]), Y = Math.floor(ys[o0 + j]), cc = (i + (j >> 1)) & 1 ? cB : cA;
           if (pip) b.rect(X - (pip >> 1), Y, pip, pip, cc);
+          else if (th > 1) b.rect(sd > 0 ? X + 1 : X - 4, Y - 1, 3, 2, cc);   // a thicker strand has a leaf in keeping with it
           else { b.rect(sd > 0 ? X + 1 : X - 2, Y - 1, 2, 1, cc); b.rect(sd > 0 ? X + 1 : X - 1, Y, 1, 1, cc); }   // a leaf: three px of one tone
         }
-        if (!pip) b.rect(Math.floor(xs[o0 + m - 1]), Math.floor(ys[o0 + m - 1]), 1, 2, cA);
+        if (!pip) b.rect(Math.floor(xs[o0 + m - 1]), Math.floor(ys[o0 + m - 1]), th, 2, cA);
       }
     },
     reset() { near.fill(0); nv.fill(0); touched = 0; TT.fill(0); pose(null); stat[0] = 0; },

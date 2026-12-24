@@ -16,6 +16,7 @@ import { STAR_ROOMS } from './story.js';
 import { KEEPER_RAMP, tickKeeper, resetKeeper, drawKeeper, hoodTip } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
 import { IAN_LIT, IAN_RAMP, drawIanFigure } from './ian.js';
+import { drawMothFigure } from './moth.js';
 setFrame(480,270);
 
 export const COLORS={gold:0xe8c788,mint:0xa5d7bd,pale:0xe3e2b9,dark:0x101c22,teal:0x447b75,spore:0x6be3d4};
@@ -39,15 +40,17 @@ const VOID=rampFrom([0x172526,0x223636,0x314a48,0x415e5a],4);                 //
 const BOOT=rampFrom([0x241d19,0x3c2f26,0x594536,0x785e49],4);
 const FROST=rampFrom([0x24484f,0x3b6664,0x5f8c80,0x829b91,0xa5d7bd,0xcbc5a7,0xeae3c5],8);   // (v3.4) the frozen sky in the rose window
 const BRIAR=rampFrom([0x1c1216,0x2c1619,0x5a2629,0x8e3b34,0xc85a44,0xe08a5c],8);   // (v3.6, the art bot) the thorns of a hole that is no way: the one red in the garden
+const TOLL=[0x1a1413,0x2e241d,0x47372b,0x65503b];                  // (v4.4) the bronze of the cracked bell and its shards: duller than the lanterns'
+const COVERS=[[0x16282a,0x2f423c,0x55604e,0x7d8464,0xa9a67e],[0x1d3f48,0x35626a,0x64918f,0x9ab8ae,0xdde9e0]],LICHEN=rampFrom(COVERS[0],11),RIME=rampFrom(COVERS[1],11);   // (v4.4) what grows where moss does not
 const LAMP=hexToLinear(0xffc782),COOL=hexToLinear(0xbcdcd6),KEEPER=hexToLinear(0xffcf86);
 const MIX=mixRamps([STONE.slice(3,14)],[LAMP.map(v=>v*.8),COOL.map(v=>v*.65)],{fill:[.14,.18,.17],steps:10});
 // (v4.2) the keeper's own cloth, and the same cloth in the dark, by a lamp and in full light: without them the snap speckles it
 const CLOTH=(k,g,b)=>KEEPER_RAMP.map(c=>{const m=(v,q)=>Math.min(255,Math.round(v*q));return m(c>>16,k*1.04)<<16|m(c>>8&255,k*g)<<8|m(c&255,k*b);});
-registerPalette('garden',buildPalette({ramps:[KEEPER_RAMP,IAN_RAMP,IAN_LIT,[0x6c7060,0x8c8d78,0xa6a58f,0xb9b69f,0xc9bf9c],CLOTH(.55,.98,.9),CLOTH(.8,.98,.85),CLOTH(1.1,1,.88),CLOTH(.62,.92,.78),CLOTH(.95,.94,.8),STONE,MOSS,WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]}));
+registerPalette('garden',buildPalette({ramps:[KEEPER_RAMP,IAN_RAMP,IAN_LIT,[0x6c7060,0x8c8d78,0xa6a58f,0xb9b69f,0xc9bf9c],CLOTH(.55,.98,.9),CLOTH(.8,.98,.85),CLOTH(1.1,1,.88),CLOTH(.62,.92,.78),CLOTH(.95,.94,.8),STONE,MOSS,...COVERS,TOLL,[0x22383a,0x2f4f4a,0x3f655a],[0x6b543c,0x7f6446,0x957752],WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]}));
 /** The ramps a pixel map may name (sprites.js). */
 // the mist an echo and a memory are made of (v2.8, the art bot): never the gold of a shard
 const ECHO=[0x3b6664,0x6ea692,0xa5d7bd,0xe6fff0];
-export const RAMPS={STONE,MOSS,WOOD,BRONZE,RUST,WATER,GOLD,HAZE,VERDIGRIS,BLADE,ECHO,FROST,BRIAR};
+export const RAMPS={STONE,MOSS,WOOD,BRONZE,RUST,WATER,GOLD,HAZE,VERDIGRIS,BLADE,ECHO,FROST,BRIAR,TOLL};
 
 export const styles={
   dark:makeStyle({z:.315,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),
@@ -74,13 +77,13 @@ export const styles={
   lampEmber:makeStyle({z:.446,occ:0,emis:90,emisGI:null,outline:null,shade:'flat'}),
   gloomEye:makeStyle({z:.344,occ:0,emis:210,emisGI:null,outline:null,shade:'flat'}),
   gloomSit:makeStyle({z:.345,occ:0,emis:50,emisGI:null,outline:null,shade:'flat'}),
-  ianBody:makeStyle({z:.343,occ:0,emis:28,emisGI:null,outline:null,shade:'flat'}),
+  ianBody:makeStyle({z:.297,occ:0,emis:28,emisGI:null,outline:null,shade:'flat'}),
   // (v3.4) the rim of his cloak, one px round the body and behind it: dim while he circles, bright while he folds to
   // strike (in the dimmed atrium the body alone was lost on the wall, and over the resting statue only the eye showed)
   scrap:makeStyle({z:.295,occ:0,emis:45,emisGI:null,outline:null,shade:'flat'}),      // (v3.4) CLOAK_SCRAP: in front of the front grass (z .3), or it hides it (Gemini)
   scrapHem:makeStyle({z:.294,occ:0,emis:110,emisGI:null,outline:null,shade:'flat'}),   // (the art bot) its bronze fold, the one bright thing on it
-  ianRim:makeStyle({z:.3435,occ:0,emis:40,emisGI:null,outline:null,shade:'flat'}),
-  ianRimHot:makeStyle({z:.3435,occ:0,emis:85,emisGI:null,outline:null,shade:'flat'}),     // (v3.4) his cloak: a little of its own light, or the dimmed room loses him
+  ianEye:makeStyle({z:.296,occ:0,emis:120,emisGI:null,outline:null,shade:'flat'}),        // (v4.4) less than a moth's: his glow filled the empty hood
+  ianRimHot:makeStyle({z:.297,occ:0,emis:85,emisGI:null,outline:null,shade:'flat'}),     // (v3.4) his cloak: a little of its own light, or the dimmed room loses him
   ianFaint:makeStyle({z:.343,occ:0,emis:35,emisGI:null,outline:null,shade:'flat'}),   // (a moth that sits, faintly its own light so its wings part from the dark wall: Gemini)
   trickle:makeStyle({z:.5,occ:0,emis:10,emisGI:null,outline:null,shade:'flat'}),
   bloom:makeStyle({z:.403,occ:0,emis:70,emisGI:null,outline:null,shade:'flat'}),
@@ -93,7 +96,7 @@ export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
 // (v4.0.1) What is made from the drawings there are: a wingbeat's middle, and a beetle without the legs that are drawn walking.
-for(const n of ['MOTH','GLOOM','GLASS','IAN1','IAN2','IAN3'])CREATURES[n+'_M']=betweenMap(CREATURES[n+'_A'],CREATURES[n+'_B'],n+'_M');
+for(const n of ['MOTH','GLOOM','GLASS'])CREATURES[n+'_M']=betweenMap(CREATURES[n+'_A'],CREATURES[n+'_B'],n+'_M');
 for(const n of ['CRAWLER','SHELL']){const m=CREATURES[n+'_A'];CREATURES[n+'_T']={...m,name:n+'_T',h:m.h-3,rows:m.rows.slice(0,-3)};}
 const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
 const BEAT=['_A','_M','_B','_M'];
@@ -273,28 +276,37 @@ function foliage(pb,x,y,w,h,z,seed,body=5,detail=1){
 // ---- fine detail. Every helper sets the brush (its depth, no occlusion) and draws clusters of 2+ px: a lone px does
 // not survive the light and the palette snap.
 const brushAt=(pb,z,emis=0)=>pb.brush({z,occ:0,emis,nx:0,ny:0});
-// Growth along a walkable top: fans of tapered blades, a fern now and then, bald stretches between them.
-function grass(pb,x,y,w,seed,z=.405){
+/** What grows on the stone of a place (v4.4, the lore bot): moss only where the garden is; frost-pale lichen in the high rooms,
+ *  a dull lichen on the bronze and the dark stone of the deep; the salt and the snow have their own cover (farDressing). */
+const COVER={glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
+export const coverOf=room=>COVER[room.theme]||MOSS;
+/** Where nothing hangs or grows of its own: salt and snow lie there instead. */
+export const BARE=new Set(['salt','snow']);
+// Growth along a walkable top (v4.4): tufts of three to five blades two px wide, a fern now and then, bald stretches between.
+function grass(pb,x,y,w,seed,z=.405,C=MOSS){
   const r=rng(seed);
-  for(let gx=x+3+Math.floor(r()*10);gx<x+w-4;){
-    const fern=r()<.13;
+  for(let gx=x+3+Math.floor(r()*10);gx<x+w-12;){
+    const n=3+Math.floor(r()*3),fern=r()<.13;
     brushAt(pb,z);
-    bladeFan(pb,gx,y+1,{n:fern?9:4+Math.floor(r()*3),len:fern?[9,16]:[4,9],width:fern?3:2,spread:fern?2.3:1.2,droop:fern?.5:.25,ramp:MOSS,body:fern?4:3+Math.floor(r()*2),midline:fern,seed:seed+gx});
-    gx+=fern?20+Math.floor(r()*20):8+Math.floor(r()*15);
-    if(r()<.2)gx+=22+Math.floor(r()*34);
+    if(fern)bladeFan(pb,gx+4,y+1,{n:7,len:[9,14],width:3,spread:2.3,droop:.5,ramp:C,body:5,midline:false,seed:seed+gx});
+    else for(let k=0;k<n;k++){const h=2+2*Math.floor(r()*(k===0||k===n-1?1.4:2.8)),lean=k<n/2-1?-2:k>n/2?2:0,c=k<n*.5?6:4;pb.rect(gx+k*2,y-h,2,h+1,C[c]);if(h>3&&lean)pb.rect(gx+k*2+lean,y-h-2,2,2,C[c+1]);}
+    gx+=(fern?14:n*2)+8+Math.floor(r()*18);
+    if(r()<.24)gx+=24+Math.floor(r()*34);
   }
 }
-// Moss lying on a top: a mass of small leaf marks with a ragged underside and bald gaps.
-function mossCap(pb,x,y,w,seed,z){
-  const r=rng(seed),depth=new Int8Array(w);
-  for(let i=0,d=3,gap=0;i<w;i++){
-    if(gap>0){gap--;depth[i]=0;continue;}
-    if(i%4===0)d=Math.max(1,Math.min(6,d+Math.floor(r()*5)-2));
-    if(r()<.035)gap=6+Math.floor(r()*12);
-    depth[i]=d;
+// Moss lying on a top (v4.4, docs/decisions/0034): a few lumps in blocks of two px, their crowns on the top's own line and
+// their tongues over its front, bare stone between them. It was a mass of small marks and the line one stands on was lost in it.
+function mossCap(pb,x,y,w,seed,z,deep=3,C=MOSS){
+  if(!C)return;const r=rng(seed);brushAt(pb,z);
+  for(let i=Math.floor(r()*8);i<w-5;){
+    const n=Math.min(w-i,2*(4+Math.floor(r()*(w>120?11:7)))),cols=n>>1;
+    pb.rect(x+i,y,cols*2,2,C[6]);pb.rect(x+i,y,Math.max(2,2*Math.floor(cols*.55)),1,C[7]);
+    for(let c=0,d=1;c<cols;c++){
+      const edge=c===0||c===cols-1;d=edge?0:Math.max(0,Math.min(deep,d+Math.floor(r()*3)-1));
+      if(d)pb.rect(x+i+c*2,y+2,2,d*2,c<cols*.5?C[5]:C[4]);
+    }
+    i+=n+6+Math.floor(r()*(w>120?26:14));
   }
-  brushAt(pb,z);
-  markMass(pb,(px,py)=>{const i=px-x;return i>=0&&i<w&&py>=y&&py<y+depth[i];},{x,y,w,h:7,ramp:MOSS,body:4,gapStep:2,mark:[3,2],minDist:2.2,seed});
 }
 // A hairline crack: a connected staircase of 2 px runs, never a dotted diagonal.
 function crack(pb,x,y,len,seed,z){
@@ -305,13 +317,13 @@ function crack(pb,x,y,len,seed,z){
   }
 }
 // The ground: a capstone course of larger slabs along the edge, moss on it, cracks and a root in the face, loose stones.
-function groundDetail(p,g,seed){
+function groundDetail(p,g,seed,C=MOSS){
   const r=rng(seed*17+3),cap=shapeRect(g.x,g.y+3,g.w,10);
   surface(p,cap,{...stone(seed+40,8),pattern:patternOf('courses',{cell:[38,10],jitter:.3,seed:seed+40,relief:2}),occ:255},.416,formBevel(cap,{width:1}));
   brushAt(p,.414);p.rect(g.x,g.y+13,g.w,1,STONE[2]);
   const rubble=shapeEdge(shapeRect(g.x,g.y+30,g.w,ROOM_HEIGHT-g.y-30),{kind:'step',amp:5,cell:11,seed:seed+8,sides:'top'});
   surface(p,rubble,{ramp:STONE,body:5,pattern:patternOf('cells',{cell:[15,11],cracks:.4,seed:seed+9}),vary:.7,wear:.2,occ:255,seed},.418,formRelief({shape:rubble,round:3,seed:seed+9,depth:2}));
-  mossCap(p,g.x,g.y+1,g.w,seed+5,.407);
+  brushAt(p,.4075);p.rect(g.x,g.y,g.w,2,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);
   for(let cx=g.x+20+Math.floor(r()*40);cx<g.x+g.w-20;cx+=70+Math.floor(r()*90))crack(p,cx,g.y+15,8+Math.floor(r()*14),seed+cx,.417);
   if(g.w>200){const rx=g.x+40+Math.floor(r()*(g.w-170));root(p,[[rx,g.y+18],[rx+34,g.y+30],[rx+80,g.y+24],[rx+120,g.y+40]],[4,2],.4175,seed,WOOD,3);}
   brushAt(p,.406);
@@ -320,26 +332,39 @@ function groundDetail(p,g,seed){
   }
 }
 const pb2=(p,x,y,w,h,c)=>p.rect(x,y,w,h,c);
-// A ledge: dentils under the slab, a corbel at each end, moss on top, a spray of leaves hanging from it.
-function ledgeDetail(p,g,seed){
-  const r=rng(seed*29+1);
-  brushAt(p,.415);
-  for(let x=g.x+4;x<g.x+g.w-5;x+=6)p.rect(x,g.y+8,3,2,STONE[5]);
-  for(const [ex,d] of [[g.x+1,1],[g.x+g.w-1,-1]]){const cb=shapePoly([ex,g.y+8,ex+d*9,g.y+8,ex,g.y+15]);surface(p,cb,stone(seed,7),.4155,formBevel(cb,{width:1}));}
-  mossCap(p,g.x,g.y+1,g.w,seed+9,.407);
-  for(let k=0,n=g.w>70?2:1;k<n;k++){
-    const lx=g.x+8+Math.floor(r()*(g.w-16));
-    brushAt(p,.413);
-    frameLeaves(p,{x:lx,y:g.y+9,dir:[r()<.5?-.25:.25,1],reach:12+Math.floor(r()*16),droop:5,clusters:2+Math.floor(r()*2),leaf:[5,3],leaves:5,ramp:MOSS,body:3,stem:1,seed:seed+k});
+// A ledge (v4.4): one slab of cut stone. Its top is a line of light two px high from end to end, where the rules have it;
+// under that long blocks in close tones, a shaded foot, and a stepped bracket at each end. Moss hangs over it in a few
+// lumps and one or two vines from it. Everything is two px and more, as the walls, the keeper and Ian are.
+function ledgeDetail(p,g,seed,C=MOSS,up=0){
+  const r=rng(seed*29+1),{x,y,w}=g;brushAt(p,.415);
+  for(let i=0,k=seed%2;i<w;k++){                                     // the blocks; a joint is a step darker, never a black line
+    const n=Math.min(w-i,14+2*Math.floor(r()*7)),m=w-i-n<10?w-i:n;
+    p.rect(x+i,y+2,m,4,STONE[(k%2?8:9)+up]);p.rect(x+i,y+2,2,4,STONE[(k%2?9:10)+up]);if(i+m<w)p.rect(x+i+m-2,y+2,2,4,STONE[6]);i+=m;
+  }
+  p.rect(x,y+6,w,2,STONE[5+up]);
+  brushAt(p,.4155);p.rect(x+4,y+8,w-8,2,STONE[3]);
+  for(const [n,k,c] of [[12,8,6],[8,10,5],[4,12,4]]){p.rect(x,y+k,n,2,STONE[c]);p.rect(x+w-n,y+k,n,2,STONE[c-1]);}
+  brushAt(p,.4075);p.rect(x,y,w,2,STONE[12+up]);
+  mossCap(p,x+2,y,w-4,seed+9,.407,2,C);
+  if(C)for(let k=0,n=w>70?2:1;k<n;k++)vine(p,x+8+2*Math.floor((k+r()*.8)*(w-20)/n/2),y+8,10+2*Math.floor(r()*7),seed+k,C);
+}
+/** A hanging vine: a stem two px wide that wanders by two, leaves of four by two at its sides, smaller to its end. */
+function vine(p,x,y,len,seed,C=MOSS){
+  const r=rng(seed*13+7);brushAt(p,.413);
+  for(let j=0,X=x,s=r()<.5?-1:1;j<len;j+=2){
+    if(j&&r()<.22)X+=r()<.5?-2:2;
+    p.rect(X,y+j,2,2,C[j<len*.5?3:2]);
+    if(j>1&&j%4===2){const n=j>len-5?2:4;p.rect(s<0?X-n:X+2,y+j,n,2,C[s<0?5:4]);s=-s;}
   }
 }
 /** (v3.7) Living rock in the middle of a room: a cap to walk on, coursed blocks, a chipped underside with roots. */
-function massDetail(p,g,seed){
+function massDetail(p,g,seed,C=MOSS){
   const r=rng(seed*19+5);
   if(g.w>=32&&g.y>0){
     const cap=shapeRect(g.x,g.y+3,g.w,8);surface(p,cap,{...stone(seed+40,9),pattern:patternOf('courses',{cell:[26,8],jitter:.3,seed:seed+40,relief:2}),occ:255},.416,formBevel(cap,{width:1}));
-    brushAt(p,.414);p.rect(g.x,g.y+11,g.w,1,STONE[2]);mossCap(p,g.x,g.y+1,g.w,seed+5,.407);
+    brushAt(p,.414);p.rect(g.x,g.y+10,g.w,2,STONE[4]);p.rect(g.x,g.y,g.w,2,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);
   }
+  else if(g.y>0){brushAt(p,.4075);p.rect(g.x,g.y,g.w,2,STONE[11]);}   // (whatever can be stood on has the line of light: the design bot)
   const by=g.y+g.h;brushAt(p,.413);
   if(by<FLOOR)for(let x=g.x;x<g.x+g.w;x+=3+Math.floor(r()*5)){const h=1+Math.floor(r()*3);p.rect(x,by-h,Math.min(4,g.x+g.w-x),h,STONE[1]);}
   for(let cy=g.y+18;cy<by-14;cy+=26+Math.floor(r()*20))crack(p,g.x+4+Math.floor(r()*Math.max(1,g.w-8)),cy,8+Math.floor(r()*10),seed+cy,.412);
@@ -635,11 +660,10 @@ function farDressing(p,room){
     for(const g of geometry(room)){
       brushAt(p,.4005,26);
       for(let x=g.x;x<g.x+g.w;){
-        const w=Math.min(g.x+g.w-x,4+Math.round(r()*9)),h=2+Math.round(r()*2),drift=r()<.16?2+Math.round(r()*2):0;
+        const w=Math.min(g.x+g.w-x,6+2*Math.round(r()*5)),h=r()<.3?4:2,drift=r()<.16?2:0;
         if(!warm(x,w,g.y)){
-          p.rect(x,g.y-h+2,w,h,0xeae3c5);if(drift&&w>5)p.rect(x+1,g.y-h+2-drift,w-2,drift,0xeae3c5);
-          if(r()<.3)p.rect(x+1,g.y-h+2-drift,Math.max(1,w-3),1,0xffffff);
-          p.rect(x,g.y+2,w,1,0xa9cfd0);if(r()<.4)p.rect(x+Math.round(r()*(w-2)),g.y+3,1+Math.round(r()*2),1,0xcfe6e0);      // its lip: a cool line, a dip here and there
+          p.rect(x,g.y-h+2,w,h,r()<.3?0xaebfba:0xc3cfc6);if(drift&&w>5)p.rect(x+1,g.y-h+2-drift,w-2,drift,0xd9ddcf);
+          p.rect(x,g.y+2,w,2,0xa9cfd0);if(r()<.35)p.rect(x+2*Math.floor(r()*w/2),g.y+4,2,2,0xa9cfd0);      // its lip: a cool line, a dip here and there
         }
         x+=w;
       }
@@ -647,7 +671,7 @@ function farDressing(p,room){
         brushAt(p,.4008,40);
         for(let c=0,n=1+Math.round(g.w/60);c<n;c++){
           const x0=g.x+4+Math.round(r()*(g.w-22));
-          for(let k=0,m=2+Math.round(r()*2);k<m;k++){const len=2+Math.round(r()*8),x=x0+k*3+Math.round(r());p.rect(x,g.y+g.h,2,Math.max(1,len>>1),0xcfe6e0);p.rect(x,g.y+g.h+(len>>1),1,len-(len>>1),0xa9cfd0);}
+          for(let k=0,m=2+Math.round(r()*2);k<m;k++){const len=2+Math.round(r()*8),x=x0+k*4;p.rect(x,g.y+g.h,2,2*Math.ceil(len/4),0xcfe6e0);p.rect(x,g.y+g.h+2*Math.ceil(len/4),2,2*Math.floor(len/4),0xa9cfd0);}
         }
       }
     }
@@ -718,7 +742,7 @@ function beaconBase(p,x,y,seed){
   step(-38,-5,76,5,8);step(-30,-10,60,5,9);step(-22,-14,44,4,8);
   mossCap(p,x-38,y-5,22,seed+1,.452);mossCap(p,x+18,y-5,20,seed+2,.452);
   const shaft=shapeRect(x-7,y-44,14,30);
-  surface(p,shaft,stone(seed+3,9),z,formRound({of:'cylinder',box:[x-7,y-44,14,30],bands:4}));
+  surface(p,shaft,stone(seed+3,6),z,formRound({of:'cylinder',box:[x-7,y-44,14,30],bands:4}));   // (v4.4: two tones down, for he folds in front of it: the design bot)
   brushAt(p,.453);p.rect(x-3,y-42,1,26,STONE[5]);p.rect(x+2,y-42,1,26,STONE[5]);                 // flutes
   for(const by of [y-18,y-44]){const band=shapeRect(x-9,by,18,3);surface(p,band,plain(BRONZE,5,{light:{gloss:.5}}),.452,formBevel(band,{width:1}));}
   // the lantern head: a bronze cage on a ring, a cap and a finial; the core between the posts is the light
@@ -1077,24 +1101,18 @@ export function bakeRoom(room){
       bakeOcclusion(p,{reach:4,strength:.3});
     }},
     {name:'walkable masonry',paint(ctx){
-      const p=ctx.layers.play;
+      const p=ctx.layers.play,C=BARE.has(T)?null:coverOf(room);
       for(const [i,g] of geometry(room).entries()){
-        const sh=shapeRect(g.x,g.y,g.w,g.h),r=rng(room.seed*13+i);
+        const sh=shapeRect(g.x,g.y,g.w,g.h);
         const form=g.kind==='ledge'?formBevel(sh,{width:2}):formRelief({shape:sh,round:4,ledges:8,seed:room.seed+i,depth:3});
         surface(p,sh,{...stone(room.seed+i,g.kind==='ledge'?9:7),occ:g.oneWay?OCC_CAST:255},.42,form);
         // the top is its own surface facing up, so the key and the lamps catch it
         surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
-        if(g.kind==='ledge'){ledgeDetail(p,g,room.seed+i);if(g.w>=56&&(room.seed+i)%3){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}}
-        else if(g.kind==='mass')massDetail(p,g,room.seed+i);
-        else{groundDetail(p,g,room.seed+i);clutter(p,room,g,room.seed+i);}
-        if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11);
+        if(g.kind==='ledge'){ledgeDetail(p,g,room.seed+i,C,room.deep||room.path||T==='depths'?1:0);if(g.w>=56&&(room.seed+i)%3&&!BARE.has(T)){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}}
+        else if(g.kind==='mass')massDetail(p,g,room.seed+i,C);
+        else{groundDetail(p,g,room.seed+i,C);clutter(p,room,g,room.seed+i);}
+        if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
         if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
-        if(g.kind==='ledge'){                                                                 // a few roots hang under it, never a comb
-          for(let vx=g.x+6+Math.floor(r()*10);vx<g.x+g.w-5;vx+=14+Math.floor(r()*27)){
-            const len=8+Math.floor(r()*21),sway=r()<.5?-2:2;
-            root(p,[[vx,g.y+7],[vx+sway,g.y+7+len*.6],[vx+sway/2,g.y+7+len]],r()<.3?3:2,.414,room.seed+vx);
-          }
-        }
       }
       const pools=T==='atrium'?[[420,274,185,9]]:T==='archive'?[[80,274,190,9]]:[];
       for(const [x,y,w,h]of pools){                                                           // a still inlay that mirrors the room
@@ -1115,7 +1133,7 @@ export function bakeRoom(room){
         mossCap(p,item.x-25,item.y-7,18,item.x,.3955);
       }
       if(room.beacon)beaconBase(p,room.beacon[0],room.beacon[1],room.seed);
-      if(room.checkpoint){stampMap(p,CREATURES.REST_LANTERN,RAMPS,room.checkpoint[0]-8,room.checkpoint[1],{z:.455,emis:45});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545);}
+      if(room.checkpoint){stampMap(p,CREATURES.REST_LANTERN,RAMPS,room.checkpoint[0]-8,room.checkpoint[1],{z:.455,emis:45});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545,1,C);}
       if(T==='aqueduct'){brokenSpan(p,room,room.seed);crestPlate(p,T);}
       if(T==='belfry')for(const [sx,sw,sh] of [[596,9,5],[612,6,4],[583,5,3]]){                // shards of the bell
         const shard=shapePoly([sx,FLOOR,sx+2,FLOOR-sh,sx+sw-1,FLOOR-sh+1,sx+sw,FLOOR]);
@@ -1844,7 +1862,7 @@ export function drawSlab(r,[x,y,w,h,id],t,stir=0){
   let R=slabRuns.get(id);
   if(!R){
     const k=rng(x*7+w),body=[],veins=[];
-    body.push([0,1,w,1,STONE[12]],[0,2,w,2,STONE[9]],[0,4,w,1,STONE[3]],[0,5,w,h-6,STONE[6]],[1,h-1,w-2,1,STONE[2]]);
+    body.push([0,0,w,2,STONE[12]],[0,2,w,3,STONE[9]],[0,5,w,h-6,STONE[6]],[2,h-2,w-4,2,STONE[2]]);
     for(let c=0,cy=5;cy<h-2;cy+=5,c++){body.push([0,cy+4,w,1,STONE[3]]);for(let cx=(c%2?7:13)+Math.floor(k()*4);cx<w-3;cx+=13+Math.floor(k()*5))body.push([cx,cy,1,4,STONE[3]],[cx+1,cy,3,1,STONE[8]]);}
     for(let v=0,n=Math.max(3,Math.round(w/14));v<n;v++){let cx=Math.max(5,Math.min(w-6,Math.round((v+.5)*w/n+(k()-.5)*6)));for(let cy=1;cy<h-1;cy+=2){veins.push([cx,cy,1,2]);body.push([cx-1,cy,1,2,0x0c1414]);const d=k()<.5?-1:1,len=1+Math.floor(k()*3);if(cx+d*len>4&&cx+d*len<w-5){veins.push([d<0?cx-len:cx,cy+1,len+1,1]);cx+=d*len;}}}
     slabRuns.set(id,R={body,veins});
@@ -2192,9 +2210,6 @@ function drawBeaconSteps(r,x,y,t,D){
   r.addLight(BEACON_LIGHT);
 }
 const EMBER_LIGHT=hexToLinear(0xebad6d);
-const IAN_SPR=['IAN1','IAN2','IAN3'].map(n=>['_A','_B','_C','_M'].map(k=>n+k));
-/** The row of his eye in each of his maps: he is drawn so that the eye sits at the point the rules move (duel.js). */
-const IAN_EYE=Object.fromEntries(IAN_SPR.flat().map(n=>{const m=CREATURES[n];const j=m.rows.findIndex(row=>row.includes('*'));return [n,j<0?Math.floor(m.h/2):j];}));
 const STAR=(fx,x,y,rad,c,a)=>{fx.rect(x-rad,y,rad*2+1,1,c,a*.7);fx.rect(x,y-rad,1,rad*2+1,c,a*.7);fx.rect(x-1,y-1,3,3,c,a);};
 /**
  * Him, in the duel and in the meeting: the cloak he still has (three layers, each smaller and more of a person under
@@ -2203,29 +2218,23 @@ const STAR=(fx,x,y,rad,c,a)=>{fx.rect(x-rad,y,rad*2+1,1,c,a*.7);fx.rect(x,y-rad,
  * and cyan by turns; M3, he faces the beacon and his eye takes its fire, sparks flowing from the wick to him. At the end
  * of every fold the eye flashes white: that is when to cut (the balance bot). o: { cue, fade (0..1), debug }.
  */
-/** One px round a run sprite's silhouette, in one colour, drawn before (and behind) the sprite itself. */
-// (the art bot and Gemini on v3.4: round the tendrils the rim swelled them into bright icicles, and a hot rim all the
-// way round read as a sticker outline) the dim rim stays off the four tendril rows; hot, a 1 px light on the leading
-// edge and the top of the shoulder only, in the colour of the move he is about to make
-const RIM_EDGE=new Map();
-function rimRuns(b,sprite,x,footY,flip,style,color,front=0,hotStyle=null,hot=0){
-  const R=sprite.runs,left=Math.round(x-sprite.w/2),top=Math.round(footY)-sprite.h,cut=sprite.h-4;b.style(style);
-  RIM_EDGE.clear();let y0=Infinity;
-  for(let k=0;k<R.length;k+=5){
-    if(R[k+1]>=cut)continue;
-    const l=flip?left+sprite.w-R[k]-R[k+2]:left+R[k],y=top+R[k+1],w=R[k+2];
-    b.rect(l-1,y,w+2,1,color);b.rect(l,y-1,w,1,color);if(R[k+1]+1<cut)b.rect(l,y+1,w,1,color);
-    const e=RIM_EDGE.get(y);RIM_EDGE.set(y,e===undefined?(front>0?l+w:l-1):front>0?Math.max(e,l+w):Math.min(e,l-1));y0=Math.min(y0,y);
-  }
-  if(!hotStyle)return;
-  b.style(hotStyle);
-  for(const [y,ex] of RIM_EDGE){b.rect(ex,y,1,1,hot);if(y===y0)b.rect(ex-front,y-1,1,1,hot);}
-}
-// each knows the row its eye is on, for that is what is hung at the point he is at; so do the narrow ones
-const IAN_RUNS=Object.fromEntries(IAN_SPR.flatMap((L,i)=>L.map(n=>{const s=SPR[n];s.eye=narrowRuns(s).eye=IAN_EYE[n];return [i+n.slice(4),s];})));
 /** (v4.0.1) A cut throws him 24 to 36 px in one tick (duel.js), and there he is at once for the rules; what is seen of
  *  him gets there in .16 s. */
 const THROWN=new WeakMap(),NEAR=[0,0];
+/** (v4.4) How he holds the cloak: shut in .1 s and open again in .14, his foot trailing by how fast he goes; about he
+ *  turns while the wings are half shut. Nothing here is in the rules. */
+const MOTHS=new WeakMap();
+function mothPose(d,t,folded,charging,x,room,layer){
+  let S=MOTHS.get(d);const dt=S?t-S.t:-1,shut=folded?1:charging?.62:0;   // (he charges half shut: what is seen of him is then no wider than what his touch covers, the design bot)
+  if(dt<0||dt>.25)MOTHS.set(d,S={t,x,fold:shut,turn:d.face,lean:0,tilt:0,beat:0,face:d.face,flap:0});
+  else if(dt>0){
+    const v=Math.min(1,Math.abs(x-S.x)/dt/160);S.fold+=Math.max(-dt/.14,Math.min(dt/.1,shut-S.fold));
+    S.turn=Math.max(-1,Math.min(1,S.turn+Math.sign(d.face-S.turn)*dt/.06));S.lean+=((charging?.75:v*.3)-S.lean)*Math.min(1,dt*12);S.beat+=dt*(charging?5:3.1);S.t=t;S.x=x;
+  }
+  S.tilt=Math.max(S.lean,Math.acos(Math.max(.2,Math.min(1,(room-5)/(layer===2?21:17)))));   // (near the floor he lies along it)
+  S.face=S.turn<0?-1:S.turn>0?1:d.face;const c=Math.cos(S.beat*Math.PI*2);
+  S.flap=c>0?c:c*.8;return S;
+}
 function knocked(d,t){
   let K=THROWN.get(d);if(!K)THROWN.set(d,K={x:d.x,y:d.y,ox:0,oy:0,at:-9,phase:d.phase});
   const far=Math.hypot(d.x-K.x,d.y-K.y);if(d.flash>.05&&far>12&&far<70){K.ox=K.x-d.x;K.oy=K.y-d.y;K.at=t;}
@@ -2234,35 +2243,34 @@ function knocked(d,t){
 export function drawIan(r,d,t,o={}){
   const fade=o.fade??1;
   if(fade<1&&((Math.floor(t*30)%7)/7)>=fade)return;                  // (he comes and goes in flickers, as the moths form)
-  const K0=THROWN.get(d);if(K0){if(d.phase==='intro'&&K0.phase!=='intro'){SEEN.delete(d);THROWN.delete(d);}else K0.phase=d.phase;}   // begun again: nothing of how he was last seen (Codex)
+  const K0=THROWN.get(d);if(K0){if(d.phase==='intro'&&K0.phase!=='intro'){MOTHS.delete(d);THROWN.delete(d);}else K0.phase=d.phase;}   // begun again: nothing of how he was last seen (Codex)
   const layer=Math.min(2,d.layer),folded=d.leg==='fold'||d.leg==='fold2'||d.phase==='won'||d.phase==='gone';
-  const charging=d.leg==='charge'||d.leg==='charge2',E=eased(d,t,d.leg||d.phase,(folded?'c':'w')+layer,IAN_RUNS[layer+(folded?'_C':beatOf(t,charging?20:13))],d.face<0),spr=E[0];
-  const at=knocked(d,t),x=Math.round(d.x+at[0]),y=Math.round(d.y+at[1]),foot=y+spr.h-spr.eye;
+  const charging=d.leg==='charge'||d.leg==='charge2',at=knocked(d,t),x=Math.round(d.x+at[0]),y=Math.round(d.y+at[1])-Math.max(0,Math.min(4,Math.round((18-(FLOOR-d.y))/3)));   // (a little over where the rules have him when he is all but on the floor)
   const hot=o.cue&&d.phase==='fight'&&(d.leg==='fold'||d.leg==='fold2'||charging);
-  const tone=d.leg==='fold2'||d.move==='m2'?0xa5d7bd:d.move==='m3'?0xebad6d:0x5f8c80;          // M1 haze, M2 blade, M3 rust (the art bot)
-  rimRuns(r.batch,spr,x,foot,E[1],styles.ianRim,0x24484f,E[1]?-1:1,hot?styles.ianRimHot:null,tone);
-  drawRuns(r.batch,spr,x,foot,E[1],d.flash>0?styles.flash:styles.ianBody,styles.gloomEye);
+  const tone=d.leg==='fold2'||d.move==='m2'?0xa5d7bd:d.move==='m3'?0xebad6d:0x7fb8a8;          // M1 haze, M2 blade, M3 rust (the art bot)
+  const S=mothPose(d,t,folded,charging,x,FLOOR-y,layer);
+  drawMothFigure(r,x,y,{layer,flap:S.flap,fold:S.fold,face:S.face,tilt:S.tilt,room:FLOOR-y,t,lead:hot?tone:0},d.flash>0?styles.flash:styles.ianBody,styles.ianEye,styles.ianRimHot);
   const fx=r.fx;fx.style(FX_ADD);
   if(o.cue&&d.phase==='fight'){
     const total=d.leg==='fold2'?d.R.m2[1]:d.R.fold,p=Math.max(0,Math.min(1,1-d.timer/total)),ex=x-(d.face<0?0:1),go=(d.leg==='fold'||d.leg==='fold2')&&d.timer<.12;
     if(d.leg==='fold'&&d.move==='m1'){
       STAR(fx,ex,y,3+(Math.floor(t*16)%2)*2,0x8af0e0,.9);
       for(let i=0;i<4;i++){const a=i*1.57+.4,k=(1-p)*6;fx.rect(Math.round(ex+Math.cos(a)*k),Math.round(y+Math.sin(a)*k),1,1,0x5f8c80,.85);}
-      {const n=6+Math.round(p*4);for(let i=0;i<n;i++)fx.rect(ex+d.face*(6+i),y,1,1,i>n-4?0xa5d7bd:0x6ea692,.8);}   // (Gemini, twice) aimed straight at the keeper, from outside his rim
+      {const n=6+Math.round(p*4);for(let i=0;i<n;i++)fx.rect(ex+d.face*(14+i*2),y,2,2,i>n-4?0xa5d7bd:0x6ea692,.8);}   // (Gemini, twice) aimed straight at the keeper, from outside his rim
     }else if(d.leg==='fold'&&d.move==='m2'){
       fx.rect(ex,y-4-(Math.floor(t*16)%2),1,9+(Math.floor(t*16)%2)*2,0x8af0e0,.85);fx.rect(ex-1,y-1,3,3,0x8af0e0,.8);   // (Gemini, twice) no cross: the eye only upright
-      for(let i=0;i<3;i++){const q=(p*1.4+i/3)%1,side=i!==1;fx.rect(side?x-6+i*6:x,side?Math.round(y-9-q*6):Math.round(y-10-q*12),1,4,i%2?0x6ea692:0xa5d7bd,.85*(1-q*(side?.5:1)));}   // up and over: two beside the cowl, one above it
-      for(let i=0;i<10;i++){if(i%3===2)continue;const a=Math.PI+i*Math.PI/9;fx.rect(Math.round(x+Math.cos(a)*11),Math.round(y+Math.sin(a)*11),1,1,0xa5d7bd,.65);}
+      for(let i=0;i<3;i++){const q=(p*1.4+i/3)%1,side=i!==1;fx.rect(side?x-13+i*12:x-1,side?Math.round(y-10-q*8):Math.round(y-18-q*12),2,4,i%2?0x6ea692:0xa5d7bd,.85*(1-q*(side?.5:1)));}   // up and over: two beside the cowl, one above it
+      for(let i=0;i<10;i++){if(i%3===2)continue;const a=Math.PI+i*Math.PI/9;fx.rect(Math.round(x+Math.cos(a)*18),Math.round(y+Math.sin(a)*20),2,2,0xa5d7bd,.6);}
     }else if(d.leg==='fold2'){
       STAR(fx,ex,y,4+(Math.floor(t*16)%2)*2,Math.floor(t*12)%2?0xffe6ad:0x8af0e0,.95);
     }else if(d.leg==='fold'&&d.move==='m3'){
       STAR(fx,ex,y,4+(Math.floor(t*16)%2)*2,Math.floor(t*10)%2?0xebad6d:0xffe6ad,.95);
       const bx=500,by=217;for(let i=0;i<4;i++){const q=(p*1.5+i/4)%1;fx.rect(Math.round(bx+(x-bx)*q)-1,Math.round(by+(y-by)*q-Math.sin(q*Math.PI)*8),3,1,i%2?0xebad6d:0xd8b373,.9*(1-q*.4));}   // (Gemini) embers pulled from the wick, 3 px
     }else if(d.leg==='charge'&&d.move==='m2'){
-      for(let i=1;i<=5;i++)fx.rect(x-(d.face<0?-i*4:i*4),y+1,2,1,0xa5d7bd,.6-i*.1);
+      for(let i=1;i<=5;i++)fx.rect(x-d.face*(16+i*6),y+2,4,2,0xa5d7bd,.6-i*.1);
     }
     if(go)STAR(fx,ex,y,6,0xfffbe8,1);                                 // the eye flashes: he goes now
-    if(charging)for(let i=1;i<=3;i++)fx.rect(x-d.face*(4+i*5),y+2,4,1,0x3b6664,.5-i*.12);
+    if(charging)for(let i=1;i<=3;i++)fx.rect(x-d.face*(16+i*7),y+(i%2)*6-2,5,2,0x5f8c80,.5-i*.12);
   }
   if(o.debug&&charging){fx.rect(x-14,y-17,28,1,0xff4060,.8);fx.rect(x-14,y+16,28,1,0xff4060,.8);fx.rect(x-14,y-17,1,34,0xff4060,.8);fx.rect(x+13,y-17,1,34,0xff4060,.8);}   // (?duelbox: his touch while it can hurt)
 }
@@ -2295,7 +2303,7 @@ export function drawBladeHand(r,t,heavy,glint,tug=0,settle=0){
 export function drawIanGlimpse(r,g,t){
   const q=g.t;if(q>=2.6)return;
   const fx=r.fx,out=q>2?(q-2)/.6:0,x=Math.round(g.x-g.face*18*out),y=Math.round(g.y-(Math.floor(q*1.6)%2)*(out?0:2));
-  if(q>=.35&&out<.7){const name=out>0?'IAN1_A':'IAN1_C',spr=SPR[name];drawRuns(r.batch,spr,x,y+spr.h-IAN_EYE[name],g.face<0,styles.ianFaint,styles.gloomEye);}
+  if(q>=.35&&out<.7)drawMothFigure(r,x,y,{layer:0,flap:.9,fold:Math.max(0,1-out*5),face:g.face<0?-1:1,tilt:out*.5,t,lead:0},styles.ianFaint,styles.ianEye);
   else if(q<.35){fx.style(FX_ADD);fx.rect(x-(g.face<0?0:1),y,1,2,0xffe6ad,Math.min(1,q/.2));}
   if(out>0){fx.style(FX_ADD);for(let i=0;i<8;i++){const a=i*.785+.3,k=out*16;fx.rect(Math.round(x+Math.cos(a)*k),Math.round(y+Math.sin(a)*k*.6-out*6),1,1,i%2?0xa98a4e:0x3b6664,.85*(1-out));}}
 }
@@ -2326,7 +2334,7 @@ const IAN_ANIM={x:0,y:0,vx:0,vy:0,facing:1,grounded:true},IAN_AT={x:NaN,t:-1,cro
 export function drawIanPerson(r,x,footY,t,pose,night=false){
   if(pose.a<.3)return;                                               // (in a room still dark he is seen only by a light)
   const face=x<500?1:-1;                                             // (toward the beacon at x 500, from either side of it)
-  if(pose.k==='fold'){IAN_AT.x=NaN;const spr=SPR.IAN3_C;drawRuns(r.batch,spr,x,footY,face<0,styles.ianBody,styles.gloomEye);return;}
+  if(pose.k==='fold'){IAN_AT.x=NaN;drawMothFigure(r,Math.round(x),Math.round(footY)-26,{layer:2,flap:0,fold:1,face:face<0?-1:1,tilt:0,t:0,lead:0},styles.ianBody,styles.ianEye);return;}
   const want=pose.k==='kneel'?[1+5*(1-(pose.rise||0)),.10+.18*(1-(pose.rise||0))]:pose.k==='sit'?[0,.16]:pose.k==='look'?[0,-.12]:pose.k==='shield'?[4.5,.42]:[1,.10];   // (Gemini: risen, a little of the bow stays)
   const since=t-IAN_AT.t,dt=IAN_AT.t<0?1/60:Math.max(0,Math.min(.05,since));IAN_AT.t=t;
   if(IAN_AT.x!==x||since<0||since>.25){                              // seen anew (another place, out of the cloak, back in the room): already as he is

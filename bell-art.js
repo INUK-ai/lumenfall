@@ -8,9 +8,10 @@ import { BELL, lyingAt } from './bell.js';
 import { drawRuns } from './sprites.js';
 
 const FL=272,ADD={blend:'add',lit:false,z:0},VEIL={blend:'alpha',lit:false,z:.40};
-const BR=[0x120e0d,0x1e1512,0x2d1e18,0x3d2a20,0x4f3627,0x664631,0x835b3c,0xa87a50],VG=RAMPS.VERDIGRIS,ROOT=[0x111c1c,0x1c2d2a,0x2f473f,0x4b6a5c];
-// its outline is bronze in the shade, a little lighter where the light falls: never the black no other sprite has
-const EDGE=0x1b1311,EDGE_LIT=0x35241b,SEAM=0x1d1613;
+const BR=RAMPS.TOLL,VG=[0x22383a,0x2f4f4a,0x3f655a],ROOT=[0x111c1c,0x1c2d2a,0x2f473f,0x4b6a5c];
+// (v4.4, docs/decisions/0034) no outline, blocks of two px at whatever angle it lies, four tones of a duller bronze: with
+// a dark line round it and an orange of its own it was a thing from another game among these walls
+const SEAM=0x17110f;
 /** Half the bell's width at row y (0 the crown, 56 the lip). */
 function halfAt(y){
   if(y<7)return y<2?3:5;
@@ -20,10 +21,10 @@ function halfAt(y){
 }
 const H=56,CX=24,CY=28,RIDGE=[18,44,52];
 // the splinters: each px belongs to the nearest of these, each a little lighter or darker than the next
-const SPLIT=[[14,13],[33,14],[12,33],[27,29],[38,36],[17,50],[36,52]],TONE=[0,-.35,.3,.1,-.3,-.25,.2];
+const SPLIT=[[14,13],[33,14],[12,33],[27,29],[38,36],[17,50],[36,52]],TONE=[.1,-.45,.45,.05,-.4,-.35,.35];
 const CRACKS=[[[13,15],[16,22],[12,28],[16,36],[13,45]],[[25,11],[23,20],[27,27],[24,35],[28,43],[26,51]],[[35,17],[33,24],[37,31],[34,39],[38,48]]];
 /** What the bronze is at a place of the upright bell, kept for every half px: its shape and its make do not change with
- *  how it lies, only the light does. @returns null outside it, else [across, slope, tone, 0 plain 1 seam 2 verdigris] */
+ *  how it lies, only the light does. @returns null outside it, else [across, slope, tone, 0 bronze 2 verdigris] */
 const MADE=new Map();
 function madeAt(u,v){
   const k=Math.floor(u*2)*1000+Math.floor(v*2);let m=MADE.get(k);if(m===undefined)MADE.set(k,m=make((Math.floor(u*2)+.5)/2,(Math.floor(v*2)+.5)/2));return m;
@@ -33,41 +34,39 @@ function make(u,v){
   const h=halfAt(v),n=(u-CX)/h;if(Math.abs(n)>=1)return null;
   if(v>1.5&&v<5.5&&Math.abs(u-CX)<2)return null;                     // the eye of the crown
   let slope=v<7?0:(halfAt(Math.min(55,v+1))-halfAt(Math.max(7,v-1)))/2;
-  for(const k of RIDGE)slope+=v>=k&&v<k+1?1.5:v>=k+1&&v<k+2?-1.3:0;   // a ridge: one side of it to the light, one away
+  for(const k of RIDGE)slope+=v>=k-1&&v<k+1?1.3:v>=k+1&&v<k+3?-1.3:0;   // a ridge: one side of it to the light, one away
   const near=SPLIT.map(([a,b],i)=>[Math.hypot(u-a,(v-b)*.9),i]).sort((p,q)=>p[0]-q[0]);
-  const spot=Math.sin(u*.42+v*.23+1)+Math.sin(u*.19-v*.37+2)+(v>18&&v<25||v>44&&v<50?.7:0);   // verdigris gathers under the ridges
-  return [n,slope,TONE[near[0][1]],near[1][0]-near[0][0]<1?1:spot>1.75?2:0];   // (1: where two splinters meet)
+  const spot=Math.sin(u*.3+v*.17+1)+Math.sin(u*.14-v*.26+2)+(v>19&&v<26||v>45&&v<51?.7:0)+n*.35;   // verdigris gathers under the ridges, on the side the light leaves (darker than the cry it throws: the design bot)
+  return [n,slope,TONE[near[0][1]],spot>1.7?2:0];
 }
 /** Its colour there, the light coming from (lx, ly) of the bell's own frame; 0 outside it. */
 function bronze(u,v,lx,ly){
   if(v<0||v>=H||u<0||u>=CX*2)return 0;const m=madeAt(u,v);if(!m)return 0;
-  const [n,slope,tone,kind]=m,lit=(n*lx-slope*ly+Math.sqrt(1-n*n)*.66)/Math.sqrt(1+slope*slope),c=Math.max(1,Math.min(6,Math.round(1.5+5*Math.max(0,lit)+tone)));
-  return kind===1?BR[Math.max(1,c-2)]:kind===2?VG[Math.max(0,Math.min(3,c-3))]:BR[c];
+  const [n,slope,tone,kind]=m,lit=(n*lx-slope*ly+Math.sqrt(1-n*n)*.66)/Math.sqrt(1+slope*slope),c=Math.max(0,Math.min(3,Math.round(-.35+3.5*Math.max(0,lit)+tone)));
+  return kind===2?VG[Math.min(2,c)]:BR[c];
 }
-/** The body turned by `deg` about its middle, its mouth seen `mouth` px wide: runs of [x, y, length, colour, crack] from
- *  the middle (crack: 1..3, 9 the last of the sound in the mouth), edge: its outline, low: its lowest row. */
+/** The body turned by `deg` about its middle, its mouth seen `mouth` px wide: runs of [x, y, length, colour, crack] two px
+ *  high from the middle (crack: 1..3, 9 the last of the sound in the mouth), edge: the blocks at its rim, low: its lowest row. */
 const TURNED=new Map(),STEP=7.5;
 function turned(deg,mouth=0){
   deg=((Math.round(deg/STEP)*STEP)%360+360)%360;const key=deg*10+mouth;
   let T=TURNED.get(key);if(T)return T;
-  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=42,N=R*2,px=new Int32Array(N*N),ck=new Uint8Array(N*N);
+  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=21,N=R*2,px=new Int32Array(N*N),ck=new Uint8Array(N*N);   // (R and N in blocks)
   const lx=-.5*c-.56*s,ly=.5*s-.56*c;                                // the room's light, as the turned bell sees it
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const dx=x+.5-R,dy=y+.5-R,u=dx*c+dy*s+CX,v=-dx*s+dy*c+CY,i=y*N+x;
-    if(mouth){const e=((u-CX)/21)**2+((v-H+1)/mouth)**2;if(e<1){px[i]=0x120d0c;if(((u-CX)/10)**2+((v-H+1)/(mouth*.5))**2<1)ck[i]=9;continue;}}
+    const dx=(x-R)*2+1,dy=(y-R)*2+1,u=dx*c+dy*s+CX,v=-dx*s+dy*c+CY,i=y*N+x;
+    if(mouth){const e=((u-CX)/21)**2+((v-H+1)/mouth)**2;if(e<1){px[i]=0x0f0b0b;if(((u-CX)/10)**2+((v-H+1)/(mouth*.5))**2<1)ck[i]=9;continue;}}
     px[i]=bronze(u,v,lx,ly);
   }
-  // the cracks are drawn at this angle, not turned with the px: two px across everywhere, and whole
+  // the cracks are drawn at this angle, not turned with the blocks: one block across everywhere, and whole
   CRACKS.forEach((L,q)=>{for(let k=1;k<L.length;k++){
-    const P=[L[k-1],L[k]].map(([u,v])=>[(u-CX)*c-(v-CY)*s+R,(u-CX)*s+(v-CY)*c+R]),dx=P[1][0]-P[0][0],dy=P[1][1]-P[0][1],n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))),flat=Math.abs(dx)>Math.abs(dy);
-    for(let j=0;j<=n;j++){const x=Math.floor(P[0][0]+dx*j/n),y=Math.floor(P[0][1]+dy*j/n);for(const o of [0,1]){const i=(y+(flat?o:0))*N+x+(flat?0:o);if(px[i]&&!ck[i])ck[i]=q+1;}}
+    const P=[L[k-1],L[k]].map(([u,v])=>[((u-CX)*c-(v-CY)*s)/2+R,((u-CX)*s+(v-CY)*c)/2+R]),dx=P[1][0]-P[0][0],dy=P[1][1]-P[0][1],n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)));
+    for(let j=0;j<=n;j++){const i=Math.floor(P[0][1]+dy*j/n)*N+Math.floor(P[0][0]+dx*j/n);if(px[i]&&!ck[i])ck[i]=q+1;}
   }});
   const runs=[],edge=[],at=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&px[y*N+x]!==0;let low=0;
   for(let y=0;y<N;y++){
-    for(let x=0;x<N;){if(!at(x,y)){x++;continue;}let n=1;while(x+n<N&&px[y*N+x+n]===px[y*N+x]&&ck[y*N+x+n]===ck[y*N+x])n++;runs.push([x-R,y-R,n,px[y*N+x],ck[y*N+x]]);low=y-R;x+=n;}
-    // 0 no edge, 1 in the shade, 2 where what it bounds lies below it or to its right
-    const e=q=>at(q,y)?0:at(q,y+1)||at(q+1,y)?2:at(q-1,y)||at(q,y-1)?1:0;
-    for(let x=0;x<N;){const k=e(x);if(!k){x++;continue;}let n=1;while(x+n<N&&e(x+n)===k)n++;edge.push([x-R,y-R,n,k===2?EDGE_LIT:EDGE]);x+=n;}
+    for(let x=0;x<N;){if(!at(x,y)){x++;continue;}let n=1;while(x+n<N&&px[y*N+x+n]===px[y*N+x]&&ck[y*N+x+n]===ck[y*N+x])n++;runs.push([(x-R)*2,(y-R)*2,n*2,px[y*N+x],ck[y*N+x]]);low=(y-R)*2+1;x+=n;}
+    for(let x=0;x<N;x++)if(at(x,y)&&!ck[y*N+x]&&(!at(x-1,y)||!at(x+1,y)))edge.push([(x-R)*2,(y-R)*2,at(x+1,y)?-1:1]);   // (-1 on its left, 1 on its right)
   }
   T={runs,edge,low};TURNED.set(key,T);return T;
 }
@@ -78,12 +77,13 @@ const LIGHT={x:0,y:0,color:0xf7c078,radius:70,intensity:1,kind:'point',name:'tol
  *  glow: 0..1.5 how bright the rest are; cut: nothing is drawn under this line (what lies sunk in the ground). */
 function body(r,x,foot,deg,{dark=0,half=false,glow=1,cut=1e9,rim=0,mouth=0,front=0}={}){
   const b=r.batch,T=turned(deg,mouth),X=Math.round(x),Y=Math.round(foot)-1-T.low;
+  const block=(dx,dy,n,c)=>{const y=Y+dy;if(y<cut)b.rect(X+dx,y,n,Math.min(2,cut-y),c);};
   b.style(styles.sprite);
-  for(const [dx,dy,n,c] of T.edge)if(Y+dy<cut)b.rect(X+dx,Y+dy,n,1,rim&&(!front||(dx+n/2)*front>2)?rim:c);   // (front: only the side it comes with is red)
-  for(const [dx,dy,n,c,k] of T.runs)if(Y+dy<cut&&(!k||k<=dark))b.rect(X+dx,Y+dy,n,1,k?SEAM:c);
+  for(const [dx,dy,n,c,k] of T.runs)if(!k||k<=dark)block(dx,dy,n,k?SEAM:c);
   b.style(styles.spriteGlow);
-  for(const [dx,dy,n,,k] of T.runs)if(k>dark&&Y+dy<cut)b.rect(X+dx,Y+dy,n,1,k===9?(glow>1?0xe0a45c:0x9c6238):k===dark+1&&half?0x7c5030:glow>1?0xfff6d6:glow>.6?0xf7d98c:0xd7925b);
-  if(dark<3&&glow>0){LIGHT.x=X;LIGHT.y=Y;LIGHT.radius=60+16*glow;LIGHT.intensity=(.3+.35*Math.min(1,glow))*(3-dark+1)/4;r.addLight(LIGHT);}
+  if(rim)for(const [dx,dy,side] of T.edge)if(side===front&&dx*front>10)block(side>0?dx-2:dx,dy,4,rim);   // the side it comes with glows (it was a red line all the way round)
+  for(const [dx,dy,n,,k] of T.runs)if(k>dark)block(dx,dy,n,k===9?(glow>1?0xe0a45c:0x9c6238):k===dark+1&&half?0x7c5030:glow>1?0xffeec0:glow>.6?0xf7d98c:0xd7925b);
+  if(dark<3&&glow>0){LIGHT.x=X;LIGHT.y=Y;LIGHT.radius=60+16*glow;LIGHT.intensity=(.22+.26*Math.min(1,glow))*(3-dark+1)/4;r.addLight(LIGHT);}
 }
 /** Where the body is on its way from one pose to the next. `to`: where the rules have it, [x, foot, deg, mouth]; when the
  *  mode changes, what is drawn starts from where it was and comes to it within SWING[mode] s. Only what is seen: what
@@ -107,7 +107,7 @@ function legs(r,x,lip,t,{hang=0,lift=0,grown=1}={}){
   const b=r.batch;b.style(styles.leaf);
   for(let i=0;i<6;i++){
     const s=i<3?-1:1,k=i%3,x0=x+s*(5+k*7),n=Math.round((hang?10+k*5+(i%2)*4:Math.max(0,FL-lip)+3)*grown),kick=lift?Math.round(Math.sin(t*22+i*1.9)*2*lift):0;
-    for(let j=-5;j<n;j++){const q=Math.max(0,j)/Math.max(1,n),bend=hang?Math.round(Math.sin(t*1.7+i+q*3)*2*q):s*Math.round(q*q*(4+k*4));b.rect(Math.round(x0+bend+kick*q)-1,Math.round(lip+j),q<.6?3:2,1,ROOT[(i+j)%4===0?3:2]);if(j>2&&j%7===i%7)b.rect(Math.round(x0+bend)+s*2-1,Math.round(lip+j),2,1,ROOT[2]);}
+    for(let j=-6;j<n;j+=2){const q=Math.max(0,j)/Math.max(1,n),bend=hang?Math.round(Math.sin(t*1.7+i+q*3)*2*q):s*Math.round(q*q*(4+k*4)),X=Math.round(x0+bend+kick*q)-2,w=q<.7?4:2,y=Math.round(lip+j);b.rect(X,y,w,2,ROOT[i%2?1:2]);if(w>2)b.rect(X,y,2,2,ROOT[i%2?2:3]);}
   }
 }
 const pulse=(t,s=4)=>.5+.5*Math.sin(t*s);
@@ -176,9 +176,8 @@ function drawCalling(r,s,t){
 }
 function drawOrb(r,q,t){
   const x=Math.round(q.x),y=Math.round(q.y),b=r.batch,c=q.back?0xfff6cc:0x7fe0d0,h=q.back?0xffffff:0xedfff8,l=Math.hypot(q.vx,q.vy)||1;
-  b.style(styles.dark);b.rect(x-5,y-4,10,8,0x07111a);b.rect(x-4,y-5,8,10,0x07111a);
-  b.style(styles.blade);const c2=q.back?0xd8b373:0x2f8f86;b.rect(x-4,y-3,8,6,c2);b.rect(x-3,y-4,6,8,c2);b.rect(x-3,y-3,5,5,q.back?0xf0d9a0:0x58bfb2);b.rect(x-2,y-3,2,2,h);
-  r.fx.style(ADD);const g=Math.floor(t*16);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+g*.4;r.fx.rect(Math.round(x+Math.cos(a)*8),Math.round(y+Math.sin(a)*8),1,1,c,.8);}
+  b.style(styles.blade);const c2=q.back?0xd8b373:0x2f8f86;b.rect(x-4,y-3,8,6,c2);b.rect(x-3,y-4,6,8,c2);b.rect(x-2,y-2,4,4,q.back?0xf0d9a0:0x58bfb2);b.rect(x-2,y-2,2,2,h);
+  r.fx.style(ADD);const g=Math.floor(t*16);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+g*.4;r.fx.rect(Math.round(x+Math.cos(a)*9)-1,Math.round(y+Math.sin(a)*9)-1,2,2,c,.55);}
   for(let k=1;k<6;k++)r.fx.rect(Math.round(x-q.vx/l*(3+k*5))-1,Math.round(y-q.vy/l*(3+k*5))-1,k<3?3:2,k<3?3:2,c,.6-k*.1);
 }
 /** Light that falls on it from above while it can be come down on: the same sign each time. */
@@ -240,8 +239,8 @@ export function drawBellFight(r,d,t,{curtain=1,boxes=null,top=0}={}){
     }else{
       const up=M==='close'||M==='shift'||M==='back';                  // it gets up, and its roots take hold again
       legs(r,x,Math.min(FL-7,foot-1),t,{grown:up?Math.max(0,k*2-1):1});
-      body(r,X+shake,foot,deg,{...opt,glow:M==='struck'?1.5:M==='shift'||M==='close'?.4:tell?.7+.6*q:.55+.25*pulse(t,3),rim:tell&&m==='roll'?0xe65c3e:0,cut:up&&k<1?FL:1e9,mouth:2*Math.round(mouth/2)});
-      fx.style(ADD);if(M!=='struck'&&Math.abs(deg)<4)fx.rect(Math.round(X)-5,Math.round(foot)-56,8,1,0x9aa8a0,.7);   // the cold light on its crown: shut
+      body(r,X+shake,foot,deg,{...opt,glow:M==='struck'?1.5:M==='shift'||M==='close'?.4:tell?.7+.6*q:.55+.25*pulse(t,3),rim:tell&&m==='roll'?0xe65c3e:0,front:d.dir,cut:up&&k<1?FL:1e9,mouth:2*Math.round(mouth/2)});
+      fx.style(ADD);if(M!=='struck'&&Math.abs(deg)<4)fx.rect(Math.round(X)-4,Math.round(foot)-56,8,2,0x9aa8a0,.3);   // the cold light on its crown: shut
     }
     if(tell){
       fx.style(ADD);
