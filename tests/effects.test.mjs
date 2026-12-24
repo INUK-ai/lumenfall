@@ -23,7 +23,7 @@ test('the rest at a lantern lights round the keeper and never paints a stand-in 
     assert.ok(ours<80,`t=${t}: ${ours} opaque px over the keeper`);
   }
   assert.equal(KEEPER.pixels,null);
-  assert.equal(KEEPER.h,26,'the outline is as tall as the keeper (art.js: H 26)');
+  assert.equal(KEEPER.h,33,'the outline is as tall as the keeper is drawn (keeper.js)');
 });
 
 test('every effect that wraps a character is given the keeper',()=>{

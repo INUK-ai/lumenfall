@@ -20,8 +20,8 @@ const WARM=[.95,.72,.42],COOL=[.7,.86,.82];
 // what each game moment plays; `light` is a real light that fades with the effect: [linear colour, radius, strength, seconds]
 const KINDS={
   // (v4.1) a cut leaves the mark of its own motion
-  down:{mod:cuts.down,opts:{light:.8},light:[COOL,54,1.1,.16]},rise:{mod:cuts.rise,opts:{light:.8},light:[COOL,54,1.1,.16]},
-  air:{mod:cuts.air,opts:{light:.8},light:[COOL,54,1.1,.16]},thrust:{mod:cuts.thrust,opts:{light:.8},light:[COOL,54,1.1,.16]},
+  down:{mod:cuts.down,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},rise:{mod:cuts.rise,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},
+  air:{mod:cuts.air,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},thrust:{mod:cuts.thrust,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},
   spark:{mod:hitSpark,opts:{palette:GOLD,height:10,light:.9},light:[WARM,44,1.3,.14]},
   // v3.4 (the art bot): a layer of his cloak torn open by a parry, in the cloak's own dark blues to the bronze and a
   // point of gold (hit-spark, recoloured: never a poof of smoke, which reads as a thing made of dark going up in fire)
@@ -38,12 +38,12 @@ const KINDS={
 // The keeper as the effects see it (v3.1.2). An effect that wraps a character (heal) paints the character it is given,
 // recoloured, over the one on screen; given none, pixelfx stands its own 24 x 38 grey test figure there, and the rest
 // at a lantern showed a suit of armour over the keeper for a second. The keeper is drawn by the rig, so the effects get
-// its outline only (26 px: the hood, the mantle's bell, the legs) and no pixels: they light round it, never over it.
-const KEEPER_HALF=[2,3,4,4,4,4,4,3,3,4,5,5,6,6,6,6,6,5,3,3,3,3,3,3,4,4];   // half-widths, hood to feet
+// its outline only (33 px: the hood, the petals, the skirt) and no pixels: they light round it, never over it.
+const KEEPER_HALF=[2,2,4,4,5,5,5,5,4,4,3,4,4,5,5,6,6,6,5,5,4,4,4,4,5,5,5,5,6,6,6,6,6];   // half-widths, hood to feet
 export const KEEPER=(()=>{
   const h=KEEPER_HALF.length,w=13,c=6,data=new Uint8Array(w*h);
   KEEPER_HALF.forEach((r,y)=>{for(let x=c-r;x<=c+r;x++)data[y*w+x]=1;});
-  return {mask:{w,h,data},pixels:null,x:-c,y:-h,w,h,k:2,head:[0,-h],chest:[0,-15]};
+  return {mask:{w,h,data},pixels:null,x:-c,y:-h,w,h,k:2,head:[0,-h],chest:[0,-17]};
 })();
 /** A live effect of a kind, its origin at (x, y); an effect that wraps a character wraps the keeper. */
 export function makeFx(kind,x,y,flip=false,seed=1){
@@ -67,6 +67,12 @@ export function spawnFx(kind,x,y,flip=false){
 export function updateFx(dt){
   for(let i=live.length-1;i>=0;i--){const e=live[i];e.fx.update(dt);e.age+=dt;if(e.fx.done())live.splice(i,1);}
 }
+/** (v4.2) The light of a cut stays with the blade: left where it began, a running keeper ran through it. */
+export function followFx(x,y,flip){
+  for(const e of live)if(e.kind.follow){const o=e.fx.options;e.x=o.x=Math.round(x);e.y=o.y=Math.round(y);e.flip=o.flip=flip;}
+}
+/** The keeper is put down somewhere else: the light of a cut does not come along. */
+export function dropCutFx(){for(let i=live.length-1;i>=0;i--)if(live[i].kind.follow)live.splice(i,1);}
 export function clearFx(){live.length=0;}
 export function activeFx(){return live.length;}
 
