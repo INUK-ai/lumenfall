@@ -1866,9 +1866,9 @@ function render(r){
   if(duel&&!duel.done)drawIan(r,duel.d,t,{cue:cueing(duel.d),debug:DUEL_BOX});
   if(meet)drawIan(r,meet.d,t,{cue:cueing(meet.d),fade:meet.left>=0?Math.max(0,1-meet.left/1.6):Math.min(1,meet.t/.5)});
   if(glimpse)drawIanGlimpse(r,glimpse,t);
-  if(room.theme==='atrium'&&!far&&(finale&&duel||truth||night&&save.duelWon||story.truth))drawIanPerson(r,ianX,IAN_STAND[1],t,ianPose());
+  if(room.theme==='atrium'&&!far&&(ianTest||finale&&duel||truth||night&&save.duelWon||story.truth))drawIanPerson(r,ianX,IAN_STAND[1],t,ianPose(),night);
   const seenAge=vision&&vision.event?vision.t:wakeAge;                // a vision of long ago shows the room's own waking
-  if(far&&room.theme==='atrium'&&(homeward(save)||save.way>1))drawIanPerson(r,IAN_STAND[0]+6,IAN_STAND[1],t,homeward(save)?{k:'shield',a:1,spark:true}:{k:farEnd>=0&&farEnd<1.2?'shield':farEnd>=0?'stand':story.choice==='open'?'look':'sit',a:1});
+  if(far&&room.theme==='atrium'&&(homeward(save)||save.way>1))drawIanPerson(r,IAN_STAND[0]+6,IAN_STAND[1],t,homeward(save)?{k:'shield',a:1,spark:true}:{k:farEnd>=0&&farEnd<1.2?'shield':farEnd>=0?'stand':story.choice==='open'?'look':'sit',a:1},night);
   drawRoomFx(r,room,t,night?env.dark:0,night&&darkTarget>0,seenAge);
   drawWake(r,room,t,seenAge,night&&(save.ended||save.duelWon)?(finale?finale.step/6:1):0);
   if(finale&&finale.t>=3.6&&finale.t<4.5){const k=(finale.t-3.6)/.9;r.fx.style(FX_RING);r.fx.band(finale.x,finale.y+10,finale.x,finale.y-150*Math.min(1,k*2),24,24,0xfff0be,.35*(1-k));}
@@ -1926,7 +1926,9 @@ function render(r){
   for(const p of particles)r.fx.rect(Math.round(p.x),Math.round(p.y),p.size,p.size,p.color,Math.min(1,p.life*2));
 }
 /** How he stands now (the art bot): kneeling by the beacon as the cloak falls, rising, then by the answer. */
+let ianTest=null;                                                    // (tests: how he stands, set from outside)
 function ianPose(){
+  if(ianTest)return ianTest;
   if(finale&&duel)return finale.t<3.6?{k:'fold',a:1}:{k:'kneel',a:1,rise:Math.min(1,(finale.t-3.6)/.45)};
   if(truth&&!truth.choice)return {k:'stand',a:1};
   const c=truth?truth.choice:story.choice;
@@ -2008,6 +2010,7 @@ const garden=(sceneApp)=>{
       if(extras.broken&&save.broken)save.broken=extras.broken.slice();
       if(extras.seals){save.seals=extras.seals.filter(a=>a==='leaf'||a==='tide');}
       if(extras.health){health=extras.health;syncHud();}
+      if(extras.ian!==undefined){ianTest=extras.ian;ianX=extras.ian?.x||ianX;}
       if(extras.ember!==undefined)ember=extras.ember;
       if(extras.chase&&chase)Object.assign(chase,{wait:0},extras.chase);
       if(extras.way&&far){save.lit=FAR_COURTS.slice();for(const v of [...FAR_COURTS,...WAY_HOME])if(!save.visited.includes(v))save.visited.push(v);save.way=1;save.ended=false;save.answered=[];answered.clear();if(typeof extras.way==='string'){ember=EMBER.full;carry=null;loadRoom(extras.way,extras.way==='windway'?'mint':WORLD[extras.way].way?WAY_HOME[WORLD[extras.way].way-2]:'mistway');}}

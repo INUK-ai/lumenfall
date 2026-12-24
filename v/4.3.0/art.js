@@ -15,6 +15,7 @@ import { BREATH, FOE } from './foes.js';
 import { STAR_ROOMS } from './story.js';
 import { KEEPER_RAMP, tickKeeper, resetKeeper, drawKeeper, hoodTip } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
+import { IAN_LIT, IAN_RAMP, drawIanFigure } from './ian.js';
 setFrame(480,270);
 
 export const COLORS={gold:0xe8c788,mint:0xa5d7bd,pale:0xe3e2b9,dark:0x101c22,teal:0x447b75,spore:0x6be3d4};
@@ -42,7 +43,7 @@ const LAMP=hexToLinear(0xffc782),COOL=hexToLinear(0xbcdcd6),KEEPER=hexToLinear(0
 const MIX=mixRamps([STONE.slice(3,14)],[LAMP.map(v=>v*.8),COOL.map(v=>v*.65)],{fill:[.14,.18,.17],steps:10});
 // (v4.2) the keeper's own cloth, and the same cloth in the dark, by a lamp and in full light: without them the snap speckles it
 const CLOTH=(k,g,b)=>KEEPER_RAMP.map(c=>{const m=(v,q)=>Math.min(255,Math.round(v*q));return m(c>>16,k*1.04)<<16|m(c>>8&255,k*g)<<8|m(c&255,k*b);});
-registerPalette('garden',buildPalette({ramps:[KEEPER_RAMP,[0x6c7060,0x8c8d78,0xa6a58f,0xb9b69f,0xc9bf9c],CLOTH(.55,.98,.9),CLOTH(.8,.98,.85),CLOTH(1.1,1,.88),CLOTH(.62,.92,.78),CLOTH(.95,.94,.8),STONE,MOSS,WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]}));
+registerPalette('garden',buildPalette({ramps:[KEEPER_RAMP,IAN_RAMP,IAN_LIT,[0x6c7060,0x8c8d78,0xa6a58f,0xb9b69f,0xc9bf9c],CLOTH(.55,.98,.9),CLOTH(.8,.98,.85),CLOTH(1.1,1,.88),CLOTH(.62,.92,.78),CLOTH(.95,.94,.8),STONE,MOSS,WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]}));
 /** The ramps a pixel map may name (sprites.js). */
 // the mist an echo and a memory are made of (v2.8, the art bot): never the gold of a shard
 const ECHO=[0x3b6664,0x6ea692,0xa5d7bd,0xe6fff0];
@@ -1255,9 +1256,9 @@ export function drawBud(r,t,bloom=0){
 export function drawBlade(r){
   if(SWING.k<=0)return;
   const R=explorer.R;R.at(R.J.handU[0],R.J.handV[0],HAND);
-  const face=R.pose.turn<0?-1:1,x0=Math.round(explorer.x+HAND[0]),y0=Math.round(explorer.y+HAND[1]);
-  let dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),L=12;
-  if(!SWING.down){dx=Math.round(explorer.x)+face*SWING.x-x0;dy=Math.round(explorer.y)-SWING.y-y0;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;L=Math.min(d,19)*SWING.k;if(L<3)return;}
+  const face=R.pose.turn<0?-1:1,hx=Math.round(explorer.x+HAND[0]),hy=Math.round(explorer.y+HAND[1]);
+  let x0=hx,y0=hy,dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),L=12;
+  if(!SWING.down){dx=Math.round(explorer.x)+face*SWING.x-x0;dy=Math.round(explorer.y)-SWING.y-y0;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;L=Math.min(d-2,17)*SWING.k;if(L<2)return;x0=Math.round(hx+dx*2);y0=Math.round(hy+dy*2);}   // (out of the fist, not over it)
   // (v4.1) drawn up from below, the point runs along the floor and not through it
   const st=explorer.states.state,low=!SWING.down&&st!=='rise'&&st!=='apex'&&st!=='fall'?Math.round(explorer.y)-2:1e9,at=k=>Math.min(low,Math.round(y0+dy*k)),B=Math.max(1,L-5);
   r.batch.style(styles.blade);
@@ -1470,7 +1471,7 @@ export function drawHomeFire(r,x,y,t,age,n){
   const b=r.batch,cy=y-55;
   if(age>=.9){drawBeacon(r,x,y,t,['leaf','tide'],true);return;}
   b.style(styles.glow);
-  if(age<0){                                                         // the lantern room is cold: what is left of the fire is in his hands (drawShield)
+  if(age<0){                                                         // the lantern room is cold: what is left of the fire is in his hands (drawIanPerson)
     r.fx.style(FX_ADD);for(let i=0;i<2;i++){const p=(t*.5+i*.5)%1;r.fx.rect(x+(i?1:-1),Math.round(cy-3-p*14),1,1,0x5c7b7d,.5*(1-p));}
     return;
   }else{
@@ -2316,53 +2317,36 @@ export function drawScrap(r,s,t){
 /** Him once the cloak is gone (the art bot's section 1): the engine's biped rig, bare-headed, a hood of haze and a
  *  bronze tabard, kneeling to the beacon as the light breaks, then rising; by the answer he sits (the window kept shut)
  *  or stands looking up at it (opened). pose: { k: 'fold' | 'kneel' | 'stand' | 'sit' | 'look', a, rise } */
-// (v3.4.1) his clothes by day. The vest was a narrow front panel in v3.4 and lay behind the arm he holds to the fire, so
-// torso and sleeves read as one ivory lump: now the torso is the vest and only the sleeves are the shirt. The art bot: the
-// cloak's navy, bluer than the green-grey wall behind him; a leather belt; trousers of another hue than the vest.
-const VEST=rampFrom([0x172332,0x24384a,0x324c66,0x43607a],4),TROUSERS=rampFrom([0x26221d,0x3c3a32,0x4f4638,0x6a5d49],4),SHIRT=IVORY.slice(0,4);
+// What is seen of him is drawn over the rig's joints (ian.js, v4.3), as the keeper is.
 export const ianFigure=createHero({
-  H:28,skin:SHIRT,top:VEST,legs:TROUSERS,shoes:BOOT,hair:BOOT,hairLen:.08,   // (the art bot, Gemini: he read as a green-hooded post)
-  parts:{armNear:{ramp:SHIRT,layer:'front'},armFar:{ramp:SHIRT,dim:1,layer:'front'},belt:{ramp:rampFrom([0x2a1d15,0x38281c,0x4a3626],3),layer:'body'}},
-  add(fig,J,layer){                                                  // the belt: one row across the waist, bending with him
-    if(layer!=='body')return;
-    const c=Math.cos(J.bow),n=Math.sin(J.bow),h=1.4,w=3.6;
-    fig.line(-w*c+h*n,J.hipV+w*n+h*c,w*c+h*n,J.hipV-w*n+h*c,fig.part.belt);
-  },
-  outline:0x15282b,selout:true,head:.25,build:.92,hem:.36,folds:1,face:true,name:'ian',
-  cloth:{joint:'neck',ramp:HAZE.slice(2,7),n:4,w0:3.5,w1:1.5,gravity:170,breeze:1,rise:1,flutter:3,carry:.9,knot:false},
+  H:31,skin:VOID,top:TUNIC,outline:0x15282b,head:.25,build:.92,hem:.36,name:'ian',
   ground:(x,y)=>(groundProbe?groundProbe(x,y):NaN),
 });
-const IAN_ANIM={x:0,y:0,vx:0,vy:0,facing:1,grounded:true},IAN_AT={x:NaN,t:-1,crouch:0,bow:0};
-export function drawIanPerson(r,x,footY,t,pose){
+const IAN_ANIM={x:0,y:0,vx:0,vy:0,facing:1,grounded:true},IAN_AT={x:NaN,t:-1,crouch:0,bow:0,sit:0,wrap:0};
+export function drawIanPerson(r,x,footY,t,pose,night=false){
   if(pose.a<.3)return;                                               // (in a room still dark he is seen only by a light)
   const face=x<500?1:-1;                                             // (toward the beacon at x 500, from either side of it)
-  if(pose.k==='fold'){const spr=SPR.IAN3_C;drawRuns(r.batch,spr,x,footY,face<0,styles.ianBody,styles.gloomEye);return;}
-  const dt=IAN_AT.t<0?1/60:Math.max(0,Math.min(.05,t-IAN_AT.t));IAN_AT.t=t;
-  if(IAN_AT.x!==x){IAN_AT.x=x;ianFigure.reset(x,footY,face);IAN_AT.crouch=6;IAN_AT.bow=.28;}
+  if(pose.k==='fold'){IAN_AT.x=NaN;const spr=SPR.IAN3_C;drawRuns(r.batch,spr,x,footY,face<0,styles.ianBody,styles.gloomEye);return;}
+  const want=pose.k==='kneel'?[1+5*(1-(pose.rise||0)),.10+.18*(1-(pose.rise||0))]:pose.k==='sit'?[0,.16]:pose.k==='look'?[0,-.12]:pose.k==='shield'?[4.5,.42]:[1,.10];   // (Gemini: risen, a little of the bow stays)
+  const since=t-IAN_AT.t,dt=IAN_AT.t<0?1/60:Math.max(0,Math.min(.05,since));IAN_AT.t=t;
+  if(IAN_AT.x!==x||since<0||since>.25){                              // seen anew (another place, out of the cloak, back in the room): already as he is
+    IAN_AT.x=x;ianFigure.reset(x,footY,face);IAN_AT.crouch=want[0];IAN_AT.bow=want[1];IAN_AT.sit=pose.k==='sit'?1:0;IAN_AT.wrap=pose.k==='shield'?1:0;}
   IAN_ANIM.x=x;IAN_ANIM.y=footY;IAN_ANIM.facing=face;
   ianFigure.update(dt,IAN_ANIM);
-  const want=pose.k==='kneel'?[1+5*(1-(pose.rise||0)),.10+.18*(1-(pose.rise||0))]:pose.k==='sit'?[0,.16]:pose.k==='look'?[0,-.12]:pose.k==='shield'?[4.5,.42]:[1,.10];   // (Gemini: risen, a little of the bow stays)
-  IAN_AT.crouch+=(want[0]-IAN_AT.crouch)*Math.min(1,dt*10);IAN_AT.bow+=(want[1]-IAN_AT.bow)*Math.min(1,dt*10);   // (eased: nothing snaps)
-  const P=ianFigure.R.pose;P.crouch+=IAN_AT.crouch;P.bow+=IAN_AT.bow;
-  if(pose.k==='sit')P.legs='sit';                                    // (Gemini: a crouch read as a squat; on the beacon's step)
-  if(pose.k!=='look'){P.hands[0]=4.2;P.hands[1]=pose.k==='sit'?11:13.5;}
-  if(pose.k==='sit'){P.hands[2]=7.5;P.hands[3]=8.5;}                   // (Gemini) the far hand on his knees, its arm straight: left to the rig it stuck out behind his back like a wing   // (the art bot) the near hand out toward the fire, off the body
-  if(pose.k==='shield'){P.hands[0]=7.5;P.hands[1]=11.5;P.hands[2]=6;P.hands[3]=9.5;}   // (v3.9) bent over the last spark, both hands round it
+  const g=Math.min(1,dt*10),D=ianFigure.R.dims,P=ianFigure.R.pose;    // (eased: nothing snaps, and since v4.3 neither sitting down nor the cloak)
+  IAN_AT.crouch+=(want[0]-IAN_AT.crouch)*g;IAN_AT.bow+=(want[1]-IAN_AT.bow)*g;IAN_AT.sit+=((pose.k==='sit'?1:0)-IAN_AT.sit)*g;IAN_AT.wrap+=((pose.k==='shield'?1:0)-IAN_AT.wrap)*g;
+  const s=IAN_AT.sit,q=Math.min(1,Math.max(0,(IAN_AT.crouch-1)/5)),w=IAN_AT.wrap;
+  P.crouch+=IAN_AT.crouch+(D.hipV-D.H*.15)*s;P.bow+=IAN_AT.bow;P.legs='stand';
+  // the near hand out toward the fire, off the body (the art bot); the far one on the knee he gets up by, on both when he sits,
+  // and never behind his back like a wing (Gemini); both round the last spark (v3.9)
+  P.hands[0]=4.2+3.3*w;P.hands[1]=13.5-2.5*s-2*w;P.hands[2]=4+2.5*q+3.5*s;P.hands[3]=12.5-3*q-4*s;
   ianFigure.R.build();
-  ianFigure.draw(r);
-  if(pose.k==='shield')drawShield(r,x,footY,face,t,!!pose.spark);
+  drawIanFigure(r,ianFigure.R,x,footY,pose.k==='look',IAN_AT,t,night,!!pose.spark);
+  if(pose.k==='shield'&&pose.spark)drawSpark(r,x,footY,face,t);
 }
-/** (v3.9, the art bot) His cloak drawn round to the front over both hands, and in its hollow the last of the home fire. */
-const SHIELD=[[-4,3],[-5,6],[-6,8],[-6,10],[-7,11],[-7,12],[-7,8],[-8,7],[-8,6],[-8,6],[-8,7],[-9,8],[-9,9],[-9,9],[-9,8]];
-function drawShield(r,x,footY,face,t,spark){
-  const b=r.batch,tk=Math.floor(t*8),at=(l,w)=>face>0?x+l:x-l-w;
-  b.style(styles.ianBody);
-  SHIELD.forEach(([l,g],i)=>{
-    const y=footY-17+i,w=g-l;b.rect(at(l,w),y,w,1,i<4?0x24484f:0x1a3640);b.rect(at(l,1),y,1,1,0x5f8c80);
-    b.rect(at(l+3+(i>>2),1),y,1,1,0x0d202c);if(i>6)b.rect(at(l+8+(i>>3),1),y,1,1,0x0d202c);
-    b.rect(at(g-1,1),y,1,1,spark&&i>1&&i<12?0xd8b373:0x3b6664);
-  });
-  if(!spark)return;
+/** (v3.9, the art bot) In the hollow of his cloak, the last of the home fire. */
+function drawSpark(r,x,footY,face,t){
+  const b=r.batch,tk=Math.floor(t*8);
   const sx=x+face*12,sy=footY-10;
   b.style(styles.glow);b.rect(sx-1,sy,3,2,0xb86b42);b.rect(sx-(tk%3?1:0),sy-2,2,3,0xebad6d);b.rect(sx,sy-1,1,2,0xffe6ad);
   r.fx.style(FX_ADD);for(let i=0;i<3;i++){const q=(t*.6+i*.333)%1;r.fx.rect(sx+(i-1)*2,Math.round(sy-3-q*12),1,1,0xebad6d,.6*(1-q));}
