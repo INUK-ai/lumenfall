@@ -6,7 +6,7 @@
 export const LOG_VERSION = 1;
 export const LIMITS = Object.freeze({ runs: 12, events: 400, duels: 40, sessions: 60, bytes: 96 * 1024 });
 const JOURNEYS = new Set(['day', 'night', 'far']);
-const TYPES = new Set(['room', 'get', 'lamp', 'court', 'fall', 'lost', 'map', 'meet', 'answer', 'end']);
+const TYPES = new Set(['room', 'get', 'lamp', 'court', 'fall', 'lost', 'map', 'meet', 'answer', 'end', 'trial']);
 const ID = /^[a-z0-9-]{1,24}$/;
 const NUMBER = /^[a-z0-9-]{8,36}$/i;                                     // a random number: a run's, a player's
 const RULES = new Set(['normal', 'gentle', 'harsh']);
@@ -127,7 +127,7 @@ export function createLog({ key = 'lumenfall.log.v1', storage, now = () => Date.
       if (v[0] === 1) push(t, 'room', id); else touched();
     },
     /** One of: get (an ability or a seal: its id), lamp (how many are lit), court (a far lighthouse lit: its court),
-     *  fall (the room), lost (the room: 90 s with nothing found), meet (1 when he was parried), answer, end. */
+     *  fall (the room), lost (the room: 90 s with nothing found), trial (drop-1, drop-2, act-1, act-2: the wind's), meet (1 when he was parried), answer, end. */
     mark(type, t, a = null) {
       if (!run || !TYPES.has(type) || type === 'room' || type === 'map') return;
       if (type === 'answer') run.answer = a === 'open' ? 'open' : 'answer';
