@@ -78,6 +78,21 @@ function skirt(x0,y0,x2,y2,w0,w1,wm){
     else{const X=Math.round(x-w*.5),Y=Math.round(y)-1;put(X,Y,m,3,SK1);put(X+m,Y,d-m,3,SK2);put(X+d,Y,w-d,3,SK3);}
   }
 }
+/** An arm (v4.2.1): the dress's own sleeve, wider at the cuff, and a gloved hand at (x1, y1). It comes out from under the
+ *  petals. Drawn in the petals' cloth it read as the mantle itself growing an arm (the player). */
+function arm(x0,y0,x1,y1,c,d,g){
+  const L=Math.hypot(x1-x0,y1-y0)||1,k=Math.max(0,L-2)/L,dx=(x1-x0)*k,dy=(y1-y0)*k,flat=Math.abs(dx)>=Math.abs(dy),n=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/2));
+  for(let i=0;i<=n;i++){
+    const s=i/n,X=Math.round(x0+dx*s)-1,Y=Math.round(y0+dy*s)-1,w=s>.55?4:3;
+    if(flat){put(X,Y,2,w-1,c);put(X,Y+w-1,2,1,d);}else{put(X,Y,w-1,2,c);put(X+w-1,Y,1,2,d);}
+  }
+  put(Math.round(x1)-1,Math.round(y1)-1,2,2,g);
+}
+/** The petals lie over a lifted arm as far as the elbow and hang from it. */
+function drape(x0,y0,x1,y1){
+  const n=5;
+  for(let i=0;i<=n;i++){const s=i/n*.5,X=Math.round(x0+(x1-x0)*s)-1,Y=Math.round(y0+(y1-y0)*s)-2,h=5-(i>>1);put(X,Y,2,h-1,i<3?PET+IV1:PET+IV2);put(X,Y+h-1,2,1,PET+IV3);}
+}
 /** The keeper into the little frame G. */
 function paint(E){
   const R=E.R,J=R.J,P=R.pose,f=S.f,ll=R.dims.ll,run=E.states.state==='run';
@@ -99,15 +114,14 @@ function paint(E){
   }
   const k=Math.min(1,Math.abs(S.hx)/14),hemY=Math.min(-2,-2-S.lift);
   skirt(wx-f*.5,wy-1,wx+S.hx,P.air>2?Math.min(wy+13-S.lift,-1):hemY,7,10-5*k,1.6*k);
-  // the arm with the lantern, the petals, the hood, the free arm
-  R.at(J.handU[1],J.handV[1],A);limb(nx+f*3,ny+5,Math.round(A[0]),Math.round(A[1]),f>0?IV3:IV2);
-  put(Math.round(A[0])-(f>0?0:1),Math.round(A[1]),2,1,DARK);
+  // the arm with the lantern, the petals over it, the hood, the free arm
+  R.at(J.handU[1],J.handV[1],A);arm(nx+f*2,ny+6,A[0],A[1],SK1,SK3,BRZ);
   const M=S.mantle;mapped(M[0],M[1],0,nx,ny+2,f,.56);
   for(let y=ny+2+OY;y<ny+11+OY;y++)for(let x=nx+OX-9;x<nx+OX+10;x++){const i=y*W+x;if(G[i]>=IV1&&G[i]<=IV3)G[i]+=PET;}   // the petals are ink of their own: by night they stand back from the hood
   put(f>0?nx:nx-3,ny+1,4,1,BRZ);put(f>0?nx-2:nx+1,ny+1,2,1,IV3);
   const T=S.head;mapped(T[0],T[1],T[2],nx,ny,f,.58);
   if(P.blink)for(let i=0;i<G.length;i++)if(G[i]===EYE)G[i]=DARK;
-  if(P.hands[0]===P.hands[0]){R.at(J.handU[0],J.handV[0],A);limb(nx-f,ny+5,Math.round(A[0]),Math.round(A[1]),S.cut?IV1:IV2);put(Math.round(A[0])-1,Math.round(A[1])-1,2,2,DARK);}
+  if(P.hands[0]===P.hands[0]){R.at(J.handU[0],J.handV[0],A);arm(nx,ny+5,A[0],A[1],SK1,SK3,BRZ);drape(nx-f,ny+5,A[0],A[1]);}
   TIP[0]=nx-f;TIP[1]=ny-11;
 }
 /** Draw the keeper at the rig's drawn root. @param {any} glow the style of the eye @param {boolean} night by lantern light only */

@@ -1255,9 +1255,9 @@ export function drawBud(r,t,bloom=0){
 export function drawBlade(r){
   if(SWING.k<=0)return;
   const R=explorer.R;R.at(R.J.handU[0],R.J.handV[0],HAND);
-  const face=R.pose.turn<0?-1:1,x0=Math.round(explorer.x+HAND[0]),y0=Math.round(explorer.y+HAND[1]);
-  let dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),L=12;
-  if(!SWING.down){dx=Math.round(explorer.x)+face*SWING.x-x0;dy=Math.round(explorer.y)-SWING.y-y0;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;L=Math.min(d,19)*SWING.k;if(L<3)return;}
+  const face=R.pose.turn<0?-1:1,hx=Math.round(explorer.x+HAND[0]),hy=Math.round(explorer.y+HAND[1]);
+  let x0=hx,y0=hy,dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),L=12;
+  if(!SWING.down){dx=Math.round(explorer.x)+face*SWING.x-x0;dy=Math.round(explorer.y)-SWING.y-y0;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;L=Math.min(d-2,17)*SWING.k;if(L<2)return;x0=Math.round(hx+dx*2);y0=Math.round(hy+dy*2);}   // (out of the fist, not over it)
   // (v4.1) drawn up from below, the point runs along the floor and not through it
   const st=explorer.states.state,low=!SWING.down&&st!=='rise'&&st!=='apex'&&st!=='fall'?Math.round(explorer.y)-2:1e9,at=k=>Math.min(low,Math.round(y0+dy*k)),B=Math.max(1,L-5);
   r.batch.style(styles.blade);
