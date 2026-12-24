@@ -53,7 +53,7 @@ export const MEMORIES=[
   {id:'canopy:a',room:'canopy',era:'ago',gate:'reach',x:470,y:168,title:'식지 않는 초록',text:'지상의 겨울이 길어질수록 사람들은 이 유리 지붕 아래 모여 식지 않는 초록을 나누어 보았다.'},
   {id:'canopy:b',room:'canopy',era:'night',gate:'light',x:740,y:240,title:'따뜻한 잎맥 하나',text:'유리가 서리에 덮이던 날, 세라는 시든 잎 사이에서 아직 따뜻한 잎맥 하나를 골라 인장을 빚었다.'},
   {id:'canopy:c',room:'canopy',era:'after',gate:'awake',x:730,y:134,title:'유리에 비친 웃음',text:'온실 가득 금빛이 차오르자, 유리창 너머로 낡은 망토를 여민 이웃이 웃던 얼굴이 고요히 비쳤다.'},
-  {id:'depths:a',room:'depths',era:'ago',gate:'reach',x:440,y:152,title:'거꾸로 오르는 물',text:'수차가 돌던 시절, 한 이웃이 돌계단에 앉아 "이 물은 어디서 오느냐"고 오린에게 자주 물었다.'},
+  {id:'depths:a',room:'depths',era:'ago',gate:'reach',x:540,y:164,title:'거꾸로 오르는 물',text:'수차가 돌던 시절, 한 이웃이 돌계단에 앉아 "이 물은 어디서 오느냐"고 오린에게 자주 물었다.'},
   {id:'depths:b',room:'depths',era:'night',gate:'light',x:500,y:244,title:'축에 끼운 인장',text:'수문이 잠기고 바퀴가 멈춘 뒤에도, 오린은 물결의 인장을 수차 축에 끼워 둔 채 자리를 지켰다.'},
   {id:'depths:c',room:'depths',era:'after',gate:'awake',x:400,y:244,title:'되살아난 깊은 물',text:'수차가 천천히 돌기 시작하자, 잠겨 있던 깊은 물이 빛을 머금고 일곱 방의 뿌리로 되살아났다.'},
 ];
@@ -113,7 +113,7 @@ export const ENCOUNTER={
   firstLantern:'그 불씨는 어디서 났지. 우리한테는 끝내 안 꺼내 주더니.',
   meet:'이름마저 다 잊기 전에 물어봐야겠어. 그 불, 누구 몫이야.',
   retreat:'…내 이름이 이, 뭐였지. 장미창 아래로 와. 거기서 끝내자.',
-  teach:'그가 달려들 때 마주 베면 망토가 벗겨져요',
+  teach:'장미창 아래에선, 내가 뛰어들 때 피하지 말고 마주 베어.',   // (v4.5, the design bot: the duel's one rule is his to say, not the screen's)
   // (the design bot) when the light holds him off in the meeting, and the scrap of cloak he leaves when parried
   light:'그 빛 뒤에 숨는군. 장미창 아래에도 그런 빛이 있을까.',
   scrap:'망토 자락에 청동빛 가루 한 점. 금 간 종 아래 서 있던 흔적 같다.',   // (the world bot: a rope reads as Taren the bell-ringer; he stood under the bell)
@@ -214,11 +214,13 @@ export function memoriesHere(room,ctx,story){
   return MEMORIES.filter(m=>m.room===room&&!story.memories.includes(m.id)&&(
     m.gate==='awake'?ctx.night&&ctx.awake:m.gate==='light'?ctx.night&&ctx.held>=LIGHT_NEEDED:!ctx.night));
 }
+/** (v4.6) What Orin says over the channel once its water is back, on the first journey. */
+const FLOWING={aqueduct:['허, 물소리군. 저 아래 물레를 도로 돌린 게 자네인가.','뗏목은 그냥 두게. 건널 사람이 또 올지 누가 아나.']};
 /** What an echo says now: on the first journey, in a dark room of the long night, or in a room that is awake. */
 export function echoOf(room,ctx){
   const e=ctx.open&&ECHOES_OPEN[room]||ECHOES[room];if(!e)return null;
   const after=ctx.truth&&(ctx.open?AFTER_OPEN_LINES:AFTER_LINES)[room];
-  return {who:e.who,name:PEOPLE[e.who],x:e.x,y:FLOOR,lines:after||(ctx.awake?e.awake:ctx.night?e.night:e.day)};
+  return {who:e.who,name:PEOPLE[e.who],x:e.x,y:FLOOR,lines:after||(ctx.awake?e.awake:ctx.night?e.night:ctx.flow&&FLOWING[room]||e.day)};
 }
 /** (v3.4, Q8) The far keepers where the window was opened: built once, so that the lines an echo is saying keep
  *  their identity (main.js starts an echo over only when its lines change). */
@@ -321,7 +323,7 @@ export const VISIONS={
   'canopy:a':{cast:[['folk',530,232,'stand'],['child',552,232,'stand'],['elder',574,232,'stand']],event:true,marks:['rise'],light:0xe0f0a8},
   'canopy:b':{cast:[['sera',778,FLOOR,'raise']],marks:['embers'],light:0x88a8e0,dim:true},
   'canopy:c':{cast:[['far',664,258,'stand','far'],['far',690,258,'stand','far']],marks:['fall'],light:0xffdc90,spot:[722,152]},
-  'depths:a':{cast:[['orin',350,FLOOR,'raise']],event:true,marks:['rise'],light:0x80d8c8},
+  'depths:a':{cast:[['orin',512,FLOOR,'raise']],event:true,marks:['rise'],light:0x80d8c8},
   'depths:b':{cast:[['orin',452,FLOOR,'raise']],marks:['close'],light:0x5068a0,dim:true},
   'depths:c':{cast:[['orin',366,FLOOR,'walk']],marks:['beam'],light:0xc8f0c0},
 };
