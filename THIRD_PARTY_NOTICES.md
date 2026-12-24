@@ -24,7 +24,8 @@ Its package states `license: MIT` and names no copyright holder. The MIT terms, 
 Pixel-art effects, version 0.3.1 (https://github.com/patch-gg/pixelfx), MIT License, Copyright (c) 2026 Patch and
 Copyright (c) 2026 Hugo Duprez. Only `src/core` and the seven effects the game plays are included, unmodified. The full
 licence is `pixelfx/LICENSE`; its notices (work adapted from Sprite Fusion by Hugo Duprez and from Hollow Crown by
-rehan-remade, both MIT) are in `pixelfx/NOTICE.md`.
+rehan-remade, both MIT) are in `pixelfx/NOTICE.md`. The crescent in `cuts.js` is adapted from its sword slash, which is adapted
+from Sprite Fusion's open-source slash (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez.
 
 ## Fonts — `fonts/`
 
