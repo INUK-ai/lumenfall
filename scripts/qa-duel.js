@@ -32,7 +32,7 @@
   const idle=await duelBot(30*60,{bot:'idle',meet:true});
   for(let k=0;k<200&&state().meet;k++)__px.step(1);
   const kept=JSON.parse(localStorage.getItem(NIGHT));
-  check('v3.4: after seven lanterns he meets the keeper alone in the next dark room (never at home), says why, and after three charges let through he leaves; the meeting is kept and the next step is taught',at7===7&&!noMeetAtHome&&!!meet0&&said===ST.ENCOUNTER.meet&&idle.end&&idle.end.phase==='gone'&&idle.end.charges===3&&idle.hits>=1&&idle.hits<=3&&state().meet===null&&state().night.met&&kept.met===true&&state().hint==='meetTeach',{at7,noMeetAtHome,meet0,said,idle,met:state().night.met,hint:state().hint});
+  check('v3.4: after seven lanterns he meets the keeper alone in the next dark room (never at home), says why, and after three charges let through he leaves; the meeting is kept, and he himself says how to meet him',at7===7&&!noMeetAtHome&&!!meet0&&said===ST.ENCOUNTER.meet&&idle.end&&idle.end.phase==='gone'&&idle.end.charges===3&&idle.hits>=1&&idle.hits<=3&&state().meet===null&&state().night.met&&kept.met===true&&$('toast-body').textContent===ST.ENCOUNTER.teach&&$('hint').hidden,{at7,noMeetAtHome,meet0,said,idle,met:state().night.met,hint:state().hint});
   warp('belfry',300);__px.step(40);
   check('v3.4: once met, he does not come again before the duel',state().meet===null,state().meet);
   // the same meeting answered with a cut as he comes: he loses a scrap of cloak and goes at once
@@ -41,7 +41,7 @@
   __lumen.start('night');__px.step(3);warp('aqueduct',300);__px.step(40);
   const met1=state().meet,cue=await duelBot(30*60,{bot:'cue',meet:true});const leaving=state().meet;
   for(let k=0;k<200&&state().meet;k++)__px.step(1);
-  check('v3.4: cut as he comes in the meeting, he loses a scrap of cloak and goes at once; the meeting is kept',!!met1&&cue.end&&cue.end.phase==='won'&&cue.end.charges<3&&leaving&&leaving.left>=0&&state().meet===null&&state().night.met&&state().hint!=='meetTeach',{cue,leaving,met:state().night.met,hint:state().hint});
+  check('v3.4: cut as he comes in the meeting, he loses a scrap of cloak and goes at once; the meeting is kept',!!met1&&cue.end&&cue.end.phase==='won'&&cue.end.charges<3&&leaving&&leaving.left>=0&&state().meet===null&&state().night.met&&$('toast-body').textContent===ST.ENCOUNTER.retreat,{cue,leaving,met:state().night.met,hint:state().hint});
   const fell=state().scrap;warp('belfry',300);__px.step(10);warp('aqueduct',300);__px.step(10);
   check('v3.4: the scrap of his cloak lies where it fell, and is still there when the room is entered again that night',fell&&fell.room==='aqueduct'&&fell.fall===1&&state().scrap&&state().scrap.room==='aqueduct'&&state().scrap.x===fell.x,{fell,now:state().scrap});
   for(const [id,r] of Object.entries(ROOMS))for(let i=0;i<r.lamps.length;i++){if(!state().lamps.includes(id+':'+i))strike(id,i);await breathe();}

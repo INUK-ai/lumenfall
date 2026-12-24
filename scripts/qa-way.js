@@ -122,7 +122,7 @@
   check('the last page tells the fire brought home',!$('ending').hidden&&/가져온 불씨 3\/5/.test($('end-stats').textContent),{stats:$('end-stats').textContent});
   $('keep-exploring').click();step(5);reload();
   check('read back, it stays ended: no road, no dark, no second ending',S().done&&F().way===4&&!F().chase&&$('ending').hidden&&S().room==='atrium'&&S().dark<.1,{way:F().way,dark:S().dark,room:S().room});
-  tap('map',1);{const t=$('atlas-rooms').textContent;check('the map keeps the three roots that were walked',W.WAY_HOME.every(id=>t.includes(FAR[id].name)),{t});}tap('map',1);
+  tap('map',1);{const known=Object.keys(__lumen.chart.seen);check('the map keeps the three roots that were walked',W.WAY_HOME.every(id=>known.includes(id)),{known});}tap('map',1);
 
   // --- a journey that had ended before v3.9 stays ended
   {reload(old=>{delete old.way;old.visited=old.visited.filter(v=>!W.WAY_HOME.includes(v));old.ended=true;return old;});

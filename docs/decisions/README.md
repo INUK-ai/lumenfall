@@ -64,6 +64,7 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D16 | 등지기는 벽과 같은 방식으로 그린다 | [0032](0032-keeper-drawn-like-the-walls.md) |
 | D17 | 사람 이안도 등지기와 같은 방식으로 그린다 | [0033](0033-ian-drawn-like-the-keeper.md) |
 | D18 | 발판과 두 보스도 같은 알갱이로 그린다 | [0034](0034-ledges-and-bosses-in-the-same-grain.md) |
+| D19 | 알려 주지 않고, 알아보게 한다(읽지 않은 것의 빛, 직접 표시하는 지도, 동작) | [0035](0035-the-player-finds-out.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 

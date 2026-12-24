@@ -94,9 +94,9 @@ test('the long night: every way is open from the start; the first journey keeps 
   assert.ok(can(night,'dash')&&can(night,'double'));
   assert.ok(!can(day,'dash')&&!can(day,'double'));
   assert.equal(canEnter(ROOMS.atrium.doors.find(d=>d.to==='canopy'),day),false);
-  assert.match(objective(night),/빛 조각/);
+  assert.match(objective(night),/^꺼진 등불 15개$/);
   // in the atrium its one shard is spent and two lanterns are dark: the room asks for light from elsewhere (v2.7)
-  assert.match(objective(sanitizeSave({gems:['atrium:0'],lamps:['atrium:0']},'night')),/다른 방에서 빛 조각/);
+  assert.doesNotMatch(objective(sanitizeSave({gems:['atrium:0'],lamps:['atrium:0']},'night')),/방에서|조각/);
   assert.match(objective(sanitizeSave({room:'garden',gems:['atrium:0'],lamps:['atrium:0']},'night')),/꺼진 등불 14개/);
 });
 test('the long night: every lantern hangs where the blade reaches it from the floor below',()=>{
@@ -305,7 +305,7 @@ test('v3.4: the night keeps the duel: the meeting after seven lanterns, the word
 test('v3.4: with all fifteen burning the line points to the beacon and him; once he is won, to the answer',()=>{
   const lamps=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),gems=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));
   const all=sanitizeSave({gems,lamps},'night'),won=sanitizeSave({gems,lamps,duelWon:true},'night');
-  assert.match(objective(all),/봉화에서 그가 기다립니다/);assert.ok(!won.ended&&won.duelWon);
+  assert.match(objective(all),/장미창 아래에서 그가 기다립니다/);assert.ok(!won.ended&&won.duelWon);
   assert.match(objective(won),/^그가 답을 기다립니다/);
   assert.match(objective(won,true),/^이안이 답을 기다립니다/,'once the keeper can call him by his name, the line does too (the world bot)');
   assert.match(objective(sanitizeSave({gems,lamps,ended:true},'night')),/긴 밤이 끝났습니다/);

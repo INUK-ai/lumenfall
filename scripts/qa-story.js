@@ -120,10 +120,10 @@
   warp('archive',500);__px.step(4);
   const before=[...S().here];
   __px.set({gems:['archive:0','archive:1','archive:2']});__px.step(2);
-  const shown=[...S().here],hinted=state().hint;
+  const shown=[...S().here],quietly=document.getElementById('hint').hidden;
   __px.set({gems:['archive:0','archive:1']});__px.step(2);
   const hidden=[...S().here];
-  check('a memory of that night shows itself only to a keeper who carries three shards',before.length===0&&JSON.stringify(shown)==='["archive:b"]'&&hinted==='lightmem'&&hidden.length===0,{before,shown,hinted,hidden});
+  check('a memory of that night shows itself only to a keeper who carries three shards',before.length===0&&JSON.stringify(shown)==='["archive:b"]'&&quietly&&hidden.length===0,{before,shown,quietly,hidden});
   __px.set({gems:['archive:0','archive:1','archive:2']});warp('archive',520);__px.set({gloom:{x:561,y:258,state:'charge',vx:0,vy:0,timer:.5}});__px.set({teleport:[555,254]});__px.step(3);
   const dusk=state().vision,held=state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'&&e.gloom!=='away');
   check('v2.9: in a dark room a vision keeps the dark, shows its figure as an ember, and its light throws the gloom back and holds it',dusk&&dusk.id==='archive:b'&&!dusk.lit&&dusk.ember&&held.length>0&&held.every(e=>e.gloom==='stun'&&Math.hypot(e.x-(state().x+5),e.y-(state().y+9))>=100&&e.x>=12&&e.x<=ROOMS.archive.width-12)&&state().dark>.5,{dusk,held,x:state().x,dark:state().dark});

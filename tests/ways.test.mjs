@@ -139,7 +139,7 @@ test('v3.6: the ways under the garden are not gardens: the story\'s seven rooms,
     const part=sanitizeSave({gems,lamps:all.slice(0,6),room:id,visited:[id]},'night'),full=sanitizeSave({gems,lamps:all,room:id},'night');
     assert.deepEqual(lightOf(part,id),[6,15]);assert.equal(awake(part,id),false);assert.equal(awake(full,id),true);
     assert.equal(part.room,id);assert.ok(part.visited.includes(id));assert.ok(objective(part).length>0);
-    assert.match(objective({...part,lamps:part.lamps}),/\/ 7$/);
+    assert.match(objective({...part,lamps:part.lamps}),/^꺼진 등불 \d+개$/);
   }
   assert.equal(sanitizeSave({room:'cellar',checkpoint:[387,254]}).room,'cellar');
   assert.deepEqual(sanitizeSave({room:'cellar',checkpoint:[387,254]}).checkpoint,[387,254]);

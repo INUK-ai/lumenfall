@@ -47,30 +47,19 @@ export const F={
   },
   /** Eight seconds of being seen, a message put before it, no showing for a count alone, and once more when nothing is found. */
   where(){
-    const on=()=>!$('whereabouts').classList.contains('quiet');
-    // (v4.0.2, the user: the words came up too often) a visit begins with the room's name, then what is asked; a room
-    // already known says neither again
-    const name=()=>!$('scene-heading').classList.contains('subtle');
-    $('confirm-restart').click();__px.step(2);const early=on(),named=name();quiet();let h=0;while(!on()&&h<900){__px.step(1);h++;}let t=0;while(on()&&t<1200){__px.step(1);t++;}
-    check('where and what: where a run begins the room name comes first, then what is asked for about eight seconds, then gone',!early&&named&&h<=900&&t>400&&t<=482,{early,named,h,t});
-    warp('garden',600);__px.step(2);const first=name();__px.step(400);warp('atrium',390);__px.step(2);const back=name();warp('garden',600);let words=0;for(let i=0;i<900;i++){__px.step(1);if(name()||on())words++;}
-    check('where and what: a room says its name the first time only; back in it neither name nor goal comes up',first&&!back&&!words,{first,back,words});
-    __px.step(60*60);const still=!on();let w=0;while(!on()&&w<60*40){__px.step(1);w++;}
-    check('where and what: again after 90 s in the room without a find, and not before',still&&on()&&w<60*21,{still,more:+(w/60).toFixed(1)});
-    let up=0;const says=new Set();for(let i=0;i<60*12;i++){__px.step(1);up+=on();}warp('atrium',300);for(let i=0;i<60*100;i++){__px.step(1);if(on()){up++;says.add($('objective').textContent);}}
-    check('where and what: only its eight seconds for one thing asked (a message may part them), in the next room too',up<=482,{up,says:[...says]});
+    // (v4.5) what is asked is not written over the play any more; the room's name is said the first time only
+    const name=()=>!$('scene-heading').classList.contains('subtle'),goal=()=>{const e=$('objective');return e.getClientRects().length>0;};
+    $('confirm-restart').click();__px.step(2);const named=name();warp('garden',600);__px.step(2);const first=name();__px.step(400);warp('atrium',390);__px.step(2);const back=name();warp('atrium',300);
+    let words=0;const lines=new Set();for(let i=0;i<60*150;i++){__px.step(1);if(name()||goal()||!$('hint').hidden){words++;lines.add($('hint').hidden?'-':$('hint').textContent);}}
+    check('a room says its name the first time only, and two and a half minutes of standing about bring up no words (but the one line, once, for a keeper the moth has struck twice)',named&&first&&!back&&words<=305&&[...lines].every(l=>l.startsWith('나방은 켜진 등불')),{named,first,back,words,lines:[...lines]});
     const u=$('pause-panel').hidden&&$('controls').closest('#pause-panel')&&$('save-state').closest('#pause-panel')&&$('chapter-name').closest('#pause-panel');
     check('the keys, the chapter and the state of the record are in the pause panel',u&&$('controls').textContent.includes('내려가기')&&$('save-state').textContent.length>3);
     return results.length;
   },
   hints(){
     __lumen.leaveToTitle();__lumen.start('night');__px.step(3);           // (the hints' clock starts with the title's button)
-    __lumen.forgetHint('drop');const g=W.ROOMS.garden.platforms.find(p=>p.kind==='ledge');
-    warp('garden',600);let before=false;for(let i=0;i<600;i++){__px.step(1);if($('hint').textContent.includes('아래로 내려가기')&&!$('hint').hidden)before=true;}
-    __px.set({teleport:[g.x+g.w/2,g.y-18]});let said=false;for(let i=0;i<1500&&!said;i++){__px.step(1);said=!$('hint').hidden&&$('hint').textContent.includes('아래로 내려가기');}
-    check('the key that drops through a ledge is said on the first ledge, not on the floor',said&&!before&&$('hint').querySelector('kbd'),{said,before});
-    __px.step(180);const told=()=>(JSON.parse(localStorage.getItem('lumenfall.qa.settings.v1')||'{}').told||[]).includes('drop');const kept=told();__lumen.forgetHint('drop');
-    check('(v4.0.2) a line of help that was read is kept by the browser, for the next visit too',kept&&!told(),{kept});
+    warp('garden',600);let said=0;for(let i=0;i<1500;i++){__px.step(1);said+=!$('hint').hidden;}
+    check('(v4.5) half a minute into a first night nothing has been taught',!said,{said});
         const put=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full');};
     __lumen.persist();let said2=0;for(let i=0;i<1800&&!said2;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))said2=1;}
     quiet();__lumen.persist();let twice=false;for(let i=0;i<600;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))twice=true;}
@@ -102,7 +91,7 @@ export const F={
     const name=`${innerWidth}x${innerHeight}`,ok=[];
     const reach=(panel,first,last)=>{const P=$(panel),box=P.querySelector('.pause-panel')||P;P.scrollTop=0;box.scrollTop=0;const a=rect($(first)).top>=-1;P.scrollTop=9999;box.scrollTop=9999;const z=rect($(last)).bottom<=innerHeight+1;ok.push([panel,a,z]);};
     __px.input.tap('pause');__px.step(3);reach('pause-panel','chapter-name','save-state');$('resume').click();__px.step(2);
-    __px.input.tap('map');__px.step(3);reach('map-panel','close-map','map-objective');$('close-map').click();__px.step(2);
+    __px.input.tap('map');__px.step(3);reach('map-panel','close-map','atlas');$('close-map').click();__px.step(2);
     __lumen.leaveToTitle();reach('intro','intro-keys','play-night');ok.push(['title',(()=>{$('intro').scrollTop=0;return rect(document.querySelector('#intro .eyebrow')).top>=-1;})(),true]);__lumen.start('night');__px.step(3);
     check(`${name}: every panel can be read from its first line to its last`,ok.every(o=>o[1]&&o[2]),ok);return results.length;
   },

@@ -40,7 +40,7 @@
     F.steer(840);I.hold('right');until(s=>s.x>806&&s.grounded,160);rel();check('and over the wall',state().x>800&&state().grounded&&state().y===254,{x:state().x,y:state().y});
     F.fly([{x:880,up:92},{x:760,land:true}]);I.hold('left');until(s=>s.x<690&&s.grounded,160);rel();check('and back over it from the other side',state().x<700&&state().grounded,{x:state().x,y:state().y});
     // from the deep: no leaf
-    await breathe();warp('deepdrain',300);I.tap('jump',14);step(15);I.hold('jump');step(30);check('in the deep the leaf does not open, and it says so',!state().gliding&&/잎이 펴지지/.test($('hint').textContent),$('hint').textContent);rel();
+    await breathe();warp('deepdrain',300);I.tap('jump',14);step(15);I.hold('jump');step(30);check('in the deep the leaf does not open, and nothing is explained',!state().gliding&&$('hint').hidden,$('hint').textContent);rel();
   };
   const second=async()=>{
     // ---- the bridge, both ways: the way alone (one who cannot be hurt is not noticed; play-day crosses it with every creature awake)
@@ -92,12 +92,12 @@
     fresh();warp('windnest',300);__px.set({trial:{act:1,rung:2}});warp('mistspan',1500);warp('windnest',300);check('one who leaves in the middle begins the trial again',state().trial&&state().trial.act===0,state().trial);
     // ---- the loft and the second heart
     // (the map bot) wings and dash also come to the ledge: the seed sleeps for one without the leaf
-    await breathe();fresh({abilities:['dash','double']});warp('seedloft',84,126,20);for(let k=0;k<120&&!$('prompt').textContent;k++)step(5);const asleep=/잠든 별씨/.test($('prompt').textContent);I.tap('interact',2);step(6);check('without the leaf the seed sleeps, and says what it asks for',asleep&&!state().abilities.includes('seedheart')&&state().hearts===5&&/잎새 활공을 익힌/.test($('toast').textContent),{p:$('prompt').textContent,t:$('toast').textContent,a:state().abilities});
+    await breathe();fresh({abilities:['dash','double']});warp('seedloft',84,126,20);for(let k=0;k<120&&!$('prompt').textContent;k++)step(5);const asleep=/잠든 별씨/.test($('prompt').textContent);I.tap('interact',2);step(6);check('without the leaf the seed sleeps, and says what it asks for',asleep&&!state().abilities.includes('seedheart')&&state().hearts===5&&/바람에 몸을 맡겨/.test($('toast').textContent),{p:$('prompt').textContent,t:$('toast').textContent,a:state().abilities});
     // (the map bot) set back on the ledge by the thorns, and off again at once: the leaf is not shut a second and a half later
     await breathe();fresh();warp('mistspan',150);I.hold('right');const hp0=state().health;until(s=>s.health<hp0,200);rel();step(1);{const hp=state().health;let shut=0,opened=false;I.hold('right');I.hold('jump');step(18);I.release('jump');step(1);I.hold('jump');for(let k=0;k<240&&!state().grounded;k++){step(1);if(state().gliding)opened=true;else if(opened&&!state().grounded&&state().y<230)shut++;}rel();check('off again at once after the thorns, the leaf stays open across the gap',opened&&!shut&&state().health===hp&&state().x>530,{opened,shut,hp:[hp,state().health],x:state().x});}
     // (the map bot) the map: where the keeper is, and the way that is still shut to a record with the seal and no leaf
-    await breathe();fresh();warp('mistspan',100);I.tap('map',2);step(4);{const el=document.querySelector('.atlas-room.path.active'),gold=el&&getComputedStyle(el).borderTopColor;check('on the map a high room one stands in is gold',gold==='rgb(216, 183, 124)',{gold});check('... and no way is marked as shut',!document.querySelector('.atlas-gate'),null);}I.tap('map',2);step(4);
-    fresh({abilities:['dash','double'],seals:['leaf']});warp('belfry',700);I.tap('map',2);step(4);check('the skylight of the belfry is marked ≋ for one without the leaf',document.querySelectorAll('.atlas-gate').length===1&&document.querySelectorAll('.atlas-connector.shut').length===1,document.querySelectorAll('.atlas-gate').length);I.tap('map',2);step(4);
+
+
     await breathe();fresh();warp('seedloft',600);__px.set({invulnerable:true});const lw=G.seedloft.winds.map(q=>(q[0]+q[1])/2);const ok=F.fly([{x:lw[0],up:150},{x:lw[1],up:76},{x:112,land:true}]);F.walk(90,4,120);step(10);check('over the thorns of the loft lies the second heart',ok&&state().hearts===6&&state().health===6,{ok,x:state().x,y:state().y,hearts:state().hearts});
     __px.set({abilities:['dash','double','stomp','heart','glide','seedheart'],health:7});step(5);__lumen.leaveToTitle();__lumen.start('day');step(20);check('with both hearts there are seven',state().hearts===7&&$('hearts').children.length===7,{h:state().hearts,n:$('hearts').children.length});
     // ---- a record of v3.9 with the leaf seal, and a finished one
@@ -106,7 +106,7 @@
     warp('windnest',300);check('... and finds no trial in the nest',!state().trial,state().trial);
     old({seals:['leaf','tide'],ended:true});check('a finished one stays finished',__lumen.save.ended&&state().seals.length===2,1);
     // ---- the map
-    I.tap('map');step(3);{const box=$('atlas-rooms').getBoundingClientRect(),els=[...document.querySelectorAll('.atlas-room')].map(e=>e.getBoundingClientRect()),out=els.filter(b=>b.bottom>box.bottom+1||b.right>box.right+1||b.top<box.top-1).length;let over=0;els.forEach((a,i)=>els.forEach((b,j)=>{if(j>i&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)over++;}));check('eighteen rooms on the map, inside it and none over another',els.length===18&&!out&&!over,{rooms:els.length,out,over});}I.tap('map');step(3);
+
     // ---- the long night is as it was
     __lumen.leaveToTitle();__lumen.start('night');step(20);__px.set({warp:{room:'windnest',x:300,y:254}});step(10);const no=state().room;warp('canopy',750,134);__px.set({invulnerable:true});I.tap('jump',14);step(17);I.hold('jump');step(60);const g=state().gliding,r=state().room;rel();
     check('the long night has no high rooms, no leaf and five hearts',no!=='windnest'&&!g&&r==='canopy'&&state().hearts===5,{no,g,r,h:state().hearts});

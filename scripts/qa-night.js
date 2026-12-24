@@ -64,8 +64,7 @@
   warp('atrium',560);__px.step(70);                                 // away from the burning lantern: its light is a safe place
   __px.set({gloom:{x:605,y:250,state:'orbit',cool:0,angle:0}});__px.step(4);
   const folded=state().enemies.find(e=>e.gloom).gloom;
-  // (told once per visit: the moth already folded at the edge of the resting light while the keeper stood still)
-  check('the first time a gloom moth folds the keeper is told what its touch costs and where it is safe',/쉼터 곁은 안전/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent);
+  check('(v4.5) the first moth that folds is not explained',document.getElementById('hint').hidden,document.getElementById('hint').textContent);
   __px.step(60);
   check('the gloom moth folds, then strikes',folded==='fold'&&state().health===4,{folded,health:state().health});
   check('its touch knocks one unspent shard back to where it was found',state().held===before-1&&!__lumen.save.gems.includes('atrium:0'),{held:state().held,gems:__lumen.save.gems.length});
@@ -79,8 +78,7 @@
   __px.input.tap('attack',2);__px.step(20);const one=state().enemies.find(e=>e.gloom);
   __px.set({gloom:{x:530,y:263,state:'stun',timer:9}});
   __px.input.tap('attack',2);__px.step(20);const two=state().enemies.find(e=>e.gloom);
-  { const said=document.getElementById('hint').textContent;
-    check('two cuts drive it off, and the first time the keeper is told it stays away until the room is left',one.hp===1&&two.gloom==='gone'&&/이 방을 나갈 때까지 돌아오지 않아요/.test(said)&&!document.getElementById('hint').hidden,{one,two,said}); }
+  check('two cuts drive it off, and nothing is explained',one.hp===1&&two.gloom==='gone'&&document.getElementById('hint').hidden,{one,two});
   { __px.step(440);                                                  // (v3.3: it used to gather again 6 s later)
     const live=()=>state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'),stays=live().length,dark=state().dark;
     warp('garden',860);warp('atrium',500);__px.step(2);const back=live();
@@ -152,7 +150,7 @@
   __lumen.leaveToTitle();__lumen.start('night');__px.step(3);
   check('the night is as it was left',state().mode==='night'&&state().lamps.length===15&&state().done&&state().room==='atrium',{mode:state().mode,lamps:state().lamps.length,room:state().room});
   __px.input.tap('map');__px.step(2);
-  check('the map shows every room awake',document.querySelectorAll('.atlas-room.awake').length===7&&document.querySelectorAll('.atlas-connector').length===12,{awake:document.querySelectorAll('.atlas-room.awake').length});
+  { const g=document.getElementById('atlas').getContext('2d'),V=__lumen.map.view,D=g.getImageData(0,0,V.w,V.h).data;let warm=0,cold=0;for(let i=0;i<D.length;i+=4){const c=D[i]<<16|D[i+1]<<8|D[i+2];warm+=c===0x3a3b2b;cold+=c===0x23302d;}check('on the map the rooms that are awake are warm',warm>2000&&warm>cold,{warm,cold}); }
   __px.input.tap('map');__px.step(2);
   document.getElementById('confirm-restart').click();__px.step(2);
   check('starting the night again clears only the night',state().lamps.length===0&&state().held===0&&JSON.parse(localStorage.getItem('lumenfall.qa.v1')).abilities.includes('dash'),{lamps:state().lamps});

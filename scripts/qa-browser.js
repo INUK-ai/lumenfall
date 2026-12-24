@@ -78,7 +78,7 @@
   check('completion persisted',__lumen.save.ended,__lumen.save.ended);
   check('the ending hands the keyboard to its button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
   document.getElementById('keep-exploring').click();__px.input.tap('map');__px.step(2);
-  check('the map shows every way, the opened sluice too, and those of the deep',document.querySelectorAll('.atlas-connector').length===21,document.querySelectorAll('.atlas-connector').length);
+  check('the map opens on the room one stands in',!document.getElementById('map-panel').hidden&&document.getElementById('map-where').textContent==='고요한 등대',document.getElementById('map-where').textContent);
   __px.input.tap('map');__px.step(2);
   // (v4.1) the cuts: pressed on they go round three motions, after a wait it is the first again; in the air another; out of a dash the thrust
   {const cut=(w=0)=>{__px.step(w);__px.input.tap('attack',2);__px.step(2);return state().cut;},chain=()=>{warp('atrium',300);__px.step(60);};

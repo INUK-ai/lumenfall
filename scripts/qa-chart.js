@@ -1,0 +1,75 @@
+// v4.5 in the real app at ?test=1: the keeper's own map (walked, marked, kept), the stones that were not read yet, the
+// chronicle's unread pages, and that nothing on the screen explains or gives a place away.
+(async()=>{
+  const W=await import('/world.js'),A=await import('/atlas.js');
+  const S=()=>__px.state(),step=n=>__px.step(n),$=id=>document.getElementById(id),results=[],I=__px.input;
+  const check=(name,pass,evidence)=>results.push({name,pass:!!pass,evidence});
+  const warp=(room,x,y=254)=>{I.releaseAll();__px.set({warp:{room,x,y}});step(30);};
+  const again=(mode='day')=>{__px.set({journey:mode});step(3);$('confirm-restart').click();step(3);};
+  const map=()=>{I.tap('map',2);step(4);},px=()=>{const V=__lumen.map.view,D=$('atlas').getContext('2d').getImageData(0,0,V.w,V.h).data,n={};for(let i=0;i<D.length;i+=4)if(D[i+3]){const k=(D[i]<<16|D[i+1]<<8|D[i+2]).toString(16);n[k]=(n[k]||0)+1;}return n;};
+  const click=(x,y,type='mouse')=>{const b=$('atlas').getBoundingClientRect(),V=__lumen.map.view;$('atlas').dispatchEvent(new PointerEvent('click',{bubbles:true,pointerType:type,clientX:b.left+(x+.5-V.x)/V.w*b.width,clientY:b.top+(y+.5-V.y)/V.h*b.height}));};
+  const kept=mode=>JSON.parse(localStorage.getItem(`lumenfall.qa${mode==='day'?'':'.'+mode}.v1.chart`)||'null');
+  __px.pause(true);again();
+
+  // ---- walked
+  const seen=()=>__lumen.chart.seen;step(20);
+  const m0=seen().atrium;check('a new journey knows only the ground about the keeper',Object.keys(seen()).join()==='atrium'&&m0>0&&m0<A.fullMask(W.ROOMS.atrium),{seen:seen()});
+  map();const f=$('game-frame').getBoundingClientRect(),p=document.querySelector('.chart').getBoundingClientRect(),cv=$('atlas').getBoundingClientRect(),V=__lumen.map.view,scale=cv.width*devicePixelRatio/V.w;
+  check('the map lies whole in the picture, each of its px a whole number of screen px',!$('map-panel').hidden&&p.left>=f.left-1&&p.right<=f.right+1&&p.top>=f.top-1&&p.bottom<=f.bottom+1&&Math.abs(scale-Math.round(scale))<.02&&scale>=1,{scale,panel:[p.width,p.height],frame:[f.width,f.height]});
+  check('it names the room one is in and no other, asks for nothing and lists nothing',$('map-where').textContent===W.ROOMS.atrium.name&&$('map-names').children.length===1&&!/인장|조각|목표|세요/.test(document.querySelector('.chart').innerText.replace($('map-note').innerText,'')),{text:document.querySelector('.chart').innerText});
+  const few=px()['23302d']||0;map();
+  __px.set({invulnerable:true});for(const x of [60,240,420,600,780,900])warp('atrium',x);step(20);map();const more=px()['23302d']||0;map();
+  check('walking on makes more of the room known, and the sheet draws it',seen().atrium===A.fullMask(W.ROOMS.atrium)&&more>0,{few,more,seen:seen()});
+  I.releaseAll();warp('atrium',40);I.hold('left');for(let i=0;i<120&&S().room==='atrium';i++)step(1);I.releaseAll();step(40);
+  check('a room walked into is on it from the first step, as far as one has come',S().room==='garden'&&seen().garden>0&&seen().garden<A.fullMask(W.ROOMS.garden),{room:S().room,seen:seen()});
+
+  // ---- marked
+  map();const L=A.layoutOf('day').atrium,pins=()=>__lumen.chart.pins;
+  check('four signs, one of them chosen, each with a name for a reader',$('map-pins').children.length===4&&$('map-pins').querySelectorAll('[aria-pressed=true]').length===1&&[...$('map-pins').children].every(b=>b.getAttribute('aria-label')),null);
+  check('the first time a line says that one may mark it',!$('map-note').hidden||pins().length>0,null);
+  $('map-pins').children[0].click();click(L.x+30,L.y+14);const one=pins().slice();
+  $('map-pins').children[2].click();click(L.x+60,L.y+8);const two=pins().slice();
+  check('a press sets the chosen sign where it was pressed',one.length===1&&one[0].k==='thorn'&&one[0].r==='atrium'&&Math.abs(one[0].x-360)<14&&two.length===2&&two[1].k==='arrow',{one,two});
+  check('it is drawn in its own colour, and kept at once',px()['c85a44']>10&&px()['a5d7bd']>10&&kept('day')?.pins.length===2,{px:px()['c85a44'],kept:kept('day')});
+  check('once one was set the line is gone',$('map-note').hidden,null);
+  click(L.x+32,L.y+13);check('a press on a sign takes it away',pins().length===1&&pins()[0].k==='arrow',{pins:pins()});
+  click(L.x+30,L.y+80);check('nothing can be set where nothing is known',pins().length===1,{pins:pins()});
+  // by the keys alone
+  $('atlas').focus();I.tap('jump',2);step(3);const kind=__lumen.map.pin;I.tap('right',2);step(3);const at0=__lumen.map.at;I.hold('right');step(40);I.releaseAll();step(2);const at1=__lumen.map.at;I.tap('interact',2);step(3);const keyed=pins().at(-1);
+  check('with the keys alone: the leap turns to the next sign, the arrows walk the cursor, the look key sets it',kind==='ring'&&at0&&at1&&at1[0]>at0[0]+10&&pins().length===2&&keyed.k==='ring',{kind,at0,at1,keyed});
+  I.tap('interact',2);step(3);check('... and takes it away again',pins().length===1,{pins:pins()});
+  const x0=S().x;check('the keeper stood still meanwhile',S().mapOpen&&S().x===x0,null);map();
+  // kept: the journey left and taken up again, the other journeys have their own
+  __lumen.leaveToTitle();__lumen.start('day');step(3);check('the marks and the walked rooms are there when the journey is taken up again',pins().length===1&&seen().garden>0,{chart:__lumen.chart});
+  again('night');check('the night has a map of its own',pins().length===0&&Object.keys(seen()).join()==='atrium',{chart:__lumen.chart});
+  __px.set({journey:'day'});step(3);check('the first journey\'s is as it was',pins().length===1,{pins:pins()});
+  $('confirm-restart').click();step(3);check('a journey begun again begins its map again',pins().length===0&&Object.keys(seen()).join()==='atrium',{chart:__lumen.chart});
+  // a record from before there were maps
+  __lumen.leaveToTitle();localStorage.setItem('lumenfall.qa.v1',JSON.stringify({room:'garden',checkpoint:[812,254],abilities:['dash'],seals:[],gems:[],visited:['atrium','garden','archive'],ended:false,seconds:90,rev:1e7}));localStorage.removeItem('lumenfall.qa.v1.chart');__lumen.start('day');step(3);
+  check('a record from before there were maps knows the rooms it had visited, whole',['atrium','garden','archive'].every(id=>seen()[id]===A.fullMask(W.ROOMS[id])),{seen:seen()});
+  for(const bad of ['{','[]','{"v":1,"seen":{"atrium":"x"},"pins":[{"r":"nowhere"}],"read":7}']){__lumen.leaveToTitle();localStorage.setItem('lumenfall.qa.v1.chart',bad);__lumen.start('day');step(3);map();const ok=S().mapOpen;map();check('a damaged map is no harm: '+bad.slice(0,12),ok&&S().room==='garden',{chart:__lumen.chart});}
+  // every room of all three journeys, whole
+  const every=Object.fromEntries(Object.entries(W.GARDEN).map(([id,r])=>[id,A.fullMask(r)]));__lumen.leaveToTitle();
+  localStorage.setItem('lumenfall.qa.v1',JSON.stringify({room:'garden',checkpoint:[812,254],abilities:['dash','double'],seals:[],gems:[],visited:Object.keys(every),ended:false,seconds:90,rev:2e7}));localStorage.setItem('lumenfall.qa.v1.chart',JSON.stringify({v:1,seen:every}));__lumen.start('day');step(3);map();
+  const q=document.querySelector('.chart').getBoundingClientRect(),VV=__lumen.map.view,LL=Object.values(A.layoutOf('day'));
+  check('all of the garden fits on the sheet',q.right<=f.right+1&&q.bottom<=f.bottom+1&&LL.every(b=>b.x>=VV.x&&b.x+b.w<=VV.x+VV.w&&b.y>=VV.y&&b.y+b.h<=VV.y+VV.h)&&$('map-names').children.length===18,{view:VV,names:$('map-names').children.length});map();
+
+  // ---- read
+  again();const r=W.ROOMS.atrium.lore[0];warp('atrium',r.x-5);step(6);const un=$('prompt').innerText;
+  I.tap('interact',2);step(4);const body=$('toast-body').textContent;check('a stone is read as it was, and is known as read from then on',body===r.text&&__lumen.chart.read.includes('atrium:0')&&kept('day').read.includes('atrium:0'),{un,body,read:__lumen.chart.read});
+  step(420);I.tap('interact',2);step(4);check('read again it says the same and is counted once',$('toast-body').textContent===r.text&&__lumen.chart.read.length===1,{read:__lumen.chart.read});
+  __px.set({abilities:['dash','double']});const c=W.ROOMS.canopy.lore[0];warp('canopy',c.x-5,c.y-18);step(30);I.tap('interact',2);step(4);const old=__lumen.chart.read.includes('canopy:0');__px.set({seals:['leaf']});step(420);
+  const fresh=!__lumen.chart.read.includes('canopy:0+');I.tap('interact',2);step(4);check('a stone that has something new to say is unread again',old&&fresh&&__lumen.chart.read.includes('canopy:0+')&&$('toast-body').textContent===c.after,{read:__lumen.chart.read,body:$('toast-body').textContent});
+  const drawn=[];for(const [id,room] of Object.entries(W.GARDEN))for(const l of room.lore)if(/키로|\{|눌러|누르|세요/.test(l.text+(l.after||'')))drawn.push(id);
+  check('no stone names a key or tells the keeper what to do',!drawn.length,{drawn});
+
+  // ---- the chronicle
+  again();warp('garden',860);const mem=S().story?.here||[];
+  for(let k=0;k<3&&!__lumen.story.memories.length;k++){const M=(await import('/story.js')).MEMORIES.find(m=>m.room==='garden'&&S().here?.includes(m.id))||(await import('/story.js')).MEMORIES.find(m=>m.id==='garden:a');__px.set({teleport:[M.x-5,M.y-9]});step(10);}
+  step(700);I.tap('journal',2);step(4);const list=[...document.querySelectorAll('.journal-entry.found[data-page]')],un1=list.filter(b=>b.classList.contains('unread')).length;
+  check('in the chronicle every found page can be told read from unread',!list.length||list.every(b=>b.dataset.page),{found:list.length,unread:un1,mem});
+  for(const b of list)b.focus();check('a page that was opened is read',document.querySelectorAll('.journal-entry.unread').length===0,null);I.tap('journal',2);step(4);
+
+  $('confirm-restart').click();step(2);
+  return {pass:results.every(r=>r.pass),results};
+})()

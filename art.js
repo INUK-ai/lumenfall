@@ -87,7 +87,7 @@ export const styles={
   ianFaint:makeStyle({z:.343,occ:0,emis:35,emisGI:null,outline:null,shade:'flat'}),   // (a moth that sits, faintly its own light so its wings part from the dark wall: Gemini)
   trickle:makeStyle({z:.5,occ:0,emis:10,emisGI:null,outline:null,shade:'flat'}),
   bloom:makeStyle({z:.403,occ:0,emis:70,emisGI:null,outline:null,shade:'flat'}),
-  rune:makeStyle({z:.41,occ:0,emis:120,emisGI:null,outline:null,shade:'flat'}),
+  stele:makeStyle({z:.418,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),steleInk:makeStyle({z:.385,occ:0,emis:80,emisGI:null,outline:null,shade:'flat'}),
   flower:makeStyle({z:.299,occ:0,emis:60,emisGI:null,outline:null,shade:'flat'}),
   memory:makeStyle({z:.312,occ:0,emis:95,emisGI:null,outline:null,shade:'flat'}),
   memoryGlow:makeStyle({z:.311,occ:0,emis:190,emisGI:40,outline:null,shade:'flat'}),
@@ -126,14 +126,14 @@ export function setGroundProbe(fn){groundProbe=fn;}
  *  it. bow and crouch: drawn back and at the end; step: how far the feet part. */
 export const CUTS={
   down:{bow:[-.24,.4],crouch:[0,3],step:[-1,4]},
-  rise:{bow:[.44,-.2],crouch:[5,-1],step:[3.5,1]},
+  rise:{bow:[.36,-.2],crouch:[3,-1],step:[3.5,1]},
   thrust:{bow:[-.2,.34],crouch:[2,4],step:[-1,5.5]},
   air:{bow:[-.26,.42],crouch:[0,0],tuck:true},
 };
 let cutKind='down';
 /** Which cut the next one is. Told before the attack's clock starts. */
 export function setCut(kind){cutKind=CUTS[kind]?kind:'down';}
-const SWING={k:0,t:-1,last:0,th:0,x:0,y:0,down:false};                        // the cut: its clock, how much of the blade is out, where its point is (px ahead, px up)
+const SWING={b:0,c:0,nu:0,nv:0,fb:0,fc:0,fu:0,fv:0,gu:0,gv:0,lu:0,lv:0,k:0,t:-1,last:0,th:0,x:0,y:0,down:false};                        // the cut: its clock, how much of the blade is out, where its point is (px ahead, px up)
 // The keeper's rig: gait, crouch, cuts, reach. What is seen of the keeper is drawn over its joints (keeper.js, v4.2).
 export const explorer=createHero({
   H:Math.max(26,FACE_MIN_H),skin:VOID,top:TUNIC,outline:0x15282b,head:.29,build:1.05,hem:.31,
@@ -142,9 +142,10 @@ export const explorer=createHero({
 });
 // ---- what the hands and the trunk do on top of the rig's own states. Numbers are rest-space px for a 30 px figure
 // (u ahead of the body axis, v up from the feet). Every change is eased over a few ticks: nothing snaps.
-const WAS=new Float64Array(2),HANGS={dash:false,hurt:false,cut:false};
+const WAS=new Float64Array(2),HANGS={dash:false,glide:false,hurt:false,cut:false};
 const HAND=new Float64Array(2),LANTERN={x:NaN,d:0,v:0},LIGHT_OBJ={x:0,y:0,color:LAMP,intensity:.55,radius:40,kind:'spark',gi:0,name:'explorer'};
-const W={glide:0,dive:0,dash:0,dashT:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([9.5,17]);
+const AIR={rise:[6,6.5,-3,-1],apex:[5.5,5.5,-3.5,2],fall:[3,3,-2.5,1]},STEP=new Float64Array([2.5,0,-2.5,0]);   // (v4.5) the feet in the air: one knee leads, the other leg is left behind, both reach for the ground
+const W={vx:0,air:0,glide:0,dive:0,dash:0,dashT:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([9.5,17]);
 // where the lantern is carried in each state: at the waist, higher in the air, never down at the shins
 const CARRY={idle:[9.5,17],run:[10.5,17.5],anticipate:[9.5,16],rise:[9.5,18.5],apex:[9.5,18.5],fall:[9,19.5],land:[10,15.5],climb:[4,18]};
 const toward=(v,to,step)=>(v<to?Math.min(to,v+step):Math.max(to,v-step));
@@ -156,7 +157,7 @@ function reachFor(R,i,u,v){
 }
 /** Put the explorer down somewhere new (a room entry, a rescue): no pose, swing or lantern lag is carried over. */
 export function resetExplorer(x,y,facing){
-  SWING.t=-1;SWING.k=0;SWING.last=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dashT=W.glide=W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=9.5;FAR[1]=17;
+  restT=-1;SWING.t=-1;SWING.k=0;SWING.last=0;SWING.b=SWING.c=SWING.fb=SWING.fc=0;W.vx=W.air=0;STEP[0]=2.5;STEP[2]=-2.5;STEP[1]=STEP[3]=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dashT=W.glide=W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=9.5;FAR[1]=17;
   explorer.reset(x,y,facing);resetKeeper(facing);WAS[0]=x;WAS[1]=y;poseExplorer(0,false,0,1/60,false);
 }
 /**
@@ -165,6 +166,9 @@ export function resetExplorer(x,y,facing){
  * weight forward, 0.12 s back to rest. The dash is a low lunge on fixed feet. A hit throws the trunk back.
  * @param {number} attackLeft the game's attack timer (it jumps up when a cut begins) @param {boolean} dashing
  */
+let restT=-1;
+/** (v4.5) At a lantern the keeper bows to it for a moment: down in seven ticks, held, up again. */
+export function restPose(){restT=0;}
 export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,glide=false){
   const R=explorer.R,P=R.pose,J=R.J,s=R.H/30,state=explorer.states.state;
   W.glide=toward(W.glide,glide?1:0,dt/(glide?.16:.12));W.dashT=dashing?W.dashT+dt:W.dash>0?W.dashT:0;
@@ -175,28 +179,37 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   let fu=FAR[0]+W.run*.8*Math.sin(ph),fv=FAR[1]+W.run*.6*Math.sin(ph*2);       // the lantern hand, with the bounce of the stride
   let nu=J.handU[0]/s,nv=J.handV[0]/s,nw=0;                                       // the free hand: where the rig left it, and how much is ours
   P.bow+=.08*W.run;
+  // (v4.5) the dip before a leap was a third of the keeper's height for one tick; on the run the stride goes straight into it
+  if(state==='anticipate'){const deep=Math.abs(W.vx)>60?1.2:3;P.crouch=Math.min(P.crouch,deep*s);P.sy=Math.max(P.sy,.94);}
+  if(restT>=0){
+    restT+=dt;if(restT>1||state!=='idle'||attackLeft>0||dashing||hurt)restT=-1;
+    else{const q=smooth(Math.min(1,restT/.12))*(1-smooth((restT-.72)/.26));P.bow+=.2*q;P.crouch+=2.5*q*s;fu+=1.5*q;fv-=2.5*q;if(q>.6)P.blink=true;}
+  }
   if(wf>0){nu=mix(nu,-3.5,wf);nv=mix(nv,16.5,wf);nw=wf;}                          // falling: the arm trails up and back, clear of the face
-  if(attackLeft>SWING.last+1e-6)SWING.t=0;else if(SWING.t>=0){SWING.t+=dt;if(SWING.t>=.3)SWING.t=-1;}
+  if(attackLeft>SWING.last+1e-6){SWING.fb=SWING.b;SWING.fc=SWING.c;SWING.fu=SWING.t>=0?SWING.nu:nu;SWING.fv=SWING.t>=0?SWING.nv:nv;SWING.gu=SWING.t>=0?SWING.lu:fu;SWING.gv=SWING.t>=0?SWING.lv:fv;SWING.t=0;}else if(SWING.t>=0){SWING.t+=dt;if(SWING.t>=.4)SWING.t=-1;}
   SWING.last=attackLeft;SWING.k=0;SWING.down=false;
   if(SWING.t>=0){
     // drawn back in two ticks while the blade grows out of the hand, off at once, slowing into its end, held a breath, put away
-    const T=SWING.t,C=CUTS[cutKind],A=ARCS[cutKind],e=sweep(T),out=smooth((T-.19)/.11),w=T<.04?smooth(T/.04):1-out,on=1-out;
+    const T=SWING.t,C=CUTS[cutKind],A=ARCS[cutKind],e=sweep(T),out=smooth((T-.19)/.2),w=T<.04?smooth(T/.04):1-out,on=1-out;
     let tx,ty,hx,hy;
     if(A){
       const a=A.a0+A.dir*(A.span*e+.14*smooth((T-CUT_TO)/.07)),r=A.R-2;tx=A.cx+Math.cos(a)*r;ty=-A.cy-Math.sin(a)*r*A.sy;
       const px=cutKind==='rise'?2+5*e:2,py=17,d=Math.hypot(tx-px,ty-py)||1,q=Math.min(10.5,d*.5);hx=px+(tx-px)/d*q;hy=py+(ty-py)/d*q;
     }else{tx=mix(16,33,e);ty=15;hx=mix(-3.5,14,e);hy=15;}
-    SWING.x=tx;SWING.y=ty;SWING.k=smooth(T/.045)*(1-smooth((T-.17)/.07));
-    nu=mix(nu,hx/s,w);nv=mix(nv,hy/s,w);nw=Math.max(nw,w);
-    P.bow+=mix(C.bow[0],C.bow[1],e)*(T<.04?w:on);P.crouch+=mix(C.crouch[0],C.crouch[1],e)*(T<.04?w:on);
-    fu=mix(fu,-5.5,w);fv=mix(fv,16,w);                                            // the lantern swings back as the blade comes through
+    SWING.x=tx;SWING.y=ty;SWING.k=smooth((T-.025)/.03)*(1-smooth((T-.17)/.07));
+    // (v4.5) a cut begun while the last one is being put away goes on from where the body is
+    const g=T<.05?1-smooth(T/.05):0;
+    nu=mix(T<.04?SWING.fu:nu,hx/s,w);nv=mix(T<.04?SWING.fv:nv,hy/s,w);nw=Math.max(nw,T<.04?1:w);SWING.nu=nu;SWING.nv=nv;
+    SWING.b=mix(C.bow[0],C.bow[1],e)*(T<.04?w:on)+SWING.fb*g;SWING.c=mix(C.crouch[0],C.crouch[1],e)*(T<.04?w:on)+SWING.fc*g;P.bow+=SWING.b;P.crouch+=SWING.c;
+    fu=mix(T<.04?SWING.gu:fu,-5.5,w);fv=mix(T<.04?SWING.gv:fv,16,w);SWING.lu=fu;SWING.lv=fv;                                            // the lantern swings back as the blade comes through
   }
+  else SWING.b=SWING.c=0;
   if(wd>0){
     const q=Math.min(1,W.dashT/.18),s1=Math.sin(q*Math.PI);           // (v4.0.1: it was one held drawing for eleven ticks)
     P.bow=mix(P.bow,.62-.2*q,wd);P.crouch=mix(P.crouch,2.5-q,wd);nu=mix(nu,-6.5-3*s1,wd);nv=mix(nv,13+2.5*s1,wd);nw=Math.max(nw,wd);fu=mix(fu,-4-3.5*s1,wd);fv=mix(fv,14+2*q,wd);
   }
-  const wg=smooth(W.glide);
-  if(wg>0&&SWING.t<0){                                               // (v4.0) under the open leaf: both hands up to its stem, the body slung a little forward, the legs together behind
+  const wg=smooth(W.glide)*(SWING.t<0?1:smooth((SWING.t-.19)/.2));
+  if(wg>0){                                               // (v4.0) under the open leaf: both hands up to its stem, the body slung a little forward, the legs together behind
     P.bow=mix(P.bow,.16,wg);P.crouch=mix(P.crouch,0,wg);nu=mix(nu,1.5,wg);nv=mix(nv,30,wg);nw=Math.max(nw,wg);fu=mix(fu,6.5,wg);fv=mix(fv,20,wg);
   }
   const wv=smooth(W.dive);
@@ -209,12 +222,17 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   else if(wd>.5){const q=Math.min(1,W.dashT/.18);P.legs='free';P.feet[0]=(4+3.5*Math.sin(q*Math.PI*.8))*s;P.feet[1]=(1.6-1.2*q)*s;P.feet[2]=(-5.5-3*Math.sin(q*Math.PI))*s;P.feet[3]=(1.5+2*q)*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
   else if(SWING.t>=.03&&SWING.t<.24&&CUTS[cutKind].step&&W.run<=.5&&state!=='rise'&&state!=='fall'&&state!=='apex'){const C=CUTS[cutKind].step,q=mix(C[0],C[1],sweep(SWING.t))*(1-smooth((SWING.t-.18)/.06));P.legs='free';P.feet[0]=(2.5+q)*s;P.feet[1]=0;P.feet[2]=(-2.5-q*.8)*s;P.feet[3]=0;W.feet=true;}   // the weight goes into it
   else if(SWING.t>=.03&&SWING.t<.22&&CUTS[cutKind].tuck){P.legs='free';P.feet[0]=4.5*s;P.feet[1]=5.5*s;P.feet[2]=-3.5*s;P.feet[3]=4.5*s;W.feet=true;}   // the air cut: knees drawn up while the blade goes round
+  else if(AIR[state]){                                              // (v4.5) in a leap: it was one straight column of cloth from the ground to the ground
+    const a=AIR[state],far=1+Math.min(1,Math.abs(W.vx)/150)*.7;for(let i=0;i<4;i++)STEP[i]+=(a[i]*(i%2?1:far)-STEP[i])*Math.min(1,dt*(state==='rise'?16:11));
+    P.legs='free';for(let i=0;i<4;i++)P.feet[i]=STEP[i]*s;W.feet=true;W.air=1;
+  }
   else if(W.feet){P.feet[0]=P.feet[1]=P.feet[2]=P.feet[3]=NaN;W.feet=false;}
+  if(!AIR[state]&&W.air){W.air=0;STEP[0]=2.5;STEP[2]=-2.5;STEP[1]=STEP[3]=0;}
   if(wh>0){P.bow=mix(P.bow,-.22,wh);nu=mix(nu,-5,wh);nv=mix(nv,20,wh);nw=Math.max(nw,wh);}
   if(nw>0)reachFor(R,0,nu*s,nv*s);else{P.hands[0]=NaN;P.hands[1]=NaN;}
   reachFor(R,1,fu*s,fv*s);
   R.build();
-  {const vx=(explorer.x-WAS[0])/dt,vy=(explorer.y-WAS[1])/dt;WAS[0]=explorer.x;WAS[1]=explorer.y;HANGS.dash=dashing;HANGS.hurt=hurt;HANGS.cut=SWING.t>=0&&SWING.t<.24;tickKeeper(explorer,dt,Math.abs(vx)>600?0:vx,Math.abs(vy)>600?0:vy,HANGS);}
+  {const vx=(explorer.x-WAS[0])/dt,vy=(explorer.y-WAS[1])/dt;WAS[0]=explorer.x;WAS[1]=explorer.y;W.vx=Math.abs(vx)>600?0:vx;HANGS.dash=dashing;HANGS.glide=glide;HANGS.hurt=hurt;HANGS.cut=SWING.t>=0&&SWING.t<.24;tickKeeper(explorer,dt,Math.abs(vx)>600?0:vx,Math.abs(vy)>600?0:vy,HANGS);}
   // the lantern is a pendulum on the hand: it lags the hand's travel, overshoots on a stop and settles (Codex)
   R.at(J.handU[1],J.handV[1],HAND);
   const hx=explorer.x+HAND[0];
@@ -1665,9 +1683,43 @@ export function drawWake(r,room,t,age,dawn=0){
   }
 }
 /** The stone of the night's words: a small rune that can be found in the dark. */
-export function drawRune(r,x,y,t){
-  const b=r.batch;b.style(styles.rune);
-  b.rect(x-1,y-9,2,6,0x7fb8a8);b.rect(x-3,y-7,6,1,0x7fb8a8);if(Math.floor(t*1.5)%2)b.rect(x-1,y-11,2,1,0xc9ecd6);
+/** (v4.5, decision 0035) The one sign of what the keeper has not read or heard yet, on a stone, over an echo and by a memory
+ *  alike: dew. Pale grains rise off it one after another, and nothing gold (gold is light one can carry: the design bot). */
+const DEW=[0x6ea692,0x8fc6ad,0xc9ecd6,0xe6fff0];
+const DEW_X=[-1,1,0];
+export function drawDew(r,x,y,t,a=1,spread=5){
+  const fx=r.fx;fx.style(FX_ADD);
+  for(let k=0;k<3;k++){
+    const p=((t+k*.9)%2.7)/2.7,q=Math.floor(p*9)/9,gx=Math.round(x)+DEW_X[k]*spread-(k===1?1:0)+(Math.floor(t*1.2+k)%2);
+    fx.rect(gx,Math.round(y)-Math.round(q*16),2,2,DEW[q<.5?3:2],a*(q<.12?.5:1-q)*.85);
+  }
+}
+/** What was written down in the garden stands on a stone (v4.5: until now the words had no stone at all). Not read yet, its
+ *  three lines breathe pale light and give off dew; read, they lie cut in the stone, dark and quiet. In the wall's grain:
+ *  2 px blocks, lit from the upper left, no outline, moss at the foot of it. */
+const STELE=['....aaaaa...','..aaabbbbb..','.aabbbbbbbc.','.abbbbbbbbcc','abbbbbbbbbc.','abbbbbbbbbcc','abbbbbbbbbbc','abbbbbbbbbbc','bbbbbbbbbbcc','bbbbbbbbbbcc','bbbbbbbbbbcc','cbbbbbbbbbcc'];
+// a drop with an eye in it, and two short lines under it, never the same length: [x, y, w, h] from the top left of the face
+const SIGIL=[[10,4,4,2],[8,6,2,4],[14,6,2,4],[10,10,4,2]],LINES_CUT=[[[6,14,4,2],[12,14,6,2],[8,18,8,2]],[[6,14,8,2],[16,14,2,2],[6,18,4,2],[12,18,2,2]],[[8,14,8,2],[6,18,2,2],[10,18,6,2]]];
+const MARKS=LINES_CUT.map(l=>[...SIGIL,...l]),STELE_INK={a:STONE[9],b:STONE[7],c:STONE[4]};
+const STELE_LIGHT={x:0,y:0,color:hexToLinear(0xa5d7bd),radius:44,intensity:0,kind:'point',name:'stele',gi:0};
+const MOSS_AT=[[-2,8,4,7],[6,4,2,5],[14,8,2,6],[18,8,4,5]];
+export function drawStele(r,x,y,t,read=false,near=0,seed=0,cover=MOSS,bare=false){
+  if(x+30<r.camera.x||x-30>r.camera.x+480)return;
+  const b=r.batch,x0=Math.round(x)-12,y0=Math.round(y)-24+(bare?3:0);
+  if(!bare){                                                         // (the two seals' own pedestals carry their words themselves)
+    const ink=STELE_INK;b.style(styles.stele);
+    for(let j=0;j<STELE.length;j++)for(let i=0;i<12;){const c=STELE[j][i];if(c==='.'){i++;continue;}let n=1;while(i+n<12&&STELE[j][i+n]===c)n++;b.rect(x0+i*2,y0+j*2,n*2,2,ink[c]);i+=n;}
+    b.rect(x0+6,y0+2,4,2,cover[Math.min(cover.length-1,6)]);
+    for(const [dx,w,h,k] of MOSS_AT)b.rect(x0+dx,y-h,w,h,cover[Math.min(cover.length-1,k)]);
+  }
+  // the light goes up and down as a breath does, in held steps; close by it is a step fuller
+  const breath=read?0:Math.max(near>.5?1:0,Math.floor((.5-.5*Math.cos(t*Math.PI*2/3.2))*2.99)),marks=bare?SIGIL:MARKS[seed%3];
+  b.style(read?styles.stele:styles.steleInk);
+  for(let i=0;i<marks.length;i++){const m=marks[i];b.rect(x0+m[0],y0+m[1],m[2],m[3],read?STONE[4]:DEW[Math.max(0,Math.min(3,breath-(i<4?0:1)))]);}
+  if(read)return;
+  const f=r.fx;f.style(FX_ADD);f.rect(x0+6,y0+4,12,8,0x6ea692,.04+.02*breath);f.rect(x0+8,y0+2,8,12,0x6ea692,.03+.02*breath);
+  STELE_LIGHT.x=x;STELE_LIGHT.y=y-16;STELE_LIGHT.intensity=.1+.05*breath;r.addLight(STELE_LIGHT);
+  drawDew(r,x-1,y0-1,t+seed,1,7);
 }
 /** The dawn the keeper calls at the end of the long night (the finale blends the room's light toward it). */
 export function dawnEnvironment(room){
@@ -1980,8 +2032,8 @@ export function drawEcho(r,who,x,footY,t,glow,face,vis,rest=false,call=false){
   }
   const every=rest?1.8:2.4,p=(t%every)/every,side=Math.floor(t/every)%2?4:-5;
   if(p<.5)fx.rect(Math.round(x)+(flip?-side:side),top+8-Math.round(p*12),1,1,rest?0xfff4c2:0xe6fff0,vis*(1-p*2));
-  // it has something to say of what was found: a grain of light climbs from over its head, every 1.2 s (the design bot)
-  if(call){const q=(t%1.2)/1.2,gy=top-3-Math.round(q*9),ga=vis*(1-q*.8);fx.rect(Math.round(x),gy-1,1,3,0xffd27a,ga);fx.rect(Math.round(x)-1,gy,3,1,0xffd27a,ga);fx.rect(Math.round(x),gy,1,1,0xfffbe8,ga);}
+  // it has something to say that was not heard yet: the same dew as over an unread stone
+  if(call)drawDew(r,x,top-2,t,vis,4);
 }
 // ---- the crest of the seven rooms, in pieces (v2.9; where each piece is set is the art bot's). A small bronze plate
 // on each room's setpiece (the basin's column, the lintel of the niches, the first pier east of the gap, the bell's
@@ -2126,6 +2178,7 @@ export function drawMemory(r,x,y,t){
   drawRuns(r.batch,SPR.MEMORY,x+dx,y+6+dy,false,styles.memory,styles.memoryGlow);
   const p=Math.floor((t%2.4)/2.4*6)/6;
   r.fx.style(FX_ADD);drawArcs(r,x+dx,y+dy,8,0x6ea692,.14+.3*(p<.5?p*2:2-p*2),Math.floor(t*1.2));
+  drawDew(r,x+dx,y+dy-7,t,1,6);
 }
 const FAR_ORDER=[0,5,9,2,7,11,4,1,8,3,10,6];
 /**

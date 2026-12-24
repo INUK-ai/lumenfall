@@ -20,8 +20,7 @@
   }
   check('a v3.5 record is taken up where it was left, by day and by night, and nothing carries the keeper off',!moved.length,moved);
   __px.input.tap('map');step(3);
-  const unknown=[...document.querySelectorAll('.atlas-room.unknown')].filter(e=>e.classList.contains('path')).length;
-  check('the map of an old record of the night has the three ways under the garden as yet unknown',document.querySelectorAll('.atlas-room.path').length===3&&unknown===3,{unknown});
+  { const known=__lumen.chart.seen;check('the map of an old record of the night knows the rooms that were visited whole, and nothing of the ways under them',Object.keys(known).every(id=>__lumen.save.visited.includes(id))&&!['cellar','culvert','bellroot'].some(id=>known[id]&&!__lumen.save.visited.includes(id)),{known}); }
   __px.input.tap('map');step(3);
   __lumen.leaveToTitle();
   localStorage.setItem(KEY.day,JSON.stringify({room:'atrium',checkpoint:[390,254],abilities:['dash','double'],seals:['leaf','tide'],gems:[],visited:['atrium'],ended:true,seconds:300,rev:rev+=100}));

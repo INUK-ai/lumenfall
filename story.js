@@ -113,7 +113,7 @@ export const ENCOUNTER={
   firstLantern:'그 불씨는 어디서 났지. 우리한테는 끝내 안 꺼내 주더니.',
   meet:'이름마저 다 잊기 전에 물어봐야겠어. 그 불, 누구 몫이야.',
   retreat:'…내 이름이 이, 뭐였지. 장미창 아래로 와. 거기서 끝내자.',
-  teach:'그가 달려들 때 마주 베면 망토가 벗겨져요',
+  teach:'장미창 아래에선, 내가 뛰어들 때 피하지 말고 마주 베어.',   // (v4.5, the design bot: the duel's one rule is his to say, not the screen's)
   // (the design bot) when the light holds him off in the meeting, and the scrap of cloak he leaves when parried
   light:'그 빛 뒤에 숨는군. 장미창 아래에도 그런 빛이 있을까.',
   scrap:'망토 자락에 청동빛 가루 한 점. 금 간 종 아래 서 있던 흔적 같다.',   // (the world bot: a rope reads as Taren the bell-ringer; he stood under the bell)

@@ -77,7 +77,7 @@ test('the walls the wind goes over are higher than the wings, and the wind has 1
 });
 test('the way is told: up through the roof before the leaf, over the bridge after it',()=>{
   const has=a=>sanitizeSave({abilities:a,seals:['tide']});
-  assert.match(objective(has(['dash','double','stomp'])),/깨진 지붕/);assert.match(objective(has(['dash','double','stomp','glide'])),/바람 둥지/);
+  for(const a of [[],['dash'],['dash','double','stomp'],['dash','double','stomp','glide']])assert.doesNotMatch(objective(has(a)),/서쪽|동쪽|위로|아래|둥지|온실|종탑|저장고|수로/,'what is asked is told, never where it is (v4.5)');
 });
 // ---- the two creatures
 const flat=(x,y)=>y>=272,room={width:900,platforms:[{x:0,y:272,w:900,h:48,kind:'ground'}],doors:[],enemies:[]};
