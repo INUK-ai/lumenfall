@@ -18,7 +18,7 @@ const DEEP=COLOR.map((c,i)=>i===EYE?0x05090c:[[16,.44],[8,.52],[0,.72]].reduce((
 const {G,BOX,put,limb,arm,emit,clear}=createFigure(72,60,36,50);
 
 // 'h' hair, lit by its place, 'd' hair in the dark, 's' face, 'S' under the jaw, 'e' the eye; facing right. [map, column and row of the neck]
-const HEADS={
+export const HEADS={
   level:[['...hhh.hh.','.hhhhhhhh.','hhhhhhhhhh','hhhhhhhshh','hhhhsssess','.hhdsssess','.hhdssssss','..ddsssss.','...dSSS...','...dSS....'],4,9],
   down:[['..hhhh.h...','.hhhhhhhh..','hhhhhhhhhh.','hhhhhhhhhhh','hhhhhhhsshh','.hhhdssses.','..hdssssess','...ddssssss','....dSSSs..','....dSS....'],5,9],
   up:[['..hhh.hh..','.hhhhhhhss','hhhhhhsses','hhhhhsssess','hhhhdssssss','hhhddsssss','.hhddSSSs.','..hdSS....','...dSS....'],4,8],
@@ -33,6 +33,8 @@ const A=new Float64Array(2),N=new Float64Array(2),WA=new Float64Array(2);
 function mapped([rows,col,row],x,y,f,tone,sway=null){
   for(let j=0;j<rows.length;j++){const s=rows[j],dx=sway?sway(j):0;for(let i=0;i<s.length;i++){if(s[i]!=='.')put((f>0?x+i-col:x-(i-col))+dx,y+j-row,1,1,tone(s[i],(f>0?i:s.length-1-i)/(s.length-1),j));}}
 }
+/** Its own names, for the moth he was (moth.js). */
+export const IAN_INK=Object.fromEntries(['HR1','HR2','HR3','SN1','SN2','EYE','VE1','VE2','VE3','SH1','SH2','SH3','BLT','BKL','TR1','TR2','TR3','BT1','BT2'].map((k,i)=>[k,COLOR[i+1]]));
 const face=(c,q)=>c==='h'?(q<.42?HR1:HR2):c==='d'?HR3:c==='s'?SN1:c==='S'?SN2:EYE;
 const cloth=(c,q,j)=>c==='o'?HEM:q<.36?CL1:q<.7&&j<5?CL2:CL3;
 

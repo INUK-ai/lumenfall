@@ -127,7 +127,7 @@ const touches=(k,x,half,top,low=FLOOR_Y)=>Math.abs(k.x-x)<half+5&&k.y>top&&k.y-1
  * won, clink (the blade glanced off), missed (an opener went by unused), hit (the keeper is struck: x)
  */
 export function stepBell(d,dt,k){
-  d.t+=dt;const bare=!k.dodge&&!k.safe;let hit=null;
+  d.t+=dt;const bare=!k.dodge&&!k.safe;let hit=null,by=null;
   if(d.mode==='won'){d.timer+=dt;d.y=Math.min(FLOOR_Y,d.y+26*dt);return take(d);}
   // ---- what is on its way
   const R=BELL.ring,[a,b]=BELL.arena;
@@ -139,7 +139,7 @@ export function stepBell(d,dt,k){
     if(q.back){if(q.age>=P.back){q.gone=true;q.home=true;}}
     else if(k.cut>=0&&Math.abs(q.x-k.x)<38&&Math.abs(q.y-(k.y-9))<26&&(q.x-k.x)*k.facing>-9){
       const s=P.back,tx=d.x,ty=d.y-BELL.tall/2;Object.assign(q,{back:true,age:0,vx:(tx-q.x)/s,vy:(ty-q.y)/s-P.gravity*s/2});d.lastCut=k.cut;d.again=0;say(d,'back',{x:q.x,y:q.y});
-    }else if(bare&&Math.abs(q.x-k.x)<9&&Math.abs(q.y-(k.y-9))<13){hit=q.x;q.gone=true;say(d,'burst',{x:q.x,y:q.y});}
+    }else if(bare&&Math.abs(q.x-k.x)<9&&Math.abs(q.y-(k.y-9))<13){hit=q.x;by='orb';q.gone=true;say(d,'burst',{x:q.x,y:q.y});}
     else if(q.y>FLOOR_Y-3){q.gone=true;say(d,'burst',{x:q.x,y:q.y});}
   }
   const home=d.orbs.some(q=>q.home);d.orbs=d.orbs.filter(q=>!q.gone);
@@ -190,7 +190,7 @@ export function stepBell(d,dt,k){
   }
   // ---- the blade does nothing to bronze, and says so once a stroke
   if(k.cut>=0&&k.cut!==d.lastCut&&Math.abs(d.x-k.x)<46&&k.y>d.y-BELL.tall&&(d.x-k.x)*k.facing>-20){d.lastCut=k.cut;say(d,'clink',{x:d.x-k.facing*18,y:k.y-9});}
-  if(hit!==null)say(d,'hit',{x:hit});
+  if(hit!==null)say(d,'hit',{x:hit,by});
   return take(d);
 }
 function take(d){const e=d.events;d.events=[];return e;}
