@@ -3,7 +3,7 @@
 // gate, by playing the move with the engine's own platformer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOMS, FLOOR, ROOM_HEIGHT, geometry, makeGrid } from '../world.js';
+import { GARDEN, ROOMS, FLOOR, ROOM_HEIGHT, geometry, makeGrid } from '../world.js';
 import { MEMORIES, ECHOES, LINES, PEOPLE, CHAPTERS, EPITHETS, GATE_HINT, STAR_ROOMS, MEMORY_TOTAL, FAR_LIGHTS, LIGHT_NEEDED,
   defaultStory, sanitizeStory, memoriesHere, echoOf, needsAnswer, canName, farOpen, farLit, chronicle } from '../story.js';
 import { parseGrid, createTilemap, createMoverWorld, createPlatformer, createVirtualInput } from '../engine/pixelcore.js';
@@ -99,8 +99,8 @@ test('the story: a memory of long ago cannot be taken with a plain jump on the f
   }
 });
 test('the story: each memory of long ago is taken by the move it asks for',()=>{
-  const run=(id,x,y,script)=>{
-    const room=ROOMS[id],m=MEMORIES.find(m=>m.room===id&&m.gate==='reach'),world=worldOf(room),p=createPlatformer(world,x,y,{feel:FEEL});
+  const run=(id,x,y,script,rooms=ROOMS)=>{
+    const room=rooms[id],m=MEMORIES.find(m=>m.room===id&&m.gate==='reach'),world=worldOf(room),p=createPlatformer(world,x,y,{feel:FEEL});
     const input=createVirtualInput(['left','right','up','down','jump']),s={air:false,dash:0,dashed:false};
     let got=false;
     for(let t=0;t<200&&!got;t++){
@@ -117,7 +117,10 @@ test('the story: each memory of long ago is taken by the move it asks for',()=>{
   assert.ok(run('atrium',495,174,()=>{}),'atrium:a from the gate under the rose window');
   assert.ok(run('archive',40,158,()=>{}),'archive:a from the far shelf');
   assert.ok(run('belfry',455,94,()=>{}),'belfry:a from the loft over the bell');
-  assert.ok(run('depths',435,158,()=>{}),'depths:a from the ledge over the wheel');
+  // (v4.6) the reservoir's: from the sill of the window, a jump out of it and the wind's step at its top; the jump alone falls short
+  const out=dash=>(t,p,input,s)=>{input.hold('right');if(p.body.x>=430)input.hold('jump');if(dash&&!s.dashed&&!p.grounded&&p.vy>=-40&&p.body.x>434){s.dashed=true;s.dash=12;}};
+  assert.ok(run('depths',412,198,out(true),GARDEN),'depths:a out of the window with the wind\'s step');
+  assert.ok(!run('depths',412,198,out(false),GARDEN),'depths:a is not taken by the jump alone');
   // the garden's: from the ledge by the basin, a jump and the wings
   assert.ok(run('garden',362,182,(t,p,input,s)=>{if(p.body.x<400)input.hold('right');else input.release('right');if(t===2)input.hold('jump');if(t===30)input.release('jump');airJump(p,s,t);}),'garden:a with the wings');
   // the aqueduct's: the crossing itself (a running jump, the wind's step at its top)

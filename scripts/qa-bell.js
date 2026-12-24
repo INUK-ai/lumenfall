@@ -31,7 +31,7 @@
     // ---- it begins, wherever the keeper comes from, once, and beside a save that is safe to wake in
     const ways={};
     for(const [k,from,x,go] of [['east','echoheart',883,'left'],['west','echoheart',355,'right']]){fresh();await breathe();warp(from,x);const quiet=!S().toll;I.hold(go);const n=until(s=>s.toll,120);I.releaseAll();ways[k]={quiet,n,cp:__lumen.save.checkpoint};}
-    fresh();warp('depths',587);I.tap('jump',14);step(16);I.hold('down');I.tap('attack',2);step(3);I.releaseAll();until(s=>s.room==='echoheart',200);until(s=>s.grounded,200);step(60);ways.above={x:S().x,toll:!!S().toll};
+    fresh();warp('depths',763);I.tap('jump',14);step(16);I.hold('down');I.tap('attack',2);step(3);I.releaseAll();until(s=>s.room==='echoheart',200);until(s=>s.grounded,200);step(60);ways.above={x:S().x,toll:!!S().toll};
     check('it wakes when its ground is stepped on from either side, not before; who falls in lands beside it',ways.east.quiet&&ways.east.n>0&&ways.east.cp[0]===883&&ways.west.quiet&&ways.west.n>0&&ways.west.cp[0]===355&&!ways.above.toll&&ways.above.x+5<B.BELL.arena[0],ways);
     // ---- who flies in over the middle still belongs to the side come from
     const over={};for(const [k,x,to,land] of [['west',355,'right',666],['east',883,'left',574]]){fresh();await breathe();warp('echoheart',x);I.hold(to);step(4);I.releaseAll();__px.set({teleport:[land-5,200]});until(s=>s.toll,120);over[k]=__lumen.save.checkpoint[0];}

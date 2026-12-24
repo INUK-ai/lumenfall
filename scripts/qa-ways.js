@@ -32,9 +32,9 @@
   check('a dash over the edge goes through and stays there',state().room==='archive'&&state().x>700,{room:state().room,x:state().x});
   warp('garden',30);__px.set({invulnerable:true});__px.input.hold('left');step(40);const thrown=state();__px.set({invulnerable:false});for(let k=0;k<20&&state().room==='garden';k++)step(1);step(20);const after=state().room;__px.input.releaseAll();step(30);
   check('one just struck is not thrown out of the room; the key still held then leads on, once',thrown.room==='garden'&&after==='archive'&&state().room==='archive',{thrown:thrown.room,after,room:state().room});
-  warp('aqueduct',300);__px.input.hold('right');for(let k=0;k<120&&state().health===5;k++)step(1);step(90);const bank=state();__px.input.releaseAll();
-  check('a key held against the thorns costs hearts but never crosses them',bank.room==='aqueduct'&&bank.x<344,{room:bank.room,x:bank.x,health:bank.health});
-  warp('depths',500);let k=0;__px.input.hold('right');while(state().health===5&&k++<200)step(1);const h1=k;while(state().health===4&&k++<600)step(1);__px.input.releaseAll();
+  warp('aqueduct',150);__px.input.hold('right');for(let k=0;k<120&&state().health===5;k++)step(1);step(90);const bank=state();__px.input.releaseAll();
+  check('a key held against the thorns costs hearts but never crosses them',bank.room==='aqueduct'&&bank.x<352,{room:bank.room,x:bank.x,health:bank.health});
+  warp('aqueduct',150);let k=0;__px.input.hold('right');while(state().health===5&&k++<200)step(1);const h1=k;while(state().health===4&&k++<600)step(1);__px.input.releaseAll();
   check('set back from the thorns, a held key does not walk in again at once',k-h1>=54,{ticks:k-h1});
   // out of the ground with every key held: onto the bank, not straight back down; and no seal through its ledge (the map bot)
   const back=[];for(const [low,x,y,up] of [['cellar',640,54,'archive'],['culvert',840,54,'aqueduct'],['bellroot',224,54,'belfry']]){
@@ -44,7 +44,7 @@
   // each in its own time, in the room itself
   warp('garden',590);__px.set({health:5});let told=true;for(let i=0;i<900&&state().health===5;i++){step(1);const e=state().enemies.find(e=>e.x>500);if(state().health<5)told=e.state==='lunge'||e.state==='rest';}
   check('a creature only hurts in its leap, never by being touched',told&&state().health===4,{told,health:state().health});
-  warp('depths',780);let both=0,struck=0,seen=new Set();for(let k=0;k<1500;k++){__px.set({health:5});step(1);const act=state().enemies.filter(e=>e.state==='windup'||e.state==='lunge');if(act.length>1)both++;if(act.length){struck++;for(const e of act)seen.add(!!e.fly);}if(state().room!=='depths')break;}
+  warp('culvert',400);let both=0,struck=0,seen=new Set();for(let k=0;k<1500;k++){__px.set({health:5});step(1);const act=state().enemies.filter(e=>e.state==='windup'||e.state==='lunge');if(act.length>1)both++;if(act.length){struck++;for(const e of act)seen.add(!!e.fly);}if(state().room!=='culvert')break;}
   check('beetle and moth both go for the keeper, each in its own time: neither waits for the other',both>0&&struck>50&&seen.size===2,{both,struck,kinds:seen.size});
   // the thumb
   const press=(a,type,id)=>document.querySelector(`[data-action=${a}]`).dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',bubbles:true,cancelable:true}));

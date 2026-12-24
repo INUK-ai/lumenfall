@@ -9,7 +9,7 @@
   __px.pause(true);$('confirm-restart').click();step(2);
   const first=async()=>{
   // ---- before it is found
-  await breathe();__px.set({abilities:['dash','double']});warp('depths',587);
+  await breathe();__px.set({abilities:['dash','double']});warp('depths',763);
   check('a cracked slab is floor to one who has no stomp',state().grounded&&state().y===254&&state().slabs.length===1,{y:state().y,slabs:state().slabs});
   const none=dive();step(20);check('down and a cut without the ability is a plain cut: nothing breaks',!none&&state().room==='depths'&&state().slabs.length===1,{none,room:state().room});
   check('the thumb has no button for what is not found yet',$('touch-stomp').hidden,1);
@@ -23,7 +23,7 @@
   I.hold('right');I.releaseAll();warp('bellpit',60);I.hold('left');until(s=>s.room==='deepdrain',90);I.releaseAll();check('the tunnel leads west into the stoneway',state().room==='deepdrain',state().room);
   await breathe();warp('bellpit',30,166);I.hold('left');step(60);I.releaseAll();check('on the terrace the rock stands in the way west',state().room==='bellpit'&&state().x>=24,{room:state().room,x:state().x});
   // ---- the three slabs over the deep, and from below
-  const falls=[];for(const [from,x,to] of [['depths',587,'echoheart'],['cellar',239,'seedroot'],['culvert',607,'deepdrain']]){await breathe();warp(from,x);dive();until(s=>s.room===to,160);step(70);falls.push([from,state().room,state().health,state().grounded]);if(state().room!==to||state().health!==5||!state().grounded)falls.bad=1;}
+  const falls=[];for(const [from,x,to] of [['depths',763,'echoheart'],['cellar',239,'seedroot'],['culvert',607,'deepdrain']]){await breathe();warp(from,x);dive();until(s=>s.room===to,160);step(70);falls.push([from,state().room,state().health,state().grounded]);if(state().room!==to||state().health!==5||!state().grounded)falls.bad=1;}
   check('each slab over the deep, broken, lets the keeper down unhurt',!falls.bad,falls);
   __px.set({broken:[]});const ups=[];for(const [from,x,y,to] of [['echoheart',183,70,'depths'],['seedroot',247,70,'cellar'],['deepdrain',823,62,'culvert'],['bellpit',699,54,'bellroot']]){await breathe();warp(from,x,y);I.tap('jump',14);step(17);I.tap('jump',20);until(s=>s.room===to,90);step(60);ups.push([from,state().room,state().slabs.length,state().grounded]);if(state().room!==to||state().slabs.length||!state().grounded)ups.bad=1;}
   check('climbing out from under a slab opens it for good',!ups.bad&&['depths:0','cellar:0','culvert:0'].every(b=>__lumen.save.broken.includes(b)),ups);

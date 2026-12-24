@@ -2,7 +2,7 @@
 // nobody who drops into one at any point of the first journey is ever shut in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEEP, HIGH, NIGHT_GARDEN, BREAKABLE, slabsOf, sealFree, heartsOf, can, ROOMS, PATHS, GARDEN, FAR, FLOOR, ROOM_HEIGHT, geometry, pitsOf, canEnter, sanitizeSave, defaultSave, lightOf, awake, gloomCount, LAMP_TOTAL, GEM_TOTAL, THORN_TOP, objective } from '../world.js';
+import { DAY, DEEP, HIGH, NIGHT_GARDEN, BREAKABLE, slabsOf, sealFree, heartsOf, can, ROOMS, PATHS, GARDEN, FAR, FLOOR, ROOM_HEIGHT, geometry, pitsOf, canEnter, sanitizeSave, defaultSave, lightOf, awake, gloomCount, LAMP_TOTAL, GEM_TOTAL, THORN_TOP, objective } from '../world.js';
 import { EPITHETS } from '../story.js';
 
 const worlds=[['garden',GARDEN],['night',NIGHT_GARDEN],['far',FAR]],OPP={left:'right',right:'left',up:'down',down:'up'};
@@ -30,7 +30,7 @@ test('v3.6: a hole is a way or it is full of thorns, never neither; the way cove
   }
   // on the upper floor only the wind's own gate is thorns; under it there is no way further down
   const thorns=Object.entries(ROOMS).flatMap(([id,r])=>pitsOf(r).filter(p=>!p.way).map(p=>id+p.w));
-  assert.deepEqual(thorns.sort(),['aqueduct152']);
+  assert.deepEqual(thorns.sort(),['aqueduct152']);assert.deepEqual(pitsOf(GARDEN.aqueduct).filter(p=>!p.way).map(p=>p.w),[296]);
   // (v3.7) and in the long night the three holes that lead to the deep are thorns, as they were in v3.6
   assert.deepEqual(Object.entries(NIGHT_GARDEN).flatMap(([id,r])=>pitsOf(r).filter(p=>!p.way).map(p=>id+p.w)).sort(),['aqueduct152','bellroot56','cellar56','culvert152','culvert56','culvert64','depths64']);
   assert.ok(THORN_TOP<0,'the thorns show over the line of the floor');
@@ -46,10 +46,17 @@ test('v3.6: no creature starts or walks where a keeper arrives, or beside a rest
 // ---- every state the first journey can reach. A keeper stands on a platform of a room with what they carry; a step is a
 // jump measured well inside what the body does (47 px up, 99 with the wings; about 90 px across, 150 with the wind).
 // (v4.0) in the high rooms a wall stands on the floor: before it and behind it are two places
-const CUT=new Map();
+// (v4.6) and in the rooms of the works: a shutter in a wall opens by itself to one who comes from its back, and to the
+// wind's step from the other side; `top`: the height one must stand at to get over it. (tests/works.test.mjs plays them)
+const CUT=new Map(),wind=s=>s.has.includes('dash'),flows=s=>s.has.includes('flow'),WALLS={
+  archive:[{x:320,w:16,top:176,east:wind,west:s=>false}],
+  cellar:[{x:128,w:16,top:-99,east:()=>true,west:wind},{x:728,w:16,top:-99,east:wind,west:()=>true}],
+  depths:[{x:688,w:32,top:112,east:flows,west:flows}],
+};
 function places(id){
-  const r=GARDEN[id];if(!r.high)return geometry(r);
+  const r=GARDEN[id];if(!r.high&&!WALLS[id])return geometry(r);
   if(!CUT.has(id)){
+    if(!r.high){CUT.set(id,geometry(r).flatMap(p=>{if(p.kind!=='ground')return [p];let out=[p];for(const m of WALLS[id])out=out.flatMap(q=>m.x>=q.x&&m.x+m.w<=q.x+q.w?[{...q,w:m.x-q.x},{...q,x:m.x+m.w,w:q.x+q.w-m.x-m.w}].filter(q=>q.w>0):[q]);return out;}));return CUT.get(id);}
     const walls=geometry(r).filter(p=>p.kind==='mass');
     CUT.set(id,geometry(r).flatMap(p=>{if(p.kind!=='ground')return [p];const m=walls.find(m=>m.y+m.h===p.y&&m.x>=p.x&&m.x+m.w<=p.x+p.w);
       return m?[[p.x,m.x],[m.x+m.w,p.x+p.w]].filter(([a,b])=>b>a).map(([a,b])=>({...p,x:a,w:b-a})):[p];}));
@@ -87,7 +94,13 @@ function steps(s){
   const walled=B=>r.high&&P.some(m=>m.kind==='mass'&&A.y-m.y>99&&(m.x>=A.x+A.w&&m.x+m.w<=B.x||m.x+m.w<=A.x&&m.x>=B.x+B.w));
   if(glide)for(const on of blown(r,A))if(on!==s.on)out.push({...s,on});
   if(r.windchimes&&glide&&A.kind==='ground'&&!s.has.includes('chimed'))out.push({...s,has:[...s.has,'chimed'].sort()});
-  if(s.on!==VAULT)P.forEach((B,on)=>{if(on!==s.on&&!walled(B)&&(B.kind!=='mass'||B.y>=184&&B.w>=32||r.high&&!!P.length)&&ok(A.y-B.y,gap(A.x,A.x+A.w,B.x,B.x+B.w)))out.push({...s,on});});
+  const shutIn=B=>(WALLS[s.room]||[]).some(m=>{const e=m.x>=A.x+A.w&&m.x+m.w<=B.x,w=m.x+m.w<=A.x&&m.x>=B.x+B.w;return (e&&!m.east(s)||w&&!m.west(s))&&A.y-m.top>(wing?88:42);});
+  // the reservoir answered (tests/works.test.mjs): the raft at the far wall, the water sent on, the keeper on top of the wall
+  if(s.room==='depths'&&dash&&!flows(s)&&A.y===FLOOR&&A.x<688)out.push({...s,on:P.findIndex(p=>p.kind==='mass'&&p.x===688),has:[...s.has,'flow'].sort()});
+  // the channel: over it on the raft, once there is water, and only on the wind; the pier hangs too low for anything else
+  if(s.room==='aqueduct'){const bank=P.findIndex(p=>p.kind==='ground'&&p.x===(A.x<352?496:0));if(A.kind==='ground'&&flows(s)&&(dash||A.x>352))out.push({...s,on:bank});}
+  const pier=B=>s.room==='aqueduct'&&(A.x+A.w<=352)!==(B.x+B.w<=352);
+  if(s.on!==VAULT)P.forEach((B,on)=>{if(on!==s.on&&!walled(B)&&!shutIn(B)&&!pier(B)&&(B.kind!=='mass'||B.y>=184&&B.w>=32||r.high&&!!P.length||r.works&&B.w>=32)&&ok(A.y-B.y,gap(A.x,A.x+A.w,B.x,B.x+B.w)))out.push({...s,on});});
   for(const it of [r.upgrade,r.seal])if(it&&!s.has.includes(it.id)&&it.y===A.y&&it.x>A.x&&it.x<A.x+A.w&&(it.id!=='tide'||s.has.includes('bell'))&&(it.id!=='leaf'||s.has.includes('chimed'))&&(!it.needs||s.has.includes(it.needs))&&(it.id!=='heart'||s.on===VAULT))out.push({...s,has:[...s.has,it.id].sort()});
   const go=(to)=>{const b=GARDEN[to].doors.find(d=>d.to===s.room),g=under(GARDEN[to],...b.land);return {...s,room:to,on:VAULTS[to]&&b.side==='left'?VAULT:places(to).findIndex(p=>p.y===g.y&&b.land[0]>p.x&&b.land[0]<p.x+p.w)};};
   for(const d of r.doors){
@@ -112,6 +125,7 @@ test('v3.6: from every place the first journey can reach, with whatever is carri
   // the gates are still gates: nothing past the thorns without the wind, nothing over the beacon without the wings
   const states=[...seen.values()];
   for(const s of states){
+    if(!s.has.includes('flow'))assert.ok(!['belfry','bellroot','culvert','canopy'].includes(s.room)&&!s.has.includes('double'),`${key(s)}: over the channel without its water`);
     if(!s.has.includes('dash'))assert.ok(!['belfry','bellroot','culvert','canopy'].includes(s.room),`${key(s)}: past the gate without the wind's step`);
     if(!s.has.includes('double'))assert.ok(s.room!=='canopy'&&!GARDEN[s.room].high&&!s.has.includes('stomp')&&!s.has.includes('leaf'),`${key(s)}: over the beacon or on the terrace without the wings`);
     // (v4.0) nothing past the wall or over the bridge without the leaf; no seal without the chimes; the nest is never come to from below
@@ -185,12 +199,13 @@ test('v3.7: a garden finished before the deep was opened stays finished, and its
 });
 test('v3.7: a room of the long night is the day\'s room, but for the ways down to the deep and the slabs',()=>{
   for(const [id,r] of Object.entries(NIGHT_GARDEN)){
-    const day=GARDEN[id];for(const k of Object.keys(day))if(k!=='doors'&&k!=='cracks')assert.equal(r[k],day[k],`${id}.${k}`);
-    assert.ok(r.lamps&&r.nightLore&&!r.cracks);assert.deepEqual(r.doors,day.doors.filter(d=>!d.day));
+    const day=GARDEN[id];for(const k of Object.keys(day))if(k!=='doors'&&k!=='cracks'&&!(DAY[id]&&k in DAY[id]))assert.equal(r[k],day[k],`${id}.${k}`);
+    assert.ok(r.lamps&&r.nightLore&&!r.cracks);if(!DAY[id]?.doors)assert.deepEqual(r.doors,day.doors.filter(d=>!d.day));else assert.deepEqual(r.doors.map(d=>d.side+d.to).sort(),day.doors.filter(d=>!d.day).map(d=>d.side+d.to).sort());
+    assert.equal(r.works,undefined);assert.deepEqual([r.gems,r.width],[day.gems,day.width]);
   }
 });
 test('v4.0: in the rooms that were there before it the leaf reaches nothing the wings and the wind did not (the QA bot)',()=>{
-  const reach=has=>{
+  const reach=h=>{const has=[...h,'flow'].sort();
     const seen=new Map(),q=[{room:'atrium',on:0,has}];
     while(q.length){const s=q.shift(),k=s.room+'|'+s.on;if(seen.has(k))continue;seen.set(k,s);for(const n of steps(s))if(n.has.join()===has.join())q.push(n);}
     return [...seen.keys()].filter(k=>!GARDEN[k.split('|')[0]].high).sort();

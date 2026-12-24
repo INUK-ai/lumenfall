@@ -6,7 +6,7 @@
 // closing words are not shown. Its numbers are a route simulation: a floor for the time (read it as 1.8 to 2.5 times
 // longer for a first-time player, as for the night's bot) and a floor for the cost.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),{makeFly}=await import('/scripts/qa-fly.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),{makeFly}=await import('/scripts/qa-fly.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0,lastX=0,lastY=0,health=5,roomId=null,lastCut=-99,fallen=S().fallen;
@@ -209,6 +209,12 @@
     if(S().room==='atrium')think(90);
     return S().seals.includes('leaf')&&S().room==='atrium';
   }
+  /** (v4.6) The rooms of wind and water, by the hands of qa-wind.js. What each took is in the numbers. `out`: the room it ends in. */
+  function wind(name){
+    const from=ticks,h0=M.hits,was=S().room;let ok=false;think(90);
+    try{ok=makeWind(handIn(()=>step(1),S))[name]();}catch(e){if(name!=='shaft'||S().room===was)log.push('   '+name+': '+e.message);else ok=true;}
+    rel();step(10);land();(M.wind=M.wind||{})[name]={seconds:+((ticks-from)/60).toFixed(1),hearts:M.hits-h0};return ok;
+  }
   const go=(what,ok)=>{log.push(`${(ticks/60).toFixed(0)}s ${what}: ${ok?'ok':'FAILED'} @${S().room} x${Math.round(S().x)} y${Math.round(S().y)} hp${S().health}`);return ok;};
 
   __px.pause(true);
@@ -218,15 +224,16 @@
   // the route a player who knows the garden takes: the wind's step in the west, the dawn's wings in the east, down under
   // the bell for the stomp and the tide's seal, the leaf over the glass, and home
   const ROUTE=[
-    ['door','garden'],['door','archive'],['relic','dash'],['door','garden'],['door','atrium'],
-    ['door','aqueduct'],['door','belfry'],['relic','double'],
+    ['door','garden'],['door','archive'],['wind','archiveIn'],['relic','dash'],['wind','archiveOut'],
+    ['door','cellar'],['wind','cellarEast'],['door','depths'],['wind','reservoir'],['wind','shaft'],['door','atrium'],   // (v4.6) down where the wind leads, and the water sent on
+    ['door','aqueduct'],['wind','channel'],['door','belfry'],['relic','double'],
     ['door','bellroot'],['door','bellpit'],['bellpit'],['door','deepdrain'],['drain'],['door','echoheart'],['toll'],   // (v3.7) down under the bell; (v3.8) the cracked toll before the tide's seal
     ['door','canopy'],['sky'],   // (v4.0) the leaf's seal is over the glass now
   ];
   let alive=true;
   for(const [verb,arg,hops,x,backX] of ROUTE){
     if(!alive)break;
-    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='sky'?sky():verb==='seal'?seal(arg,hops,x,backX):descend());
+    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='wind'?wind(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='sky'?sky():verb==='seal'?seal(arg,hops,x,backX):descend());
   }
   let ended=false;
   if(alive&&S().seals.length===2){
@@ -237,7 +244,7 @@
   rel();
   const rooms=Object.keys(M.rooms);
   const numbers={seconds:+(ticks/60).toFixed(0),paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',blade:PASSIVE?'never lifted':'cuts what stands in the way',heartsTakenBy:M.by,hearts:M.hits,deaths:M.deaths,
-    heartsPerRoom:+(M.hits/Math.max(1,rooms.length)).toFixed(2),toll:M.toll,sky:M.sky,foundAtSeconds:M.got,shardsOnTheWay:M.shards,byRoom:M.rooms};
+    heartsPerRoom:+(M.hits/Math.max(1,rooms.length)).toFixed(2),toll:M.toll,wind:M.wind,sky:M.sky,foundAtSeconds:M.got,shardsOnTheWay:M.shards,byRoom:M.rooms};
   check('the bot starts from an empty record of the first journey',fresh,{mode:S().mode});
   check('every door is taken, both relics and both seals are found, with real inputs',alive,log.filter(l=>l.includes('FAILED')).concat(log.slice(-3)));
   check('the wind\'s step and the dawn\'s wings are found',S().abilities.includes('dash')&&S().abilities.includes('double'),S().abilities);

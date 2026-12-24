@@ -1,0 +1,170 @@
+// The hands that solve the rooms of wind and water (v4.6): the same steps drive the headless keeper of tests/works.test.mjs
+// and the real game's inputs (qa-works.js, qa-play-day.js). They read positions and speeds, as a bot does; they take
+// nothing the game does not give a player: runs, jumps, the wind's step.
+//   a: { t, x (the middle), feet, vy, grounded, riding, swimming, cool, dashing, raft [x, y, v] | null, s, to, flow,
+//        vanes: [seconds left], free: [bool], tick(keys) }
+const DT=1/60;
+export function makeWind(a){
+  const until=(f,sec)=>{const end=a.t+sec;while(a.t<end){if(f()===true)return true;}return false;};
+  const to=(x,tol=2)=>Math.abs(a.x-x)>tol?{[a.x<x?'right':'left']:1}:{};
+  const rest=(sec=.05)=>until(()=>{a.tick({});},sec);
+  /** Run to x on what is underfoot. */
+  const run=(x,sec=8,tol=4)=>until(()=>{if(Math.abs(a.x-x)<=tol&&a.grounded)return true;a.tick(to(x));},sec);
+  /** From x0 onto the ledge at (tx, feet). */
+  function hop(x0,tx,feet,tries=4){
+    for(let i=0;i<tries;i++){
+      if(!run(x0,8,3))continue;
+      rest(.06);let n=0;
+      until(()=>{a.tick({...to(tx),jump:n<22});return ++n>8&&a.grounded;},2);rest(.05);
+      if(Math.abs(a.feet-feet)<=1)return true;
+    }
+    return false;
+  }
+  /** Out of the water onto the bank at x. */
+  const ashore=(x,sec=5)=>a.grounded&&!a.riding?true:until(()=>{a.tick({...to(x),jump:Math.floor(a.t*3)%2===0});return a.grounded&&!a.riding&&!a.swimming;},sec);
+  /** The wind's step toward `dir` once it is there again. */
+  function step(dir,sec=1){
+    if(!until(()=>{if(a.cool<=0)return true;a.tick({});},sec))return false;
+    a.tick({[dir]:1});a.tick({[dir]:1,dash:1});until(()=>{a.tick({[dir]:1});return !a.dashing;},.3);return true;
+  }
+  /** Down through the ledges to the floor. */
+  const down=()=>{for(let i=0;i<6&&a.feet<272;i++){a.tick({down:1});until(()=>{a.tick({down:1,jump:1});},.05);until(()=>{a.tick({});return a.grounded;},1.5);}return a.feet===272;};
+
+  /** The archive: over the wall to the relic (nothing but legs). */
+  function archiveIn(){
+    for(let i=0;i<4;i++){
+      if(hop(476,476,240)&&hop(428,372,208)&&hop(340,300,176)){until(()=>{a.tick({left:1});return a.x<232&&a.grounded;},3);return down();}
+      if(a.feet<272)down();
+    }
+    return false;
+  }
+  /** ... and out again with what was found there. */
+  function archiveOut(){
+    for(let i=0;i<4&&!a.free[0];i++){if(!run(190))continue;step('left');until(()=>{a.tick({right:1});return a.x>350;},3);}
+    if(a.x<350)until(()=>{a.tick({right:1});return a.x>350;},4);
+    return a.free[0]&&a.x>340;
+  }
+  /** The cellar's way east: the far pinwheel first, then the near one, and through. */
+  function cellarEast(){
+    for(let i=0;i<5&&!a.free[0];i++){
+      if(a.feet<232&&!down())continue;
+      if(a.feet!==232&&!hop(496,496,232))continue;
+      if(!run(470,3))continue;
+      until(()=>{a.tick({left:1,jump:a.x<452&&a.x>370});return a.feet<196&&a.x<430;},1.2);
+      step('left',.1);if(!(a.vanes[0]>0))continue;
+      step('right',.3);                                                  // (the wind it gave back, still in the air)
+      until(()=>{a.tick({right:1});return a.x>574;},4);step('right',.6);
+      until(()=>{a.tick({right:1});return a.x>752;},1.5);
+    }
+    return a.free[0];
+  }
+  /** The cellar's way west: three pinwheels in one flight from the top of the stairs. */
+  function cellarWest(tries=8){
+    for(let i=0;i<tries&&!a.free[1];i++){
+      if(a.feet>72||!a.grounded){
+        if(a.feet<272&&a.grounded)down();
+        if(!(hop(500,500,232)&&hop(520,520,192)&&hop(560,560,152)&&hop(600,600,112)&&hop(640,640,72)))continue;
+      }
+      run(660,3);until(()=>{a.tick({left:1});return a.x<612;},2);step('left',.1);
+      if(!(a.vanes[2]>0))continue;
+      // falling, always to the left: the second at its height, the third just over the floor
+      const late=[0,4,-4,8,-8,12][i%6];
+      until(()=>{a.tick({left:1});return a.feet>=166+late||a.grounded;},1);step('left',.05);
+      until(()=>{a.tick({left:1});return a.feet>=226||a.grounded;},1);
+      step('left',.1);until(()=>{a.tick({left:1});return a.x<110;},1.5);
+    }
+    return a.free[1];
+  }
+  /** Onto the raft from where the keeper stands or swims. */
+  function board(sec=8){
+    let j=0;
+    return until(()=>{
+      if(a.riding&&Math.abs(a.x-a.raft[0]-28)<18)return true;
+      const c=a.raft[0]+28,near=Math.abs(a.x-c)<58,k=to(c,3);
+      if(a.grounded&&!a.riding&&near&&j<=0)j=16;else if(a.swimming&&Math.abs(a.x-c)<44&&j<=-6)j=14;
+      j--;a.tick({...k,jump:j>0});
+    },sec);
+  }
+  /** The reservoir: the water up, the raft before the window; down again and through with it; up once more, to the far wall and the last wheel. */
+  function reservoir(){
+    for(let i=0;i<9&&!a.flow;i++){
+      if(a.raft[0]>=430){lastWall();continue;}
+      if(a.to<200){if(!until(()=>{a.tick({});return a.s<153;},7))continue;drainAndSail();continue;}
+      if(!until(()=>{a.tick({});return a.s>262;},9)||!cross(150)||!run(150,8))continue;
+      step('right');
+    }
+    return a.flow;
+  }
+  /** To the side of the middle wall that x is on: over it when the water is high, through its window when it is low. */
+  const cross=x=>(a.x<400)===(x<400)&&(a.x<400||a.x>436)?true:until(()=>{a.tick({...to(x),jump:Math.floor(a.t*3)%2===0});return x<400?a.x<396:a.x>446;},10);
+  function drainAndSail(){
+    if(a.raft[0]<340&&cross(300)&&board())for(let k=0;k<8&&a.raft[0]<346;k++)step('right');   // (beside the wall first)
+    if(a.x>398&&a.x<442&&a.feet>165)until(()=>{a.tick({right:1});return a.x>446;},3);
+    if(!until(()=>{a.tick({...to(420),jump:Math.floor(a.t*4)%2===0});return a.grounded&&a.feet===144;},8))return false;
+    run(427,2,2);step('left');                                         // (the wheel over the wall, on the way back to the raft)
+    if(!board())return false;
+    until(()=>{a.tick(to(a.raft[0]+28,4));return a.s>184;},8);
+    for(let k=0;k<3&&a.raft[0]<436&&a.s<211;k++)step('right');
+    return a.raft[0]>=430;
+  }
+  /** The raft is in the eastern water: up with it, and over. */
+  function lastWall(){
+    for(let i=0;i<4&&!a.flow;i++){
+      if(a.to>200){                                                    // it went down with the water: fill it again
+        if(!until(()=>{a.tick({});return a.s>262;},9)||!cross(150)||!run(150,8))continue;step('right');cross(460);
+      }
+      if(!cross(460)||!a.riding&&!board(10))continue;
+      for(let k=0;k<4&&a.raft[0]<615;k++){run(a.raft[0]+28,1);step('right');}
+      if(!until(()=>{a.tick(to(a.raft[0]+40,3));return a.s<=152.5;},7))continue;
+      rest(.2);let n=0;until(()=>{a.tick({...to(696),jump:n<24});return ++n>8&&a.grounded&&a.feet===112;},1.5);
+      if(a.feet!==112)continue;
+      run(690,2,3);until(()=>{a.tick({});return a.cool<=0;},1);step('right');
+    }
+    return a.flow;
+  }
+  /** The channel: the raft on ahead, the pinwheel from the ledge, down on the raft and away with it. */
+  function channel(){
+    for(let i=0;i<6&&!(a.x>508&&a.grounded);i++){
+      if(!a.free[0]){
+        if(a.raft[0]<240){                                             // send it on, and back to the bank
+          if(!ashore(150)||!run(150,8))continue;until(()=>{a.tick({right:1,jump:a.x>184});return a.x>206;},2);step('right',.1);
+        }
+        until(()=>{a.tick({left:1,jump:a.x<216&&(a.swimming?Math.floor(a.t*3)%2===0:a.vy<0)});return a.grounded&&a.x<198&&a.feet===272&&!a.riding;},5);
+        if(!hop(188,190,232,2))continue;
+        until(()=>{a.tick({right:1,jump:a.x>222});return a.x>234&&a.feet<200;},2);step('right',.1);
+        if(!(a.vanes[0]>0))continue;
+      }
+      let q=0;until(()=>{
+        const c=a.raft[0]+28;
+        if(a.riding&&a.raft[0]>=432)return true;
+        if(a.riding&&a.cool<=0&&Math.abs(a.x-c)<26){a.tick({right:1});a.tick({right:1,dash:1});return;}
+        a.tick({...(a.riding?to(c,4):to(a.free[0]?c:Math.min(c,346),4)),jump:a.swimming&&Math.abs(a.x-c)<40&&(q++%24)<12});
+      },a.free[0]?8:4);
+      if(!(a.riding&&a.raft[0]>=425))continue;
+      let n=0;until(()=>{a.tick({right:1,jump:n<24});n++;return a.x>512&&a.grounded;},2);
+    }
+    return a.x>500;
+  }
+  /** From the top of the far wall of the reservoir up into the shaft of light (the hand of the real game says when it is out). */
+  function shaft(){
+    for(let i=0;i<5;i++){
+      if(a.feet>232&&!hop(924,924,232)||a.feet===232&&!hop(900,872,192)||a.feet===192&&!hop(848,848,160)||a.feet===160&&!hop(800,770,128))continue;
+      if(a.feet===128&&!hop(748,704,112))continue;
+      run(694,2,3);rest(.1);let n=0;until(()=>{a.tick({...(n<4?{}:to(640)),jump:n<24});return ++n>8&&a.grounded;},2);
+    }
+    return false;
+  }
+  return {shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
+}
+/** The headless keeper of tests/keeper.mjs as such a body. */
+export const handOf=o=>({get t(){return o.t;},get x(){return o.x;},get feet(){return o.feet;},get vy(){return o.hero.vy;},get grounded(){return o.hero.grounded;},get riding(){return o.riding;},get swimming(){return o.swimming;},
+  get cool(){return o.cool;},get dashing(){return o.dash>0;},get raft(){const R=o.W.raft;return R?[R.x,R.y,R.v]:null;},get s(){return o.W.water?o.W.water.s:0;},get to(){return o.W.water?o.W.water.to:0;},get flow(){return o.W.flow;},
+  get vanes(){return o.W.vanes.map(v=>v.left);},get free(){return o.W.shutters.map(s=>s.free);},tick:k=>o.tick(k)});
+/** The keeper of the real game: `step(n)` steps it one tick and returns nothing, `S()` its state. */
+export const handIn=(step,S)=>{
+  const I=__px.input,keys=['left','right','up','down','jump','dash'];let t=0,s=S();
+  return {get t(){return t;},get x(){return s.x+5;},get feet(){return s.y+18;},get vy(){return s.vy;},get grounded(){return s.grounded;},get riding(){return s.works.riding;},get swimming(){return s.works.swimming;},
+    get cool(){return s.works.cool;},get dashing(){return s.works.dash;},get raft(){return s.works.raft;},get s(){return s.works.s;},get to(){return s.works.to;},get flow(){return s.works.flow;},get vanes(){return s.works.vanes;},get free(){return s.works.free;},
+    tick(k){for(const a of keys){if(k[a])I.hold(a);else I.release(a);}step(1);t+=1/60;s=S();if(!s.works)throw new Error('left '+s.room);},
+    refresh(){s=S();}};
+};

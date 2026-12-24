@@ -27,14 +27,14 @@
   __px.set({abilities:[],seals:[]});warp('garden',463,250);__px.step(1);let hp=state().health;for(let k=0;k<200&&state().room==='garden';k++)__px.step(1);
   const falling=JSON.parse(localStorage.getItem(__lumen.key)||'{}');for(let k=0;k<200&&!state().grounded;k++)__px.step(1);
   check('a hole of the upper rooms is a way down: no heart is lost, and the record holds the ground, not the air',state().room==='depths'&&state().health===hp&&state().grounded&&state().y===254&&falling.room==='depths'&&falling.checkpoint[1]===254,{room:state().room,y:state().y,health:state().health,saved:falling.checkpoint});
-  warp('aqueduct',300);__px.step(80);hp=state().health;__px.input.hold('right');for(let k=0;k<90&&state().health===hp;k++)__px.step(1);__px.input.releaseAll();__px.step(20);
-  check('the thorns are no way: a heart, and back on the bank',state().room==='aqueduct'&&state().health===hp-1&&state().x<340&&state().y===254,{room:state().room,x:state().x,y:state().y,health:state().health});
+  warp('aqueduct',150);__px.step(80);hp=state().health;__px.input.hold('right');for(let k=0;k<90&&state().health===hp;k++)__px.step(1);__px.input.releaseAll();__px.step(20);
+  check('the thorns are no way: a heart, and back on the bank',state().room==='aqueduct'&&state().health===hp-1&&state().x<200&&state().y===254,{room:state().room,x:state().x,y:state().y,health:state().health});
   warp('depths',900);__px.step(40);__px.input.hold('right');__px.step(60);__px.input.releaseAll();const shut=state(),why=document.getElementById('toast-title').textContent;
   __px.set({seals:['tide']});warp('depths',900);__px.step(40);__px.input.hold('right');for(let k=0;k<90&&state().room==='depths';k++)__px.step(1);__px.input.releaseAll();__px.step(20);
   check('the sluice is shut until the tide seal is found, and says so',shut.room==='depths'&&shut.x<=930&&why==='잠긴 수문'&&state().room==='culvert',{x:shut.x,why,room:state().room});
   // up a stair of the root ways with nothing but the plain jump, and out by the shaft
   __px.set({abilities:[],seals:[]});warp('cellar',640,54);__px.step(20);__px.input.tap('jump',26);for(let k=0;k<120&&state().room==='cellar';k++)__px.step(1);for(let k=0;k<120&&!state().grounded;k++)__px.step(1);
-  check('a leap into the shaft of light comes out on the bank above',state().room==='archive'&&state().y===254&&state().x<368,{room:state().room,x:state().x,y:state().y});
+  check('a leap into the shaft of light comes out on the bank above',state().room==='archive'&&state().y===254&&state().x>416&&state().x<500,{room:state().room,x:state().x,y:state().y});
   // the creatures: seen, chased, struck at
   warp('garden',640);{const seen=[];for(let k=0;k<420;k++){__px.step(1);for(const e of state().enemies)if(e.state&&seen[seen.length-1]!==e.state&&e.x>500)seen.push(e.state);}
    check('a beetle that sees the keeper stops short, comes after them, folds and throws itself, and it costs a heart',['notice','chase','windup','lunge','rest'].every((s,i,a)=>seen.includes(s)&&(!i||seen.indexOf(s)>seen.indexOf(a[i-1])))&&state().health<5,{seen:seen.slice(0,8),health:state().health});}
@@ -46,12 +46,12 @@
   warp('archive',205);tap('interact');
   check('dash relic acquired through interaction',state().abilities.includes('dash'),state().abilities);
   check('ability persisted immediately',__lumen.save.abilities.includes('dash'),__lumen.save.abilities);
-  warp('aqueduct',304);__px.set({abilities:[]});
+  warp('aqueduct',160);__px.set({abilities:[]});
   __px.input.timeline([{at:0,hold:'right'},{at:3,tap:'jump',ticks:28},{at:78,release:'right'}]);__px.step(85);
-  check('base jump cannot bypass aqueduct gate',state().x<490,{x:state().x,health:state().health});
-  warp('aqueduct',304);__px.set({abilities:['dash']});
+  check('base jump cannot bypass aqueduct gate',state().x<200&&state().health===4,{x:state().x,health:state().health});
+  warp('aqueduct',160);__px.set({abilities:['dash'],health:5});
   __px.input.timeline([{at:0,hold:'right'},{at:3,tap:'jump',ticks:28},{at:18,tap:'dash'},{at:82,release:'right'}]);__px.step(85);
-  check('dash jump crosses aqueduct safely',state().x>=496&&state().health===5,{x:state().x,y:state().y,health:state().health});
+  check('(v4.6) nor can a jump with the dash, while the channel is dry',state().x<200&&state().health===4,{x:state().x,y:state().y,health:state().health});
   warp('belfry',543);tap('interact');
   check('double jump relic acquired',state().abilities.includes('double'),state().abilities);
   warp('atrium',470);__px.input.tap('jump',28);__px.step(20);const first=state().y;
@@ -65,7 +65,8 @@
   __px.step(120);
   check('one-shot effects end by themselves',state().fx===0,state().fx);
   warp('atrium',373);tap('interact');const checkpoint=state().checkpoint;
-  warp('aqueduct',420,250);__px.set({teleport:[420,300],health:1});for(let k=0;k<20&&state().health<5;k++)__px.step(1);
+  __px.set({works:[]});warp('aqueduct',420,250);__px.set({teleport:[420,300],health:1});   // (dry: with the water back the thorns hurt no one)
+  for(let k=0;k<20&&state().health<5;k++)__px.step(1);
   check('death restores full health at a clear checkpoint',state().health===5&&state().y<300,{checkpoint,x:state().x,y:state().y,health:state().health});
   __px.set({abilities:['dash','double','glide'],chimed:true});warp('windnest',555,254);tap('interact');
   check('leaf seal acquired',state().seals.includes('leaf'),state().seals);
