@@ -1,6 +1,7 @@
 // LUMENFALL art. Every room is baked from surfaces (a shape, a form, a material) on five depth planes and lit by
 // the renderer; nothing here paints light. The second art pass follows the Gemini critique of the first screenshots:
 // flat far silhouettes, roots shaded along their own curve, heaped foliage, tufted grass, one setpiece per room.
+import { MIST, folk, heightOf, poseOf } from './folk.js';
 import {
   bakeScene, OCC_CAST, rampFrom, buildPalette, registerPalette, hexToLinear, mixRamps,
   shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeCurve, shapeProfile,
@@ -9,8 +10,8 @@ import {
   bakeOcclusion, bakeReflection, makeStyle, setFrame,
 } from './engine/pixelcore.js';
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
-import { PROPS, CREATURES, stampMap, mapRuns, drawRuns } from './sprites.js';
-import { BREATH } from './foes.js';
+import { PROPS, CREATURES, stampMap, mapRuns, drawRuns, betweenMap, narrowRuns } from './sprites.js';
+import { BREATH, FOE } from './foes.js';
 import { STAR_ROOMS } from './story.js';
 setFrame(480,270);
 
@@ -86,7 +87,27 @@ export const styles={
 export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
+// (v4.0.1) What is made from the drawings there are: a wingbeat's middle, and a beetle without the legs that are drawn walking.
+for(const n of ['MOTH','GLOOM','GLASS','IAN1','IAN2','IAN3'])CREATURES[n+'_M']=betweenMap(CREATURES[n+'_A'],CREATURES[n+'_B'],n+'_M');
+for(const n of ['CRAWLER','SHELL']){const m=CREATURES[n+'_A'];CREATURES[n+'_T']={...m,name:n+'_T',h:m.h-3,rows:m.rows.slice(0,-3)};}
 const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
+const BEAT=['_A','_M','_B','_M'];
+/** Which drawing of a wingbeat: up, half, down, half; `rate` drawings a second (20 is one every three ticks). */
+const beatOf=(t,rate,phase=0)=>BEAT[(Math.floor(t*rate+phase)%4+4)%4];
+/** What was drawn of a creature last, so that it turns and folds by way of a narrow drawing and never in one tick:
+ *  .045 s of the old one narrow, .045 s of the new. @returns [sprite, flip, seconds since its state changed, state before] */
+const SEEN=new WeakMap();
+function eased(o,t,state,family,spr,flip){
+  let S=SEEN.get(o);if(!S||t<S.t-.5)SEEN.set(o,S={key:family+flip,was:family+flip,at:-9,state,since:-9,before:state,spr,flip,from:spr,fromFlip:flip,t,out:[spr,flip,9,state]});
+  S.t=t;if(S.state!==state){S.before=S.state;S.state=state;S.since=t;}
+  if(S.key!==family+flip){S.key=family+flip;S.at=t;S.from=S.spr;S.fromFlip=S.flip;}
+  const q=t-S.at,out=S.out;S.spr=spr;S.flip=flip;
+  // (what is folded is narrow already: it is only the open one that is seen so. Gemini)
+  if(S.key!==S.was&&q>=.09)S.was=S.key;
+  const shut=family[0]==='c',shutBefore=S.was[0]==='c';
+  if(q<.045&&!(shutBefore&&!shut)){out[0]=shutBefore?S.from:narrowRuns(S.from);out[1]=S.fromFlip;}else{out[0]=q<.09&&!shut?narrowRuns(spr):spr;out[1]=flip;}
+  out[2]=t-S.since;out[3]=S.before;return out;
+}
 export const SPRITES_CHIME=SPR.CHIME;
 
 // ---- the explorer: the engine's biped rig (gait, anticipation, landing squash, breath, blink) with a scarf of cloth
@@ -127,7 +148,7 @@ export const explorer=createHero({
 // ---- what the hands and the trunk do on top of the rig's own states. Numbers are rest-space px for a 30 px figure
 // (u ahead of the body axis, v up from the feet). Every change is eased over a few ticks: nothing snaps.
 const HAND=new Float64Array(2),LANTERN={x:NaN,d:0,v:0},LIGHT_OBJ={x:0,y:0,color:LAMP,intensity:.55,radius:40,kind:'spark',gi:0,name:'explorer'};
-const W={glide:0,dive:0,dash:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([8,16.5]);
+const W={glide:0,dive:0,dash:0,dashT:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([8,16.5]);
 // where the lantern is carried in each state: at the waist, higher in the air, never down at the shins
 const CARRY={idle:[8,16.5],run:[8.5,17],anticipate:[8,16],rise:[8,18.5],apex:[8,18.5],fall:[7.5,19],land:[8.5,15.5],climb:[4,18]};
 const toward=(v,to,step)=>(v<to?Math.min(to,v+step):Math.max(to,v-step));
@@ -139,7 +160,7 @@ function reachFor(R,i,u,v){
 }
 /** Put the explorer down somewhere new (a room entry, a rescue): no pose, swing or lantern lag is carried over. */
 export function resetExplorer(x,y,facing){
-  SWING.t=-1;SWING.k=0;SWING.last=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.glide=W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=8;FAR[1]=16.5;
+  SWING.t=-1;SWING.k=0;SWING.last=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dashT=W.glide=W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=8;FAR[1]=16.5;
   explorer.reset(x,y,facing);poseExplorer(0,false,0,1/60,false);
 }
 /**
@@ -150,7 +171,7 @@ export function resetExplorer(x,y,facing){
  */
 export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,glide=false){
   const R=explorer.R,P=R.pose,J=R.J,s=R.H/30,state=explorer.states.state;
-  W.glide=toward(W.glide,glide?1:0,dt/(glide?.10:.08));
+  W.glide=toward(W.glide,glide?1:0,dt/(glide?.16:.12));W.dashT=dashing?W.dashT+dt:W.dash>0?W.dashT:0;
   W.dive=toward(W.dive,dive?1:0,dt/(dive?.05:.09));W.dash=toward(W.dash,dashing?1:0,dt/(dashing?.05:.067));W.hurt=toward(W.hurt,hurt?1:0,dt/(hurt?.05:.067));
   W.fall=toward(W.fall,state==='fall'?1:0,dt/.067);W.run=toward(W.run,state==='run'?1:0,dt/.1);
   const wd=smooth(W.dash),wh=smooth(W.hurt),wf=smooth(W.fall),carry=CARRY[state]||CARRY.idle,ph=(explorer.states.phase||0)*Math.PI*2;
@@ -160,19 +181,20 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   P.bow+=.08*W.run;
   if(wf>0){nu=mix(nu,-3.5,wf);nv=mix(nv,16.5,wf);nw=wf;}                          // falling: the arm trails up and back, clear of the face
   if(attackLeft>SWING.last+1e-6)SWING.t=0;else if(SWING.t>=0){SWING.t+=dt;if(SWING.t>=.3)SWING.t=-1;}
-  SWING.last=attackLeft;SWING.k=SWING.t>=0&&SWING.t<.18?1:0;
+  SWING.last=attackLeft;SWING.k=SWING.t>=.03&&SWING.t<.18?1:0;   // (seen once it is drawn back: before, it lay across the body)
   if(SWING.t>=0){
     const T=SWING.t,out=T<.18?0:smooth((T-.18)/.12),w=T<.05?smooth(T/.05):1-out;
     let th=2.443,reach=9.5,bow=-.1,crouch=1;
-    if(T>=.11){th=-.96;reach=11;bow=.32*(1-out);crouch=2*(1-out);}
-    else if(T>=.05){const k=(T-.05)/.06,e=k*k;th=2.443-3.403*e;reach=9.5+1.5*e;bow=-.1+.42*e;crouch=1+e;}
+    if(T>=.125){th=-.96;reach=11;bow=.32*(1-out);crouch=2*(1-out);}
+    else if(T>=.04){const e=smooth((T-.04)/.085);th=2.443-3.403*e;reach=9.5+1.5*e;bow=-.1+.42*e;crouch=1+e;}
     SWING.th=th;
     nu=mix(nu,mix(1.5+Math.cos(th)*reach,2.5,out),w);nv=mix(nv,mix(18.5+Math.sin(th)*reach,13.5,out),w);nw=Math.max(nw,w);
     P.bow+=bow*(T<.05?w:1);P.crouch+=crouch*(T<.05?w:1);
     fu=mix(fu,-5.5,w);fv=mix(fv,16,w);                                            // the lantern swings back as the blade comes through
   }
   if(wd>0){
-    P.bow=mix(P.bow,.55,wd);P.crouch=mix(P.crouch,4,wd);nu=mix(nu,-8.5,wd);nv=mix(nv,14,wd);nw=Math.max(nw,wd);fu=mix(fu,-6,wd);fv=mix(fv,15,wd);
+    const q=Math.min(1,W.dashT/.18),s1=Math.sin(q*Math.PI);           // (v4.0.1: it was one held drawing for eleven ticks)
+    P.bow=mix(P.bow,.62-.2*q,wd);P.crouch=mix(P.crouch,4.5-1.5*q,wd);nu=mix(nu,-6.5-3*s1,wd);nv=mix(nv,13+2.5*s1,wd);nw=Math.max(nw,wd);fu=mix(fu,-4-3.5*s1,wd);fv=mix(fv,14+2*q,wd);
   }
   const wg=smooth(W.glide);
   if(wg>0&&SWING.t<0){                                               // (v4.0) under the open leaf: both hands up to its stem, the body slung a little forward, the legs together behind
@@ -185,7 +207,7 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   }
   if(wv>.5){P.legs='free';P.feet[0]=4*s;P.feet[1]=6*s;P.feet[2]=-3.5*s;P.feet[3]=4*s;W.feet=true;}
   else if(wg>.5&&wd<=.5){const q=Math.sin(t*5)*.7;P.legs='free';P.feet[0]=(-4.5+q)*s;P.feet[1]=2.2*s;P.feet[2]=(-7+q)*s;P.feet[3]=3.6*s;W.feet=true;}
-  else if(wd>.5){P.legs='free';P.feet[0]=6*s;P.feet[1]=s;P.feet[2]=-7*s;P.feet[3]=2.5*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
+  else if(wd>.5){const q=Math.min(1,W.dashT/.18);P.legs='free';P.feet[0]=(4+3.5*Math.sin(q*Math.PI*.8))*s;P.feet[1]=(1.6-1.2*q)*s;P.feet[2]=(-5.5-3*Math.sin(q*Math.PI))*s;P.feet[3]=(1.5+2*q)*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
   else if(W.feet){P.feet[0]=P.feet[1]=P.feet[2]=P.feet[3]=NaN;W.feet=false;}
   if(wh>0){P.bow=mix(P.bow,-.22,wh);nu=mix(nu,-5,wh);nv=mix(nv,20,wh);nw=Math.max(nw,wh);}
   if(nw>0)reachFor(R,0,nu*s,nv*s);else{P.hands[0]=NaN;P.hands[1]=NaN;}
@@ -1468,15 +1490,15 @@ export function drawLamp(r,lamp,lit,t,i,dx=0,dim=false){
  *  by a curtain of the mint hill. */
 export function drawGloom(r,e,t){
   if(e.state==='gone'||e.state==='away')return;
-  const folded=e.state==='fold'||e.state==='stun'||e.state==='sit',sprite=e.state==='sit'?SPR.GLOOM_S:folded?SPR.GLOOM_C:Math.floor(t*(e.state==='charge'?14:7)+e.phase)%2?SPR.GLOOM_B:SPR.GLOOM_A;
+  const folded=e.state==='fold'||e.state==='stun'||e.state==='sit',E=eased(e,t,e.state,e.state==='sit'?'s':folded?'c':'w',e.state==='sit'?SPR.GLOOM_S:folded?SPR.GLOOM_C:SPR['GLOOM'+beatOf(t,e.state==='charge'?20:13,e.phase)],e.face<0),sprite=E[0];
   const solid=e.flash>0?styles.flash:e.state==='sit'?styles.gloomSit:styles.sprite;
   if(e.state==='form'&&Math.floor(t*10)%2)return;                    // re-forming: it flickers in
   const x=Math.round(e.x),y=Math.round(e.y);
-  drawRuns(r.batch,sprite,x,y+6,e.face<0,solid,(e.state==='stun'&&Math.floor(t*4)%2)||(e.state==='sit'&&(t*.7+e.phase*.37)%1<.12)?styles.sprite:styles.gloomEye);   // (one that sits only blinks)
+  drawRuns(r.batch,sprite,x,y+6,E[1],solid,(e.state==='stun'&&Math.floor(t*4)%2)||(e.state==='sit'&&(t*.7+e.phase*.37)%1<.12)?styles.sprite:styles.gloomEye);   // (one that sits only blinks)
   // the harsh night: a moth that has struck once carries gold at its wing tips until the blade finds it (its next
   // touch takes two hearts)
   if(e.marked){
-    r.fx.style(FX_ADD);const up=!folded&&sprite===SPR.GLOOM_A?0:3,p=Math.floor(t*6)%3?.95:.6;
+    r.fx.style(FX_ADD);const up=folded?3:sprite===SPR.GLOOM_A?0:sprite===SPR.GLOOM_M?1:3,p=Math.floor(t*6)%3?.95:.6;
     r.fx.rect(x-8,y+up,2,2,0xffe6ad,p);r.fx.rect(x+6,y+up,2,2,0xffe6ad,p);r.fx.rect(x-7,y+up+2,1,1,0xebad6d,p*.8);r.fx.rect(x+6,y+up+2,1,1,0xebad6d,p*.8);
   }
   // what the dark cannot hide: the eye flares while it folds to strike, and the strike leaves a short wake
@@ -1665,20 +1687,44 @@ export function drawWays(r,room,pits,t,can,dark=0,shut=null){
     }
   }
 }
+/** The legs of a beetle under its body: [from the left edge of its map, colour] (facing right). They step by the ground it
+ *  covers: a foot that is down stays on its px while the body goes over it, 4 px, then it is lifted and set down ahead. */
+const HIPS={crawler:[[1,1],[4,2],[8,1],[11,2],[15,1]],shell:[[2,3],[6,3],[12,3],[16,4]]};
+function drawWalk(b,kind,X,footY,flip,wide,rows,style){
+  const dir=flip?-1:1;b.style(style);
+  for(const [i,[hip,c]] of HIPS[kind==='shell'?'shell':'crawler'].entries()){
+    const p=((X*dir/8+i*.5)%1+1)%1,down=p<.625,off=down?2-p*8:(p-.625)/.375*4-2,n=down?rows:rows-1,x0=X+dir*Math.round((hip-10)*wide);
+    for(let j=0;j<n;j++){const x=x0+dir*Math.round(off*(n>1?j/(n-1):1)),w=j===n-1&&n>1?1:2;b.rect(dir<0?x-w+1:x,footY-rows+j,w,1,STONE[Math.round(c*(STONE.length-1)/9)]);}
+  }
+}
 /** A creature of the garden. The tells (v3.6): it hops under a mark when it has seen the keeper; folded and drawn back,
  *  its eye flares, before it throws itself; spent, its eye is out. */
 export function drawEnemy(r,e,t){
   if(e.hp<=0)return;
-  const S=e.state,low=S==='windup'||S==='lunge',step=Math.floor(t*(S==='chase'?12:S==='notice'||S==='rest'?0:6)+e.phase)%2,solid=e.flash>0?styles.flash:styles.sprite;
+  const S=e.state,low=S==='windup'||S==='lunge',solid=e.flash>0?styles.flash:styles.sprite;
   if(e.kind==='pod'){drawPod(r,e,t,solid);return;}
   if(e.kind==='bellow'){drawBellow(r,e,t,solid);return;}
   if(e.kind==='dart'){drawDart(r,e,t,solid);return;}
-  if(S==='flip'){                                                     // on its back, legs going, until the last moment it rocks to get up
-    const up=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,SPR.SHELL_F,e.x+(up?1:0),e.y-(up?1:0),Math.floor(t*9)%2===0,solid,styles.sprite);return;
+  const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,glow=S==='rest'?styles.sprite:styles.spriteGlow;let x=e.x,y=e.fly?e.y+7:e.y;
+  const body=e.fly?SPR['MOTH'+(low?'_C':beatOf(t,S==='chase'?20:S==='notice'?24:S==='rest'?9:13,e.phase))]:e.kind==='shell'?SPR.SHELL_T:SPR.CRAWLER_T;
+  const E=eased(e,t,S,e.fly&&low?'c':'w',body,fwd<0),q=E[2],arc=(n,s)=>-Math.round(n*Math.sin(Math.min(1,q/s)*Math.PI));
+  if(S==='flip'){                                                     // thrown over, then on its back, legs going, until the last moment it rocks to get up
+    const up=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,q<.06?SPR.SHELL_C:SPR.SHELL_F,e.x+(up?1:0),e.y-(up?1:0)+arc(7,.2),Math.floor(t*9)%2===0,solid,styles.sprite);return;
   }
-  const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,back=S==='windup'?-4*fwd+(e.timer<.15&&Math.floor(t*30)%2?1:0):S==='lunge'?2*fwd:0,hop=S==='notice'?(e.timer>.18?-2:0):S==='chase'&&!e.fly&&step?-1:0;
-  const x=e.x+back,y=(e.fly?e.y+7:e.y)+hop,spr=e.fly?(low?SPR.MOTH_C:step?SPR.MOTH_B:SPR.MOTH_A):e.kind==='shell'?(low?SPR.SHELL_C:step?SPR.SHELL_B:SPR.SHELL_A):low?SPR.CRAWLER_C:step?SPR.CRAWLER_B:SPR.CRAWLER_A;
-  drawRuns(r.batch,spr,x,y,fwd<0,solid,S==='rest'?styles.sprite:styles.spriteGlow);
+  // drawn back as it folds, thrown forward as it goes, and it comes to rest where it is
+  x+=S==='windup'?-4*fwd*Math.min(1,q/.1)+(e.timer<.15&&Math.floor(t*30)%2?1:0):S==='lunge'?fwd*(-4+6*Math.min(1,q/.06)):S==='rest'&&E[3]==='lunge'?2*fwd*(1-Math.min(1,q/.1)):0;
+  if(S==='notice')y+=arc(3,.2);
+  if(e.fly)drawRuns(r.batch,E[0],x,y,E[1],solid,glow);
+  else{
+    if(S==='lunge')y+=arc(3,FOE.ground.lungeFor);
+    // how far its body is let down on its legs, px: it folds in three drawings, and spent it heaves
+    const sink=S==='windup'?q<.04?1:q<.08?2:3:S==='lunge'?3:S==='rest'?(q<.08&&E[3]==='lunge'?2:e.timer<.12?0:1+Math.floor(t*3)%2):S==='chase'&&E[3]==='flip'&&q<.12?2:0;
+    if(sink===3)drawRuns(r.batch,e.kind==='shell'?SPR.SHELL_C:SPR.CRAWLER_C,x,y,fwd<0,solid,glow);
+    else{
+      const X=Math.round(x),bob=!sink&&(S==='walk'||S==='chase')&&((X%8)+8)%8>3?1:0;
+      drawWalk(r.batch,e.kind,X,Math.round(y),E[1],E[0].w/body.w,3-sink+bob,solid);drawRuns(r.batch,E[0],X,y-3+sink-bob,E[1],solid,glow);
+    }
+  }
   const X=Math.round(x),Y=Math.round(y);
   if(S==='notice'){
     const b=r.batch,my=Y-27-(e.timer>.22?3:0);
@@ -1726,9 +1772,9 @@ function drawBellow(r,e,t,solid){
 /** (v4.0) The glasswing: it hangs, draws its line in the red of what hurts, comes down it, and sticks with its beak in. */
 function drawDart(r,e,t,solid){
   const S=e.state,X=Math.round(e.x),Y=Math.round(e.y),fx=r.fx,b=r.batch,right=S==='windup'||S==='lunge'||S==='stuck'?e.vx>=0:e.face>0,dive=S==='lunge'||S==='stuck'||S==='windup'&&e.timer<.3;
-  const beat=Math.floor(t*(S==='lift'?16:9)+e.phase)%2,pull=S==='windup'?Math.round(3*Math.min(1,(.6-e.timer)*4)):0,l=Math.hypot(e.vx,e.vy)||1,quake=S==='stuck'&&(e.timer>1.05||e.timer<.3)&&Math.floor(t*30)%2?1:0;
-  const sp=dive?SPR.GLASS_C:beat?SPR.GLASS_A:SPR.GLASS_B,x=X-Math.round(e.vx/l*pull)*(S==='windup'?1:0)+quake,y=Y+Math.ceil(sp.h/2)-(S==='windup'?Math.round(e.vy/l*pull):0)-(S==='stuck'?3:0);
-  drawRuns(b,sp,x,y,!right,solid===styles.flash?solid:styles.pod,styles.spriteGlow);
+  const beat=beatOf(t,S==='lift'?20:14,e.phase),pull=S==='windup'?Math.round(3*Math.min(1,(.6-e.timer)*4)):0,l=Math.hypot(e.vx,e.vy)||1,quake=S==='stuck'&&(e.timer>1.05||e.timer<.3)&&Math.floor(t*30)%2?1:0;
+  const E=eased(e,t,S,dive?'c':'w',dive?SPR.GLASS_C:SPR['GLASS'+beat],!right),sp=E[0],x=X-Math.round(e.vx/l*pull)*(S==='windup'?1:0)+quake,y=Y+Math.ceil(sp.h/2)-(S==='windup'?Math.round(e.vy/l*pull):0)-(S==='stuck'?3:0);
+  drawRuns(b,sp,x,y,E[1],solid===styles.flash?solid:styles.pod,styles.spriteGlow);
   if(S==='notice'){const my=Y-22;b.style(styles.dark);b.rect(X-2,my-1,5,11,0x07111a);b.style(styles.blade);b.rect(X-1,my,3,2,0xf7d98c);b.rect(X-1,my+2,3,2,0xebad6d);b.rect(X,my+4,1,2,0xe07b42);b.rect(X-1,my+7,2,2,0xe07b42);}
   fx.style(FX_ADD);
   if(S==='windup'&&e.aim){                                            // the line it will take, to the place where it ends
@@ -1947,35 +1993,28 @@ export function drawCrestLight(r,theme,t){
   r.fx.rect(x,y,2,2,0xffe6ad,Math.floor(t*1.5)%3?.95:.7);
 }
 // ---- the living memory (v2.9): a vision's standing figures and what else it shows
-const SHADE_SPR={folk:SPR.SHADE_FOLK,elder:SPR.SHADE_ELDER,hooded:SPR.SHADE_HOODED,worker:SPR.SHADE_WORKER,child:SPR.SHADE_CHILD,far:SPR.SHADE_FAR,sera:SPR.SHADE_SERA,mir:SPR.SHADE_MIR,orin:SPR.SHADE_ORIN,taren:SPR.SHADE_TAREN};
-// where each figure's arm leaves the body, facing right: [px from the sprite's left edge, row]
-const SHADE_ARM={folk:[9,6],elder:[11,7],hooded:[9,7],worker:[9,6],child:[6,6],far:[7,5],sera:[10,8],mir:[9,6],orin:[9,7],taren:[9,9]};
 const FX_SHADE={blend:'add',lit:false,z:.37},FX_SHADE_FAR={blend:'add',lit:false,z:.62};
-/** How tall a standing figure is, in px. */
-export const shadeHeight=who=>SHADE_SPR[who].h;
+/** How tall a standing figure is, in px (without what it wears on its head). */
+export const shadeHeight=heightOf;
 /**
  * One standing figure of a vision, or of what lingers after it: light added to the room like an echo, tall and
  * slender. `a` is how much of it shows (a vision's figure .72, one that lingers .25, one on the far plane .38), `lift`
- * 0..1 how far its arm is raised (in two held steps: a diagonal 4 px up), `far` sets it on the wall plane (x and
- * footY are then that plane's), and `ember` is the figure of a memory of "that night" seen in a dark room: its dark
- * outline only, with one warm point at the chest. It breathes 1 px every 3.2 s, each figure in its own time.
+ * 0..1 how far its arm is raised, `far` sets it on the wall plane (x and footY are then that plane's), `ember` is the
+ * figure of a memory of "that night" seen in a dark room: dim, with one warm point at the chest, and `walked` how many
+ * px it has gone, when it walks. (v4.0.1) It is a posed body (folk.js), each breathing in its own time.
  */
-export function drawShade(r,who,x,footY,t,a,flip,lift=0,far=false,ember=false){
+export function drawShade(r,who,x,footY,t,a,flip,lift=0,far=false,ember=false,walked=null){
   if(a<=.02)return;
-  const s=SHADE_SPR[who];
   if(far){const cx=Math.floor(r.camera.x),cy=Math.floor(r.camera.y);x+=cx-Math.floor(cx*WALL_P);footY+=cy-Math.floor(cy*WALL_P);}
-  if(x+s.w<r.camera.x||x-s.w>r.camera.x+480)return;
-  const R=s.runs,fx=r.fx,left=Math.round(x-s.w/2),top=Math.round(footY)-s.h,bob=Math.floor(t/1.6+x*.37)%2;
+  if(x+20<r.camera.x||x-20>r.camera.x+480)return;
+  const R=poseOf(who,t,{lift,walked,own:Math.floor(x*.37)}),fx=r.fx,X=Math.round(x),Y=Math.round(footY),k0=ember?a*1.5:a;
   fx.style(far?FX_SHADE_FAR:FX_SHADE);
-  for(let k=0;k<R.length;k+=5){
-    const row=R[k+1],fade=row>=s.h-3?(s.h-row)/4:1;
-    fx.rect(flip?left+s.w-R[k]-R[k+2]:left+R[k],top+row-(row<s.h-9?bob:0),R[k+2],1,ember?0x3b6664:R[k+3],a*fade*(ember?1.5:1));
+  for(let k=0;k<R.length;k+=4){
+    const y=R[k+1],n=R[k+2],c=R[k+3];
+    fx.rect(flip?X-R[k]-n:X+R[k],Y+y,n,1,ember?(c===MIST[3]?MIST[1]:MIST[0]):c,y>=-1?k0*.55:y===-2?k0*.8:k0);   // (the feet go into the floor's own light)
   }
-  const arm=SHADE_ARM[who],ax=flip?left+s.w-1-arm[0]:left+arm[0],ay=top+arm[1]-bob,dir=flip?-1:1;
-  if(ember){fx.rect(Math.round(x)-1,ay+2,2,2,0xffe6ad,Math.min(1,a*2.2));}
-  const n=lift>=.99?4:lift>=.45?2:0;
-  for(let i=1;i<=n;i++)fx.rect(ax+dir*i-(dir<0?1:0),ay-i,2,1,ember?0x3b6664:0x6ea692,a*(ember?1.5:1));
-  if(n)fx.rect(ax+dir*(n+1)-(dir<0?0:0),ay-n-1,1,1,ember?0xffe6ad:0xe6fff0,Math.min(1,a*1.6));
+  if(ember)fx.rect(X-1,Y-Math.round(shadeHeight(who)*.66),2,2,0xffe6ad,Math.min(1,a*2.2));
+  if(lift>=.99){const h=folk(who).hand;fx.rect(flip?X-h[0]-1:X+h[0],Y+h[1],1,1,ember?0xffe6ad:MIST[3],Math.min(1,a*1.6));}
 }
 /**
  * What else a vision shows (the world bot names them for each memory, the art bot gives their numbers), `q` seconds
@@ -2150,7 +2189,7 @@ function drawBeaconSteps(r,x,y,t,D){
   r.addLight(BEACON_LIGHT);
 }
 const EMBER_LIGHT=hexToLinear(0xebad6d);
-const IAN_SPR=[['IAN1_A','IAN1_B','IAN1_C'],['IAN2_A','IAN2_B','IAN2_C'],['IAN3_A','IAN3_B','IAN3_C']];
+const IAN_SPR=['IAN1','IAN2','IAN3'].map(n=>['_A','_B','_C','_M'].map(k=>n+k));
 /** The row of his eye in each of his maps: he is drawn so that the eye sits at the point the rules move (duel.js). */
 const IAN_EYE=Object.fromEntries(IAN_SPR.flat().map(n=>{const m=CREATURES[n];const j=m.rows.findIndex(row=>row.includes('*'));return [n,j<0?Math.floor(m.h/2):j];}));
 const STAR=(fx,x,y,rad,c,a)=>{fx.rect(x-rad,y,rad*2+1,1,c,a*.7);fx.rect(x,y-rad,1,rad*2+1,c,a*.7);fx.rect(x-1,y-1,3,3,c,a);};
@@ -2179,16 +2218,27 @@ function rimRuns(b,sprite,x,footY,flip,style,color,front=0,hotStyle=null,hot=0){
   b.style(hotStyle);
   for(const [y,ex] of RIM_EDGE){b.rect(ex,y,1,1,hot);if(y===y0)b.rect(ex-front,y-1,1,1,hot);}
 }
+// each knows the row its eye is on, for that is what is hung at the point he is at; so do the narrow ones
+const IAN_RUNS=Object.fromEntries(IAN_SPR.flatMap((L,i)=>L.map(n=>{const s=SPR[n];s.eye=narrowRuns(s).eye=IAN_EYE[n];return [i+n.slice(4),s];})));
+/** (v4.0.1) A cut throws him 24 to 36 px in one tick (duel.js), and there he is at once for the rules; what is seen of
+ *  him gets there in .16 s. */
+const THROWN=new WeakMap(),NEAR=[0,0];
+function knocked(d,t){
+  let K=THROWN.get(d);if(!K)THROWN.set(d,K={x:d.x,y:d.y,ox:0,oy:0,at:-9,phase:d.phase});
+  const far=Math.hypot(d.x-K.x,d.y-K.y);if(d.flash>.05&&far>12&&far<70){K.ox=K.x-d.x;K.oy=K.y-d.y;K.at=t;}
+  K.x=d.x;K.y=d.y;const q=Math.max(0,Math.min(1,(t-K.at)/.16)),k=(1-q)**3;NEAR[0]=K.ox*k;NEAR[1]=K.oy*k;return NEAR;
+}
 export function drawIan(r,d,t,o={}){
   const fade=o.fade??1;
   if(fade<1&&((Math.floor(t*30)%7)/7)>=fade)return;                  // (he comes and goes in flickers, as the moths form)
+  const K0=THROWN.get(d);if(K0){if(d.phase==='intro'&&K0.phase!=='intro'){SEEN.delete(d);THROWN.delete(d);}else K0.phase=d.phase;}   // begun again: nothing of how he was last seen (Codex)
   const layer=Math.min(2,d.layer),folded=d.leg==='fold'||d.leg==='fold2'||d.phase==='won'||d.phase==='gone';
-  const charging=d.leg==='charge'||d.leg==='charge2',name=IAN_SPR[layer][folded?2:Math.floor(t*(charging?14:7))%2],spr=SPR[name];
-  const x=Math.round(d.x),y=Math.round(d.y),foot=y+spr.h-IAN_EYE[name];
+  const charging=d.leg==='charge'||d.leg==='charge2',E=eased(d,t,d.leg||d.phase,(folded?'c':'w')+layer,IAN_RUNS[layer+(folded?'_C':beatOf(t,charging?20:13))],d.face<0),spr=E[0];
+  const at=knocked(d,t),x=Math.round(d.x+at[0]),y=Math.round(d.y+at[1]),foot=y+spr.h-spr.eye;
   const hot=o.cue&&d.phase==='fight'&&(d.leg==='fold'||d.leg==='fold2'||charging);
   const tone=d.leg==='fold2'||d.move==='m2'?0xa5d7bd:d.move==='m3'?0xebad6d:0x5f8c80;          // M1 haze, M2 blade, M3 rust (the art bot)
-  rimRuns(r.batch,spr,x,foot,d.face<0,styles.ianRim,0x24484f,d.face<0?-1:1,hot?styles.ianRimHot:null,tone);
-  drawRuns(r.batch,spr,x,foot,d.face<0,d.flash>0?styles.flash:styles.ianBody,styles.gloomEye);
+  rimRuns(r.batch,spr,x,foot,E[1],styles.ianRim,0x24484f,E[1]?-1:1,hot?styles.ianRimHot:null,tone);
+  drawRuns(r.batch,spr,x,foot,E[1],d.flash>0?styles.flash:styles.ianBody,styles.gloomEye);
   const fx=r.fx;fx.style(FX_ADD);
   if(o.cue&&d.phase==='fight'){
     const total=d.leg==='fold2'?d.R.m2[1]:d.R.fold,p=Math.max(0,Math.min(1,1-d.timer/total)),ex=x-(d.face<0?0:1),go=(d.leg==='fold'||d.leg==='fold2')&&d.timer<.12;
