@@ -80,6 +80,15 @@
   document.getElementById('keep-exploring').click();__px.input.tap('map');__px.step(2);
   check('the map shows every way, the opened sluice too, and those of the deep',document.querySelectorAll('.atlas-connector').length===21,document.querySelectorAll('.atlas-connector').length);
   __px.input.tap('map');__px.step(2);
+  // (v4.1) the cuts: pressed on they go round three motions, after a wait it is the first again; in the air another; out of a dash the thrust
+  {const cut=(w=0)=>{__px.step(w);__px.input.tap('attack',2);__px.step(2);return state().cut;},chain=()=>{warp('atrium',300);__px.step(60);};
+    __px.set({abilities:['dash','double']});chain();const three=[cut(),cut(16),cut(16),cut(16)],later=cut(60);
+    chain();__px.input.tap('jump',16);const air=[cut(8),cut(16)];__px.step(80);
+    chain();__px.input.tap('dash',2);const dashed=cut(14);
+    check('v4.1: three presses are three motions, and a pause begins again',three.join()==='down,rise,thrust,down'&&later==='down',{three,later});
+    check('v4.1: in the air the blade goes round, then up; out of a dash it is a thrust',air.join()==='air,rise'&&dashed==='thrust',{air,dashed});
+  }
+  __px.set({abilities:[]});
   warp('atrium',258);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);
   let far=0;for(let k=0;k<50;k++){__px.step(1);far=Math.max(far,Math.abs(state().swing[0]));}
   __px.step(260);

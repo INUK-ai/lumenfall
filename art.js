@@ -33,6 +33,7 @@ const LEGS=rampFrom([0x1f2626,0x2f3835,0x434e48,0x5a665d],4);
 const KBRONZE=rampFrom([0x3d2b1f,0x6c4a31,0xa37249,0xd1a06c],4);
 const BLADE=rampFrom([0x47847c,0xa5d7bd,0xe6fff0],4);
 const VOID=rampFrom([0x172526,0x223636,0x314a48,0x415e5a],4);                 // inside the hood there is only shadow
+const HOLLOW=rampFrom([0x060c10,0x0a1318,0x0e1a1f],3);                          // (v4.1) the hood's opening: darker than any wall
 const BOOT=rampFrom([0x241d19,0x3c2f26,0x594536,0x785e49],4);
 const FROST=rampFrom([0x24484f,0x3b6664,0x5f8c80,0x829b91,0xa5d7bd,0xcbc5a7,0xeae3c5],8);   // (v3.4) the frozen sky in the rose window
 const BRIAR=rampFrom([0x1c1216,0x2c1619,0x5a2629,0x8e3b34,0xc85a44,0xe08a5c],8);   // (v3.6, the art bot) the thorns of a hole that is no way: the one red in the garden
@@ -113,8 +114,19 @@ export const SPRITES_CHIME=SPR.CHIME;
 // ---- the explorer: the engine's biped rig (gait, anticipation, landing squash, breath, blink) with a scarf of cloth
 let groundProbe=null;
 export function setGroundProbe(fn){groundProbe=fn;}
+/** (v4.1) The keeper's cuts. The rule is one (main.js: .25 s, met between .05 and .2 s, 39 px ahead, 26 up and down); the
+ *  motions are four. a: the blade's angle drawn back and at the end; r: the hand's reach from `c`; bow and crouch at both. */
+export const CUTS={
+  down:{a:[2.443,-.68],r:[9.5,11],c:[1.5,18.5],bow:[-.1,.32],crouch:[1,2],len:13},
+  rise:{a:[-.75,1.95],r:[9.5,11],c:[1.5,19],bow:[.36,-.14],crouch:[4,0],len:13},
+  thrust:{a:[.12,0],r:[0,12],c:[1.5,16.5],bow:[-.14,.3],crouch:[2,4],len:16,lunge:true},
+  air:{a:[2.6,-1.85],r:[9.5,11],c:[1.5,18],bow:[-.2,.4],crouch:[0,0],len:13,tuck:true},
+};
+let cutKind='down';
+/** Which cut the next one is. Told before the attack's clock starts. */
+export function setCut(kind){cutKind=CUTS[kind]?kind:'down';}
 const SWING={k:0,t:-1,last:0,th:2.443};                        // the cut: its clock, whether the blade is out, its angle
-const TIP=new Float64Array(2),MU=new Float64Array(4),MV=new Float64Array(4);                                      // where the hood's bud hangs, root-relative px (the rig's add hook writes it)
+const TIP=new Float64Array(2),EYE=new Float64Array(2),MU=new Float64Array(4),MV=new Float64Array(4);                                      // where the hood's bud hangs, root-relative px (the rig's add hook writes it)
 // The keeper of the garden's light ("이끼 봉오리 등지기", Gemini's design on the rig Codex mapped): an ivory hood shaped like a
 // bud that droops back to a glowing spore, a mantle that widens from the shoulders like the cap of a stone lantern and
 // ends in a leaf tail, bronze at the collar, belt and tabard, moss underneath. Inside the hood: shadow, and one eye of light.
@@ -127,7 +139,7 @@ export const explorer=createHero({
   states:{runSpeed:150,half:.22,stance:.3,lift:.14,kick:.3,anticipate:1,release:2,apex:105,land:6,hardVy:330,squash:.65,blend:4,breath:3.2},
   // the leaf tail: wide at the shoulders, a point at its end; it hangs at rest and streams with speed
   cloth:{joint:'neck',ramp:IVORY,n:5,w0:4,w1:2,gravity:170,breeze:1,rise:2,flutter:4,carry:.9,knot:false},
-  parts:{mantle:{ramp:IVORY,layer:'body',base:3},collar:{ramp:KBRONZE,layer:'head'},hoodTip:{ramp:IVORY,layer:'head',join:'hair'}},
+  parts:{mantle:{ramp:IVORY.slice(0,4),layer:'body',base:2},collar:{ramp:KBRONZE,layer:'head'},hoodTip:{ramp:IVORY,layer:'head',join:'hair'},hollow:{ramp:HOLLOW,layer:'head'},peak:{ramp:IVORY,layer:'head',join:'hair',base:3}},
   add(fig,J,layer){
     if(layer==='body'){                                               // the mantle (the shoulders are posed by now; the head is not)
       const u=J.shU,v=J.shV,sz=J.sz,p=fig.part.mantle;
@@ -139,8 +151,13 @@ export const explorer=createHero({
       const r=J.headR,u=J.headU-.5*r,v=J.headV+.55*r;
       fig.z(0);
       fig.capsule(J.neckU-2.5,J.neckV+.5,J.neckU+2.5,J.neckV+.5,1,1,fig.part.collar);
-      fig.capsule(u,v,u-4.1,v-2.9,2.2,1,fig.part.hoodTip);              // the hood droops back about 35 degrees
-      fig.at(u-4.6,v-4.6,TIP);                                           // the bud hangs under its tip
+      // (v4.1, the user: front and back were hard to tell) the hood in profile: a long tail behind, in front a peak over a
+      // dark opening. What is brightest of the keeper, the eye, is at the front edge; the bud at the tail's end is dimmer
+      fig.capsule(u,v,u-3.6,v-1.4,2.2,1.4,fig.part.hoodTip);fig.capsule(u-3.6,v-1.4,u-5.2,v-4.4,1.3,1,fig.part.hoodTip);
+      fig.at(u-4.6,v-3.8,TIP);
+      fig.ellipse(J.headU+.5*r,J.headV-.16*r,.62*r,.74*r,fig.part.hollow,0);
+      fig.capsule(J.headU-.1*r,J.headV+.86*r,J.headU+1.12*r,J.headV+.56*r,1.25,.75,fig.part.peak);
+      fig.at(J.headU+.72*r,J.headV-.02*r,EYE);
     }
   },
   ground:(x,y)=>(groundProbe?groundProbe(x,y):NaN),
@@ -184,11 +201,10 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   SWING.last=attackLeft;SWING.k=SWING.t>=.03&&SWING.t<.18?1:0;   // (seen once it is drawn back: before, it lay across the body)
   if(SWING.t>=0){
     const T=SWING.t,out=T<.18?0:smooth((T-.18)/.12),w=T<.05?smooth(T/.05):1-out;
-    let th=2.443,reach=9.5,bow=-.1,crouch=1;
-    if(T>=.125){th=-.96;reach=11;bow=.32*(1-out);crouch=2*(1-out);}
-    else if(T>=.04){const e=smooth((T-.04)/.085);th=2.443-3.403*e;reach=9.5+1.5*e;bow=-.1+.42*e;crouch=1+e;}
+    const C=CUTS[cutKind],e=T>=.125?1:T>=.04?smooth((T-.04)/.085):0,k=T>=.125?1-out:1;
+    const th=mix(C.a[0],C.a[1],e),reach=mix(C.r[0],C.r[1],e),bow=mix(C.bow[0],C.bow[1],e)*k,crouch=mix(C.crouch[0],C.crouch[1],e)*k;
     SWING.th=th;
-    nu=mix(nu,mix(1.5+Math.cos(th)*reach,2.5,out),w);nv=mix(nv,mix(18.5+Math.sin(th)*reach,13.5,out),w);nw=Math.max(nw,w);
+    nu=mix(nu,mix(C.c[0]+Math.cos(th)*reach,2.5,out),w);nv=mix(nv,mix(C.c[1]+Math.sin(th)*reach,13.5,out),w);nw=Math.max(nw,w);
     P.bow+=bow*(T<.05?w:1);P.crouch+=crouch*(T<.05?w:1);
     fu=mix(fu,-5.5,w);fv=mix(fv,16,w);                                            // the lantern swings back as the blade comes through
   }
@@ -208,6 +224,8 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   if(wv>.5){P.legs='free';P.feet[0]=4*s;P.feet[1]=6*s;P.feet[2]=-3.5*s;P.feet[3]=4*s;W.feet=true;}
   else if(wg>.5&&wd<=.5){const q=Math.sin(t*5)*.7;P.legs='free';P.feet[0]=(-4.5+q)*s;P.feet[1]=2.2*s;P.feet[2]=(-7+q)*s;P.feet[3]=3.6*s;W.feet=true;}
   else if(wd>.5){const q=Math.min(1,W.dashT/.18);P.legs='free';P.feet[0]=(4+3.5*Math.sin(q*Math.PI*.8))*s;P.feet[1]=(1.6-1.2*q)*s;P.feet[2]=(-5.5-3*Math.sin(q*Math.PI))*s;P.feet[3]=(1.5+2*q)*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
+  else if(SWING.t>=.03&&SWING.t<.22&&CUTS[cutKind].lunge&&W.run<=.5&&state!=='rise'&&state!=='fall'&&state!=='apex'){const q=smooth((SWING.t-.03)/.07)*(1-smooth((SWING.t-.16)/.06));P.legs='free';P.feet[0]=(2.5+5*q)*s;P.feet[1]=0;P.feet[2]=(-2.5-4*q)*s;P.feet[3]=0;W.feet=true;}   // the thrust: a step into it
+  else if(SWING.t>=.03&&SWING.t<.22&&CUTS[cutKind].tuck){P.legs='free';P.feet[0]=4.5*s;P.feet[1]=5.5*s;P.feet[2]=-3.5*s;P.feet[3]=4.5*s;W.feet=true;}   // the air cut: knees drawn up while the blade goes round
   else if(W.feet){P.feet[0]=P.feet[1]=P.feet[2]=P.feet[3]=NaN;W.feet=false;}
   if(wh>0){P.bow=mix(P.bow,-.22,wh);nu=mix(nu,-5,wh);nv=mix(nv,20,wh);nw=Math.max(nw,wh);}
   if(nw>0)reachFor(R,0,nu*s,nv*s);else{P.hands[0]=NaN;P.hands[1]=NaN;}
@@ -1236,7 +1254,7 @@ export const budAt=out=>{out[0]=Math.round(explorer.x)+Math.floor(TIP[0]);out[1]
 export function drawBud(r,t,bloom=0){
   const b=r.batch,x=Math.round(explorer.x)+Math.floor(TIP[0]),y=Math.round(explorer.y)+Math.floor(TIP[1]),e=explorer.R.eye;
   b.style(styles.bud);
-  if(bloom<=0){b.rect(x,y,1,2,0x7de6b8);if(Math.floor(t*2.5)%3===0)b.rect(x,y,1,1,0xe6fff4);}
+  if(bloom<=0){b.style(styles.dark);b.rect(x,y,1,2,MOSS[Math.floor(t*2.5)%3===0?6:5]);b.style(styles.bud);}   // (the art bot: no light of its own; behind, nothing outshines the eye)
   else{
     // The flower of the last story (v2.10; its shape is Gemini's, after a first one that hung as a cross and read as a
     // sparkle): a small cup that sits on the hood's tip. Two sepals, three petals across, two tips over them, and a
@@ -1251,16 +1269,20 @@ export function drawBud(r,t,bloom=0){
     }
     b.style(styles.bud);
   }
-  if(e.on)b.rect(Math.round(explorer.x)+e.x,Math.round(explorer.y)+e.y,1,1,0xffe399);
+  if(e.on){const f=explorer.R.pose.turn<0?-1:1,X=Math.round(explorer.x)+Math.floor(EYE[0]),Y=Math.round(explorer.y)+Math.floor(EYE[1]);
+    b.style(styles.dark);b.rect(f>0?X-2:X,Y-1,3,3,0x07111a);b.rect(f>0?X-1:X,Y+2,2,1,0x07111a);   // (the art bot: the opening takes no light, so it is as dark in the night's lantern as by day)
+    b.style(styles.bud);b.rect(X,Y,1,2,0xffe6ad);}
 }
 /** The blade of light: rigid in the free hand, aimed by the angle of the cut (raised behind, then through, then low ahead). */
 export function drawBlade(r){
   if(SWING.k<=0)return;
   const R=explorer.R;R.at(R.J.handU[0],R.J.handV[0],HAND);
-  const face=R.pose.turn<0?-1:1,dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),x0=Math.round(explorer.x+HAND[0]),y0=Math.round(explorer.y+HAND[1]);
+  const L=W.dive>.05?12:CUTS[cutKind].len,face=R.pose.turn<0?-1:1,dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),x0=Math.round(explorer.x+HAND[0]),y0=Math.round(explorer.y+HAND[1]);
+  // (v4.1) drawn up from below, the point runs along the floor and not through it
+  const st=explorer.states.state,low=W.dive<=.05&&st!=='rise'&&st!=='apex'&&st!=='fall'?Math.round(explorer.y)-2:1e9,at=k=>Math.min(low,Math.round(y0+dy*k));
   r.batch.style(styles.blade);
-  r.batch.line(x0,y0,Math.round(x0+dx*7),Math.round(y0+dy*7),2,0xbfe3c4);
-  r.batch.line(Math.round(x0+dx*7),Math.round(y0+dy*7),Math.round(x0+dx*12),Math.round(y0+dy*12),1,0xf4ffe8);
+  r.batch.line(x0,y0,Math.round(x0+dx*(L-5)),at(L-5),2,0xbfe3c4);
+  r.batch.line(Math.round(x0+dx*(L-5)),at(L-5),Math.round(x0+dx*L),at(L),1,0xf4ffe8);
 }
 /** The lantern hangs from the explorer's far hand (the rig's own joint): a real light, weak on the one who carries it. */
 export function drawLantern(r,sight=0,show=true){

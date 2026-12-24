@@ -27,8 +27,24 @@ test('the rest at a lantern lights round the keeper and never paints a stand-in 
 });
 
 test('every effect that wraps a character is given the keeper',()=>{
-  for(const kind of ['slash','spark','poof','collect','heal','mana','bloom']){
+  for(const kind of ['down','rise','thrust','air','spark','poof','collect','heal','mana','bloom']){
     const fx=makeFx(kind,0,0);assert.ok(fx,kind);
     if(fx.meta.actor)assert.equal(fx.options.actor,KEEPER,`${kind} wraps the stock figure`);
   }
+});
+
+// (v4.1) The four cuts have one rule (39 px ahead, 26 up and down), so none of them may look longer than another or than it.
+test('no cut paints its blade of light past what a cut can reach, and each begins with a shape of its own',async()=>{
+  const cuts=await import('../cuts.js'),shapes=[];
+  for(const kind of ['down','rise','thrust','air']){
+    const f=createFrame(140,120),fx=createFx(cuts[kind],{...cuts[kind].meta.options,x:50,y:80,flip:false,seed:3});let ahead=0,behind=0,up=0,most=0;const seen=new Set();
+    for(let i=0;i<9;i++){                                              // up to .15 s: later there are only shavings and sparks in flight
+      fx.update(1/60);clearFrame(f);fx.draw(f,'front');let n=0;
+      for(let y=0;y<120;y++)for(let x=0;x<140;x++)if((f.color[y*140+x]>>>24)>200){n++;if(i<7){ahead=Math.max(ahead,x-50);behind=Math.max(behind,50-x);up=Math.max(up,80-9-y);}if(i<4)seen.add((x>>3)+','+(y>>3));}
+      most=Math.max(most,n);
+    }
+    assert.ok(ahead>=28&&ahead<=42&&behind<=13&&up<=30,`${kind} reaches ${ahead} px, ${behind} behind, ${up} up`);assert.ok(most>40,`${kind}: ${most} px`);shapes.push(seen);
+    for(let i=0;i<60;i++)fx.update(1/60);assert.ok(fx.done(),kind+' ends');
+  }
+  for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const both=[...shapes[a]].filter(k=>shapes[b].has(k)).length,all=new Set([...shapes[a],...shapes[b]]).size;assert.ok(both/all<.75,`cuts ${a} and ${b} look alike: ${both}/${all}`);}
 });

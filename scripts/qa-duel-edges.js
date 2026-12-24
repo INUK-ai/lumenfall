@@ -166,13 +166,14 @@
   const mash=ticks=>{const strokes=[],hintAt=[];let at=state().duel?state().duel.swing.at:-9,showing=false;
     for(let i=0;i<ticks;i++){const d=D()||__lumen.meet;if(!d||d.phase==='won')break;const h=state().x+5;if(__lumen.facing===(Math.sign(d.x-h)||1))__px.input.tap(d.x>h?'left':'right',1);
       else if(i%2)__px.input.tap('attack',1);__px.step(1);
-      const s=state().duel;if(s&&s.swing.at!==at){at=s.swing.at;strokes.push({at,misses:s.swing.misses});}
+      const s=state().duel;if(s&&s.swing.at!==at){at=s.swing.at;strokes.push({at,misses:s.swing.misses,cut:state().cut});}
       const on=!$('hint').hidden&&$('hint').textContent.includes('서두른 칼은');if(on&&!showing)hintAt.push({leg:s&&s.leg,cue:s&&s.cue,words:s&&s.words,strokes:strokes.length});showing=on;}
     return {strokes,hintAt};};
   const gaps=s=>s.slice(1).map((x,i)=>+(x.at-s[i].at).toFixed(3));
   seed({gems:GEMS,lamps:LAMPS,met:true,room:'atrium',duelSeen:15});atBeacon();until(()=>D()&&!D().hold&&D().phase==='fight',600);__px.set({invulnerable:true});played.length=0;
   const M=mash(22*60),gN=gaps(M.strokes),wN=W.DUEL_RULES.normal.whiff,long=gN.slice(3,6),stages=played.slice(0,5);
   check('v3.4.1: mashed, the blade comes back later with each miss (x1, x1.35, x1.7, x2 of the first), and the miss sounds lower each time',Math.abs(gN[0]-wN)<.05&&Math.abs(gN[1]-wN*1.35)<.05&&Math.abs(gN[2]-wN*1.7)<.05&&long.every(g=>Math.abs(g-wN*W.DUEL_HEAVY.max)<.05)&&stages.join()==='0,1,2,2,2',{gaps:gN.slice(0,6),stages});
+  check('v4.1: while he is there every stroke is the same down cut',M.strokes.length>3&&M.strokes.every(x=>x.cut==='down'),M.strokes.map(x=>x.cut));
   check('v3.4.1 (the design bot): the line about haste comes once, after the third miss, while he rests and no words are up',M.hintAt.length===1&&M.hintAt[0].strokes>=3&&M.hintAt[0].leg==='rest'&&!M.hintAt[0].cue&&!M.hintAt[0].words,M.hintAt);
   // (v4.0.1: from a stroke that has only just begun. It is not heavy until it has missed, so the wait for light ended at once when the mashing stopped there)
   for(let i=0;i<200&&!mash(2).strokes.length;i++);const early=state().duel.swing.heavy;__px.step(17);

@@ -3,7 +3,7 @@
 // which is handed to the renderer's fx pass as points: the effects share the game's canvas, camera, depth and
 // palette snap, and every capture of the game shows them.
 import { createFrame, clearFrame, createFx } from './pixelfx/core/index.js';
-import * as swordSlash from './pixelfx/fx/melee/sword-slash.js';
+import * as cuts from './cuts.js';
 import * as hitSpark from './pixelfx/fx/impacts/hit-spark.js';
 import * as poof from './pixelfx/fx/spawn/poof.js';
 import * as collectBurst from './pixelfx/fx/pickups/collect-burst.js';
@@ -19,7 +19,9 @@ const DUST=['#17313a','#30535b','#5c7b7d','#9ab1a3','#c9d3bd','#e3e2b9'];
 const WARM=[.95,.72,.42],COOL=[.7,.86,.82];
 // what each game moment plays; `light` is a real light that fades with the effect: [linear colour, radius, strength, seconds]
 const KINDS={
-  slash:{mod:swordSlash,opts:{palette:MINT,sparks:GOLD,radius:31,light:.8},light:[COOL,54,1.1,.16]},
+  // (v4.1) a cut leaves the mark of its own motion
+  down:{mod:cuts.down,opts:{light:.8},light:[COOL,54,1.1,.16]},rise:{mod:cuts.rise,opts:{light:.8},light:[COOL,54,1.1,.16]},
+  air:{mod:cuts.air,opts:{light:.8},light:[COOL,54,1.1,.16]},thrust:{mod:cuts.thrust,opts:{light:.8},light:[COOL,54,1.1,.16]},
   spark:{mod:hitSpark,opts:{palette:GOLD,height:10,light:.9},light:[WARM,44,1.3,.14]},
   // v3.4 (the art bot): a layer of his cloak torn open by a parry, in the cloak's own dark blues to the bronze and a
   // point of gold (hit-spark, recoloured: never a poof of smoke, which reads as a thing made of dark going up in fire)
