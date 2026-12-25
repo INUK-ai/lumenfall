@@ -2,7 +2,7 @@
 // two px, no outline, three or four tones of each stuff, lit from the upper left. What the wind can move shows dew
 // (#c9ecd6, #e6fff0); gold stays with the light one carries. works.js has the rules and knows nothing of this.
 import { styles } from './art.js';
-import { RAFT, BUD, TREMOR, shut, isDry } from './works.js';
+import { RAFT, BUD, TREMOR, RING, along, rested, shut, isDry } from './works.js';
 
 const BRONZE=[0x2b2019,0x523c2a,0x7a5b3e,0x8c735a],PATINA=[0x12302e,0x285850,0x3d7166,0x6ea692],PLANK=[0x3c2f26,0x594536,0x785e49,0x8c735a],CLOTH=[0x55655e,0x808b79,0xa6a58f],STONE=[0x17313a,0x30535b,0x5c7b7d];
 const SAIL=[0x285850,0x3d7166,0x6ea692,0xa5d7bd];
@@ -70,11 +70,14 @@ export function drawShutter(r,s,vanes,t,dry=false){
     b.rect(x,s.y+h-4,16,2,BRONZE[2]);b.rect(x,s.y+h-2,16,2,BRONZE[0]);
   }
   b.rect(x-2,s.y-12,20,2,BRONZE[3]);b.rect(x-2,s.y-10,20,8,BRONZE[1]);b.rect(x-2,s.y-2,20,2,BRONZE[0]);b.rect(x-2,s.y-10,2,8,BRONZE[2]);
-  const by=s.by||[],n=Math.max(1,by.length);
+  const by=s.by||[],n=Math.max(1,by.length+s.studs.length);
   for(let k=0;k<n;k++){
-    const X=x+8-n*3+1+k*6,Y=s.y-8,v=by.length?vanes[by[k]]:null,on=!s.free&&!dry&&v&&v.left>0&&(v.left>.8||Math.floor(v.left/.13)%2===0);
-    b.style(styles.slab);b.rect(X,Y,4,4,PATINA[1]);b.rect(X+1,Y+1,2,2,s.free?PATINA[3]:PATINA[0]);
+    const X=x+8-n*3+1+k*6,Y=s.y-8,v=k<by.length?vanes[by[k]]:null,on=!s.free&&!dry&&v&&v.left>0&&(v.left>.8||Math.floor(v.left/.13)%2===0);
+    b.style(styles.slab);b.rect(X,Y,4,4,PATINA[1]);b.rect(X+1,Y+1,2,2,s.free?PATINA[3]:k<by.length?PATINA[0]:REST);
     if(on){b.style(styles.spriteGlow);b.rect(X,Y,4,4,DEW);b.rect(X+1,Y+1,2,2,PALE);r.fx.style(ADD);r.fx.rect(X-2,Y-2,8,8,DEW,.22);r.fx.rect(X-1,Y-4,6,12,DEW,.12);}
+    // (a stud that a ring has lit burns blue, not with dew: one sees which of the two holds it)
+    const u=s.studs[k-by.length]||0;
+    if(!s.free&&(u>0&&(u>.5||Math.floor(u/.1)%2===0)||s.latched>0)){b.style(styles.spriteGlow);b.rect(X,Y,4,4,CHIME[1]);b.rect(X+1,Y+1,2,2,CHIME[2]);r.fx.style(ADD);r.fx.rect(X-2,Y-2,8,8,CHIME[1],.24);r.fx.rect(X-1,Y-4,6,12,CHIME[0],.16);}
   }
 }
 /** A wheel for water. Its hub breathes dew while the wind can still reach it; under water it is out. */
@@ -220,7 +223,7 @@ function drawFlower(r,b,t,i,sap){
 function drawBuds(r,W,t){
   const b=r.batch;b.style(styles.slab);
   for(const g of growths(W))for(const [x,y,w,h,c] of g.out)b.rect(x,y,w,h,c);
-  W.buds.forEach((f,i)=>{f.warned=f.on&&!W.still&&f.late!==undefined&&W.beat>=f.late-TREMOR.warn&&W.beat<f.late;drawFlower(r,f,t,i);});
+  W.buds.forEach((f,i)=>{f.warned=f.on&&!W.still&&!W.mute&&f.late!==undefined&&W.beat>=f.late-TREMOR.warn&&W.beat<f.late;drawFlower(r,f,t,i);});
   if(W.sap){
     // the sap goes over: a round drop of dew along the vine, from the one that shuts to the one that has opened
     const u=Math.min(1,W.sap.t/.35);if(u>=1)return;const g=growths(W).find(g=>g.ids.includes(W.sap.to)),k=i=>g.ids.indexOf(i)+1,s=k(W.sap.from)+(k(W.sap.to)-k(W.sap.from))*u,p=g.at.reduce((a,q)=>Math.abs(q[2]-s)<Math.abs(a[2]-s)?q:a);
@@ -244,6 +247,90 @@ export function drawLone(r,x,y,t,q){
   fx.rect(x-1,y-26-(hit?2:0),2,4,HUM[2],.35+.4*a);
   for(let j=0;j<2;j++){const g=(t/1.8+j*.5)%1,R=8+g*14;for(let i=-3;i<=3;i++){const h=i/3*.9;fx.rect(Math.round(x+Math.sin(h)*R)-1,Math.round(y-10-Math.cos(h)*R),2,1,HUM[2],.55*(1-g));}}
 }
+// ---- v4.8 (docs/decisions/0038): the plates, the stems the clean ring runs down, the stones it raises. Its light is the cold
+// blue of the bell's own metal: neither the ember of the cracked stroke, nor dew, nor the gold one carries
+const CHIME=[0x5b8ea0,0x8ec6d6,0xe4f8ff],REST=0x3f6f86,ROCK=[0x17313a,0x30535b,0x466f7a,0x5c7b7d,0x9ab1a3];
+const stems=new WeakMap();
+/** A stem from the plate to what it wakes: in the ground a thread of bronze beads, in the air a root with a bronze vein. */
+function stemOf(P,l){
+  let S=stems.get(l);if(S)return S;S=[];
+  for(let s=0;s<=l.at(-1)[2];s+=2){const p=along(l,s);S.push([2*Math.round(p[0]/2),2*Math.round(p[1]/2),s]);}
+  stems.set(l,S);return S;
+}
+export function drawStems(r,W,t){
+  const b=r.batch,fx=r.fx,c0=r.camera.x-16,c1=c0+512;
+  for(const P of W.plates)for(const l of P.back?[P.line,P.back]:[P.line]){
+    b.style(styles.slab);let i=0;
+    for(const [x,y,s] of stemOf(P,l)){
+      if(++i&&(x<c0||x>c1))continue;
+      if(y>272){if(s%8===0){b.rect(x,y-6,4,2,PATINA[2]);b.rect(x,y-4,4,2,PATINA[0]);}else if(s%8===4)b.rect(x,y-4,2,2,BRONZE[1]);continue;}
+      b.rect(x-2,y-2,6,2,ROOT[2]);b.rect(x-2,y,6,2,ROOT[1]);
+    }
+    // (the beads after the root: where it climbs, each joint would lie over the bead before it)
+    for(const [x,y,s] of stemOf(P,l))if(y<=272&&x>=c0&&x<=c1&&(s>>1)%6<4)b.rect(x,y-2,2,2,s%4?BRONZE[2]:PATINA[2]);
+  }
+  // two that have to come together: on the longer stem a ring of bronze is set where the first is when one on the other plate should leave the ground
+  for(const s of W.shutters)if(s.latch){const [m,n]=s.ats[0]>s.ats[1]?[0,1]:[1,0],P=W.plates[s.rung[m]],p=along(P.line,s.ats[m]-s.ats[n]-RING.strike*RING.speed),x=2*Math.round(p[0]/2),y=2*Math.round(p[1]/2),near=W.rings.some(q=>q.plate===s.rung[m]&&Math.abs(q.s-s.ats[m]+s.ats[n]+RING.strike*RING.speed)<20);
+    b.style(styles.slab);b.rect(x-4,y-8,8,2,BRONZE[3]);b.rect(x-6,y-6,4,12,BRONZE[2]);b.rect(x+2,y-6,4,12,BRONZE[1]);b.rect(x-4,y+6,8,2,BRONZE[1]);b.rect(x-2,y+8,4,4,PATINA[2]);if(near){fx.style(ADD);fx.rect(x-6,y-8,12,16,CHIME[1],.5);}}
+  fx.style(ADD);
+  for(const q of W.rings){
+    // what is left where it went by: beads that go out one after another, and motes that rise from them
+    for(const [x,y,s] of stemOf(null,q.way)){
+      const d=q.s-s;if(d<0||d>108||x<c0||x>c1)continue;const a=1-d/108,Y=y>272?y-6:y-2;
+      if(d<18)fx.rect(x,Y,2,2,CHIME[0],.9);else if(s%4===0)fx.rect(x,Y,2,2,d<50?CHIME[0]:REST,.6*a);
+      if(s%20===0&&d>14)fx.rect(x+(s>>2)%3,Y-2-Math.round((1-a)*7),2,1,CHIME[1],.55*a);
+    }
+    const x=2*Math.round(q.x/2),y=q.y>272?q.y-5:q.y,p=along(q.way,q.s-4),dx=Math.sign(Math.round(q.x-p[0])),dy=dx?0:Math.sign(Math.round(q.y-p[1]))||1;
+    fx.rect(x-2,y-2,4,4,CHIME[2],1);
+    for(const [k,h,a] of [[4,8,.9],[8,12,.45]]){                             // two bows go before it
+      if(dx){fx.rect(x+dx*k-1,y-h/2+2,2,h-4,CHIME[1],a);fx.rect(x+dx*(k-2)-1,y-h/2,2,2,CHIME[1],a*.8);fx.rect(x+dx*(k-2)-1,y+h/2-2,2,2,CHIME[1],a*.8);}
+      else{fx.rect(x-h/2+2,y+dy*k-1,h-4,2,CHIME[1],a);fx.rect(x-h/2,y+dy*(k-2)-1,2,2,CHIME[1],a*.8);fx.rect(x+h/2-2,y+dy*(k-2)-1,2,2,CHIME[1],a*.8);}
+    }
+    fx.rect(x-10,y-6,20,12,CHIME[0],.16);
+  }
+}
+/** A plate: a smooth tongue of bronze let into the floor, worn bright where the feet of the ringer came down. */
+export function drawPlate(r,P){
+  const b=r.batch,fx=r.fx,hit=P.age<.18,y=P.y+(hit?2:P.soft>RING.soft-.14?1:0),x=P.x-20+(P.stir>0?[0,1,0,-1][Math.floor(P.stir*24)%4]:0),d=Math.sign(P.line[1][0]-P.x)||1;
+  b.style(styles.slab);
+  b.rect(x,y,40,2,BRONZE[2]);b.rect(x,y+2,40,4,BRONZE[1]);b.rect(x,y+6,40,2,BRONZE[0]);b.rect(x-2,P.y,4,6,BRONZE[2]);b.rect(x-2,P.y,4,2,BRONZE[3]);b.rect(x+38,P.y,4,6,BRONZE[1]);b.rect(x+38,P.y,4,2,BRONZE[2]);
+  b.rect(x+4,y+3,32,2,PATINA[1]);b.rect(x+14,y,12,2,BRONZE[3]);b.rect(x+14,y+3,12,2,BRONZE[2]);b.rect(P.x+d*22-2,P.y+2,4,4,BRONZE[2]);b.rect(P.x+d*22-1,P.y+3,2,2,BRONZE[0]);
+  fx.style(ADD);const s=P.soft/RING.soft;
+  if(P.stir>0)for(let i=0;i<4;i++){const u=(P.stir*5+i*.27)%1;fx.rect(P.x-15+i*10,y-2-2*Math.round(u*4),2,2,HUM[1],.9*P.stir*(1-u));}
+  if(rested(P))fx.rect(P.x-2,y,4,2,s>0?CHIME[1]:CHIME[0],s>0?.65:.5);   // (dark until it has come to rest)
+  if(s>0){const R=6+Math.round((1-s)*8);for(let i=-2;i<=2;i++){const h=i/2*.95;fx.rect(Math.round(P.x+Math.sin(h)*R)-1,Math.round(y-Math.cos(h)*R),2,2,CHIME[0],.55*s);}}
+  if(P.age<.5){
+    const q=P.age/.5;if(P.age<.25){fx.rect(x,y,40,2,P.age<.1?CHIME[2]:CHIME[1],1-P.age*2.6);fx.rect(x+4,y-4,32,4,CHIME[0],.4*(1-P.age*4));}
+    for(let k=0;k<2;k++){const u=q*1.5-k*.28;if(u<0||u>1)continue;const R=14+u*24;for(let i=-6;i<=6;i++){const h=i/6*1.4;fx.rect(2*Math.round((P.x+Math.sin(h)*R)/2)-1,2*Math.round((y-Math.cos(h)*R*.8)/2),2,2,CHIME[k?0:1],.8*(1-u));}}
+    for(let k=0;k<6;k++)fx.rect(P.x-16+k*6+Math.round((k-2.5)*q*5),y-3-Math.round((16+k%3*7)*q*(1.7-q)),2,2,CHIME[1+k%2],.9*(1-q));
+  }
+}
+/** A stone of the chime: asleep it is a smooth cap in the floor; rung, it stands, a step on a pillar with a groove down it. */
+export function drawStone(r,s,i,t,stays){
+  const b=r.batch,fx=r.fx,x=s.x-12;
+  b.style(styles.slab);
+  if(s.open<=0){b.rect(x,271,24,2,ROCK[4]);b.rect(x,273,24,2,ROCK[3]);b.rect(x,271,2,4,BRONZE[1]);b.rect(x+22,271,2,4,BRONZE[1]);b.rect(s.x-2,272,4,2,REST);return;}
+  const last=!stays&&s.left<RING.warn,falling=!stays&&s.left<=0,j=last&&!falling&&Math.floor(t*17)%2?1:0,y=s.y,X=x+j,h=272-y;
+  if(h>4){
+    b.rect(X+2,y+4,20,h-4,ROCK[2]);b.rect(X+2,y+4,2,h-4,ROCK[3]);b.rect(X+18,y+4,4,h-4,ROCK[1]);b.rect(X+20,y+4,2,h-4,ROCK[0]);
+    b.rect(X+2,y+4,20,2,ROCK[0]);for(let k=0,Y=y+16+i*4%9;Y<268;Y+=22+k++*5%9){b.rect(X+6,Y,k%2?4:6,2,ROCK[1]);b.rect(X+14,Y+6,4,2,ROCK[3]);}
+    b.rect(s.x-1+j,y+8,2,h-8,falling?0x1e3c4c:ROCK[0]);
+  }
+  b.rect(X,y+(last?1:0),24,2,ROCK[4]);b.rect(X,y+2,24,2,ROCK[3]);b.rect(X,y+2,2,2,BRONZE[2]);b.rect(X+22,y+2,2,2,BRONZE[1]);
+  b.rect(x-2,270,28,4,ROCK[1]);b.rect(x-2,270,28,2,ROCK[3]);                    // the mouth it came out of
+  if(falling)return;
+  fx.style(ADD);const a=stays?.4:last?Math.floor(s.left/.056)%2?.25:.85:.8;
+  if(h>10)fx.rect(s.x-1+j,y+8,2,h-10,CHIME[0],a);fx.rect(s.x-4+j,y,8,2,CHIME[stays?0:s.open<1?2:1],a);
+  if(s.open<1&&!stays){fx.rect(X-2,y-2,28,6,CHIME[0],.3);for(const k of [-1,1])for(let n=0;n<2;n++)fx.rect(s.x+k*(14+n*4+Math.round(s.open*6)),268-Math.round(Math.sin(s.open*3)*(6+n*4)),2,2,ROCK[4],.8);}
+  if(last)for(let n=0;n<3;n++){const q=(t*2.2+n*.33)%1;fx.rect(X+4+n*8,Math.round(y+6+q*26),2,2,ROCK[3],.8*(1-q));}
+}
+/** Where the ring met the bell's stroke: both stop, one ring of light goes flat and cold, and the root is dark. q: s since then. */
+export function drawHush(r,x,y,q){
+  const fx=r.fx,Y=y>272?y-6:y;if(q>.6)return;fx.style(ADD);
+  if(q<.09){fx.rect(x-3,Y-3,6,6,0xfffbe8,1);fx.rect(x-1,Y-7,2,14,CHIME[2],.9);fx.rect(x-9,Y-1,18,2,CHIME[1],.7);}
+  if(q>.05&&q<.4){const u=(q-.05)/.35,rx=6+u*26,ry=4+u*12;for(let i=0;i<22;i++){const a=i/22*Math.PI*2,up=Math.sin(a)<0;fx.rect(2*Math.round((x+Math.cos(a)*rx)/2)-1,2*Math.round((Y+Math.sin(a)*ry)/2),2,2,up?CHIME[1]:HUM[u<.5?1:0],.85*(1-u));}}
+  if(q>.2){const u=(q-.2)/.4;for(let k=0;k<6;k++)fx.rect(x-10+k*4,Y-6-Math.round(u*(8+k%3*4)),2,2,k%2?FOAM:CHIME[0],.8*(1-u));}
+}
 /** Petals of the greenhouse, open for good, come down the shaft of the beacon. */
 export function drawPetals(r,t){
   const fx=r.fx;fx.style({blend:'alpha',lit:false,z:0});
@@ -253,6 +340,7 @@ export function drawPetals(r,t){
 export function drawWorks(r,W,t){
   // over drowned thorns the stream is thick: nothing in it is to be feared any more
   if(W.water&&W.water.drift){r.fx.style(BED);r.fx.rect(W.water.x0,Math.round(W.water.s)+2,W.water.x1-W.water.x0,60,0x12363c,.78);}
+  if(W.plates.length){drawStems(r,W,t);W.stones.forEach((s,i)=>drawStone(r,s,i,t,W.stays));for(const P of W.plates)drawPlate(r,P);}
   for(const s of W.shutters){drawShutter(r,s,W.vanes,t,isDry(W,s));for(const i of s.free||isDry(W,s)?[]:s.by||[])drawThread(r,W.vanes[i],s);}
   for(let i=0;i<W.vanes.length;i++)drawVane(r,W.vanes[i],t,i,W.vanes[i].y>240?272:0);
   for(const v of W.wheels)drawMill(r,v,W.water,t);

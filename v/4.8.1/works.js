@@ -14,6 +14,12 @@ export const BUD={half:24,h:8,side:20,over:58,under:16,near:72,open:.16,shut:.4,
 /** The bell's unfinished stroke: it comes down the roots every `period` s, `lead` s on its way to the highest bud and `pace` s
  *  for every px down from there; what it passes shuts. */
 export const TREMOR={period:4.4,first:1.6,lead:.45,pace:.0042,warn:.35,eased:5.4,easeAfter:6};
+/** (v4.8, docs/decisions/0038) What the stomp moves: plates of bronze set in the floor, `half` px to either side. A stomp
+ *  on one sends a clean ring down its vein at `speed` px/s; the stones it passes stand up (in `rise` s, for as long as their
+ *  room says) and sink again (`sink`), trembling for the last `warn`; the stud of a shutter it reaches is lit. Where it meets
+ *  the bell's stroke both are still. A plain step only makes the plate hum, and so does a stomp before it has come to `rest`
+ *  (Gemini: over and over on the second plate, the two would meet by themselves). */
+export const RING={half:20,speed:240,w:24,rise:.26,sink:.5,warn:.45,soft:.6,rest:2,linger:.3,strike:.35};
 /** Is the stroke still on its way down the roots? Until the bell far below has been quieted (or its seal is won). */
 export const trembling=save=>!(save.broken||[]).includes('echoheart:bell')&&!(save.seals||[]).includes('tide');
 /** The way of the stroke through the rooms, from the bell down to where it is held: lines of [x, y, s after the stroke], how
@@ -22,7 +28,7 @@ export const ROOTS={
   belfry:{deep:.2,lines:[[[528,52,0],[624,64,.24],[712,112,.45],[640,152,.618],[592,192,.786],[576,276,1.14]],[[528,52,0],[492,120,.34],[472,220,.74],[484,316,1.1]]]},
   bellroot:{deep:.4,lines:[[[232,8,0],[212,120,.4],[250,238,.8],[300,316,1.1]]]},
   bellpit:{deep:.6,lines:[[[704,8,0],[748,120,.3],[744,264,.7],[560,282,1.1],[300,282,1.6],[0,282,2.2]]]},
-  deepdrain:{deep:.8,lines:[[[1600,282,0],[1120,282,.85],[1056,300,1],[640,282,1.65],[520,300,1.85],[0,282,2.6]]]},
+  deepdrain:{deep:.8,lines:[[[1600,282,0],[1060,282,.95],[640,282,1.6],[376,282,2.05],[0,282,2.7]],[[440,276,1.9],[404,240,2],[376,198,2.1]]]},
   echoheart:{deep:1,lines:[[[960,282,0],[640,282,.8]],[[0,282,0],[600,282,.8]]]},
 };
 /** The shard in the bronze rootbed that rings by itself: how near a stomp has to come down to still it. */
@@ -42,14 +48,20 @@ export function createWorks(id,room,save){
   const done=save.works||[],flow=done.includes('flow');
   const W={id,flow,t:0,drains:0,events:[],
     vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],left:0,turn:0,dir:1,nudge:0})),
-    shutters:(w.shutters||[]).map((s,i)=>({...s,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow),side:0})),
+    plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
+    stones:(w.stones||[]).map(s=>({x:s[0],top:s[1],by:s[2]||0,left:0,open:0,y:FOOT})),stand:w.stand||1.6,stays:!!w.stays&&done.includes(w.stays),staysBy:w.stays||null,
+    shutters:(w.shutters||[]).map((s,i)=>({...s,studs:(s.rung||[]).map(()=>0),latched:0,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow),side:0})),
     wheels:(w.wheels||[]).map(v=>({x:v[0],y:v[1],kind:v[2],left:0,turn:0,dir:1,nudge:0})),
     blocks:room.platforms.filter(p=>!p.oneWay),water:null,raft:null,
-    buds:(w.buds||[]).map(b=>({x:b[0],y:b[1],vine:b[2]??-1,on:false,open:0,shy:0,lean:0,ready:false,dir:1,age:9})),beat:-1,still:true,sap:null,period:TREMOR.period,shuts:0,fullBy:w.full||null,steady:!!w.steady};
+    buds:(w.buds||[]).map(b=>({x:b[0],y:b[1],vine:b[2]??-1,on:false,open:0,shy:0,lean:0,ready:false,dir:1,age:9})),beat:-1,still:true,sap:null,period:w.tremor?.period||TREMOR.period,eased:w.tremor?.eased||TREMOR.eased,shuts:0,fullBy:w.full||null,steady:!!w.steady};
   // the bell trembles until what is left of its stroke has been quieted, far below; then its buds may stay open
-  if(W.buds.length&&w.tremor){W.still=!trembling(save);const top=Math.min(...W.buds.map(b=>b.y));for(const b of W.buds)b.late=b.vine>=0?Infinity:TREMOR.lead+(b.y-top)*TREMOR.pace;}
+  if(W.buds.length&&w.tremor){W.still=!trembling(save);const top=Math.min(...W.buds.map(b=>b.y));W.path=ROOTS[id].lines[0];for(const b of W.buds)b.late=w.tremor.at?w.tremor.at:b.vine>=0?Infinity:TREMOR.lead+(b.y-top)*TREMOR.pace;}
   // the vine whose riddle is answered has sap for all of its buds
   W.full=!!w.full&&done.includes(w.full);if(W.full)for(const b of W.buds){b.on=true;b.open=1;}
+  if(W.stays)for(const s of W.stones){s.open=1;s.y=s.top;}
+  // where along its vein a ring comes to each thing it wakes
+  for(const s of W.stones)s.at=nearest(W.plates[s.by].line,s.x,282);
+  for(const s of W.shutters)s.ats=(s.rung||[]).map(i=>W.plates[i].len);
   if(w.water&&(!w.water.needs||done.includes(w.water.needs)))W.water={...w.water,s:w.water.low,to:w.water.low,v:0};
   if(w.raft)W.raft={x:flow&&w.raft.after!==undefined?w.raft.after:w.raft.x,y:W.water&&!(w.raft.sits&&!flow)?W.water.s-RAFT.ride:w.raft.sits??w.raft.dry,v:0,sail:0,sailing:false,dir:1,afloat:!!W.water,dx:0,dy:0};
   return W;
@@ -58,18 +70,19 @@ export function createWorks(id,room,save){
 export const shut=s=>s.open<SHUTTER.solidUnder;
 const blocked=(W,x,y,w,h)=>W.blocks.some(b=>hits(x,y,w,h,b.x,b.y,b.w,b.h))||W.shutters.some(s=>shut(s)&&hits(x,y,w,h,s.x,s.y,s.w,s.h));
 /** The blade knocks at what only the wind can turn: a sixth of a turn, a click, and it stands again; a bud only shivers.
- *  @returns '', 'bud' or 'wheel' */
+ *  @returns '', 'bud', 'wheel' or 'plate' */
 export function knock(W,meets,dir){
   let met='';
   for(const v of W.buds)if(!v.on&&v.shy<=0&&meets([v.x,v.y])){v.shy=BUD.shy;v.dir=dir;met='bud';}
   for(const v of [...W.vanes,...W.wheels])if(v.left<=0&&v.nudge<=0&&!(v.kind&&W.water&&W.water.s<v.y-4)&&meets([v.x,v.y])){v.nudge=NUDGE;v.dir=dir;met='wheel';}
+  for(const p of W.plates)if(p.soft<=0&&meets([p.x,p.y-2])){p.soft=RING.soft;met='plate';}
   return met;
 }
 const nudged=(v,dt)=>{if(v.nudge>0){v.turn+=v.dir*Math.PI/3*Math.min(dt,v.nudge)/NUDGE;v.nudge=Math.max(0,v.nudge-dt);}};
 /** Is there no water where a shutter needs it? Then nothing answers a pinwheel but a dull knock (and its studs stay dark). */
 export const isDry=(W,s)=>!!s.wet&&!W.water;
 /** Do all the pinwheels of a shutter spin? */
-export const spinning=(W,s)=>!!s.by&&s.by.length>0&&s.by.every(i=>W.vanes[i].left>0);
+export const spinning=(W,s)=>s.latched>0||!!(s.by||s.rung)&&!s.latch&&(s.by||[]).every(i=>W.vanes[i].left>0)&&s.studs.every(v=>v>0);
 /** One tick. k: the keeper {x, y (the body's corner), px (its x a tick ago), dash (the wind's step is on), start (it began
  *  in this tick), dir, riding, swimming}. What happened is left in W.events: {type, ...}. The raft's step is raft.dx/dy. */
 export function stepWorks(W,dt,k){
@@ -97,8 +110,9 @@ export function stepWorks(W,dt,k){
     if(wind)s.byWind=true;else if(s.open<=0)s.byWind=false;
     if(want)s.open=Math.min(1,s.open+dt/SHUTTER.up);
     else if(!(in_&&s.open>=SHUTTER.solidUnder)&&!raftUnder(W,s))s.open=Math.max(0,s.open-dt/SHUTTER.down);
-    if(want&&was<=0)E.push({type:'open',id:s.id});else if(!want&&was>0&&s.open<=0)E.push({type:'close',id:s.id});
+    if(want&&was<=0)E.push({type:'open',id:s.id});else if(!want&&was>0&&s.open<=0)E.push({type:'close',id:s.id,wind:s.byWind});
   }
+  if(W.plates.length)stepRings(W,dt,k,w=>E.push(w));
   if(W.buds.length)stepBuds(W,dt,k,w=>E.push(w));
   const A=W.water;
   for(let i=0;i<W.wheels.length;i++){
@@ -144,11 +158,61 @@ function stepBuds(W,dt,k,say){
   }
   if(!W.still){
     const was=W.beat;W.beat=W.beat<0?W.period-TREMOR.first:W.beat+dt;
-    if(W.beat>=W.period){W.beat-=W.period;say({type:'tremor'});}
-    W.buds.forEach((b,i)=>{if(was>=0&&was<b.late&&W.beat>=b.late){b.shy=BUD.shy;if(b.on){b.on=false;say({type:'bud-shut',i});if(++W.shuts===TREMOR.easeAfter)W.period=TREMOR.eased;}}});   // (six times too late: the bell takes a longer breath, and nobody is told)
+    if(W.beat>=W.period){W.beat-=W.period;W.mute=false;say({type:'tremor'});}
+    W.buds.forEach((b,i)=>{if(was>=0&&was<b.late&&W.beat>=b.late&&W.mute&&!W.full&&b.on){b.shy=BUD.shy;say({type:'bud-shy'});}
+      if(was>=0&&was<b.late&&W.beat>=b.late&&!W.mute&&!W.full){b.shy=BUD.shy;if(b.on){b.on=false;say({type:'bud-shut',i});if(++W.shuts===TREMOR.easeAfter)W.period=W.eased;}}});   // (six times too late: the bell takes a longer breath, and nobody is told)
   }
   if(W.sap&&(W.sap.t+=dt)>1.2)W.sap=null;
   for(const b of W.buds){b.age+=dt;b.shy=Math.max(0,b.shy-dt);b.open=b.on?Math.min(1,b.open+dt/BUD.open):Math.max(0,b.open-dt/BUD.shut);}
+}
+// ---- the clean ring (v4.8)
+const FOOT=272;
+/** A line of points with the way to each of them. */
+const measured=l=>{let d=0;return l.map((p,i)=>[p[0],p[1],d+=i?Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]):0]);};
+/** Where on a vein (or on the bell's way, by its times) is s? [x, y] */
+export function along(l,s){let i=1;while(i<l.length-1&&l[i][2]<s)i++;const a=l[i-1],b=l[i],u=Math.max(0,Math.min(1,(s-a[2])/(b[2]-a[2]||1)));return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u];}
+function nearest(l,x,y){let best=1e9,at=0;for(let s=0;s<=l.at(-1)[2];s+=2){const p=along(l,s),d=Math.hypot(p[0]-x,p[1]-y);if(d<best){best=d;at=s;}}return at;}
+/** The plate under feet that came down at (mid, feet), or -1. */
+export const plateAt=(W,mid,feet)=>W?W.plates.findIndex(p=>feet===p.y&&Math.abs(mid-p.x)<=RING.half+3):-1;
+/** The keys as the feet hear them: a plate let into a ledge is not dropped through, for down and jump are how a stomp begins (Gemini). */
+export function heard(W,hero,input){
+  if(!W||!W.plates.length||!hero.grounded||plateAt(W,hero.body.x+5,hero.body.y+18)<0)return input;
+  const keys=Object.create(input);keys.axisY=()=>Math.min(0,input.axisY());return keys;
+}
+/** Has a plate come to rest since it was struck? */
+export const rested=P=>P.age>=RING.rest;
+/** A stomp came down here: does a plate ring? @returns '', 'soft' or 'ring' */
+export function ring(W,mid,feet){
+  const i=plateAt(W,mid,feet);if(i<0)return '';
+  const P=W.plates[i];if(!rested(P)){P.soft=RING.soft;return 'soft';}P.age=0;for(const l of P.back?[P.line,P.back]:[P.line])W.rings.push({plate:i,way:l,s:0,x:l[0][0],y:l[0][1]});return 'ring';
+}
+function stepRings(W,dt,k,say){
+  const mid=k.x+5,feet=k.y+18;
+  W.plates.forEach((p,i)=>{p.age+=dt;p.soft=Math.max(0,p.soft-dt);const on=!!k.grounded&&feet===p.y&&Math.abs(mid-p.x)<=RING.half;if(on&&!p.on&&p.age>.4){p.soft=RING.soft;say({type:'plate-soft',i});}p.on=on;});
+  // (the design bot) a plate that can answer the bell shivers by itself while the stroke comes down the root towards it, as the shard in the rootbed does
+  for(const p of W.plates)if(p.back){const far=!W.still&&!W.mute&&W.path&&W.beat>=0&&W.beat<W.path.at(-1)[2]?along(W.path,W.beat)[0]-p.x:-1,was=p.stir;p.stir=far>0&&far<700?1-far/700:0;if(p.stir&&!was)say({type:'plate-stir'});}
+  for(const s of W.shutters){for(let j=0;j<s.studs.length;j++){const was=s.studs[j];s.studs[j]=Math.max(0,was-dt);if(was>0&&!s.studs[j]&&s.latch&&!s.latched&&!s.free&&!(s.missed>0)){s.missed=RING.rest;say({type:'miss',id:s.id});}}s.missed=Math.max(0,(s.missed||0)-dt);   // (two that came apart are one miss: Gemini)
+    s.latched=Math.max(0,s.latched-dt);}
+  for(const s of W.stones)if(s.left>0&&(s.left-=dt)<=0&&!W.stays)say({type:'stone-down',i:W.stones.indexOf(s),x:s.x});
+  for(let n=W.rings.length-1;n>=0;n--){
+    const q=W.rings[n],P=W.plates[q.plate],was=q.s;q.s+=RING.speed*dt;[q.x,q.y]=along(q.way,q.s);
+    // the bell's own stroke comes the other way down the same root
+    if(!W.still&&!W.mute&&W.path&&W.beat>=0&&W.beat<W.path.at(-1)[2]){const t=along(W.path,W.beat);if(q.way===P.back&&q.x>=t[0]-3&&P.x<t[0]+6){W.mute=true;W.rings.splice(n,1);say({type:'hush',x:t[0],y:t[1]});continue;}}
+    if(q.way===P.back){if(q.s>=q.way.at(-1)[2])W.rings.splice(n,1);continue;}
+    W.stones.forEach((s,i)=>{if(s.by===q.plate&&was<s.at&&q.s>=s.at){if(s.left<=0&&!W.stays)say({type:'stone',i,x:s.x});s.left=(W.stand+i*RING.linger)*W.slack;   // (the later, the longer: a ring outruns whoever climbs behind it, and looks about at every step. The design bot)
+    }});
+    for(const s of W.shutters)(s.rung||[]).forEach((p,j)=>{
+      if(p!==q.plate||q.s<s.ats[j]||was>=s.ats[j]||s.free)return;
+      s.studs[j]=s.keep*W.slack;say({type:'stud',j,id:s.id});
+      if(s.latch&&s.studs.every(v=>v>0)){s.latched=s.latch;say({type:'chord',id:s.id});}else if(s.latch)say({type:'alone',j});
+    });
+    if(q.s>=P.len)W.rings.splice(n,1);
+  }
+  if(W.staysBy&&!W.stays&&W.shutters.some(s=>s.free&&s.id===W.staysBy)){W.stays=true;say({type:'stays'});}
+  for(const s of W.stones){
+    const up=W.stays||s.left>0;s.open=up?Math.min(1,s.open+dt/RING.rise):Math.max(0,s.open-dt/RING.sink);
+    s.y=Math.round(FOOT-(FOOT-s.top)*(up?1-(1-s.open)**2:s.open));
+  }
 }
 const raftUnder=(W,s)=>!!W.raft&&W.raft.afloat&&hits(W.raft.x,W.raft.y-1,RAFT.w,RAFT.h+2,s.x,s.y,s.w,s.h);
 function stepRaft(W,dt,k,dashing){
@@ -190,7 +254,7 @@ export const riding=(W,hero)=>!!(W&&W.raft&&W.raft.solid&&hero.grounded&&hero.bo
 /** One tick of the works before the keeper moves. `start`: the wind's step began now. @returns W.events */
 export function runWorks(W,world,hero,dt,{dash,start,flap=false,wings=false}){
   const b=hero.body,on=riding(W,hero);
-  stepWorks(W,dt,{x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,swimming:!!hero.swimming});
+  stepWorks(W,dt,{x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
   W.px=b.x;
   for(const s of W.shutters){
     const want=shut(s);
@@ -201,6 +265,11 @@ export function runWorks(W,world,hero,dt,{dash,start,flap=false,wings=false}){
     const want=b.open>=BUD.solid;
     if(want&&!b.solid)b.solid=world.addSolid(b.x-BUD.half,b.y,BUD.half*2,BUD.h,{oneWay:true});
     else if(!want&&b.solid){world.removeSolid(b.solid);b.solid=null;}
+  }
+  for(const s of W.stones){
+    if(s.open>0&&!s.solid)s.solid=world.addSolid(s.x-RING.w/2,W.stays?s.y:FOOT,RING.w,8,{oneWay:true});
+    else if(s.open<=0&&s.solid){world.removeSolid(s.solid);s.solid=null;}
+    if(s.solid&&s.solid.y!==s.y){const on=hero.grounded&&b.y+18===s.solid.y&&b.x+10>s.solid.x&&b.x<s.solid.x+RING.w;const {liftVx,liftVy,liftTimer}=b;s.solid.moveTo(s.x-RING.w/2,s.y);Object.assign(b,on?{liftVx:0,liftVy:0}:{liftVx,liftVy,liftTimer});if(on){b.updateContacts();hero.anim.y=b.y+18;}}   // (it lifts and does not throw, not even one who only brushed it in the air: Gemini)
   }
   if(W.box){W.box.y=Math.round(W.water.s);W.box.h=340-W.box.y;}
   const R=W.raft;

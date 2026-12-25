@@ -1923,21 +1923,39 @@ export function drawSealWind(r,x,y,t,left){
 }
 const FX_WIND={blend:'add',lit:false,z:.4};
 const slabRuns=new Map();
-/** A slab that a stomp breaks: a closed stone a step under the floor's line, amber in its cracks (never the light of a
- *  way, never the red of thorns). `stir` 0..1: someone stands on it or came down on it: it gives 1 px and sheds grit. */
-export function drawSlab(r,[x,y,w,h,id],t,stir=0){
-  let R=slabRuns.get(id);
-  if(!R){
-    const k=rng(x*7+w),body=[],veins=[];
-    body.push([0,0,w,2,STONE[12]],[0,2,w,3,STONE[9]],[0,5,w,h-6,STONE[6]],[2,h-2,w-4,2,STONE[2]]);
-    for(let c=0,cy=5;cy<h-2;cy+=5,c++){body.push([0,cy+4,w,1,STONE[3]]);for(let cx=(c%2?7:13)+Math.floor(k()*4);cx<w-3;cx+=13+Math.floor(k()*5))body.push([cx,cy,1,4,STONE[3]],[cx+1,cy,3,1,STONE[8]]);}
-    for(let v=0,n=Math.max(3,Math.round(w/14));v<n;v++){let cx=Math.max(5,Math.min(w-6,Math.round((v+.5)*w/n+(k()-.5)*6)));for(let cy=1;cy<h-1;cy+=2){veins.push([cx,cy,1,2]);body.push([cx-1,cy,1,2,0x0c1414]);const d=k()<.5?-1:1,len=1+Math.floor(k()*3);if(cx+d*len>4&&cx+d*len<w-5){veins.push([d<0?cx-len:cx,cy+1,len+1,1]);cx+=d*len;}}}
-    slabRuns.set(id,R={body,veins});
+/** A stone that a stomp breaks (v4.8.1): the same stone as what lies beside it, come apart. What tells it is its shape and
+ *  nothing that shines: every sound stone has a line of light from end to end, and here it stops at each gap; the pieces
+ *  are cut by gaps two px wide with a lit lip, every other one has sunk by two, the foot is broken off, and now and then
+ *  a grain falls out of a gap. `stir` 0..1: someone stands on it or came down on it, and the pieces rock. */
+function slabParts(x,w,h){
+  const k=rng(x*7+w),R2=v=>2*Math.round(v/2),n=Math.max(3,Math.round(w/16)),rows=h/2,cuts=[],parts=[],gaps=[];
+  for(let v=1;v<n;v++){let cx=R2(v*w/n+(k()-.5)*8);const c=[];for(let j=0;j<rows;j++){if(j&&k()<.42)cx+=k()<.5?-2:2;cx=Math.max(R2(v*w/n)-6,Math.min(R2(v*w/n)+6,cx));c.push(cx);}cuts.push(c);}
+  // the layers of the stone beside it: a cap that darkens over four rows, the seam under it, then dark blocks in courses
+  const layer=j=>j<5?[0,8,7,6,5][j]:j===5?3:(j-5)%4===0?2:(j-5)%4===1?5:4;
+  for(let p=0;p<n;p++){
+    const out=[],own=[0,-1,1,0,-1][(p+(x>>3))%5],foot=[];for(let c=0;c<=w/2;c++)foot.push(k()<.45?2+2*Math.floor(k()*2):0);
+    for(let j=0;j<rows;j++){
+      const a=p?cuts[p-1][j]+2:0,b=p<n-1?cuts[p][j]:w,y=j*2,tone=layer(j)+(j<5?own:j%2?0:Math.min(0,own));if(b<=a)continue;
+      if(j===0){const l=p?2:0,q=p<n-1?2:0;if(b-q>a+l)out.push([a+l,0,b-q-a-l,2,STONE[11]]);continue;}      // (the edges at a gap are worn away)
+      for(let c=a;c<b;){                                                                                    // the foot: broken off in lumps
+        const up=y>=h-foot[c>>2];let e=c+2;while(e<b&&(y>=h-foot[e>>2])===up)e+=2;
+        if(!up)out.push([c,y,e-c,2,STONE[Math.max(1,y>=h-2?2:tone)]]);c=e;
+      }
+      if(y<h-4&&p)out.push([a,y,2,2,STONE[Math.min(11,tone+3)]]);                                                // the lip of a gap takes the light
+    }
+    if(p%2&&h>16){const j=6,a=cuts[p-1][j]+2,b=p<n-1?cuts[p][j]:w,m=2*Math.floor((b-a)/4)+2;out.push([a,j*2,m,2,STONE[1]],[a+m-2,j*2+2,Math.max(2,b-a-m),2,STONE[1]]);}   // a crack across it
+    parts.push(out);
   }
-  const b=r.batch,dy=stir>.5?1:0,q=.5+.5*Math.sin(t*3.5);
-  b.style(styles.slab);for(const [dx,ry,rw,rh,c] of R.body)b.rect(x+dx,y+ry+dy,rw,rh,c);
-  b.style(styles.slabVein);const c=stir>0?0xf7d98c:q>.55?0xe6cf95:0xd9b56c;for(const [dx,ry,rw,rh] of R.veins)b.rect(x+dx,y+ry+dy,rw,rh,c);
-  r.fx.style(FX_ADD);r.fx.rect(x+9,y+h,w-18,2,0xe6cf95,.05+.04*q);
+  for(const c of cuts)c.forEach((cx,j)=>{gaps.push([cx,j*2,2,2,STONE[j<2?0:1]]);});
+  return {parts,gaps,cuts};
+}
+export function drawSlab(r,[x,y,w,h,id],t,stir=0){
+  let R=slabRuns.get(id);if(!R)slabRuns.set(id,R=slabParts(x,w,h));
+  const b=r.batch;b.style(styles.slab);
+  for(const [dx,ry,rw,rh,c] of R.gaps)b.rect(x+dx,y+ry,rw,rh,c);
+  R.parts.forEach((P,i)=>{const dy=(stir>.5)===!(i%2)?2:0;for(const [dx,ry,rw,rh,c] of P)b.rect(x+dx,y+ry+dy,rw,rh,c);});
+  // a grain out of one gap, then out of another
+  const T=t/2+x*.13,q=T%1,c=R.cuts[Math.floor(T)%R.cuts.length];if(q<.36){const u=q*2;b.rect(x+c[c.length-1],2*Math.round((y+h+130*u*u)/2),2,2,STONE[q<.22?11:9]);}
 }
 /** (v4.0) The skylight of the wind nest: panes in a bronze frame, a leaf worked into the middle; shut until the leaf is won. */
 export function drawLid(r,[x,y,w,h],t){
