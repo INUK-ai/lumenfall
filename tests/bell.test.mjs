@@ -72,11 +72,11 @@ test('its ground: flat, in one narrow window, clear of the resting light and of 
   assert.ok(r.checkpoint[0]-b>38,'no resting through the roots');assert.ok(r.doors.find(d=>d.side==='up').land[0]+10<a);assert.ok(r.seal.x>a&&r.seal.x<b);
   for(const f of ['bell.js','bell-art.js'])assert.ok(RUNTIME.includes(f),f);
 });
-test('the saves it meets: three shards of v3.7 at rest, or the seal, leave the way free; fewer count for nothing; the night has none of it',()=>{
+test('the saves it meets: three shards of v3.7 at rest, or the seal, leave the way free; fewer count for nothing; at night it is quiet already',()=>{
   const S=(broken,seals=[],mode='day')=>sanitizeSave({abilities:['stomp'],broken,seals},mode),free=s=>sealFree(GARDEN.echoheart,'echoheart',s),C=['echoheart:c0','echoheart:c1','echoheart:c2'];
   assert.ok(BREAKABLE.has('echoheart:bell')&&!BREAKABLE.has(C[0]));
   assert.ok(!free(S([]))&&!free(S(C.slice(0,2)))&&free(S(C))&&free(S(['echoheart:bell']))&&free(S([],['tide'])));
-  assert.deepEqual(S(C).broken,['echoheart:bell']);assert.deepEqual(S(C.slice(1)).broken,[]);assert.equal(S(C,[],'night').broken,undefined);
+  assert.deepEqual(S(C).broken,['echoheart:bell']);assert.deepEqual(S(C.slice(1)).broken,[]);assert.ok(S([],[],'night').broken.includes('echoheart:bell'));
   assert.ok(free(sanitizeSave({seals:['tide']})),'a seal won before there was a stomp');
 });
 test('running to the curtain is no way out of the charge, and a jump there is',()=>{

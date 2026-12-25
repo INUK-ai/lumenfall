@@ -26,5 +26,5 @@
   {"shot":"shots/fr_ending.png"},
   {"eval":"(()=>{document.getElementById('keep-exploring').click();__px.step(3);__lumen.toggleJournal(true);const h=[...document.querySelectorAll('#journal-list h3')].find(h=>/제5장/.test(h.textContent));return h?h.textContent:'none';})()"},
   {"shot":"shots/fr_journal.png"},
-  {"eval":"(()=>{__lumen.toggleJournal(false);for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return 1;})()"}
+  {"eval":"(()=>{__lumen.toggleJournal(false);for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return 1;})()"}
 ]

@@ -104,6 +104,6 @@
     const stand=M=>{const s=S();if(!s.toll)walk(700,s);else{I.release('left');I.release('right');}step(1);};
     const P=await run(stand,2,50);check('one that only stands there gets nowhere, is struck, and nothing hangs',P.every(r=>!r.won&&r.hits>0),P);
   }
-  __px.set({invulnerable:false});for(const k of ['lumenfall.qa.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  __px.set({invulnerable:false});for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results};
 })()

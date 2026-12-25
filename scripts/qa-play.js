@@ -4,7 +4,7 @@
 // numbers flatter the game (Gemini: read its times as 1.8 to 2.5 times longer for a first-time player); what it
 // proves is that the night can be finished, and where it costs hearts and shards on the way.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),ROOMS=W.NIGHT_GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0;
@@ -55,7 +55,9 @@
   const step=(n=1)=>{let s;for(let i=0;i<n;i++){reflex();__px.step(1);ticks++;s=watch();}return s;};
   const rel=()=>__px.input.releaseAll(),tap=(a,n=2)=>__px.input.tap(a,n);
   const grounds=id=>ROOMS[id].platforms.filter(p=>p.kind==='ground');
-  const floorAt=(id,x)=>grounds(id).some(p=>x>=p.x&&x<p.x+p.w);
+  // (v5.0) the roots over the ways that are shut at night are ground to stand on
+  const lids=id=>ROOMS[id].doors.filter(d=>d.side==='down'&&d.day).map(d=>({x:d.at[0],w:d.at[1]-d.at[0]}));
+  const floorAt=(id,x)=>[...grounds(id),...lids(id)].some(p=>x>=p.x&&x<p.x+p.w);
   const land=(max=140)=>{for(let k=0;k<max;k++){if(step().grounded)return true;}return false;};
   // A person looks before acting: 1.5 s on entering a room, 0.6 s before each shard and each lantern. With these the
   // bot's night is about twice as long, which is what gives the gloom the time it has against a player.
@@ -67,10 +69,12 @@
   }
   /** Walk along the floor to x (the keeper's middle): jump the pits, dash over the wide one, cut what stands in the way. */
   function walkTo(tx,tol=3,max=1500){
-    const id=S().room;
+    const id=S().room;let stuck=0,was=-1;
     for(let k=0;k<max;k++){
       const s=S();if(s.room!==id)return false;
       const hx=s.x+5,d=tx-hx;
+      stuck=Math.abs(hx-was)<.1?stuck+1:0;was=hx;                      // (v5.0) a wall beside the ledge one stands on: it is gone under
+      if(stuck>30&&s.grounded){stuck=0;if(s.y<254)descend();else return false;continue;}
       if(Math.abs(d)<=tol&&s.grounded){rel();return true;}
       const dir=d>0?1:-1;let wait=false;__px.input.release(dir>0?'left':'right');__px.input.hold(dir>0?'right':'left');
       for(const e of s.enemies){                                      // something in the way at the keeper's height: the blade
@@ -97,8 +101,10 @@
     rel();
     if(high){tap('jump',18);step(20);tap('jump',16);step(16);}else{tap('jump',22);step(18);}
   }
+  /** (v5.0) The shards that lie in a room at this hour: a few fell under the garden when the night came. */
+  const lying=id=>W.gemsIn({mode:'night'},id);
   function collect(id,i){
-    const [gx,gy]=ROOMS[id].gems[i],name=`${id}:${i}`;
+    const {at:[gx,gy],id:name}=lying(id)[i];
     for(let t=0;t<3&&!save().gems.includes(name);t++){
       if(S().room!==id)return false;
       if(!walkTo(gx,4))continue;
@@ -113,6 +119,7 @@
     for(let t=0;t<4&&!S().lamps.includes(name);t++){
       if(S().room!==id||S().held<=0)return false;
       if(!walkTo(lx,4))continue;
+      if(ly>S().y+12&&S().y<254&&!(descend()&&walkTo(lx,4)))continue;  // (it hangs under the ledge one stands on)
       think(36);rel();
       if(ly<190&&S().y===254){tap('jump',18);step(20);tap('jump',16);step(13);}else{tap('jump',20);step(15);}
       tap('attack');lastCut=ticks;M.cuts++;step(14);land();
@@ -120,14 +127,17 @@
     return S().lamps.includes(name);
   }
   /** Everything this room has: its shards (those a jump from the floor reaches), then its lanterns. */
-  function clear(id){
+  function clear(id,x0=0,x1=1e9,light=true){
     think(90);
-    for(let round=0;round<30;round++){
+    for(let round=0;round<14;round++){
       const s=S();if(s.room!==id)return false;
-      const dark=ROOMS[id].lamps.map((_,i)=>i).filter(i=>!s.lamps.includes(`${id}:${i}`));
-      const loose=ROOMS[id].gems.map((_,i)=>i).filter(i=>ROOMS[id].gems[i][1]>141&&floorAt(id,ROOMS[id].gems[i][0])&&!save().gems.includes(`${id}:${i}`));   // those a jump from the floor reaches
+      const G=lying(id).map(g=>g.at),dark=light===false?[]:ROOMS[id].lamps.map((_,i)=>i).filter(i=>ROOMS[id].lamps[i][0]>=x0&&ROOMS[id].lamps[i][0]<x1&&!s.lamps.includes(`${id}:${i}`));
+      const loose=G.map((_,i)=>i).filter(i=>G[i][0]>=x0&&G[i][0]<x1&&G[i][1]>141&&floorAt(id,G[i][0])&&!save().gems.includes(lying(id)[i].id));   // those a jump from the floor reaches
       const near=(list,pts)=>list.sort((a,b)=>Math.abs(pts[a][0]-s.x)-Math.abs(pts[b][0]-s.x))[0];
-      if(loose.length){collect(id,near(loose,ROOMS[id].gems));continue;}
+      // (v5.0: nothing lies on the low shelf of the archive at night, but the way over its hole is still from there)
+      const next=loose.length?G[near(loose,G)]:dark.length&&s.held>0?ROOMS[id].lamps[near(dark,ROOMS[id].lamps)]:null;
+      if(id==='archive'&&S().x>430&&next&&next[0]<430&&walkTo(472,4)&&S().y===254){leap(false);land();}
+      if(loose.length){collect(id,near(loose,G));continue;}
       if(!dark.length)return true;
       if(s.held<=0)return true;                                      // nothing in hand: this room waits for light from elsewhere
       kindle(id,near(dark,ROOMS[id].lamps));
@@ -136,6 +146,27 @@
   }
   const leave=makeLeave({S,step,rel,tap,walkTo,land,think,descend:()=>descend()});
   function door(to){const r=ROOMS[S().room];return leave(r,r.doors.find(d=>d.to===to))&&S().room===to;}
+  /** (v5.0) The rooms of wind and water stand at night as they do by day: the hands of qa-wind.js. */
+  function wind(name,...arg){
+    const from=ticks,h0=M.hits;let ok=false;think(60);
+    try{ok=makeWind(handIn(()=>step(1),S))[name](...arg);}catch(e){log.push('   '+name+': '+e.message);}
+    rel();step(10);land();(M.wind=M.wind||{})[name]={seconds:+((ticks-from)/60).toFixed(1),hearts:M.hits-h0};return ok;
+  }
+  /** The reservoir's western lantern hangs beside the shelf the raft slept on: up there on the wings, a leap and a cut. */
+  function shelf(){
+    for(let t=0;t<6&&!S().lamps.includes('depths:0');t++){
+      if(S().held<=0)return false;
+      if(S().y>166){if(!(walkTo(92,3)&&(S().y===254||descend()))){log.push('   shelf: not under it, x'+Math.round(S().x)+' y'+Math.round(S().y));continue;}think(36);
+        rel();tap('jump',19);step(20);tap('jump',18);for(let k=0;k<50;k++){if(S().y<=168)__px.input.hold('left');step();if(S().grounded)break;}rel();step(3);if(S().y!==166){log.push('   shelf: missed, y'+Math.round(S().y));continue;}}
+      for(let k=0;k<60&&Math.abs(S().x+5-68)>3;k++){const r=S().x+5<68;__px.input.release(r?'left':'right');__px.input.hold(r?'right':'left');step();}
+      __px.input.hold('right');step(1);rel();tap('jump',16);step(12);tap('attack');lastCut=ticks;M.cuts++;step(14);land();
+    }
+    for(let k=0;k<90&&S().y<254;k++){__px.input.hold('right');step();}rel();land();
+    return S().lamps.includes('depths:0');
+  }
+  /** What fell into a way under the garden is picked up in passing, its lantern left dark. (The cellar's is lit in place of
+   *  one in a room the light in hand did not reach: any fifteen of the eighteen will do.) */
+  const gather=(id,x0,x1)=>clear(id,x0,x1,false);
   const go=(what,ok)=>{log.push(`${(ticks/60).toFixed(0)}s ${what}: ${ok?'ok':'FAILED'} @${S().room} x${Math.round(S().x)} y${Math.round(S().y)} hp${S().health} held${S().held} lit${S().lamps.length}`);return ok;};
 
   __px.pause(true);
@@ -147,23 +178,35 @@
   // the route: every room once (the atrium is the hub), the depths through the aqueduct's low door
   // (v2.7: the atrium, the aqueduct and the reservoir cannot pay for their own lanterns, so the stacks, the belfry and
   // the greenhouse are harvested on the way and the atrium is finished on the second pass)
+  // (v5.0) the raft carries over the channel, the well under the bell holds a lantern and lets out on the buds, and the
+  // way back is under the garden: the reservoir's middle wall is gone through by its window
   const ROUTE=[['clear','atrium'],['door','garden'],['clear','garden'],['door','archive'],['clear','archive'],['door','garden'],['door','atrium'],['clear','atrium'],
-    ['door','aqueduct'],['clear','aqueduct'],['door','belfry'],['clear','belfry'],['door','aqueduct'],['door','culvert'],['door','depths'],['clear','depths'],
-    ['door','cellar'],['door','archive'],['door','garden'],['door','atrium'],['door','canopy'],['clear','canopy'],['door','atrium']];
+    ['door','aqueduct'],['clear','aqueduct',0,250],['wind','channel'],['clear','aqueduct',500],['door','belfry'],['clear','belfry',0,500],['wind','wellIn'],['clear','belfry',536],['wind','wellOut'],['west',430],
+    ['door','bellroot'],['gather','bellroot'],['door','culvert'],['gather','culvert'],['door','depths'],['clear','depths',700],['wind','cross',380],['shelf'],
+    ['door','cellar'],['clear','cellar',200,460],['door','archive'],['door','garden'],['door','atrium'],['door','canopy'],['clear','canopy'],['door','atrium']];
   let alive=true;
-  for(const [verb,arg] of ROUTE){
+  const DO={clear,gather,door,wind,shelf,west:x=>{for(let k=0;k<200&&S().y<254;k++){__px.input.hold('left');step();}rel();land();return S().y===254&&walkTo(x,5);}};
+  for(const [verb,arg,...more] of ROUTE){
     if(!alive)break;
-    alive=go(`${verb} ${arg}`,verb==='clear'?clear(arg):door(arg));
+    alive=go(`${verb} ${arg||''} ${more.join(' ')}`,DO[verb](arg,...more));
   }
-  let dawn=false,duelRun=null;
+  // light in hand and too few lanterns: back to one that was passed by, as anyone would
+  if(alive&&S().lamps.length<W.LAMP_TOTAL){
+    const dark=Object.entries(W.ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)).filter(l=>!S().lamps.includes(l));log.push('   passed by: '+dark.join(' '));
+    const BACK=[['down'],...(dark.some(l=>/^atrium/.test(l))?[['clear','atrium']]:[]),...(dark.some(l=>/^(garden|archive)/.test(l))?[['door','garden'],['clear','garden'],['door','archive'],['clear','archive'],['door','garden'],['door','atrium']]:[]),...(dark.includes('aqueduct:0')?[['door','aqueduct'],['clear','aqueduct',0,250],['door','atrium']]:[])];
+    for(const [verb,arg,...more] of BACK)if(alive&&S().lamps.length<W.LAMP_TOTAL)alive=go(`${verb} ${arg||''} ${more.join(' ')}`,verb==='down'?descend():DO[verb](arg,...more));
+    while(alive&&S().room!=='atrium')alive=go('home',door(S().room==='archive'?'garden':'atrium'));
+  }
+  const burned=W.homeLamps(save());
+  let dawn=false,duelRun=null,end={falls:0,harsh:false,lost:null};
   const {duelBot}=await import('/scripts/qa-duelbot.js');
   if(alive&&S().lamps.length===W.LAMP_TOTAL){
     go('down to the floor and to the beacon',descend()&&walkTo(495,4)&&S().y===254);rel();tap('interact');step(8);
     // (v3.4) the beacon calls him down: the duel is fought by the keeper who reads his cue (scripts/qa-duelbot.js),
     // then the dawn, then his question, answered with the window left shut
-    const began=!!S().duel;duelRun=began?await duelBot(240*60):null;
-    for(let k=0;k<2400&&document.getElementById('ending').hidden;k++){step(1);const T=S().truth;if(T&&T.asking){tap('left');step(3);tap('attack');step(3);}}   // (this tap does not step: one key per press)
-    dawn=began&&duelRun.end&&duelRun.end.phase==='won'&&S().done&&!document.getElementById('ending').hidden&&document.getElementById('ending-title').textContent==='새벽';
+    let fall0=0,won0=false,lost0=null;const began=!!S().duel;duelRun=began?await duelBot(240*60):null;
+    for(let k=0;k<3600&&S().mode==='night';k++){fall0=Math.max(fall0,S().falls||0);lost0=S().night?S().night.lost:lost0;won0=won0||S().harsh;step(1);const T=S().truth;if(T&&T.asking){tap('left');step(3);tap('attack');step(3);}}   // (this tap does not step: one key per press)
+    dawn=began&&duelRun.end&&duelRun.end.phase==='won'&&S().mode==='far'&&save().past.night>0&&document.getElementById('ending').hidden;end={falls:fall0,harsh:won0,lost:lost0};
     go(`the duel under the rose window (${duelRun?duelRun.seconds:'-'} s, ${duelRun?duelRun.hits:'-'} hearts) and the answer`,dawn);
   }
   rel();
@@ -172,11 +215,11 @@
   const numbers={heartsTakenBy:M.by,gloomHeartsPerRoom:+(M.by.gloom/Math.max(1,Object.keys(M.rooms).length)).toFixed(2),answersTheGloom:REACT,parries:M.parries,paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',seconds:+(ticks/60).toFixed(0),firstLantern:M.firstLantern,heartsPerRoom:perRoom,deaths:M.deaths,shardsLostToMoths:M.lost,cutsPerLantern:+(M.cuts/Math.max(1,S().lamps.length)).toFixed(2),hitsWhileStrained:M.hits?+(M.strained/M.hits).toFixed(2):0,secondsToWakeARoom:avgWake,byRoom:M.rooms};
   check('the bot starts from an empty record of the long night',fresh,{mode:S().mode});
   check('every room is cleared and every door taken with real inputs',alive,log.filter(l=>l.includes('FAILED')).concat(log.slice(-3)));
-  check('all 15 lanterns burn, each kindled by a jump and a cut',S().lamps.length===W.LAMP_TOTAL,S().lamps.length);
-  check('v3.4: the beacon calls him down, the duel is won, and the answer ends the night',dawn,{done:S().done,finale:S().finale,duel:duelRun});
-  check('the record of the night is written, in the harsh night\'s own place when it was harsh',!!(S().records[HARSH?'nightHarsh':'night']&&S().records[HARSH?'nightHarsh':'night'].best>0)&&S().harsh===HARSH,S().records);
-  numbers.harsh=HARSH;numbers.falls=S().falls;numbers.duel=duelRun&&{seconds:duelRun.seconds,hits:duelRun.hits,lost:S().night?S().night.lost:null};
+  check('all 15 lanterns burn, each kindled by a jump and a cut',burned===W.LAMP_TOTAL,burned);
+  check('v3.4: the beacon calls him down, the duel is won, and the answer brings the morning in place',dawn,{mode:S().mode,finale:S().finale,duel:duelRun});
+  check('the record of the night is written, in the harsh night\'s own place when it was harsh',!!(S().records[HARSH?'nightHarsh':'night']&&S().records[HARSH?'nightHarsh':'night'].best>0)&&end.harsh===HARSH,{records:S().records,end});
+  numbers.harsh=HARSH;numbers.falls=end.falls;numbers.wind=M.wind;numbers.duel=duelRun&&{seconds:duelRun.seconds,hits:duelRun.hits,lost:end.lost};
   results.push({name:'what the night cost the bot (Gemini\'s six numbers; a person takes longer and loses more)',pass:true,evidence:numbers});
-  localStorage.removeItem('lumenfall.qa.night.v1');localStorage.removeItem('lumenfall.qa.records.v1');
+  localStorage.removeItem('lumenfall.qa.one.v1');localStorage.removeItem('lumenfall.qa.records.v1');
   return {pass:results.every(r=>r.pass),results,numbers,log};
 })()

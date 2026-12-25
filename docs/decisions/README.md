@@ -70,7 +70,9 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D22 | 내려찍기는 맑은 울림을 보내고, 울림은 종의 떨림에 답한다(v4.8) | [0038](0038-the-clean-ring.md) |
 | D23 | 나간 쪽의 반대편에서 나온다(v4.9) | [0039](0039-out-by-the-opposite-side.md) |
 | D24 | 달리기와 대시에 무게를 싣는다(v4.9) | [0040](0040-weight-in-the-run-and-the-dash.md) |
+| D25 | 여정은 하나다: 낮, 밤, 아침, 귀향(v5.0) | [0041](0041-one-journey.md) |
+| D26 | 작은 것들도 모두 같은 알갱이로 그린다(v5.0) | [0042](0042-small-things-in-the-same-grain.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 
-위험: [risks.md](risks.md) (R1~R18)
+위험: [risks.md](risks.md) (R1~R20)

@@ -81,7 +81,7 @@
     check('one who comes down begins the act again and loses nothing else',rung===1&&state().trial.rung===0&&state().trial.falls===1&&state().health===h&&state().trial.act===0,state().trial);
     // the ease after three falls
     const w0=state().trial.winds[0];__px.set({trial:{falls:3}});step(1);const w3=state().trial.winds[0];check('after three falls the columns are wider by half, and nobody is told',(w3[1]-w3[0])===1.5*(w0[1]-w0[0]),{w0,w3});__px.set({trial:{falls:0}});
-    const tries=F.chimes(G.windnest);{let early=false;for(let k=0;k<70;k++){step(1);early=early||state().seals.includes('leaf');}check('the seal is not caught out of the air: it comes down first',!early,{early});}const saved=JSON.parse(localStorage.getItem('lumenfall.qa.v1'));check('the five are rung in two flights',!!tries&&!state().trial&&state().chimed,{tries});
+    const tries=F.chimes(G.windnest);{let early=false;for(let k=0;k<70;k++){step(1);early=early||state().seals.includes('leaf');}check('the seal is not caught out of the air: it comes down first',!early,{early});}const saved=JSON.parse(localStorage.getItem('lumenfall.qa.one.v1'));check('the five are rung in two flights',!!tries&&!state().trial&&state().chimed,{tries});
     step(130);check('and it is saved before the seal is taken',saved.chimed===true&&!saved.seals.length,{chimed:saved.chimed,seals:saved.seals});
     until(s=>s.grounded,200);F.walk(560);step(30);check('the seal comes down and is taken by walking to it',state().seals.includes('leaf'),state().seals);
     F.walk(960);I.hold('right');const dn=until(s=>s.room==='belfry',120);rel();step(70);check('the skylight is open now, and lets the keeper down into the belfry unhurt',dn>0&&state().room==='belfry'&&state().grounded&&state().health===5,{dn,x:state().x,y:state().y});
@@ -101,16 +101,16 @@
     await breathe();fresh();warp('seedloft',600);__px.set({invulnerable:true});const lw=G.seedloft.winds.map(q=>(q[0]+q[1])/2);const ok=F.fly([{x:lw[0],up:150},{x:lw[1],up:76},{x:112,land:true}]);F.walk(90,4,120);step(10);check('over the thorns of the loft lies the second heart',ok&&state().hearts===6&&state().health===6,{ok,x:state().x,y:state().y,hearts:state().hearts});
     __px.set({abilities:['dash','double','stomp','heart','glide','seedheart'],health:7});step(5);__lumen.leaveToTitle();__lumen.start('day');step(20);check('with both hearts there are seven',state().hearts===7&&$('hearts').children.length===7,{h:state().hearts,n:$('hearts').children.length});
     // ---- a record of v3.9 with the leaf seal, and a finished one
-    const old=x=>{__lumen.leaveToTitle();localStorage.removeItem('lumenfall.qa.v1.sky');localStorage.setItem('lumenfall.qa.v1',JSON.stringify({mode:'day',room:'canopy',checkpoint:[184,254],abilities:['dash','double'],seals:['leaf'],broken:[],gems:[],visited:['atrium','canopy'],ended:false,seconds:300,rev:(__lumen.save.rev||0)+50,...x}));__lumen.start('day');step(30);};
+    const old=x=>{__lumen.leaveToTitle();localStorage.removeItem('lumenfall.qa.one.v1.sky');localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({mode:'day',room:'canopy',checkpoint:[184,254],abilities:['dash','double'],seals:['leaf'],broken:[],gems:[],visited:['atrium','canopy'],ended:false,seconds:300,rev:(__lumen.save.rev||0)+50,...x}));__lumen.start('day');step(30);};
     old({});check('a v3.9 record keeps its leaf seal and its place',state().room==='canopy'&&state().seals.join()==='leaf'&&!state().abilities.includes('glide'),{r:state().room,s:state().seals});
     warp('windnest',300);check('... and finds no trial in the nest',!state().trial,state().trial);
-    old({seals:['leaf','tide'],ended:true});check('a finished one stays finished',__lumen.save.ended&&state().seals.length===2,1);
+    old({seals:['leaf','tide'],ended:true});check('one with both seals has them, and the beacon waits (v5.0: nothing ends by day)',!__lumen.save.ended&&state().mode==='day'&&state().seals.length===2,{ended:__lumen.save.ended,seals:state().seals});
     // ---- the map
 
     // ---- the long night is as it was
-    __lumen.leaveToTitle();__lumen.start('night');step(20);__px.set({warp:{room:'windnest',x:300,y:254}});step(10);const no=state().room;warp('canopy',750,134);__px.set({invulnerable:true});I.tap('jump',14);step(17);I.hold('jump');step(60);const g=state().gliding,r=state().room;rel();
-    check('the long night has no high rooms, no leaf and five hearts',no!=='windnest'&&!g&&r==='canopy'&&state().hearts===5,{no,g,r,h:state().hearts});
-    __lumen.leaveToTitle();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+    __lumen.leaveToTitle();__lumen.start('night');step(20);warp('canopy',815,102);__px.set({invulnerable:true});I.tap('jump',14);step(17);I.hold('jump');step(60);const g=state().gliding,r=state().room;rel();
+    check('(v5.0) at night roots lie over the way to the roof; the leaf still opens',r==='canopy'&&g&&state().hearts===5,{g,r,h:state().hearts});
+    __lumen.leaveToTitle();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   };
   const sixth=async()=>{
     const N=G.windnest,over=()=>{warp('windnest',380);F.fly([{x:384,tol:6,cut:N.windchimes[0],when:s=>s.trial.rung===1}]);I.hold('jump');step(6);};
@@ -135,12 +135,9 @@
     // ---- one thumb for the leaf and the blade: in the trial the leaf waits for it to come back (Gemini)
     await breathe();fresh();warp('windnest',380);ptr('jump','pointerdown',8);until(s=>s.y+18<200,200);ptr('jump','pointerup',8);ptr('attack','pointerdown',8);step(5);ptr('attack','pointerup',8);step(8);const one=state();ptr('jump','pointerdown',8);step(4);
     check('one thumb goes from the jump to the blade and back, and the leaf is still open',one.gliding&&one.trial.rung===1&&state().gliding,{g:[one.gliding,state().gliding],t:one.trial});ptr('jump','pointerup',8);step(40);check('... and folds when it does not come back',!state().gliding,state().gliding);rel();until(s=>s.grounded,200);
-    // ---- the page of v3.9 (Codex): it drops what it does not know and writes the record back
-    await breathe();fresh({abilities:['dash','double','stomp','glide','seedheart'],chimed:true});warp('windnest',300);{const K='lumenfall.qa.v1',s=JSON.parse(localStorage.getItem(K)),{chimed,...r}=s;__lumen.leaveToTitle();localStorage.setItem(K,JSON.stringify({...r,room:'atrium',checkpoint:[390,254],abilities:['dash','double','stomp'],seconds:s.seconds+30,rev:s.rev+9}));__lumen.start('day');step(20);
-    check('what the sky gave comes back after a page of v3.9 wrote over it',state().abilities.includes('glide')&&state().abilities.includes('seedheart')&&state().chimed&&state().hearts===6,{a:state().abilities,c:state().chimed});}
-    __lumen.leaveToTitle();__lumen.start('day');$('confirm-restart').click();step(5);__lumen.leaveToTitle();__lumen.start('day');step(10);check('a journey begun again does not have it',!state().abilities.includes('glide')&&!localStorage.getItem('lumenfall.qa.v1.sky'),state().abilities);
+    __lumen.leaveToTitle();__lumen.start('day');$('confirm-restart').click();step(5);__lumen.leaveToTitle();__lumen.start('day');step(10);check('a journey begun again does not have it',!state().abilities.includes('glide')&&!localStorage.getItem('lumenfall.qa.one.v1.sky'),state().abilities);
     // ---- a second window that is behind says so and does not write over the newer record
-    await breathe();fresh({chimed:true});warp('windnest',300);const K='lumenfall.qa.v1',newer=JSON.parse(localStorage.getItem(K));newer.rev+=9;localStorage.setItem(K,JSON.stringify(newer));F.walk(555,5);step(30);
+    await breathe();fresh({chimed:true});warp('windnest',300);const K='lumenfall.qa.one.v1',newer=JSON.parse(localStorage.getItem(K));newer.rev+=9;localStorage.setItem(K,JSON.stringify(newer));F.walk(555,5);step(30);
     check('a window that is behind does not write the seal over a newer record',JSON.parse(localStorage.getItem(K)).rev===newer.rev&&/다른 탭/.test($('save-state').textContent),{t:$('save-state').textContent});
     localStorage.removeItem(K);
   };

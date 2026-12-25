@@ -8,7 +8,7 @@
 //             its path is still cut by it, which is why this keeper gets through, slower and with less fire left)
 //   ?upper    takes the short, open way through the court of first snow instead of the long way over the warm stones
 (async()=>{
-  const W=await import('/world.js'),{runRoad}=await import('/scripts/qa-road.js'),{makeLeave}=await import('/scripts/qa-walk.js'),R=W.FAR,E=W.EMBER,log=[],results=[];
+  const W=await import('/world.js'),{runRoad}=await import('/scripts/qa-road.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),{makeFly}=await import('/scripts/qa-fly.js'),R=W.WORLD,E=W.EMBER,log=[],results=[];
   const Q=new URLSearchParams(location.search),BLIND=Q.has('blind'),PASSIVE=Q.has('passive'),UPPER=Q.has('upper'),HUMAN=!Q.has('swift');
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),F=()=>S().far;
@@ -30,10 +30,10 @@
   // What a keeper does about a moth of the mint hill: it hangs at the keeper's side, within the blade's reach, so it
   // is cut at will (a quarter of a second apart); one that has folded to strike is let go by that one cut.
   function reflex(){
-    if(PASSIVE||roomId!=='mint')return;
+    if(PASSIVE&&roomId==='mint'||roomId!=='mint'&&!HOME.has(roomId))return;
     const s=S();let best=null,bd=1e9;
     for(const e of s.enemies){
-      if(!e.gloom||e.gloom==='gone'||e.gloom==='form'||e.gloom==='away')continue;
+      if(HOME.has(roomId)?e.hp<=0||e.kind==='bellow':!e.gloom||e.gloom==='gone'||e.gloom==='form'||e.gloom==='away')continue;
       const dx=e.x-(s.x+5),dy=e.y-(s.y+9);
       if(Math.abs(dx)<37&&Math.abs(dy)<24&&Math.abs(dx)<bd){bd=Math.abs(dx);best=e;}
     }
@@ -41,6 +41,7 @@
     if(ticks<guardUntil){__px.input.release(guardDir>0?'left':'right');__px.input.hold(guardDir>0?'right':'left');}
     else if(ticks===guardUntil)__px.input.release(guardDir>0?'right':'left');
   }
+  const HOME=new Set([...Object.keys(W.ROOMS),...Object.keys(W.HIGH)]);   // (v5.0: the way to a garden leads through the home one)
   const step=(n=1)=>{let s;for(let i=0;i<n;i++){reflex();__px.step(1);ticks++;s=watch();}return s;};
   const rel=()=>__px.input.releaseAll(),tap=(a,n=2)=>__px.input.tap(a,n);
   const think=n=>{if(HUMAN){rel();step(n);}};
@@ -105,7 +106,20 @@
     return false;
   }
   const leave=makeLeave({S,step,rel,tap,walkTo,land,think,descend:()=>{for(let t=0;t<4&&S().y<254;t++){rel();__px.input.hold('down');tap('jump',3);step(6);rel();land();}return S().y===254;}});
-  function door(to){const ok=leave(R.atrium,R.atrium.doors.find(d=>d.to===to))&&S().room===to;if(ok)think(90);return ok;}
+  function door(to){const r=R[S().room],ok=leave(r,r.doors.find(d=>d.to===to))&&S().room===to;if(ok)think(60);return ok;}
+  /** The hands of the rooms of wind and water (qa-wind.js). */
+  function wind(name){let ok=false;think(30);try{ok=makeWind(handIn(()=>step(1),S))[name]();}catch(e){log.push('   '+name+': '+e.message);}rel();step(10);land();return ok;}
+  /** Up through the opening in the roof one stands under. */
+  function up(x,to){for(let t=0;t<5&&S().room!==to;t++){if(!walkOn(x,4))continue;think(20);__px.input.hold('jump');step(16);rel();step(2);__px.input.hold('jump');for(let k=0;k<80&&S().room!==to;k++)step();rel();land();}if(S().room===to)think(60);return S().room===to;}
+  /** Over the thorns of the seed loft on its two winds, to the ledge under the snow. */
+  function loftWest(){const F=makeFly({S,step,rel,tap}),w=R.seedloft.winds.map(q=>(q[0]+q[1])/2);
+    for(let t=0;t<8;t++){if(S().y===126)return true;if(S().x<570||!walkTo(600,4)){step(30);if(S().x<160&&S().y===254&&jumpOnto(88,144))return true;continue;}think(30);F.fly([{x:w[0],up:150},{x:w[1],up:76},{x:112,land:true}]);rel();for(let k=0;k<200&&!S().grounded;k++)step();step(10);}return S().y===126;}
+  // (v5.0) each garden lies past an end of the home one
+  const WAY={salt:[['door','garden'],['door','archive'],['door','salt']],
+    snow:[['door','canopy'],['wind','loft'],['up',820,'glassroof'],['door','seedloft'],['loftWest'],['up',88,'snow']],
+    mint:[['door','aqueduct'],['wind','channel'],['door','belfry'],['wind','wellIn'],['door','mint']]};
+  const DO={door,wind,up,loftWest};
+  function there(id){const t0=ticks;outsAtStart=F().outs;for(const [verb,...arg] of WAY[id])if(!go(`   ${verb} ${arg.join(' ')}`,DO[verb](...arg)))return false;(M.walk=M.walk||{})[id]=+((ticks-t0)/60).toFixed(0);return true;}
   /** At the lighthouse: carry the fire over, then take the way home it opens. */
   function lighthouse(){
     const id=S().room,[lx]=R[id].lighthouse;                    // (come to from the side of the way in)
@@ -208,7 +222,7 @@
   /** A garden is tried until its lighthouse burns: when the fire goes out the keeper stands by a light again and the
    *  way is walked again from there (up to eight times). */
   function garden(id,run){
-    if(!go('door '+id,door(id)))return false;
+    if(!there(id))return false;
     const t0=ticks;
     for(let t=0;t<8;t++){
       outsAtStart=F().outs;
@@ -225,7 +239,7 @@
   // again (Q8:C: darker courts, a fire that cools faster), which keeps its own record
   const OPEN=new URLSearchParams(location.search).has('open'),SLOT=OPEN?'homeOpen':'home';
   __lumen.setStory({ended:{day:true,night:true},truth:true,choice:OPEN?'open':'answer'});__lumen.leaveToTitle();__lumen.start('far');step(3);
-  document.getElementById('confirm-restart').click();step(2);
+  document.getElementById('confirm-restart').click();step(2);__lumen.setStory({ended:{day:true,night:true},truth:true,choice:OPEN?'open':'answer'});
   const fresh=S().mode==='far'&&F().lit.length===0&&F().outs===0&&S().room==='atrium',ranBefore=S().records[SLOT]?S().records[SLOT].runs:0;
   outs=F().outs;think(90);
   let alive=true;
@@ -246,19 +260,19 @@
   const ended=S().done&&!document.getElementById('ending').hidden;
   rel();
   const numbers={seconds:+(S().clock).toFixed(0),botSeconds:+(ticks/60).toFixed(0),way:{wind:BLIND?'never waits':'waits behind the walls',snow:UPPER?'over the top':'stone to stone',moths:PASSIVE?'never aimed at':'cut'},paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',
-    saltLegs:trace.join(' '),mintFire:mtrace.join(' '),fireWentOut:M.outs,walkedBackForFire:M.walkBacks,hearts:M.hits,deaths:M.deaths,cutsAtMoths:M.parries,lanternsLit:M.lanterns,wayHome:M.home,lightAtSeconds:M.lit,byRoom:M.rooms};
+    saltLegs:trace.join(' '),mintFire:mtrace.join(' '),fireWentOut:M.outs,walkedBackForFire:M.walkBacks,hearts:M.hits,deaths:M.deaths,cutsAtMoths:M.parries,lanternsLit:M.lanterns,wayHome:M.home,walkedThere:M.walk,lightAtSeconds:M.lit,byRoom:M.rooms};
   check('the bot starts from an empty record of the far road',fresh,{mode:S().mode});
   // the keeper who never waits for the wind is the design's own negative test: that run passes when it does NOT get through
   if(BLIND){
     check('a keeper who never waits for the wind does not get through the salt-wind court: the fire goes out on every try',!alive&&F().lit.length===0&&M.rooms.salt&&M.rooms.salt.outs>=8,{lit:F().lit,outs:M.outs});
     results.push({name:'what never waiting cost',pass:true,evidence:numbers});
-    for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+    for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
     return {pass:results.every(r=>r.pass),results,numbers,log};
   }
   check('the three far lighthouses are lit, each reached with real inputs',alive&&F().lit.length===3,log.filter(l=>l.includes('FAILED')||l.startsWith('   ')).slice(-6).concat(log.slice(-2)));
   check('the beacon at home ends the journey (not the third lighthouse) and its record is written by this run, in the place of the answer that opened the road',ended&&!!S().records[SLOT]&&S().records[SLOT].runs===ranBefore+1,{done:S().done,records:S().records,slot:SLOT});
   numbers.road=OPEN?'after the window was opened':'after the window was kept shut';
   results.push({name:'what the far road cost the bot (a person takes longer and loses more)',pass:true,evidence:numbers});
-  for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results,numbers,log};
 })()

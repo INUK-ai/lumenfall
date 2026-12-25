@@ -3,7 +3,7 @@
 // fireflies that gather where a lantern burns. Everything is seeded per room and nothing is allocated per tick.
 import { createWind, createCollider, createLife, createBlades, createStrands, createCritters, makeStyle, liftArt, createPainted, createSprite } from './engine/pixelcore.js';
 import { geometry } from './world.js';
-import { RAMPS, BARE, coverOf, rng, slabPieces, rootGate } from './art.js';
+import { RAMPS, BARE, coverOf, rng, slabPieces, rootGate, shaftGate, holeGate } from './art.js';
 
 
 const BIRD=[RAMPS.STONE[11],RAMPS.STONE[7],RAMPS.GOLD[4]],BAT=[RAMPS.HAZE[4],RAMPS.HAZE[7],RAMPS.HAZE[9]];
@@ -15,6 +15,7 @@ const HALO={blend:'add',lit:false,z:.33};
 /** A struck lantern swings (Gemini's numbers): px at the body, seconds of a swing, decay per second. A lantern that
  *  was just kindled swings its full width; one that already burns only rings. The last chain link moves half as far. */
 export const SWING={kindled:3,lit:2,period:.9,decay:1.1,bell:4,bellPeriod:1.5,bellDecay:1.1};
+export const DRAW_BACK={far:44,time:1.7};                         // (v5.0) the roots over a way the morning opened: how far they go, px, and in how long
 const DARK_GLASS=[0x2f,0x27,0x1c];
 /** The lantern's art with its glass out: the same px, no glow. */
 function unlit(art){
@@ -81,7 +82,7 @@ export function createLiving(room,o={}){
     slabs.set(s[4],{gaps,parts:parts.map(q=>({...q,kit:life.add(createPainted({layer:o.play,name:'play',art:q.art,x:q.x,y:q.y+q.loose,anchor:[0,0],mode:'over'}))}))});
   }
   // (v4.9) roots over a way that is not open at this hour
-  const gates=(o.play?room.doors:[]).filter(d=>d.home!==undefined).map(d=>({d,kit:null,...rootGate(room,d.side)}));
+  const gates=(o.play?room.doors:[]).filter(d=>o.rooted&&o.rooted(d)).map(d=>({d,kit:null,...(d.side==='up'?shaftGate(room,d):d.side==='down'?holeGate(room,d):rootGate(room,d.side,d.over))}));
   // every firefly's own orbit, fixed at load: rx, ry, angular speed, phase, blink period
   const flies=new Float32Array(room.lamps.length*FIREFLY.count*5),between=(r)=>r[0]+random()*(r[1]-r[0]);
   for(let k=0;k<flies.length;k+=5){
@@ -100,6 +101,10 @@ export function createLiving(room,o={}){
         const d=h.t>3?0:Math.round(h.amp*Math.sin(h.t*Math.PI*2/SWING.period)*Math.exp(-SWING.decay*h.t));
         if(d!==h.d){h.d=d;h.body.moveTo(h.x-5+d,h.y-15);h.link.moveTo(h.x-1+Math.trunc(d/2),h.y-28);}
       }
+      for(const g of gates)if(g.back>=0&&g.kit){                       // (v5.0) the roots draw back the way they came, in whole px
+        g.back+=dt;const s=Math.round(DRAW_BACK.far*Math.min(1,g.back/DRAW_BACK.time)**2),[dx,dy]=g.d.side==='up'?[0,-1]:[g.d.side==='left'?-1:1,0];
+        if(g.back>=DRAW_BACK.time){g.kit.remove();life.remove(g.kit);cleared=g.kit;g.kit=null;g.back=-1;}else g.kit.moveTo(g.x+dx*s,g.y+dy*s);
+      }
       if(bell&&bell.t<=4){
         bell.t+=dt;
         const d=bell.t>4?0:Math.round(SWING.bell*Math.sin(bell.t*Math.PI*2/SWING.bellPeriod)*Math.exp(-SWING.bellDecay*bell.t));
@@ -107,7 +112,7 @@ export function createLiving(room,o={}){
       }
     },
     /** the roots over a way give it free, or close over it */
-    gate(open){for(const g of gates){const shut=!open(g.d);if(shut&&!g.kit)g.kit=life.add(createPainted({layer:o.play,name:'play',art:g.art,x:g.x,y:g.y,anchor:[0,0],mode:'over'}));else if(!shut&&g.kit){g.kit.remove();life.remove(g.kit);cleared=g.kit;g.kit=null;}}},
+    gate(open,slow=false){for(const g of gates){const shut=!open(g.d);if(!shut&&g.kit&&(slow||g.back>=0)){if(!(g.back>=0))g.back=0;continue;}if(shut&&!g.kit)g.kit=life.add(createPainted({layer:o.play,name:'play',art:g.art,x:g.x,y:g.y,anchor:[0,0],mode:'over'}));else if(!shut&&g.kit){g.kit.remove();life.remove(g.kit);cleared=g.kit;g.kit=null;}}},
     /** the blade reached lantern i from the side `dir` (±1): it swings; `wide` for the one that was just kindled */
     strike(i,dir,wide){const h=hung[i];if(h){h.t=0;h.amp=dir*(wide?SWING.kindled:SWING.lit);}},
     /** lantern i catches: its glass is the lit one from now on */

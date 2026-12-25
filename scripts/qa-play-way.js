@@ -14,7 +14,7 @@
   __px.pause(true);
   __lumen.setStory({ended:{day:true,night:true},truth:true,choice:OPEN?'open':'answer'});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);
   for(let n=from;n<=to;n+=+(Q.get('by')||1)){
-    document.getElementById('confirm-restart').click();__px.step(2);
+    document.getElementById('confirm-restart').click();__px.step(2);__lumen.setStory({ended:{day:true,night:true},truth:true,choice:OPEN?'open':'answer'});
     if(GENTLE&&!S().gentle)document.getElementById('gentle').click();
     for(let k=0;k<20;k++)__px.step(5);                               // (the run before may have ended in a passage: it is over)
     __px.set({way:'windway',roomClock:n*.25});
@@ -32,6 +32,6 @@
   const sorted=runs.map(r=>r.seconds).sort((a,b)=>a-b),clean=runs.filter(r=>r.home&&!r.outs).length;
   results.push({name:`the ${KIND} keeper${OPEN?' (open)':''}: ${clean} of ${runs.length} home without the fire going out, median ${sorted[sorted.length>>1]} s`,
     pass:KIND==='know'?runs.every(r=>r.home&&!r.outs):KIND==='passive'||CLUMSY?runs.filter(r=>r.home&&r.outs<=(CLUMSY?6:3)).length>=Math.ceil(runs.length*.9):clean<=runs.length*.25,evidence:runs});
-  for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results};
 })()

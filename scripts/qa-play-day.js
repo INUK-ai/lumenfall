@@ -235,7 +235,7 @@
   let ended=false;
   if(alive&&S().seals.length===2){
     go('to the beacon',(S().y===254||descend())&&walkTo(495,4));rel();tap('interact');step(10);
-    ended=S().done&&!document.getElementById('ending').hidden;
+    for(let k=0;k<600&&S().finale;k++)step();ended=S().mode==='night'&&save().past.day>0&&document.getElementById('ending').hidden&&S().room==='atrium';   // (v5.0: the hour turns in place)
     go('give the light back',ended);
   }
   rel();
@@ -247,9 +247,9 @@
   check('the wind\'s step and the dawn\'s wings are found',S().abilities.includes('dash')&&S().abilities.includes('double'),S().abilities);
   check('the leaf is found over the greenhouse',S().abilities.includes('glide'),S().abilities);
   check('both seals are brought home',S().seals.length===2,S().seals);
-  check('the light is given back at the beacon and the journey ends',ended,{done:S().done});
+  check('the light is given back at the beacon and the night falls where the keeper stands',ended,{mode:S().mode,past:save().past});
   check('the record of the journey is written by this run',!!(S().records.day&&S().records.day.best>0&&S().records.day.runs===ranBefore+1),S().records);
   results.push({name:'what the first journey cost the bot (a person takes longer and loses more)',pass:true,evidence:numbers});
-  for(const k of ['lumenfall.qa.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results,numbers,log};
 })()

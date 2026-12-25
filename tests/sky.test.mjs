@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GLIDE, windAt, liftOf, mayGlide, TRIAL, CHIMES, createTrial, stepTrial, strikeChime, trialWinds, nextChime, actStart } from '../sky.js';
-import { HIGH, ROOMS, GARDEN, NIGHT_GARDEN, FAR, FLOOR, ABILITIES, geometry, pitsOf, sealFree, lidOf, heartsOf, can, canEnter, sanitizeSave, objective } from '../world.js';
+import { HIGH, ROOMS, GARDEN, FAR, FLOOR, ABILITIES, geometry, pitsOf, sealFree, lidOf, heartsOf, can, canEnter, sanitizeSave, objective } from '../world.js';
 import { EPITHETS } from '../story.js';
 import { FOE, BREATH, createFoe, stepFoe, staggerFoe, flipFoe, breathAt } from '../foes.js';
 
@@ -42,20 +42,20 @@ test('each chime hangs in reach over the head of its own wind, and can be come t
     `from ${i-1} to ${i}: it comes in under the wind`);}
   assert.ok(nest.windchimes.every(([x])=>x>nest.arena[0]+20&&x<nest.arena[1]-20)&&nest.arena[1]-nest.arena[0]===480,'all in one picture');
 });
-test('the high rooms belong to the first journey alone and hold nothing the story counts',()=>{
+test('the high rooms are behind roots at night and hold nothing the story counts',()=>{
   assert.deepEqual(Object.keys(HIGH).sort(),['glassroof','mistspan','seedloft','windnest']);
   for(const [id,r] of Object.entries(HIGH)){
     assert.deepEqual([r.lamps,r.gems,r.path,r.high],[[],[],true,true]);assert.ok(EPITHETS[id]&&EPITHETS[id].length<=14,id);
-    assert.ok(!NIGHT_GARDEN[id]&&!FAR[id]);assert.equal(sanitizeSave({room:id},'night').room,'atrium');assert.equal(sanitizeSave({room:id,abilities:['glide']}).room,id);
+    assert.ok(!FAR[id]);assert.equal(sanitizeSave({room:id},'far').room,id);assert.equal(sanitizeSave({room:id},'night').room,'atrium');assert.equal(sanitizeSave({room:id,abilities:['glide']}).room,id);
     assert.ok(under(r,...r.checkpoint),id);for(const l of r.lore)assert.ok(under(r,l.x,l.y),id);
     for(const it of [r.upgrade,r.seal])if(it)assert.ok(under(r,it.x,it.y),`${id}: ${it.id}`);
     assert.doesNotMatch(r.name,/[방실]$/);
   }
   assert.ok(!ROOMS.canopy.seal&&ROOMS.canopy.lore.some(l=>l.of==='leaf'));
-  assert.deepEqual(NIGHT_GARDEN.canopy.doors.map(d=>d.to),['atrium']);assert.ok(!NIGHT_GARDEN.belfry.doors.some(d=>d.to==='windnest'));
+  const night=sanitizeSave(null,'night');for(const [id,to] of [['canopy','glassroof'],['belfry','windnest']])assert.equal(canEnter(ROOMS[id].doors.find(d=>d.to===to),night),false);
 });
-test('the leaf is no key of the long night or the far road',()=>{
-  for(const mode of ['night','far'])for(const a of ['glide','stomp','seedheart'])assert.equal(can(sanitizeSave({abilities:ABILITIES},mode),a),false,`${mode} ${a}`);
+test('what the sky gave is kept through the night and the morning; a second heart only by who found it',()=>{
+  for(const mode of ['night','far']){for(const a of ABILITIES)assert.equal(can(sanitizeSave({abilities:ABILITIES},mode),a),true,`${mode} ${a}`);assert.equal(can(sanitizeSave({},mode),'seedheart'),false);}
   assert.equal(can(sanitizeSave({abilities:['glide']}),'glide'),true);
 });
 test('records: the leaf brings what comes before it; the chimes count only with it; an old seal is kept and asks for no trial',()=>{
@@ -111,19 +111,19 @@ test('the two are first met apart, and the first glasswing over something it can
   for(const id of ['mistspan','seedloft'])for(const e of HIGH[id].enemies)assert.ok(HIGH[id].doors.every(q=>Math.abs(q.land[0]-e.x)>100),id);
   assert.ok(pitsOf(r).length===3);
 });
-import { skyOf, withSky } from '../world.js';
+import { withSky } from '../world.js';
 test('open, the leaf stays open out of the wind and under a chime\'s throw, for as long as the jump is held (Gemini)',()=>{
   const o={has:true,held:true,down:false,grounded:false,busy:false,spent:false,wind:null,vy:-130,open:true};
   assert.ok(mayGlide(o));for(const k of ['held'])assert.ok(!mayGlide({...o,[k]:false}));for(const k of ['down','grounded','busy'])assert.ok(!mayGlide({...o,[k]:true}),k);
 });
 test('a page of v3.9 that wrote a record of v4.0 back does not cost what the sky gave (Codex)',()=>{
-  const now=sanitizeSave({room:'windnest',abilities:['stomp','heart','glide','seedheart'],seals:['tide'],gems:['garden:0'],broken:['cellar:0'],chimed:true,seconds:900,rev:100}),kept=JSON.parse(JSON.stringify(skyOf(now)));
+  const now=sanitizeSave({room:'windnest',abilities:['stomp','heart','glide','seedheart'],seals:['tide'],gems:['garden:0'],broken:['cellar:0'],chimed:true,seconds:900,rev:100}),kept={v:1,seconds:900,sky:['glide','seedheart'],has:['dash','double','stomp','heart','tide','garden:0','cellar:0'],chimed:true};   // (as v4.0 to v4.9 wrote it)
   // what 3.9 made of it: no high rooms, no glide, no second heart, no chimed
   const {chimed,...rest}=now,old={...rest,room:'atrium',abilities:now.abilities.filter(a=>!['glide','seedheart'].includes(a)),seconds:960,rev:101};
   const back=sanitizeSave(withSky(old,kept));assert.deepEqual([...back.abilities].sort(),[...now.abilities].sort());assert.equal(back.chimed,true);assert.equal(back.rev,101);
   // another journey is not given it: begun again, or behind, or without what this one had
   for(const other of [{...old,seconds:20},{...old,abilities:['dash','double']},{...old,gems:[]},{abilities:[],seals:[],gems:[],broken:[],seconds:5}])assert.equal(withSky(other,kept),other);
-  assert.equal(withSky(now,kept),now);assert.equal(skyOf(sanitizeSave({abilities:['stomp']})),null);assert.equal(skyOf(sanitizeSave({},'night')),null);
+  assert.equal(withSky(now,kept),now);
   for(const bad of [null,1,'x',{},{sky:1},{sky:['glide']}])assert.equal(withSky(old,bad),old);
   assert.deepEqual(sanitizeSave(withSky(old,{sky:['fly','glide'],has:[],seconds:0})).abilities.includes('fly'),false);
 });

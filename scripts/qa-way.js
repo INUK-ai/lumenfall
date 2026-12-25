@@ -7,9 +7,9 @@
   const W=await import('/world.js'),FAR=W.FAR,E=W.EMBER,ST=await import('/story.js'),{CHASE,ROAD}=await import('/chase.js'),I=__px.input;
   // (in small pieces: a room is built when a frame is drawn, and one long step draws only its last)
   const step=n=>{for(;n>0;n-=5)__px.step(Math.min(5,n));},tap=(a,k=2)=>{I.tap(a,k);step(k+1);},rel=()=>{I.releaseAll();step(1);};
-  const KEY='lumenfall.qa.far.v1',stored=()=>JSON.parse(localStorage.getItem(KEY)),stand=x=>{rel();__px.set({teleport:[x-5,254]});step(2);};
+  const KEY='lumenfall.qa.one.v1',stored=()=>JSON.parse(localStorage.getItem(KEY)),stand=x=>{rel();__px.set({teleport:[x-5,254]});step(2);};
   const begin=(choice='answer',gentle=false)=>{
-    __lumen.leaveToTitle();__lumen.setStory({ended:{day:true,night:true},truth:true,choice});__lumen.start('far');step(3);$('confirm-restart').click();step(3);
+    __lumen.leaveToTitle();__lumen.setStory({ended:{day:true,night:true},truth:true,choice});__lumen.start('far');step(3);$('confirm-restart').click();step(3);__lumen.setStory({ended:{day:true,night:true},truth:true,choice});
     if(gentle&&!S().gentle)$('gentle').click();step(1);
   };
   const enter=(id,x)=>{rel();__px.set({way:id,roomClock:0});step(45);if(x!==undefined)stand(x);};
@@ -104,22 +104,22 @@
   // --- home
   begin();enter('atrium');
   check('home is dark and hushed, with the goal at the beacon',S().room==='atrium'&&S().dark>.5&&!S().done&&/봉화/.test($('objective').textContent)&&__lumen.audio.music.state==='sleep',{dark:S().dark,goal:$('objective').textContent,music:__lumen.audio.music.state});
-  for(const [side,x] of [['left',90],['right',FAR.atrium.width-70]]){stand(x);I.hold(side);step(160);rel();}
+  for(const [side,x] of [['left',90],['right',W.WORLD.atrium.width-70]]){stand(x);I.hold(side);step(160);rel();}
   check('no way out of it is open until the fire is given back',S().room==='atrium',{room:S().room,x:S().x});
   stand(110);__px.set({ember:45});step(400);
   check('the dark stops at the arch: it neither follows nor burns',F().chase&&F().chase.x<=CHASE.homeX+.01&&F().ember===45&&F().outs===0,{far:F()});
   {const said=new Set();for(let x=360;x<680;x+=8){stand(x);step(2);if(!$('prompt').hidden)said.add($('prompt').textContent);}
     check('with the last fire in hand only the beacon asks for a key',said.size===1&&[...said][0].includes(ST.HOMEWARD.give),{said:[...said]});}
-  {__px.set({ember:90});let hit=0;FAR.atrium.lamps.forEach(([x,y],i)=>{__px.set({teleport:[x-7,Math.min(254,y+40)]});step(2);I.tap('jump',20);step(15);I.tap('attack',2);step(20);hit++;});
-    check('its lanterns take none of it',hit>0&&F().ember===90&&F().lamps.length===0,{ember:F().ember,lamps:F().lamps});}
+  {__px.set({ember:90});let hit=0;const had=F().lamps.length;W.WORLD.atrium.lamps.forEach(([x,y],i)=>{__px.set({teleport:[x-7,Math.min(254,y+40)]});step(2);I.tap('jump',20);step(15);I.tap('attack',2);step(20);hit++;});
+    check('its lanterns take none of it',hit>0&&F().ember===90&&F().lamps.length===had,{ember:F().ember,lamps:F().lamps});}
   __px.set({ember:20.27});reload();check('the page closed at home: the fire is as it was, not mended and no cell less',S().room==='atrium'&&F().ember===21,{room:S().room,ember:F().ember});__px.set({ember:45});
-  const [bx]=FAR.atrium.beacon;stand(bx);step(10);tap('interact',1);step(6);
+  const [bx]=W.WORLD.atrium.beacon;stand(bx);step(10);tap('interact',1);step(6);
   const r=S().records.home;
   check('the fire given back ends the journey once, with what was brought written down',S().done&&F().way===4&&r&&r.runs===1&&r.fire===3&&stored().way===4&&stored().ended===true&&__lumen.story.ended.far===true,{way:F().way,record:r});
   tap('interact',1);I.hold('left');step(200);rel();check('no way out opens before the last words',S().room==='atrium',{room:S().room,x:S().x});
   check('and once only; his words come when the light has run',S().records.home.runs===1&&$('toast-title').textContent===ST.HOMEWARD.ian(__lumen.story)[1],{runs:S().records.home.runs,toast:$('toast-title').textContent});
   for(let k=0;k<700&&$('ending').hidden;k++)step(1);
-  check('the last page tells the fire brought home',!$('ending').hidden&&/가져온 불씨 3\/5/.test($('end-stats').textContent),{stats:$('end-stats').textContent});
+  check('the last page tells the fire brought home',!$('ending').hidden&&/가져온 불씨 3 \/ 5/.test($('end-stats').textContent),{stats:$('end-stats').textContent});
   $('keep-exploring').click();step(5);reload();
   check('read back, it stays ended: no road, no dark, no second ending',S().done&&F().way===4&&!F().chase&&$('ending').hidden&&S().room==='atrium'&&S().dark<.1,{way:F().way,dark:S().dark,room:S().room});
   tap('map',1);{const known=Object.keys(__lumen.chart.seen);check('the map keeps the three roots that were walked',W.WAY_HOME.every(id=>known.includes(id)),{known});}tap('map',1);

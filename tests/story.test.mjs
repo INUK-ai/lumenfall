@@ -37,8 +37,8 @@ test('the story: twenty-one memories, three in every room, one of each time; eve
 test('the story: every line fits the screen it is shown on',()=>{
   const plain=s=>s.replaceAll('*','');
   for(const m of MEMORIES){assert.ok(m.title.length>=4&&m.title.length<=16,`${m.id}: title "${m.title}"`);assert.ok(m.text.length>=30&&m.text.length<=64,`${m.id}: ${m.text.length} characters`);}
-  assert.equal(LINES.dayPrologue.length,3);assert.equal(LINES.nightPrologue.length,3);assert.equal(LINES.dayEpilogue.length,2);assert.equal(LINES.nightEpilogue.length,2);assert.equal(LINES.truth,undefined,'(v3.4) the last story is the duel');
-  for(const key of ['dayPrologue','dayEpilogue','nightPrologue','nightEpilogue'])for(const line of LINES[key]){
+  assert.equal(LINES.dayPrologue.length,3);assert.equal(LINES.nightPrologue.length,3);assert.equal(LINES.dayEpilogue,undefined,'(v5.0) the day ends in the night');assert.equal(LINES.nightEpilogue.length,2);assert.equal(LINES.truth,undefined,'(v3.4) the last story is the duel');
+  for(const key of ['dayPrologue','nightPrologue','nightEpilogue'])for(const line of LINES[key]){
     assert.ok(plain(line).length<=36,`${key}: "${line}" is ${plain(line).length} characters`);
     assert.equal(line.split('*').length%2,1,`${key}: unpaired emphasis in "${line}"`);
   }
@@ -85,10 +85,10 @@ test('the story: a memory of long ago cannot be taken with a plain jump on the f
     // from each of them a jump lifts the keeper's middle 56 px above the surface and a fall drifts at most 100 px
     for(const S of ok)assert.ok(!(m.y>S.y-56-26&&m.x>S.x-100&&m.x<S.x+S.w+100),`${m.id}: a plain jump from the surface at ${S.x},${S.y} takes it`);
   }
-  // the aqueduct's is over the gap: every running jump from the west bank falls short of it (coyote time included)
+  // the aqueduct's is over the water: every running jump from the west bank falls short of it, water or thorns under it
   const room=ROOMS.aqueduct,m=mem('aqueduct:a');
-  for(let at=318;at<=356;at+=2){
-    const world=worldOf(room),p=createPlatformer(world,280,254,{feel:FEEL}),input=createVirtualInput(['left','right','up','down','jump']);
+  for(let at=150;at<=196;at+=2){
+    const world=worldOf(room),p=createPlatformer(world,100,254,{feel:FEEL}),input=createVirtualInput(['left','right','up','down','jump']);
     input.hold('right');let jumped=false,got=false;
     for(let t=0;t<140&&p.body.y<300;t++){
       if(!jumped&&p.body.x>=at){input.hold('jump');jumped=true;}
@@ -116,15 +116,17 @@ test('the story: each memory of long ago is taken by the move it asks for',()=>{
   // standing where only an ability leads
   assert.ok(run('atrium',495,174,()=>{}),'atrium:a from the gate under the rose window');
   assert.ok(run('archive',40,158,()=>{}),'archive:a from the far shelf');
-  assert.ok(run('belfry',455,94,()=>{}),'belfry:a from the loft over the bell');
+  // (v5.0) the belfry's: in the well under the bell, between two of the buds that only a beat of the wings opens
+  const [bx,by]=ROOMS.belfry.works.buds[2],up=mem('belfry:a');assert.ok(Math.abs(bx-up.x)<60&&touches(up,up.x-5,by-18-44),'belfry:a with a jump from an open bud');
+  assert.ok(!run('belfry',666,254,(t,p,input)=>{if(t===2)input.hold('jump');}),'belfry:a is out of reach from the floor of the well');
   // (v4.6) the reservoir's: from the sill of the window, a jump out of it and the wind's step at its top; the jump alone falls short
   const out=dash=>(t,p,input,s)=>{input.hold('right');if(p.body.x>=430)input.hold('jump');if(dash&&!s.dashed&&!p.grounded&&p.vy>=-40&&p.body.x>434){s.dashed=true;s.dash=12;}};
   assert.ok(run('depths',412,198,out(true),GARDEN),'depths:a out of the window with the wind\'s step');
   assert.ok(!run('depths',412,198,out(false),GARDEN),'depths:a is not taken by the jump alone');
   // the garden's: from the ledge by the basin, a jump and the wings
   assert.ok(run('garden',362,182,(t,p,input,s)=>{if(p.body.x<400)input.hold('right');else input.release('right');if(t===2)input.hold('jump');if(t===30)input.release('jump');airJump(p,s,t);}),'garden:a with the wings');
-  // the aqueduct's: the crossing itself (a running jump, the wind's step at its top)
-  assert.ok(run('aqueduct',300,254,(t,p,input,s)=>{input.hold('right');if(p.body.x>=332)input.hold('jump');if(!s.dashed&&!p.grounded&&p.vy>=-40&&p.body.x>340){s.dashed=true;s.dash=12;}}),'aqueduct:a with the wind\'s step');
+  // the aqueduct's: from the far bank's wall, that only the raft and the wind lead to
+  assert.ok(run('aqueduct',498,214,(t,p,input)=>{input.hold('left');}),'aqueduct:a from the far bank, a step off its wall');
   // the canopy's: over the gap in the floor with the wings
   assert.ok(run('canopy',350,254,(t,p,input,s)=>{input.hold('right');if(p.body.x>=368)input.hold('jump');airJump(p,s,t);}),'canopy:a with the wings');
 });
@@ -135,8 +137,8 @@ test('the story: every echo sits on open floor, clear of what else can be spoken
     assert.ok(geometry(room).some(p=>p.kind==='ground'&&e.x>p.x+16&&e.x<p.x+p.w-16),`${id}: the echo has no ground`);
     // no ledge so low over it that the figure (20 px) stands in it
     for(const p of geometry(room))if(p.kind==='ledge')assert.ok(e.x+12<p.x||e.x-12>p.x+p.w||p.y+p.h<=FLOOR-36,`${id}: a ledge at ${p.x},${p.y} is over the echo`);
-    const others=[...room.doors.map(d=>d.y===FLOOR?[d.x,60]:null),room.checkpoint&&[room.checkpoint[0],44],room.beacon&&[room.beacon[0],44],room.nightLore&&[room.nightLore.x,36],
-      ...room.lore.map(l=>[l.x,36]),room.upgrade&&room.upgrade.y===FLOOR&&[room.upgrade.x,44],room.seal&&room.seal.y===FLOOR&&[room.seal.x,44]].filter(Boolean);
+    const others=[...room.doors.map(d=>d.y===FLOOR?[d.x,60]:null),room.checkpoint&&[room.checkpoint[0],44],room.beacon&&[room.beacon[0],44],room.nightLore&&room.nightLore.y===FLOOR&&[room.nightLore.x,36],
+      ...room.lore.filter(l=>l.y===FLOOR).map(l=>[l.x,36]),room.upgrade&&room.upgrade.y===FLOOR&&[room.upgrade.x,44],room.seal&&room.seal.y===FLOOR&&[room.seal.x,44]].filter(Boolean);
     for(const [x,keep] of others)assert.ok(Math.abs(x-e.x)>=keep,`${id}: the echo at ${e.x} is ${Math.abs(x-e.x)} px from something at ${x}`);
     for(const b of room.enemies)if(!b.fly)assert.ok(e.x<b.min-24||e.x>b.max+24,`${id}: the echo sits inside a patrol`);
     // what it says follows the room: the first journey, a dark room of the night, an awake room
@@ -149,18 +151,17 @@ test('the story: every echo sits on open floor, clear of what else can be spoken
 });
 test('the story: what can be found follows the journey, the light carried and the room\'s waking',()=>{
   const none=defaultStory(),ids=l=>l.map(m=>m.id);
-  assert.deepEqual(ids(memoriesHere('atrium',{night:false,awake:false,held:0},none)),['atrium:a','atrium:b']);
-  assert.deepEqual(ids(memoriesHere('archive',{night:false,awake:false,held:0},none)),['archive:a']);
-  assert.deepEqual(ids(memoriesHere('archive',{night:true,awake:false,held:LIGHT_NEEDED-1},none)),[]);
-  assert.deepEqual(ids(memoriesHere('archive',{night:true,awake:false,held:LIGHT_NEEDED},none)),['archive:b']);
-  assert.deepEqual(ids(memoriesHere('archive',{night:true,awake:true,held:0},none)),['archive:c']);
-  assert.deepEqual(ids(memoriesHere('archive',{night:true,awake:true,held:9},none)),['archive:b','archive:c']);
-  // the first journey never shows the night's, however it ends; what was found is not offered again
-  assert.deepEqual(ids(memoriesHere('archive',{night:false,awake:true,held:9},none)),['archive:a']);
-  assert.deepEqual(ids(memoriesHere('atrium',{night:false,awake:false,held:0},{...none,memories:['atrium:a']})),['atrium:b']);
-  // every memory can be found in some state
-  const all=new Set();
-  for(const id of Object.keys(ROOMS))for(const ctx of [{night:false,awake:false,held:0},{night:true,awake:true,held:9}])for(const m of memoriesHere(id,ctx,none))all.add(m.id);
+  const day={night:false,far:false,awake:false,held:0},night={...day,night:true},dawn={...day,far:true};
+  assert.deepEqual(ids(memoriesHere('atrium',day,none)),['atrium:a','atrium:b']);
+  assert.deepEqual(ids(memoriesHere('archive',day,none)),['archive:a']);
+  assert.deepEqual(ids(memoriesHere('archive',{...night,held:LIGHT_NEEDED-1},none)),['archive:a'],'(v5.0) what the day passed by is there at night');
+  assert.deepEqual(ids(memoriesHere('archive',{...night,held:LIGHT_NEEDED},none)),['archive:a','archive:b']);
+  assert.deepEqual(ids(memoriesHere('archive',{...night,awake:true},none)),['archive:a','archive:c']);
+  // the day never shows the night's; what was found is not offered again
+  assert.deepEqual(ids(memoriesHere('archive',{...day,awake:true,held:9},none)),['archive:a']);
+  assert.deepEqual(ids(memoriesHere('atrium',day,{...none,memories:['atrium:a']})),['atrium:b']);
+  // the morning after offers every one that is left
+  const all=new Set();for(const id of Object.keys(ROOMS))for(const m of memoriesHere(id,dawn,none))all.add(m.id);
   assert.equal(all.size,MEMORY_TOTAL);
 });
 test('the story: a damaged or forged chronicle cannot claim what was not found, and the last story waits for all of it',()=>{
@@ -177,8 +178,9 @@ test('the story: a damaged or forged chronicle cannot claim what was not found, 
   assert.deepEqual(sanitizeStory({farMem:['salt:m','salt:m','atrium:a','nope:m',3]}).farMem,['salt:m']);
   assert.equal(s.truth,false);                                    // no answer without the night it ends
   // an ending is owed its last panel only while that journey is ended in the chronicle
-  assert.deepEqual(sanitizeStory({owed:['day','day','night','x',3],ended:{day:true}}).owed,['day']);
-  assert.deepEqual(sanitizeStory({owed:'day',ended:{day:true}}).owed,[]);
+  const over={ended:{day:true,night:true,far:true},truth:true};
+  assert.deepEqual(sanitizeStory({owed:['far','far','day','night','x',3],...over}).owed,['far'],'(v5.0) one ending, one panel');
+  assert.deepEqual(sanitizeStory({owed:'far',...over}).owed,[]);assert.deepEqual(sanitizeStory({owed:['far']}).owed,[]);
   const full={memories:MEMORIES.map(m=>m.id),seen:[],met:[],ended:{day:true,night:true},truth:false};
   // (v3.4) the question is asked by the duel that ends the long night, whatever has been remembered or whether the
   // first journey is over; it is answered once
@@ -358,4 +360,10 @@ test('v3.1: the answer is kept with the last story: none before it, the window l
   assert.equal(S.farLit(S.sanitizeStory({...all,truth:true,choice:'open'})),3,'where the window was opened only the three that had answered before still burn');
   const st=S.sanitizeStory({...all,truth:true,choice:'open',spoke:['sera']});
   assert.equal(S.dissentOf('sera',st),null);assert.equal(S.dissentOf('orin',st),S.DISSENT.open.orin);assert.equal(S.dissentOf('mir',st),null);
+});
+test('v5.0: a window left behind by a restart cannot write the old journey back into the new one, and what was remembered stays',async()=>{
+  const {joinStories,sanitizeStory}=await import('../story.js');
+  const old=sanitizeStory({memories:['atrium:a'],met:['sera'],seen:['nightPrologue'],ended:{day:true,night:true},truth:true,choice:'open'}),fresh=sanitizeStory({memories:['belfry:a'],turn:1});
+  for(const s of [joinStories(old,fresh),joinStories(fresh,old),joinStories(joinStories(old,fresh),old)]){assert.equal(s.turn,1);assert.equal(s.truth,false);assert.equal(s.choice,null);assert.deepEqual(s.ended,{day:false,night:false,far:false});assert.deepEqual(s.seen,[]);assert.deepEqual([...s.memories].sort(),['atrium:a','belfry:a']);assert.deepEqual(s.met,['sera']);}
+  const same=joinStories(old,sanitizeStory({memories:['garden:a']}));assert.equal(same.truth,true);assert.equal(same.choice,'open');
 });

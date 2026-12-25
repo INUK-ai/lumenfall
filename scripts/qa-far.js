@@ -8,6 +8,7 @@
   const warp=(room,x,y=254)=>{__px.input.releaseAll();__px.set({warp:{room,x,y}});__px.step(1);};
   const tap=(action,ticks=1)=>{__px.input.tap(action,ticks);__px.step(ticks+1);};
   const breathe=()=>new Promise(r=>setTimeout(r,0));
+  const far0=()=>F().lamps.filter(l=>FAR[l.split(':')[0]]);            // (v5.0: the fifteen of home burn beside them)
   const near=(a,b,tol)=>Math.abs(a-b)<=tol;
   // a cut at the top of a jump from the ground under a lantern
   const strike=(room,i)=>{const [x,y]=FAR[room].lamps[i];warp(room,x-12,y+40);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(14);__px.step(30);__px.set({invulnerable:false});};
@@ -15,28 +16,20 @@
   // (v3.9) from the third lighthouse to the beacon by a warp: the road itself is run in qa-way.js and qa-play-way.js
   const home=(ember=100)=>{__px.input.releaseAll();__px.set({way:'atrium'});__px.set({teleport:[481,254],ember});__px.step(20);tap('interact');__px.step(8);};
   __px.pause(true);
-  for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
-  __lumen.forgetStory();__lumen.leaveToTitle();
-  check('the far road is not offered before both journeys of the home garden have ended',$('play-far').hidden,{hidden:$('play-far').hidden});
-  __lumen.setStory({ended:{day:true}});__lumen.start('far');__px.step(2);
-  check('and cannot be opened without them',state().mode==='day',{mode:state().mode});
-  __lumen.leaveToTitle();__lumen.setStory({ended:{day:true,night:true}});
-  check('v3.4: with both ended but his question not yet answered, the far road waits',$('play-far').hidden,{hidden:$('play-far').hidden});
-  __lumen.start('far');__px.step(2);
-  check('v3.4: and cannot be opened before the answer',state().mode==='day',{mode:state().mode});
-  __lumen.leaveToTitle();__lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  __lumen.forgetStory();__lumen.leaveToTitle();__lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});
   // (a door's passage keeps the garden still for most of a second: measurements start after it)
   const settle=()=>__px.step(50);
-  check('with both ended it is on the title',!$('play-far').hidden&&/세 정원의 등대/.test($('far-sub').textContent),{hidden:$('play-far').hidden,text:$('far-sub').textContent});
   __lumen.start('far');__px.step(3);
-  $('confirm-restart').click();__px.step(3);
-  check('it opens with its own empty record, at home, in the morning',state().mode==='far'&&__lumen.key==='lumenfall.qa.far.v1'&&state().room==='atrium'&&state().dark===0&&F().lit.length===0&&F().outs===0,{mode:state().mode,key:__lumen.key,room:state().room,dark:state().dark});
+  $('confirm-restart').click();__px.step(3);warp('atrium',390);__px.step(3);
+  check('it opens with nothing lit, at home, in the morning',state().mode==='far'&&__lumen.key==='lumenfall.qa.one.v1'&&state().room==='atrium'&&state().dark===0&&F().lit.length===0&&F().outs===0,{mode:state().mode,key:__lumen.key,room:state().room,dark:state().dark});
   __px.step(3);
-  check('the page shows the far road: the lighthouses, the fire in five cells (all five lit at home), no shards',$('lamp-count').textContent==='0/3'&&document.querySelectorAll('#ember-cells i.on').length===5&&!$('ember-hud').hidden&&$('shard-hud').hidden&&$('chapter-title').textContent==='THE FAR ROAD'&&$('harsh').hidden,{count:$('lamp-count').textContent,ember:$('ember-hud').hidden,shard:$('shard-hud').hidden});
-  check('home has three ways out, one to each garden',FAR.atrium.doors.map(d=>d.to).sort().join()==='mint,salt,snow',FAR.atrium.doors.map(d=>d.to));
+  check('(v5.0) at home in the morning the page counts shards; no fire, no lantern',$('ember-hud').hidden&&!$('shard-hud').hidden&&$('chapter-title').textContent==='THE MORNING GARDEN'&&$('harsh').hidden,{count:$('lamp-count').textContent,ember:$('ember-hud').hidden,shard:$('shard-hud').hidden});
+  check('(v5.0) each garden lies past an end of the home one',W.GARDEN.archive.doors.some(d=>d.to==='salt'&&d.dawn)&&W.GARDEN.belfry.doors.some(d=>d.to==='mint'&&d.dawn)&&W.WORLD.seedloft.doors.some(d=>d.to==='snow'&&d.dawn),1);
   // through a door, by real input
-  warp('atrium',60);__px.step(30);__px.input.hold('left');for(let k=0;k<200&&state().room!=='salt';k++)__px.step(1);__px.step(30);const heldOn=state().room;__px.input.releaseAll();__px.step(2);
+  warp('archive',60);__px.step(30);__px.input.hold('left');for(let k=0;k<200&&state().room!=='salt';k++)__px.step(1);__px.step(30);const heldOn=state().room;__px.input.releaseAll();__px.step(2);
   check('the west side leads to the salt-wind court (and a key still held does not carry the keeper back out), which is dark, and the fire is whole',heldOn==='salt'&&state().room==='salt'&&state().dark>.8&&F().ember===100&&$('area-name').textContent==='소금바람 뜰'&&$('area-epithet').textContent==='바닷바람이 머문 뜰',{room:state().room,dark:state().dark,ember:F().ember,name:$('area-name').textContent});
+  check('there the page shows the lighthouses and the fire in five cells, no shards',$('lamp-count').textContent==='0/3'&&document.querySelectorAll('#ember-cells i.on').length===5&&!$('ember-hud').hidden&&$('shard-hud').hidden&&$('chapter-title').textContent==='THE FAR GARDENS',{count:$('lamp-count').textContent,t:$('chapter-title').textContent});
   check('the music of a dark garden is the road\'s',__lumen.audio.music.state==='road',__lumen.audio.music.state);
 
   // --- salt: the gusts
@@ -54,16 +47,16 @@
 
   // --- a lantern on the way costs fire and becomes the place to stand again
   warp('salt',1450);__px.set({ember:15,roomClock:0});{const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:15,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
-  check('with too little fire a lantern stays dark, and the game says why',F().lamps.length===0&&$('toast-title').textContent==='불씨가 모자랍니다',{lamps:F().lamps,toast:$('toast-title').textContent});
+  check('with too little fire a lantern stays dark, and the game says why',far0().length===0&&$('toast-title').textContent==='불씨가 모자랍니다',{lamps:F().lamps,toast:$('toast-title').textContent});
   {const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:90,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
-  check('with fire to spare the blade kindles it for one cell',F().lamps.join()==='salt:0'&&near(F().ember,72,5)&&JSON.parse(localStorage.getItem('lumenfall.qa.far.v1')).lamps.join()==='salt:0',{lamps:F().lamps,ember:F().ember});
+  check('with fire to spare the blade kindles it for one cell',far0().join()==='salt:0'&&near(F().ember,72,5)&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).lamps.filter(l=>W.FAR[l.split(':')[0]]).join()==='salt:0',{lamps:F().lamps,ember:F().ember});
   __px.set({ember:20});__px.step(120);
   check('by a burning lantern the fire comes back',F().ember>40,{ember:F().ember});
   // the fire goes out in the open: the keeper stands again under that lantern, with 60, hearts as they were
   warp('salt',890);__px.set({health:3,ember:2,roomClock:3.1});__px.input.hold('left');
   for(let k=0;k<40&&F().outs===0;k++)__px.step(1);__px.input.releaseAll();
   const outAt=F().outs;for(let k=0;k<200;k++){__px.step(1);if(k>60&&state().x>1350)break;}__px.step(30);await breathe();
-  check('when the fire goes out the keeper stands again under the lantern lit last, with 60 of it, and the hearts are as they were',outAt===1&&state().room==='salt'&&near(state().x,FAR.salt.lamps[0][0]-5,6)&&near(F().ember,60,12)&&state().health===3&&JSON.parse(localStorage.getItem('lumenfall.qa.far.v1')).outs===1,{outs:outAt,x:state().x,ember:F().ember,health:state().health});
+  check('when the fire goes out the keeper stands again under the lantern lit last, with 60 of it, and the hearts are as they were',outAt===1&&state().room==='salt'&&near(state().x,FAR.salt.lamps[0][0]-5,6)&&near(F().ember,60,12)&&state().health===3&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).outs===1,{outs:outAt,x:state().x,ember:F().ember,health:state().health});
   // a hit costs fire too
   warp('salt',1450);__px.set({ember:100,roomClock:0});__px.step(2);__px.set({teleport:[1530,290]});__px.step(40);
   check('a fall into a pit costs a heart and a quarter of the fire',state().health===4&&F().ember>68&&F().ember<92,{health:state().health,ember:F().ember});
@@ -76,7 +69,7 @@
   __px.set({roomClock:3.1});const ex=state().x;__px.step(40);
   check('in a garden that is awake the wind no longer pushes, the fire no longer fails, and all five cells show',F().ember===100&&!F().exposed&&document.querySelectorAll('#ember-cells i.on').length===5,{ember:F().ember,x:state().x,ex});
   tap('interact');for(let k=0;k<200&&state().room!=='atrium';k++)__px.step(1);__px.step(20);
-  check('the lighthouse is the way home, to the door that garden is behind',state().room==='atrium'&&state().x<120,{room:state().room,x:state().x});
+  check('the lighthouse is the way home, to the beacon',state().room==='atrium'&&Math.abs(state().x-390)<90,{room:state().room,x:state().x});
 
   // --- snow
   settle();warp('snow',260);__px.set({ember:100});__px.step(60);
@@ -104,7 +97,7 @@
   check('while a moth is with the keeper the curtain will not be cut',F().bush[0]===2&&F().held===true,{bush:F().bush,held:F().held});
   __px.set({glooms:away});__px.step(2);
   tap('attack',2);__px.step(22);const once=F().bush[0];tap('attack',2);__px.step(22);
-  check('two cuts open it, and it stays open',once===1&&F().bush[0]===0&&F().cut.join()==='mint:0'&&JSON.parse(localStorage.getItem('lumenfall.qa.far.v1')).cut.join()==='mint:0',{once,bush:F().bush,cut:F().cut});
+  check('two cuts open it, and it stays open',once===1&&F().bush[0]===0&&F().cut.join()==='mint:0'&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).cut.join()==='mint:0',{once,bush:F().bush,cut:F().cut});
   __px.input.hold('right');__px.step(40);__px.input.releaseAll();
   check('and the keeper walks through',state().x>stem,{x:state().x,stem});
   // the second curtain stands away from the brazier: there the mist is felt
@@ -176,18 +169,15 @@
   home(70);
   check('the beacon at home ends the journey: the record is written at once',state().done&&F().lit.length===3&&state().records.home&&state().records.home.runs===ranBefore+1&&state().records.home.best>0&&state().records.home.unbroken!==true&&__lumen.story.ended.far===true,{done:state().done,records:state().records,ended:__lumen.story.ended});
   for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
-  check('the ending is the far road\'s own, with what it cost',!$('ending').hidden&&$('ending-title').textContent==='이어진 불씨'&&/먼 등대 3곳/.test($('end-stats').textContent)&&/불씨가 꺼진 횟수 1/.test($('end-stats').textContent)&&/◌ 꺼지지 않은 불/.test($('end-stats').textContent),{title:$('ending-title').textContent,stats:$('end-stats').textContent});
+  check('the ending is the far road\'s own, with what it cost',!$('ending').hidden&&$('ending-title').textContent==='이어진 불씨'&&/온 여정/.test($('end-stats').textContent)&&/먼 정원/.test($('end-stats').textContent)&&/불씨가 꺼진 횟수 1/.test($('end-stats').textContent)&&!/꺼지지 않은 불/.test($('end-stats').textContent),{title:$('ending-title').textContent,stats:$('end-stats').textContent});
   $('keep-exploring').click();__px.step(3);
-  const kept=JSON.parse(localStorage.getItem('lumenfall.qa.far.v1'));
+  const kept=JSON.parse(localStorage.getItem('lumenfall.qa.one.v1'));
   check('the end is in the stored record and survives being read back',kept.ended===true&&W.sanitizeSave(kept,'far').ended===true&&kept.way===5&&W.sanitizeSave({...kept,lit:['salt']},'far').ended===false,{ended:kept.ended,lit:kept.lit,way:kept.way});
   __lumen.leaveToTitle();
-  check('the title shows the far road\'s time and marks',/최고 \d+:\d\d ◌[☼○]/.test($('far-sub').textContent)&&/먼 길 ✓/.test($('intro-chron').textContent),{sub:$('far-sub').textContent,chron:$('intro-chron').textContent});
+  check('the title says the journey is done, with its time',/^다시 이어진 빛 · /.test($('play-sub').textContent)&&/최고 \d+:\d\d/.test($('play-sub').textContent),$('play-sub').textContent);
   __lumen.start('far');__px.step(3);
   check('an ending that was shown is not shown again',$('ending').hidden&&state().records.home.runs===ranBefore+1,{hidden:$('ending').hidden,runs:state().records.home.runs});
   check('the far road is as it was left',state().mode==='far'&&state().done&&F().lit.length===3,{mode:state().mode,done:state().done});
-  __lumen.leaveToTitle();__lumen.start('day');__px.step(3);
-  check('the first journey is untouched by it',state().mode==='day'&&state().far===null&&!$('lamp-hud').hidden===false&&$('ember-hud').hidden&&!$('shard-hud').hidden,{mode:state().mode,ember:$('ember-hud').hidden});
-  __lumen.leaveToTitle();__lumen.start('far');__px.step(3);
   $('confirm-restart').click();__px.step(3);
   check('starting the far road again clears only the far road',F().lit.length===0&&F().outs===0&&__lumen.story.ended.far===true&&__lumen.story.farMem.length===1,{lit:F().lit,story:__lumen.story.ended});
 
@@ -217,6 +207,6 @@
    for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
    check('v3.4: that road keeps its own record and ends in its own words',state().done&&state().records.homeOpen&&state().records.homeOpen.runs===1&&state().records.home.runs===runs&&$('ending-title').textContent===ST.FAR_ENDING_OPEN.title,{records:state().records,title:$('ending-title').textContent});
    $('keep-exploring').click();__px.step(3);}
-  for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1','lumenfall.qa.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1','lumenfall.qa.one.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results};
 })()

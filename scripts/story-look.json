@@ -2,7 +2,7 @@
   {"viewport":{"width":1280,"height":900}},
   {"goto":"http://localhost:5173/?test=1&mute=1","timeout":90000},
   {"waitFor":"window.__px && __px.ready"},
-  {"eval":"(()=>{__px.pause(true);for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1'])localStorage.removeItem(k);__lumen.forgetStory();document.getElementById('confirm-restart').click();__px.step(40);return JSON.stringify(__px.state().story.here)})()"},
+  {"eval":"(()=>{__px.pause(true);for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1'])localStorage.removeItem(k);__lumen.forgetStory();document.getElementById('confirm-restart').click();__px.step(40);return JSON.stringify(__px.state().story.here)})()"},
   {"capture":"shots/st_atrium.png","scale":2},
   {"shot":"shots/st_page_atrium.png"},
   {"eval":"(()=>{__px.input.hold('left');let n=0;while(!__px.state().story.memories.length&&n<90){__px.step(1);n++;}__px.input.releaseAll();__px.step(9);return n})()"},
@@ -38,5 +38,5 @@
   {"capture":"shots/st_night_memory.png","scale":3},
   {"eval":"(()=>{const strike=(x,y)=>{__px.set({warp:{room:'atrium',x:x-12,y:254}});__px.set({invulnerable:true});__px.step(1);if(y<190){__px.input.tap('jump',18);__px.step(20);__px.input.tap('jump',16);__px.step(13);}else{__px.input.tap('jump',20);__px.step(15);}__px.input.tap('attack',2);__px.step(54);};for(const [x,y] of [[270,204],[666,172],[850,216]])strike(x,y);__lumen.setStory({memories:['atrium:a','atrium:b'],ended:{day:true,night:true}});__px.set({warp:{room:'atrium',x:470,y:254}});__px.step(200);return JSON.stringify({here:__px.state().story.here,far:__px.state().story.far,stars:__px.state().story.stars,dark:__px.state().dark})})()"},
   {"capture":"shots/st_window.png","scale":3},
-  {"eval":"(()=>{__lumen.words(false);__lumen.forgetStory();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
+  {"eval":"(()=>{__lumen.words(false);__lumen.forgetStory();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
 ]

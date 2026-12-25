@@ -75,10 +75,10 @@
   warp('depths',875,142);tap('interact');__px.step(160);
   check('seal unlocks the return shortcut to the beacon',state().room==='atrium',state().room);
   warp('atrium',495);tap('interact');
-  check('both seals restore the beacon and open ending',state().done&&!document.getElementById('ending').hidden,{done:state().done,seals:state().seals});
-  check('completion persisted',__lumen.save.ended,__lumen.save.ended);
-  check('the ending hands the keyboard to its button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
-  document.getElementById('keep-exploring').click();__px.input.tap('map');__px.step(2);
+  for(let k=0;k<700&&state().finale;k++)__px.step(1);
+  check('(v5.0) both seals wake the beacon, and the night falls where the keeper stands: no panel',state().mode==='night'&&state().room==='atrium'&&!state().finale&&document.getElementById('ending').hidden,{mode:state().mode,seals:state().seals,finale:state().finale});
+  check('the hour is in the stored record',JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).mode==='night'&&__lumen.save.past.day>0,__lumen.save.past);
+  __px.input.tap('map');__px.step(2);
   check('the map opens on the room one stands in',!document.getElementById('map-panel').hidden&&document.getElementById('map-where').textContent==='고요한 등대',document.getElementById('map-where').textContent);
   __px.input.tap('map');__px.step(2);
   // (v4.1) the cuts: pressed on they go round three motions, after a wait it is the first again; in the air another; out of a dash the thrust
@@ -95,7 +95,7 @@
   __px.step(260);
   check('a struck lantern swings and comes to rest',far===2&&state().swing[0]===0,{far,rest:state().swing[0]});
   check('the garden answers the keeper',state().life.active>=6&&state().life.reactive>0,state().life);
-  const key='lumenfall.qa.v1',newer=JSON.parse(localStorage.getItem(key));newer.rev+=5;newer.gems=['atrium:0'];localStorage.setItem(key,JSON.stringify(newer));
+  const key='lumenfall.qa.one.v1',newer=JSON.parse(localStorage.getItem(key));newer.rev+=5;newer.gems=['atrium:0'];localStorage.setItem(key,JSON.stringify(newer));
   __lumen.persist();
   check('an older tab never overwrites a newer journey',JSON.parse(localStorage.getItem(key)).rev===newer.rev,JSON.parse(localStorage.getItem(key)).rev);
   localStorage.removeItem(key);

@@ -7,5 +7,5 @@
   {"perf":{"seconds":3}},
   {"eval":"(()=>{const r={room:__px.state().room,enemies:__px.state().enemies.length};__px.pause(true);const t0=performance.now();__px.set({warp:{room:'snow',x:440,y:254}});r.bakeSnow=Math.round(performance.now()-t0);__px.set({invulnerable:true});__px.pause(false);return r})()"},
   {"perf":{"seconds":3}},
-  {"eval":"(()=>{for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return __px.stats().glErrors})()"}
+  {"eval":"(()=>{for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return __px.stats().glErrors})()"}
 ]

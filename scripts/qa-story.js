@@ -15,12 +15,14 @@
   const strike=(room,i)=>{
     const [x,y]=ROOMS[room].lamps[i];
     warp(room,x-12);
-    if(y<190){__px.input.tap('jump',18);__px.step(20);__px.input.tap('jump',16);__px.step(13);}
+    const shelf=room==='depths'&&i===0;     // (v5.0: from the stone beside it)
+    if(shelf){warp(room,62,166);__px.step(4);__px.input.hold('right');__px.step(1);__px.input.releaseAll();__px.input.tap('jump',16);__px.step(12);}
+    else if(y<190){__px.input.tap('jump',18);__px.step(20);__px.input.tap('jump',16);__px.step(13);}
     else{__px.input.tap('jump',20);__px.step(15);}
     __px.input.tap('attack',2);__px.step(14);__px.step(40);
   };
   __px.pause(true);
-  for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);
   __lumen.forgetStory();
   $('confirm-restart').click();__px.step(2);
 
@@ -86,7 +88,7 @@
   const entries=[...document.querySelectorAll('#journal-list .journal-entry')],panel=$('journal-panel').textContent;
   const leaks=ST.MEMORIES.filter(m=>!S().memories.includes(m.id)&&(panel.includes(m.title)||panel.includes(m.text))).map(m=>m.id);
   check('N opens the chronicle: every memory has a place, the found ones are named and the first is open to read',S().journal&&!$('journal-panel').hidden&&entries.length===26&&document.querySelectorAll('#journal-list .journal-entry.found').length===3&&$('journal-page').textContent.includes(mem('atrium:a').text)&&document.activeElement===entries[0]&&/기억 2 \/ 21/.test($('journal-foot').textContent),{entries:entries.length,found:document.querySelectorAll('#journal-list .journal-entry.found').length,page:$('journal-page').textContent,foot:$('journal-foot').textContent});
-  check('what was not found is not told: no title, no text, only how it can be found',leaks.length===0&&entries[2].classList.contains('missing')&&/긴 밤/.test((entries[2].focus(),$('journal-page').textContent))&&$('journal-page').classList.contains('dim'),{leaks,third:entries[2].textContent,page:$('journal-page').textContent});
+  check('what was not found is not told: no title, no text, only how it can be found',leaks.length===0&&entries[2].classList.contains('missing')&&/밤이 내린 뒤/.test((entries[2].focus(),$('journal-page').textContent))&&$('journal-page').classList.contains('dim'),{leaks,third:entries[2].textContent,page:$('journal-page').textContent});
   entries[0].focus();entries[0].dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}));
   check('the arrows walk the list and each entry opens its page',document.activeElement===entries[1]&&$('journal-page').textContent.includes(mem('atrium:b').text)&&entries[1].classList.contains('current')&&!entries[0].classList.contains('current'),{page:$('journal-page').textContent});
   const x0=state().x;__px.input.hold('right');__px.step(40);__px.input.releaseAll();
@@ -103,9 +105,8 @@
   check('starting the journey again keeps what was remembered, and does not offer it twice',S().memories.length===2&&S().here.length===0&&state().gems===0&&state().abilities.length===0,{memories:S().memories,here:S().here});
   __px.set({abilities:['dash','double']});
   __px.set({abilities:['dash','double','glide'],chimed:true});warp('windnest',555,254);tap('interact');__px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');warp('atrium',495);tap('interact');
-  check('the first ending is written into the chronicle: one far lighthouse answers, and the ending says where the story goes on',state().done&&S().ended.day&&!S().ended.night&&S().far===1&&stored().ended.day&&!$('ending').hidden&&/기억 2 \/ 21/.test($('end-stats').textContent)&&/긴 밤/.test($('ending-next').textContent)&&S().stars===7,{ended:S().ended,far:S().far,stats:$('end-stats').textContent,next:$('ending-next').textContent,stars:S().stars});
-  $('keep-exploring').click();warp('atrium',436);__px.step(12);tap('interact');
-  check('in the garden that woke the same echo says something else',S().body===ST.ECHOES.atrium.awake[0]&&S().toast===ST.PEOPLE.sera,{body:S().body});
+  for(let k=0;k<700&&state().finale;k++)__px.step(1);
+  check('(v5.0) both seals given back: the hour is written into the chronicle, one far lighthouse answers, the night falls with no panel',state().mode==='night'&&S().ended.day&&!S().ended.night&&S().far===1&&stored().ended.day&&$('ending').hidden&&S().stars===0&&S().memories.length===2,{mode:state().mode,ended:S().ended,far:S().far,stars:S().stars});
 
   // ---- the long night
   __px.set({journey:'night'});__px.step(2);$('confirm-restart').click();__px.step(2);
@@ -123,7 +124,7 @@
   const shown=[...S().here],quietly=document.getElementById('hint').hidden;
   __px.set({gems:['archive:0','archive:1']});__px.step(2);
   const hidden=[...S().here];
-  check('a memory of that night shows itself only to a keeper who carries three shards',before.length===0&&JSON.stringify(shown)==='["archive:b"]'&&quietly&&hidden.length===0,{before,shown,quietly,hidden});
+  check('a memory of that night shows itself only to a keeper who carries three shards',JSON.stringify(before)==='["archive:a"]'&&JSON.stringify(shown)==='["archive:a","archive:b"]'&&quietly&&JSON.stringify(hidden)==='["archive:a"]',{before,shown,quietly,hidden});
   __px.set({gems:['archive:0','archive:1','archive:2']});warp('archive',520);__px.set({gloom:{x:561,y:258,state:'charge',vx:0,vy:0,timer:.5}});__px.set({teleport:[555,254]});__px.step(3);
   const dusk=state().vision,held=state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'&&e.gloom!=='away');
   check('v2.9: in a dark room a vision keeps the dark, shows its figure as an ember, and its light throws the gloom back and holds it',dusk&&dusk.id==='archive:b'&&!dusk.lit&&dusk.ember&&held.length>0&&held.every(e=>e.gloom==='stun'&&Math.hypot(e.x-(state().x+5),e.y-(state().y+9))>=100&&e.x>=12&&e.x<=ROOMS.archive.width-12)&&state().dark>.5,{dusk,held,x:state().x,dark:state().dark});
@@ -134,7 +135,7 @@
   strike('archive',0);
   const half=[...S().here];
   strike('archive',1);__px.step(30);
-  check('when the room wakes, the memory of what came after appears and a star is lit in the crest',half.length===0&&state().dark<.05&&JSON.stringify(S().here)==='["archive:c"]'&&S().stars===1,{half,here:S().here,dark:state().dark,stars:S().stars});
+  check('when the room wakes, the memory of what came after appears and a star is lit in the crest',half.length===1&&state().dark<.05&&S().here.includes('archive:c')&&S().stars===1,{half,here:S().here,dark:state().dark,stars:S().stars});
   __px.step(330);warp('archive',286);__px.step(12);tap('interact');
   const about=S().body;__px.step(20);tap('interact');
   check('the echo of a woken room speaks of the memory found there, then says the awake line; a second keeper is met',about===ST.REMARKS['archive:b']&&S().body===ST.ECHOES.archive.awake[0]&&S().toast===ST.PEOPLE.mir&&S().met.includes('mir'),{about,body:S().body,met:S().met});
@@ -171,26 +172,25 @@
   const offerAnswer=$('prompt').textContent;
   tap('interact');for(let k=0;k<400&&!(state().truth&&state().truth.asking);k++)__px.step(1);
   const askedAgain=state().truth&&state().truth.kind==='ask'&&state().truth.asking;
-  tap('left');tap('attack',2);
-  for(let k=0;k<900&&$('ending').hidden;k++)__px.step(1);
-  check('v3.4: there the beacon asks for the answer; given, the night ends and its panel counts the memories and says what is left',/장미창 아래에서 답하기/.test(offerAnswer)&&askedAgain&&!$('ending').hidden&&/기억 \d+ \/ 21/.test($('end-stats').textContent)&&$('ending-next').textContent.length>0&&S().ended.night&&stored().ended.night&&stored().truth===true&&state().done,{offerAnswer,askedAgain,stats:$('end-stats').textContent,next:$('ending-next').textContent,ended:S().ended});
-  $('keep-exploring').click();__px.step(10);
-  __lumen.leaveToTitle();__lumen.start('night');__px.step(3);
-  check('... and only once',$('ending').hidden&&state().done,{panel:!$('ending').hidden});
+  tap('left');tap('attack',2);__px.step(2);const kept1=S().ended.night&&stored().ended.night&&stored().truth===true&&state().done;
+  for(let k=0;k<2400&&state().mode==='night';k++)__px.step(1);__px.step(30);
+  check('v3.4: there the beacon asks for the answer; given, the night ends at once, and the morning comes in place (v5.0)',/장미창 아래에서 답하기/.test(offerAnswer)&&askedAgain&&kept1&&state().mode==='far'&&state().room==='atrium'&&$('ending').hidden&&!state().done,{offerAnswer,askedAgain,kept1,mode:state().mode,ended:S().ended});
+  __lumen.leaveToTitle();__lumen.start();__px.step(3);
+  check('... and only once',$('ending').hidden&&state().mode==='far',{panel:!$('ending').hidden});
 
   // ---- the words (off in QA runs: turned on here)
   __lumen.words(true);
   __lumen.setStory({memories:S().memories,met:S().met,seen:[],ended:{day:true,night:true}});
   __lumen.leaveToTitle();__lumen.start('night');__px.step(2);
   const line0=$('words-line').textContent,em=$('words-line').querySelector('em');
-  check('the first time a journey is opened its words rise, one line at a time, with the key word in gold',S().words===0&&!$('words').hidden&&line0===plain(ST.LINES.nightPrologue[0])&&em&&em.textContent==='열다섯 등불'&&$('words-line').className==='in',{words:S().words,line0,em:em&&em.textContent});
+  check('the first time a journey is opened its words rise, one line at a time, with the key word in gold',S().words===0&&!$('words').hidden&&line0===plain(ST.LINES.nightPrologue[0])&&em&&em.textContent==='작은 불'&&$('words-line').className==='in',{words:S().words,line0,em:em&&em.textContent});
   $('map-button').click();$('journal-button').click();__px.step(1);
   check('neither the map nor the chronicle opens over the words (the QA bot)',!state().mapOpen&&!S().journal&&$('map-panel').hidden&&$('journal-panel').hidden&&S().words===0,{map:state().mapOpen,journal:S().journal});
   const wx=state().x;__px.input.hold('right');__px.step(40);__px.input.releaseAll();
   check('nothing moves while the words show',state().x===wx&&S().words===0,{wx,x:state().x});
   tap('interact');
   check('a press goes on to the next line',S().words===1&&$('words-line').textContent===plain(ST.LINES.nightPrologue[1]),{words:S().words,line:$('words-line').textContent});
-  __px.step(330);
+  for(let k=0;k<620&&S().words===1;k++)__px.step(1);
   check('a line left alone gives way to the next by itself',S().words===2&&$('words-line').textContent===plain(ST.LINES.nightPrologue[2]),{words:S().words});
   tap('pause');
   check('ESC goes past the words without pausing, and the chronicle remembers they were shown',S().words===null&&$('words').hidden&&!state().paused&&S().seen.includes('nightPrologue')&&stored().seen.includes('nightPrologue'),{words:S().words,paused:state().paused,seen:S().seen});
@@ -202,13 +202,15 @@
 
   // ---- an ending left during its last words is not lost (Codex's review); one panel at a time; the music's wall
   __lumen.setStory({...__lumen.story,seen:['dayPrologue','nightPrologue']});
-  __px.set({journey:'day'});__px.step(2);$('confirm-restart').click();__px.step(2);
-  __px.set({abilities:['dash','double']});
-  __px.set({abilities:['dash','double','glide'],chimed:true});warp('windnest',555,254);tap('interact');__px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');warp('atrium',495);tap('interact');
-  const runs=state().records.day.runs,during={words:S().words,done:state().done,panel:!$('ending').hidden,owed:__lumen.story.owed};
-  __lumen.leaveToTitle();__lumen.start('day');__px.step(2);
-  check('an ending left during its last words is shown when the journey is opened again, and is counted once',during.words===0&&during.done&&!during.panel&&during.owed.includes('day')&&!$('ending').hidden&&__lumen.story.owed.length===0&&stored().owed.length===0&&state().records.day.runs===runs&&/기억 \d+ \/ 21/.test($('end-stats').textContent),{during,panel:!$('ending').hidden,owed:__lumen.story.owed,runs,now:state().records.day.runs});
-  $('keep-exploring').click();__lumen.leaveToTitle();__lumen.start('day');__px.step(2);
+  // (v5.0) the only ending there is: the fire given back at home, by a warp from the third far lighthouse
+  const farHome=()=>{__lumen.setStory({...__lumen.story,truth:true,choice:'answer',ended:{day:true,night:true},seen:['dayPrologue','nightPrologue','farPrologue']});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);
+    for(const g of W.FAR_COURTS){const [x,y]=W.FAR[g].lighthouse;warp(g,x-14,y-18);__px.step(4);tap('interact');__px.step(4);}
+    __px.set({way:'atrium'});__px.set({teleport:[481,254],ember:90});__px.step(20);tap('interact');__px.step(8);};
+  farHome();
+  const runs=state().records.journey.runs,during={words:S().words,done:state().done,panel:!$('ending').hidden,owed:__lumen.story.owed};
+  __lumen.leaveToTitle();__lumen.start();__px.step(2);
+  check('an ending left during its last words is shown when the journey is opened again, and is counted once',during.done&&!during.panel&&during.owed.includes('far')&&!$('ending').hidden&&__lumen.story.owed.length===0&&stored().owed.length===0&&state().records.journey.runs===runs&&/기억 \d+ \/ 21/.test($('end-stats').textContent),{during,panel:!$('ending').hidden,owed:__lumen.story.owed,runs,now:state().records.journey.runs});
+  $('keep-exploring').click();__lumen.leaveToTitle();__lumen.start();__px.step(2);
   check('... and only once',$('ending').hidden&&S().words===null,{panel:!$('ending').hidden});
   tap('journal');$('pause-button').click();__px.step(1);
   check('the pause button under the frame closes the chronicle before it pauses',state().paused&&!S().journal&&$('journal-panel').hidden&&!$('pause-panel').hidden&&__lumen.audio.music.muffled,{paused:state().paused,journal:S().journal});
@@ -217,10 +219,11 @@
   __px.set({journey:'night'});__px.step(2);
 
   // ---- (v3.4) his question under the rose window. ask(): the night as the duel's dawn left it, the answer not yet given
-  const ALL=ST.MEMORIES.map(m=>m.id),NIGHT='lumenfall.qa.night.v1';
+  const ALL=ST.MEMORIES.map(m=>m.id),NIGHT='lumenfall.qa.one.v1';
   const askHim=(story)=>{
     __lumen.setStory(story);__lumen.leaveToTitle();                 // (the page writes its own save as it leaves: the edit comes after)
-    const s=JSON.parse(localStorage.getItem(NIGHT));localStorage.setItem(NIGHT,JSON.stringify({...s,rev:(s.rev||0)+1,ended:false,duelWon:true,duelSeen:15}));   // (a newer rev: start() reads it; a duel won to its end heard all its words)
+    if(state().mode!=='night'){__lumen.start('night');__px.step(2);__lumen.leaveToTitle();}
+    const s=JSON.parse(localStorage.getItem(NIGHT));localStorage.setItem(NIGHT,JSON.stringify({...s,mode:'night',room:'atrium',checkpoint:[390,254],gems:allGems,lamps:Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),met:true,rev:(s.rev||0)+1,ended:false,duelWon:true,duelSeen:15}));   // (a newer rev: start() reads it; a duel won to its end heard all its words)
     __lumen.start('night');__px.step(3);warp('atrium',495);__px.step(8);
   };
   const base={memories:ALL.slice(1),heard:ALL,rested:Object.keys(ST.ECHOES),met:[],seen:['dayPrologue','nightPrologue'],ended:{day:true,night:true}};
@@ -245,10 +248,9 @@
   tap('interact');__px.step(2);const all12=state().truth.lit;__px.step(12);const still12=state().truth&&state().truth.lit;
   check('J gives the answer pointed at, and it is kept that moment with the night ended: the keeper raises the small fire, the far lights answer one by one under the last line; E does not answer',eNotAnswer&&raised&&cut&&promptGone&&keptAtOnce&&some>3&&some<12&&up<12&&noPush&&lastLine===plain(ST.TRUTH_END.answer),{eNotAnswer,raised,cut,promptGone,keptAtOnce,some,up,lastLine});
   check('a press winds the far lights on to all twelve, and they do not begin again (Codex)',all12===12&&still12===12,{all12,still12});
-  for(let k=0;k<600&&$('ending').hidden;k++)__px.step(1);
+  for(let k=0;k<2400&&state().mode==='night';k++)__px.step(1);__px.step(30);
   const T1=ST.CHOICE.answer.title;
-  check('v3.4: then the night\'s own panel, in the answer\'s words; the answer is kept: the flower open, all twelve far lights, the title carries its name',!$('ending').hidden&&$('ending-copy').textContent.includes(plain(ST.TRUTH_END.answer))&&$('ending-copy').textContent.includes(ST.CHOICE.answer.line)&&S().truth&&S().choice==='answer'&&state().truth===null&&state().bloom===4&&S().far===12&&$('intro-chron').textContent==='✺ '+T1&&$('words').hidden&&!$('words').classList.contains('caption'),{copy:$('ending-copy').textContent,chron:$('intro-chron').textContent,far:S().far});
-  $('keep-exploring').click();__px.step(90);
+  check('v3.4: then the morning, in place; the answer is kept: the flower open, all twelve far lights, the title carries its name',state().mode==='far'&&$('ending').hidden&&S().truth&&S().choice==='answer'&&state().truth===null&&state().bloom===4&&S().far===12&&$('intro-chron').textContent.startsWith('✺ '+T1)&&$('words').hidden&&!$('words').classList.contains('caption'),{copy:$('ending-copy').textContent,chron:$('intro-chron').textContent,far:S().far});
   check('the scene leaves the room as it found it: its light to the last digit, the view back on the keeper, and the journey\'s clock did not run',state().lightAll===lightBefore&&Math.abs(state().cam.y-50)<1&&clockThen===clock0&&!state().paused,{light:state().lightAll,lightBefore,cam:state().cam,clockThen,clock0});
   __px.step(600);tap('journal');
   check('v3.4: the chronicle\'s last chapter holds the duel as it was said, the question, the answer and the twelve gardens that answered',S().journal&&$('journal-page').textContent.includes(T1)&&$('journal-page').textContent.includes(plain(ST.DUEL.start))&&ST.DUEL.layers.every(l=>$('journal-page').textContent.includes(l.accuse))&&$('journal-page').textContent.includes(plain(ST.DUEL.question))&&$('journal-page').textContent.includes(plain(ST.TRUTH_END.answer))&&$('journal-page').textContent.includes(ST.FAR_GARDENS[11][0]),{page:$('journal-page').textContent.slice(0,300)});
@@ -259,10 +261,13 @@
   const greet=$('prompt').textContent;tap('interact');const said=S().body;__px.step(20);tap('interact');
   check('those who came stay by the beacon, and the old neighbours speak of the small fire',/돌아온 이웃에게 귀 기울이기/.test(greet)&&said===ST.NEIGHBOURS[0]&&S().body===ST.NEIGHBOURS[1]&&S().toast==='돌아온 이웃',{greet,said,body:S().body});
   __px.step(400);warp('atrium',495);__px.step(8);
+  const offerFar=$('prompt').textContent;
+  // (v5.0: once the journey has ended; before that the beacon tells how many far lighthouses burn)
+  __lumen.leaveToTitle();{const s=JSON.parse(localStorage.getItem(NIGHT));localStorage.setItem(NIGHT,JSON.stringify({...s,rev:(s.rev||0)+1,lit:W.FAR_COURTS,visited:[...s.visited,...W.FAR_COURTS,...W.WAY_HOME],way:5,ended:true}));}__lumen.start();__px.step(3);warp('atrium',495);__px.step(8);
   const offerAgain=$('prompt').textContent;tap('interact');__px.step(40);
   const replay=state().truth;
   tap('pause');__px.step(2);
-  check('the beacon shows the last story again and changes nothing; ESC ends it without pausing or a panel',/마지막 이야기 다시 보기/.test(offerAgain)&&replay&&replay.kind==='replay'&&replay.given&&state().truth===null&&!state().paused&&$('ending').hidden&&S().truth&&S().choice==='answer'&&state().bloom===4&&S().far===12&&state().lightAll===lightBefore,{offerAgain,replay,after:state().truth,light:state().lightAll===lightBefore});
+  check('the beacon shows the last story again and changes nothing; ESC ends it without pausing or a panel',/다시 켠 먼 등대 · 0 \/ 3/.test(offerFar)&&/마지막 이야기 다시 보기/.test(offerAgain)&&replay&&replay.kind==='replay'&&replay.given&&state().truth===null&&!state().paused&&$('ending').hidden&&S().truth&&S().choice==='answer'&&state().bloom===4&&S().far===12&&state().lightAll===lightBefore,{offerAgain,replay,after:state().truth,light:state().lightAll===lightBefore});
   // ESC before the question winds to it; ESC at the question leaves with no answer (the design bot: leaving is not an answer)
   askHim(base);tap('interact');__px.step(30);
   const leaving=state().truth;tap('pause');__px.step(4);const atQuestion=state().truth;
@@ -296,10 +301,10 @@
   for(let i=0;i<400&&!state().truth.asking;i++)__px.step(1);
   const named2=$('words-line').textContent;
   tap('left');tap('attack',2);
-  for(let k=0;k<900&&$('ending').hidden;k++)__px.step(1);
-  check('v3.4: with all twenty-one the keeper calls him "이안" and he answers to it; the name is kept, the last lines name him, and the title carries it',namedT&&call===plain(ST.DUEL.callName)&&named2===plain(ST.DUEL.questionNamed)&&S().named&&stored().named===true&&$('ending-copy').textContent.includes(plain(ST.NAMED_END.answer))&&$('ending-copy').textContent.includes(ST.NAMED_MORE.answer)&&/이안/.test($('intro-chron').textContent),{call,named2,named:S().named,copy:$('ending-copy').textContent,chron:$('intro-chron').textContent});
-  $('keep-exploring').click();__px.step(60);warp('atrium',495);__px.step(8);
-  check('v3.4: once named, the beacon only shows the last story again',/마지막 이야기 다시 보기/.test($('prompt').textContent),$('prompt').textContent);
+  for(let k=0;k<2400&&state().mode==='night';k++)__px.step(1);__px.step(30);
+  check('v3.4: with all twenty-one the keeper calls him "이안" and he answers to it; the name is kept, and the title carries it',namedT&&call===plain(ST.DUEL.callName)&&named2===plain(ST.DUEL.questionNamed)&&S().named&&stored().named===true&&/이안/.test($('intro-chron').textContent),{call,named2,named:S().named,copy:$('ending-copy').textContent,chron:$('intro-chron').textContent});
+  warp('atrium',495);__px.step(8);
+  check('v3.4: once named, the beacon does not ask for the name again',!/이름을 불러/.test($('prompt').textContent),$('prompt').textContent);
   // answered without the name, and all twenty-one found later: the beacon lets the keeper call it then
   __lumen.setStory({...base,memories:ALL,truth:true,choice:'answer',named:false});warp('atrium',495);__px.step(8);
   const callOffer=$('prompt').textContent;tap('interact');
@@ -315,9 +320,8 @@
   const hitAnswer=press('answer');const hitOpen=press('open');const pointed=state().truth.mark,stillAsking=state().truth.asking;
   const hit2=press('open');
   const opened=state().truth,keptOpen=stored().choice==='open';__px.step(100);const farIn=state().truth&&state().truth.lit,line2=$('words-line').textContent;
-  for(let k=0;k<900&&$('ending').hidden;k++)__px.step(1);
-  check('the other answer, by touch through what is really under the finger: the two answers are the same size on one line, a first touch points, a second on the same answer gives it, and it is kept; the window opens, no new far light answers, under its own last line, and the night\'s panel says so',hitAnswer==='answer'&&hitOpen==='open'&&pointed==='open'&&stillAsking&&hit2==='open'&&opened.choice==='open'&&opened.opened&&keptOpen&&farIn===3&&line2===plain(ST.TRUTH_END.open)&&sizes[0][0]===sizes[1][0]&&sizes[0][1]===sizes[1][1]&&sizes[0][2]===sizes[1][2]&&$('ending-copy').textContent.includes(ST.CHOICE.open.line),{hitAnswer,hitOpen,pointed,hit2,opened,keptOpen,farIn,line2,sizes});
-  $('keep-exploring').click();__px.step(10);
+  for(let k=0;k<2400&&state().mode==='night';k++)__px.step(1);__px.step(30);
+  check('the other answer, by touch through what is really under the finger: the two answers are the same size on one line, a first touch points, a second on the same answer gives it, and it is kept; the window opens, no new far light answers, under its own last line, and the morning comes',hitAnswer==='answer'&&hitOpen==='open'&&pointed==='open'&&stillAsking&&hit2==='open'&&opened.choice==='open'&&opened.opened&&keptOpen&&farIn===3&&line2===plain(ST.TRUTH_END.open)&&sizes[0][0]===sizes[1][0]&&sizes[0][1]===sizes[1][1]&&sizes[0][2]===sizes[1][2]&&state().mode==='far',{hitAnswer,hitOpen,pointed,hit2,opened,keptOpen,farIn,line2,sizes});
   const morning=state().lightAll;warp('garden',800);__px.step(4);warp('atrium',452);__px.step(4);
   check('the room keeps the morning that was let in, brighter than before, and still so when entered again',morning!==dayLight&&state().lightAll===morning&&JSON.parse('['+String(morning)+']')[0]>JSON.parse('['+String(dayLight)+']')[0],{morning,dayLight,now:state().lightAll});
   warp('atrium',436);__px.step(12);const echoCalled=S().call;tap('interact');const d1=S().body,l1=$('toast-label').textContent;__px.step(30);tap('interact');const d2=S().body;
@@ -371,6 +375,6 @@
   check('a damaged chronicle is written over, never obeyed',!!mended&&mended.met.includes('mir')&&mended.memories.includes('atrium:a'),localStorage.getItem(__lumen.storyKey).slice(0,80));
 
   __lumen.words(false);__lumen.forgetStory();
-  for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results};
 })()

@@ -50,9 +50,10 @@ test('v3.6: nothing notices a keeper who has just arrived, and each creature str
   assert.ok(together>0,'they may strike together');assert.ok(leaps.every(l=>l.length>5));
   assert.ok(leaps[0].filter(k=>!leaps[1].includes(k)).length>3,'and fall out of step');
 });
+const GLASS=GARDEN.bellroot;   // (a room with a moth of the air in it)
 test('v3.6: the moth of the air dives along the line it chose and stays inside the room; a cut throws either of them off',()=>{
-  const r=ROOMS.canopy,e=createFoe(r.enemies[0],0,r);e.x=500;e.y=200;
-  const said=run(e,{x:560,y:250},3,()=>assert.ok(e.x>=12&&e.x<=r.width-12&&e.y>=40&&e.y<=256));
+  const r=GLASS,e=createFoe(r.enemies.find(e=>e.fly),0,r);
+  const said=run(e,{x:680,y:250},3,()=>assert.ok(e.x>=12&&e.x<=r.width-12&&e.y>=40&&e.y<=256));
   assert.deepEqual(said.slice(0,3).map(s=>s[0]),['notice','windup','lunge']);
   const b=beetle();b.x=620;b.state='windup';b.timer=.3;staggerFoe(b,1);assert.equal(b.state,'rest');assert.equal(b.x,634);
 });
@@ -96,7 +97,7 @@ test('v3.7: a stoneback turns a cut from in front, takes one from behind, and ta
   e.state='windup';e.timer=.3;pushFoe(e,1);assert.equal(e.state,'windup','a blow on the shell does not stop it');
   assert.ok(flipFoe(e));assert.ok(!shielded(e,1));staggerFoe(e,1);assert.equal(e.state,'flip','a cut does not set it on its feet');
   let t=0;while(e.state==='flip'){stepFoe(e,dt,{x:1200,y:263},t);t+=dt;}assert.ok(Math.abs(t-FOE_FLIP)<.05&&e.state==='chase');
-  assert.ok(!flipFoe(createFoe(ROOMS.canopy.enemies[0],0,ROOMS.canopy)),'what flies is not flipped');
+  assert.ok(!flipFoe(createFoe(GLASS.enemies.find(e=>e.fly),0,GLASS)),'what flies is not flipped');
   assert.ok(!shielded(beetle(),1)&&!shielded(beetle(),-1));
 });
 test('v3.7: a pod swells before it spits, one seed at a time, at where the keeper was; a step aside is an answer',()=>{

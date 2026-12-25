@@ -60,22 +60,27 @@
   // Enter on a link of the title opens the link; it does not start the game (Codex, Gemini)
   $('title-records').focus();$('title-records').dispatchEvent(new KeyboardEvent('keydown',{code:'Enter',key:'Enter',bubbles:true,cancelable:true}));__px.step(2);
   check('Enter on the records link does not start the game',!$('intro').hidden,{intro:!$('intro').hidden});
-  check('the long night is the second journey until the first has been played to its end',$('night-sub').textContent.startsWith('두 번째 여정'),$('night-sub').textContent);
+  check('(v5.0) the title offers one journey',!!$('play')&&!$('play-night')&&!$('play-far'),$('play-name').textContent);
   __lumen.start('day');document.getElementById('confirm-restart').click();__px.step(2);
   warp('atrium',40);__px.step(30);__px.input.hold('left');for(let k=0;k<120&&__px.state().room==='atrium';k++)__px.step(1);__px.step(2);__px.input.releaseAll();__px.step(60);
   tap('map');tap('map');
   __px.set({abilities:['dash','double','glide'],chimed:true});warp('windnest',555,254);tap('interact');
   __px.set({abilities:['dash','double','stomp'],broken:['echoheart:bell']});warp('echoheart',499,254);tap('interact');
   warp('depths',875,142);tap('interact');__px.step(160);
-  warp('atrium',495);tap('interact');__px.step(2);
-  check('the day ending opens',!$('ending').hidden,{ended:__lumen.save.ended});
+  warp('atrium',495);tap('interact');for(let k=0;k<700&&(__px.state().finale||__px.state().mode==='day');k++)__px.step(1);
+  window.dispatchEvent(new Event('pagehide'));const dayRun=(L=>L&&L.runs.find(r=>r.journey==='day'&&r.ended))(JSON.parse(localStorage.getItem(LOG)||'null'));
+  // (v5.0) the one ending there is: the three far lighthouses, the fire given back at home
+  __lumen.setStory({...__lumen.story,truth:true,choice:'answer',ended:{day:true,night:true}});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);
+  {const W=await import('/world.js');for(const g of W.FAR_COURTS){const [x,y]=W.FAR[g].lighthouse;warp(g,x-14,y-18);__px.step(4);tap('interact');__px.step(4);}}
+  __px.set({way:'atrium'});__px.set({teleport:[481,254],ember:90});__px.step(20);tap('interact');for(let k=0;k<900&&$('ending').hidden;k++)__px.step(1);
+  check('the ending opens',!$('ending').hidden,{ended:__lumen.save.ended});
   check('unanswered, the ending asks quietly too',!$('ending-consent').hidden,'');
   check('the ending has the records one press away, beside the game',$('ending-records').getAttribute('href').startsWith('records.html')&&$('ending-records').target==='_blank',$('ending-records').outerHTML);
   check('the ending keeps the keyboard on its own button',document.activeElement&&document.activeElement.id==='keep-exploring',document.activeElement&&document.activeElement.id);
   $('ending-consent').querySelector('[data-consent=no]').click();
   check('no is kept and every place of the question goes',settings().consent==='no'&&$('ending-consent').hidden&&$('consent-ask').hidden&&$('pause-consent').hidden,settings());
   $('keep-exploring').click();window.dispatchEvent(new Event('pagehide'));      // (the log writes what is left)
-  const log=JSON.parse(localStorage.getItem(LOG)||'null'),run=log&&log.runs[log.runs.length-1];
+  const log=JSON.parse(localStorage.getItem(LOG)||'null'),run=dayRun,last=log&&log.runs[log.runs.length-1];check('the far gardens are a run of their own in the log, ended',!!last&&last.journey==='far'&&last.ended,last&&{j:last.journey,e:last.ended});
   check('the log keeps the run with its rooms, the seals, a map and the end',!!run&&run.journey==='day'&&run.ended&&!!run.rooms.garden&&run.ev.some(e=>e[1]==='get'&&e[2]==='leaf')&&run.ev.some(e=>e[1]==='get'&&e[2]==='tide')&&run.ev.some(e=>e[1]==='end')&&Object.keys(run.maps).length>0,run&&{rooms:run.rooms,maps:run.maps,ev:run.ev.slice(-6)});
   check('the log has no position and no float noise',!!run&&!JSON.stringify(run).match(/"x"|"y"|\d\.\d{2,}/),'');
   check('nothing was fetched from another site in the whole run',foreign().length===0,foreign());

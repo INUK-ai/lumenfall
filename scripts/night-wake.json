@@ -16,5 +16,5 @@
   {"capture":"shots/w_aqueduct.png","scale":2},
   {"eval":"__qa.wake('canopy',300,254,30)"},
   {"capture":"shots/w_canopy.png","scale":2},
-  {"eval":"(()=>{localStorage.removeItem('lumenfall.qa.night.v1');localStorage.removeItem('lumenfall.qa.records.v1');return 1})()"}
+  {"eval":"(()=>{localStorage.removeItem('lumenfall.qa.one.v1');localStorage.removeItem('lumenfall.qa.records.v1');return 1})()"}
 ]

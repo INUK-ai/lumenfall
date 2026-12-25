@@ -213,6 +213,15 @@ export function makeWind(a){
     }
     return a.free[0]&&a.x>750;
   }
+  /** (v5.0) Up beside the eastern vine to the loft under the greenhouse's roof, its gate being open: the leaves alone. */
+  function loft(){
+    for(let i=0;i<8;i++){
+      if(a.x>765&&a.feet<=120)return true;
+      if(a.feet!==272&&!down()||!run(600,8,4)||!soar(614,192))continue;
+      run(622,1.2,3);let n=0;until(()=>{a.tick({right:1,jump:n<19||n>=21&&n<40});n++;return n>16&&a.grounded;},1.6);until(()=>{a.tick({right:1});return a.x>780;},.8);
+    }
+    return false;
+  }
   /** (v4.8) A leap and straight down: on the plate at x, or on whatever is there. In the air again, thrown up, when it returns true. */
   function strike(x,when=null){
     if(!run(x,6,3))return false;rest(.05);const foot=a.feet;
@@ -269,7 +278,7 @@ export function makeWind(a){
     }
     return a.free[0];
   }
-  return {strike,tunnel,chimes,answer,chord,bloom,soar,beat,wellIn,wellOut,wellLoft,vine,shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
+  return {cross,strike,tunnel,chimes,answer,chord,bloom,soar,beat,wellIn,wellOut,wellLoft,vine,loft,shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
 }
 /** The headless keeper of tests/keeper.mjs as such a body. */
 export const handOf=o=>({get t(){return o.t;},get x(){return o.x;},get feet(){return o.feet;},get vy(){return o.hero.vy;},get grounded(){return o.hero.grounded;},get riding(){return o.riding;},get swimming(){return o.swimming;},

@@ -13,5 +13,5 @@
   {"capture":"shots/cr_canopy.png","scale":3},
   {"eval":"(()=>{__px.set({warp:{room:'depths',x:430,y:254}});__px.step(30);return JSON.stringify(__px.state().cam)})()"},
   {"capture":"shots/cr_depths.png","scale":3},
-  {"eval":"(()=>{__lumen.forgetStory();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
+  {"eval":"(()=>{__lumen.forgetStory();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
 ]

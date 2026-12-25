@@ -43,7 +43,7 @@
   check('one who was over the greenhouse before has it behind them; one with the wings alone has not',old.works.includes('canopy:0')&&!plain.works.includes('canopy:0'),{old:old.works,plain:plain.works});
   if(own)__lumen.audio.play=play;else delete __lumen.audio.play;
   await breathe();__lumen.leaveToTitle();__lumen.start('night');step(20);const night=[];for(const id of ['belfry','canopy']){__px.set({warp:{room:id,x:100,y:254}});step(4);night.push(S().works);}
-  check('the long night has the rooms as they were',night.every(x=>x===null),night.map(x=>x===null));
-  rel();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  check('(v5.0) at night they are the same rooms, and what was opened by day stands open',night.every(x=>x!==null)&&night[1].free[0]===true,night.map(x=>x&&x.free));
+  rel();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results,log};
 })()

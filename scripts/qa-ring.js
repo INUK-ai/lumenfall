@@ -59,6 +59,6 @@
   __px.set({works:['flow']});warp('seedroot',251,134);heard.length=0;let most=0;for(let i=0;i<6;i++){hand().strike(256);most=Math.max(most,S().works.rings.length);until(s=>s.grounded,60);}check('hammered, a plate gives one ring and then hums',most===1&&count('plate-ring')<=3&&count('plate-tap')>=2,{most,rings:count('plate-ring'),hums:count('plate-tap')});
   });
   if(own)__lumen.audio.play=play;else delete __lumen.audio.play;
-  for(const k of ['lumenfall.qa.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results,log};
 })()

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { rig } from './keeper.mjs';
 import { makeWind, handOf } from '../scripts/qa-wind.js';
 import { parseGrid, createTilemap, createMoverWorld } from '../engine/pixelcore.js';
-import { GARDEN, NIGHT_GARDEN, ROOMS, PATHS, makeGrid, sanitizeSave, heartsOf, defaultSave } from '../world.js';
+import { GARDEN, ROOMS, PATHS, makeGrid, sanitizeSave, heartsOf, defaultSave } from '../world.js';
 import { createWorks, knock, stepWorks } from '../works.js';
 
 const WINGS={abilities:['dash','double']};
@@ -68,12 +68,11 @@ test('the blade only knocks at a pinwheel, and a gate that wants water does not 
   assert.equal(W.vanes[0].left,0);assert.equal(W.shutters[0].open,0);assert.ok(Math.abs(W.vanes[0].turn-Math.PI/3)<1e-6);
   const v=W.vanes[0],E=stepWorks(W,1/60,{x:v.x-5,y:v.y-9,px:v.x-20,dash:true,dir:1}).map(e=>e.type);assert.ok(E.includes('dry')&&!E.includes('open'));
 });
-test('records: the wings have the water behind them, junk is dropped, the dew is a heart; the night keeps its rooms',()=>{
+test('records: the wings have the water behind them, junk is dropped, the dew is a heart',()=>{
   assert.deepEqual(defaultSave().works,[]);
   assert.ok(sanitizeSave({abilities:['dash','double']}).works.includes('flow'));
   assert.deepEqual(sanitizeSave({abilities:['dash'],works:['flow','x:9',7,'cellar:0','cellar:0']}).works.sort(),['cellar:0','flow']);
   assert.equal(heartsOf(sanitizeSave({abilities:['dash','dewheart']})),heartsOf(sanitizeSave({abilities:['dash']}))+1);
-  for(const id of ['archive','aqueduct','depths'])assert.equal(NIGHT_GARDEN[id].platforms,ROOMS[id].platforms);
 });
 test('a record of v4.6 and before kept anywhere on the ground of the six rooms wakes on ground, in no wall and over no pit',()=>{
   const at=r=>createMoverWorld(createTilemap(parseGrid(makeGrid(r)),{walls:false})),before={...ROOMS,...PATHS};
@@ -132,7 +131,6 @@ test('records: the wings and the leaf have the greenhouse behind them as they ha
   assert.ok(!sanitizeSave({abilities:['dash'],works:['canopy:0']}).works.includes('canopy:0'),'not without the wings');
   assert.equal(heartsOf(sanitizeSave({abilities:['dash','double','bellheart']})),heartsOf(sanitizeSave({abilities:['dash','double']}))+1);
   assert.deepEqual(sanitizeSave({abilities:['dash','double','stomp'],broken:['bellpit:lone','bellpit:x']}).broken.filter(b=>b.startsWith('bellpit')),['bellpit:lone']);
-  for(const id of ['belfry','canopy'])assert.equal(NIGHT_GARDEN[id].platforms,ROOMS[id].platforms);
 });
 test('a shutter still on its way down from the wind lets through, and it is for good; without the wind its front does not give way (Gemini)',()=>{
   const at=left=>{const o=rig('canopy',{at:[728,102],...WINGS}),v=o.W.vanes[0],s=o.W.shutters[0];o.W.buds[3].on=true;o.hero.body.place(728,102);if(left>0){v.left=left;s.open=1;s.byWind=true;}o.hero.vx=150;for(let i=0;i<50;i++)o.tick({right:1,dash:i===1});return [o.x>764&&o.feet<=121,s.free];};

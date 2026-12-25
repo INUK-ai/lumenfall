@@ -8,7 +8,7 @@
   const foreign=()=>performance.getEntriesByType('resource').map(e=>e.name).filter(u=>new URL(u).origin!==location.origin);
   const mine=$('mine-body');
   const runs=[...mine.querySelectorAll('.runs button')];
-  check('the run just played is listed first and chosen',runs.length>=1&&/^잊힌 정원/.test(runs[0].textContent)&&runs[0].getAttribute('aria-pressed')==='true',runs.map(b=>b.textContent));
+  check('the run just played is listed first and chosen',runs.length>=1&&/^먼 정원/.test(runs[0].textContent)&&runs[0].getAttribute('aria-pressed')==='true',runs.map(b=>b.textContent));
   check('the run says it reached its end',/끝까지/.test(mine.querySelector('.stats').textContent),mine.querySelector('.stats').textContent);
   const line=[...mine.querySelectorAll('.line li')].map(li=>[li.firstChild.textContent,li.classList.contains('on')]);
   check('the milestones light the two seals and the end',line.length===5&&line.slice(2).every(([,on])=>on),line);

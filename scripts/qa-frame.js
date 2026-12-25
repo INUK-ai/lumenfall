@@ -39,7 +39,7 @@ export const F={
     const inside=(id,x,y)=>{n++;const c=V(),sx=x-c.x,sy=y-c.y;if(sx<0||sx+10>v.w||sy<0||sy+18>v.h)out.push([id,x,y,Math.round(sx),Math.round(sy)]);if(272-(c.y+v.h)>18)low.push([id,x,y]);};
     for(const [id,r] of Object.entries(W.ROOMS)){
       warp(id,r.spawn[0]);
-      for(const g of r.platforms)for(const x of g.kind==='ledge'?[g.x+g.w/2-5]:[Math.max(4,g.x+2),Math.min(r.width-14,g.x+g.w-12)]){__px.set({teleport:[x,g.y-18]});inside(id,x,g.y-18);}
+      for(const g of r.platforms)if(g.y>18)for(const x of g.kind==='ledge'?[g.x+g.w/2-5]:[Math.max(4,g.x+2),Math.min(r.width-14,g.x+g.w-12)]){__px.set({teleport:[x,g.y-18]});inside(id,x,g.y-18);}
     }
     check(`${name}: the keeper is seen on all ${n} floors and ledges of home`,!out.length,out.slice(0,5));
     check(`${name}: from a ledge the floor under it is seen (at most one ledge hides it)`,low.length<=1,low);
@@ -92,7 +92,7 @@ export const F={
     const reach=(panel,first,last)=>{const P=$(panel),box=P.querySelector('.pause-panel')||P;P.scrollTop=0;box.scrollTop=0;const a=rect($(first)).top>=-1;P.scrollTop=9999;box.scrollTop=9999;const z=rect($(last)).bottom<=innerHeight+1;ok.push([panel,a,z]);};
     __px.input.tap('pause');__px.step(3);reach('pause-panel','chapter-name','save-state');$('resume').click();__px.step(2);
     __px.input.tap('map');__px.step(3);reach('map-panel','close-map','atlas');$('close-map').click();__px.step(2);
-    __lumen.leaveToTitle();reach('intro','intro-keys','play-night');ok.push(['title',(()=>{$('intro').scrollTop=0;return rect(document.querySelector('#intro .eyebrow')).top>=-1;})(),true]);__lumen.start('night');__px.step(3);
+    __lumen.leaveToTitle();reach('intro','intro-keys','play');ok.push(['title',(()=>{$('intro').scrollTop=0;return rect(document.querySelector('#intro .eyebrow')).top>=-1;})(),true]);__lumen.start('night');__px.step(3);
     check(`${name}: every panel can be read from its first line to its last`,ok.every(o=>o[1]&&o[2]),ok);return results.length;
   },
   end(){return JSON.stringify({pass:results.every(r=>r.pass),results});},

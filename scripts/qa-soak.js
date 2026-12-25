@@ -2,13 +2,13 @@
 // &mode=night for the long night). Nothing is expected to be achieved: after every half second the things that must
 // always be true are checked, and the first breach of each is kept with its tick. The invariants are Codex's list.
 (async()=>{
-  const W=await import('/world.js'),ROOMS=new URLSearchParams(location.search).get('mode')==='night'?W.NIGHT_GARDEN:W.GARDEN,ids=Object.keys(ROOMS),lit=Object.keys(W.ROOMS);
+  const W=await import('/world.js'),ROOMS=new URLSearchParams(location.search).get('mode')==='night'?Object.fromEntries(Object.entries(W.GARDEN).filter(([id])=>!W.DEEP[id]&&!W.HIGH[id])):W.GARDEN,ids=Object.keys(ROOMS),lit=Object.keys(W.ROOMS);
   let seed=0x2f6e2b1;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const state=()=>__px.state(),breach={},seen=new Set();
   const must=(name,ok,evidence)=>{if(!ok&&!breach[name])breach[name]={tick:state().tick??0,evidence};};
   __px.pause(true);
   document.getElementById('confirm-restart').click();__px.step(2);
-  const mode=state().mode,other=mode==='night'?'lumenfall.qa.v1':'lumenfall.qa.night.v1',otherBefore=localStorage.getItem(other);
+  const mode=state().mode;
   if(mode==='night')__px.set({gems:ids.flatMap(id=>ROOMS[id].gems.map((_,i)=>`${id}:${i}`)).filter((_,i)=>i%2===0)});
   let lamps=0,hits=0,health=5,kindled=0,entered=0,room=state().room,before=state().lamps;
   const ROUNDS=340;
@@ -53,13 +53,13 @@
     must('the gloom stays inside the room',s.enemies.every(e=>!e.gloom||e.gloom==='gone'||e.gloom==='away'||(e.x>=0&&e.x<=R.width&&e.y>=0&&e.y<=320)),s.enemies);
     must('the gloom stays out of burning light',s.enemies.every(e=>!e.gloom||e.gloom==='gone'||e.gloom==='away'||R.lamps.every(([lx,ly],i)=>!sv.lamps.includes(`${s.room}:${i}`)||Math.hypot(e.x-lx,e.y-(ly-4))>=W.LAMP_SAFE-1.5)),s.enemies);
     must('an ending has what it takes',!sv.ended||(mode==='night'?sv.lamps.length===W.LAMP_TOTAL:sv.seals.length===2),{ended:sv.ended});
-    must('the other journey is not touched',localStorage.getItem(other)===otherBefore,other);
+    must('the hour does not turn by itself',s.mode===mode,s.mode);
     must('the living kits keep running',s.life&&s.life.kits>0,s.life);
   }
   __px.input.releaseAll();
-  const names=['position and speed are finite','the keeper stays inside the room','health stays between 1 and what the save holds','the save is what the sanitizer would keep','ids are unique','shards held never fall below zero','a lantern never goes out','a woken room holds no gloom','the gloom stays inside the room','the gloom stays out of burning light','an ending has what it takes','the other journey is not touched','the living kits keep running','a lantern never goes out, look by look','the gloom stays out of burning light, look by look'];
+  const names=['position and speed are finite','the keeper stays inside the room','health stays between 1 and what the save holds','the save is what the sanitizer would keep','ids are unique','shards held never fall below zero','a lantern never goes out','a woken room holds no gloom','the gloom stays inside the room','the gloom stays out of burning light','an ending has what it takes','the hour does not turn by itself','the living kits keep running','a lantern never goes out, look by look','the gloom stays out of burning light, look by look'];
   const results=names.map(name=>({name:`soak (${mode}): ${name}`,pass:!breach[name],evidence:breach[name]||'held for every sample'}));
   results.push({name:`soak (${mode}): the run went somewhere`,pass:seen.size>=5&&hits>0&&entered>0&&(mode!=='night'||kindled>0)&&state().life.reacted>0,evidence:{reacted:state().life.reacted,ticks:ROUNDS*30,rooms:[...seen],doorsTaken:entered,hits,kindled,lamps}});
-  localStorage.removeItem('lumenfall.qa.v1');localStorage.removeItem('lumenfall.qa.night.v1');localStorage.removeItem('lumenfall.qa.records.v1');
+  localStorage.removeItem('lumenfall.qa.one.v1');localStorage.removeItem('lumenfall.qa.one.v1');localStorage.removeItem('lumenfall.qa.records.v1');
   return {pass:results.every(r=>r.pass),results};
 })()

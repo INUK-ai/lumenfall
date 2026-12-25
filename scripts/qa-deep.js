@@ -74,14 +74,14 @@
   // ---- the relic waits for the wings (the map bot: two dashes and a jump reach the terrace)
   await breathe();__px.set({abilities:['dash']});warp('bellpit',179,166);I.tap('interact');step(6);check('the stomp cannot be taken without the wings',!__lumen.save.abilities.includes('stomp')&&/하늘을 디뎌/.test($('toast').textContent),{abilities:__lumen.save.abilities,toast:$('toast').textContent});
   // ---- a save that took the tide seal before v3.7 (the design, QA and map bots)
-  await breathe();localStorage.setItem('lumenfall.qa.v1',JSON.stringify({mode:'day',room:'depths',checkpoint:[108,254],abilities:['dash','double','stomp'],seals:['leaf','tide'],broken:[],gems:[],visited:['atrium','depths'],ended:true,seconds:300,rev:(__lumen.save.rev||0)+50}));__lumen.leaveToTitle();__lumen.start('day');step(10);
+  await breathe();localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({mode:'day',room:'depths',checkpoint:[108,254],abilities:['dash','double','stomp'],seals:['leaf','tide'],broken:[],gems:[],visited:['atrium','depths'],ended:true,seconds:300,rev:(__lumen.save.rev||0)+50}));__lumen.leaveToTitle();__lumen.start('day');step(10);
   warp('echoheart',795);step(60);const before=JSON.stringify(__lumen.save.broken||[]),hintWas=$('hint').hidden||!/파편/.test($('hint').textContent);dive();step(20);check('to one who already holds the seal the bell is at rest: no call, no fight',!state().toll&&__lumen.save.seals.includes('tide')&&JSON.stringify(__lumen.save.broken||[])===before&&hintWas,{seals:__lumen.save.seals,before,now:__lumen.save.broken,hint:$('hint').textContent});
   warp('depths',831,142);I.tap('interact');step(4);check('... and the stone in the cistern does not say it sank',!/가라앉/.test($('toast').textContent),$('toast').textContent);
   // ---- the long night is as it was
-  __lumen.leaveToTitle();__lumen.start('night');step(20);__px.set({warp:{room:'deepdrain',x:300,y:254}});step(4);const no=state().room;warp('depths',480);__px.set({invulnerable:false});step(2);
-  I.tap('jump',16);step(16);I.hold('down');I.tap('attack',2);step(3);const nightStomp=state().stomp;I.releaseAll();
-  check('the long night has no deep, no slabs, no stomp and five hearts',no!=='deepdrain'&&!nightStomp&&state().slabs.length===0&&state().hearts===5&&$('touch-stomp').hidden,{no,nightStomp,slabs:state().slabs});
-  __lumen.leaveToTitle();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  __lumen.leaveToTitle();__lumen.start('night');step(20);__px.set({glooms:[{x:60,y:40,state:'stun',timer:90}]});warp('depths',763);__px.set({invulnerable:true,glooms:[{x:60,y:40,state:'stun',timer:90}]});step(60);const over=[state().room,state().y];
+  I.tap('jump',16);step(16);I.hold('down');I.tap('attack',2);step(3);const nightStomp=state().stomp;I.releaseAll();step(60);const after=[state().room,state().y];__px.set({invulnerable:false});
+  check('(v5.0) at night roots lie over the way to the deep: they hold the keeper and are not broken by the stomp; what was learned stays',over.join()==='depths,254'&&after.join()==='depths,254'&&!!nightStomp&&state().slabs.length===0&&state().hearts===5,{over,after,nightStomp,slabs:state().slabs,hearts:state().hearts});
+  __lumen.leaveToTitle();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   };
   for(const [k,f] of [['1',first],['2',second],['3',third]])if(!part||part===k)await f();
   I.releaseAll();$('confirm-restart').click();

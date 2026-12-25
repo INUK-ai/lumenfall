@@ -25,5 +25,5 @@
   {"eval": "(()=>{__px.input.tap('pause');__px.step(2);__lumen.words(false);__lumen.leaveToTitle();return document.getElementById('intro-chron').textContent})()"},
   {"wait": 300},
   {"shot": "shots/st_ui_title1x.png"},
-  {"eval": "(()=>{__lumen.forgetStory();for(const k of ['lumenfall.qa.v1','lumenfall.qa.night.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
+  {"eval": "(()=>{__lumen.forgetStory();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.one.v1','lumenfall.qa.records.v1'])localStorage.removeItem(k);return 'clean'})()"}
 ]

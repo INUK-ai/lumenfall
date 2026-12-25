@@ -12,13 +12,14 @@
   const until=(f,max=1800)=>{for(let i=0;i<max&&!f();i++)__px.step(1);return !!f();};
   const breathe=()=>new Promise(r=>setTimeout(r,0));
   const W=await import('/world.js'),ST=await import('/story.js'),ROOMS=W.ROOMS,{duelBot}=await import('/scripts/qa-duelbot.js');
-  const NIGHT='lumenfall.qa.night.v1',REC='lumenfall.qa.records.v1',STORY='lumenfall.qa.story.v1';
+  const NIGHT='lumenfall.qa.one.v1',REC='lumenfall.qa.records.v1',STORY='lumenfall.qa.story.v1';
   const LAMPS=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>id+':'+i)),GEMS=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>id+':'+i));
   const SEVEN=['atrium:0','atrium:1','atrium:2','garden:0','garden:1','archive:0','archive:1'];
   const stored=()=>JSON.parse(localStorage.getItem(NIGHT)),records=()=>JSON.parse(localStorage.getItem(REC)||'{}');
   // a night save as another version or another window wrote it (none of the duel's fields unless given), opened anew
-  const seed=patch=>{__lumen.leaveToTitle();const {met,scrap,duelWon,duelLost,duelSeen,stopped,tallied,...s}=stored();
-    localStorage.setItem(NIGHT,JSON.stringify({...s,harsh:false,gentle:false,eased:false,falls:0,ended:false,...patch,rev:(s.rev||0)+1}));__lumen.start('night');__px.step(3);};
+  const seed=patch=>{__lumen.leaveToTitle();if(state().mode!=='night'){__lumen.start('night');__px.step(2);__lumen.leaveToTitle();}   // (v5.0: an answered night has become the morning)
+    const {met,scrap,duelWon,duelLost,duelSeen,stopped,tallied,...s}=stored();
+    localStorage.setItem(NIGHT,JSON.stringify({...s,mode:'night',harsh:false,gentle:false,eased:false,falls:0,ended:false,...patch,rev:(s.rev||0)+1}));__lumen.start('night');__px.step(3);};
   const reopen=()=>{__lumen.leaveToTitle();const s=stored();localStorage.setItem(NIGHT,JSON.stringify({...s,rev:(s.rev||0)+1}));__lumen.start('night');__px.step(3);};
   const atBeacon=()=>{warp('atrium',495);__px.step(200);tap('interact');return __lumen.duel;};
   const D=()=>__lumen.duel,toastIs=t=>!$('toast').hidden&&$('toast-body').textContent===t;
@@ -26,7 +27,7 @@
   const onLoad=state().scrap;
   check('v3.4 (Codex): the scrap of his cloak is there on a freshly opened page, not only after a journey is reopened',onLoad&&onLoad.room==='aqueduct'&&onLoad.x===600&&onLoad.fall===1,onLoad);
   __px.pause(true);
-  for(const k of [NIGHT,REC,STORY,'lumenfall.qa.v1'])localStorage.removeItem(k);__lumen.forgetStory();
+  for(const k of [NIGHT,REC,STORY,'lumenfall.qa.one.v1'])localStorage.removeItem(k);__lumen.forgetStory();
   $('confirm-restart').click();__px.step(2);
 
   // --- a save of v3.3 with seven lanterns lit and no word of a meeting; the keeper waits in the aqueduct's resting light
@@ -131,8 +132,8 @@
   window.dispatchEvent(new Event('pagehide'));__px.step(2);
   const owed=JSON.parse(localStorage.getItem(STORY)).owed;
   reopen();__px.step(5);
-  const panel=!$('ending').hidden,runs2=records().night&&records().night.runs;
-  check('v3.4 (Codex): answered, and the page went away before the scene was over: the night\'s panel is still owed and shown on return, the run counted once',runs1===1&&owed.includes('night')&&panel&&runs2===1,{runs1,owed,panel,runs2});
+  const morning=state().mode,runs2=records().night&&records().night.runs;
+  check('v3.4 (Codex): answered, and the page went away before the scene was over: the morning comes on return (v5.0: no panel), the run counted once',runs1===1&&morning==='far'&&$('ending').hidden&&runs2===1,{runs1,owed,morning,runs2});
   // --- (Codex F5) a run left for the title in the duel comes back to the room as the save has it
   __lumen.forgetStory();
   seed({gems:GEMS,lamps:LAMPS,met:true,room:'atrium',duelSeen:15});__px.step(60);

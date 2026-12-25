@@ -65,7 +65,7 @@
   const old=W.sanitizeSave({abilities:['dash','double'],works:undefined}),none=W.sanitizeSave({abilities:['dash']}),junk=W.sanitizeSave({abilities:['dash'],works:['flow','x:9',7,'cellar:0','cellar:0']});
   check('a record that already has the wings has the water; a plain one has not; junk is dropped',old.works.includes('flow')&&!none.works.includes('flow')&&junk.works.length===2,{old:old.works,none:none.works,junk:junk.works});
   await breathe();__lumen.leaveToTitle();__lumen.start('night');step(20);const night=[];for(const id of ['archive','aqueduct','depths']){__px.set({warp:{room:id,x:100,y:254}});step(4);night.push(S().works);}
-  check('the long night has the rooms as they were',night.every(w=>w===null),night.map(w=>w===null));
-  rel();for(const k of ['lumenfall.qa.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
+  check('(v5.0) at night they are the same rooms, and what was opened by day stands open',night.every(w=>w!==null)&&night[0].free[0]===true&&night[1].flow===true&&night[2].flow===true,night.map(w=>w&&[w.free,w.flow]));
+  rel();for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);
   return {pass:results.every(r=>r.pass),results,log};
 })()

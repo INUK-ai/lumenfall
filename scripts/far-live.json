@@ -19,5 +19,5 @@
   {"eval":"(()=>JSON.stringify({lit:__px.state().far.lit,done:__px.state().done,words:!document.getElementById('words').hidden,line:document.getElementById('words-line').textContent,cam:__px.state().cam}))()"},
   {"key":"KeyE"},{"wait":500},{"key":"KeyE"},{"wait":500},{"key":"KeyE"},{"wait":500},{"key":"KeyE"},{"wait":900},
   {"shot":"shots/fl_ending_live.png"},
-  {"eval":"(()=>{const r=JSON.stringify({ending:!document.getElementById('ending').hidden,title:document.getElementById('ending-title').textContent,stats:document.getElementById('end-stats').textContent});for(const k of ['lumenfall.qa.far.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return r;})()"}
+  {"eval":"(()=>{const r=JSON.stringify({ending:!document.getElementById('ending').hidden,title:document.getElementById('ending-title').textContent,stats:document.getElementById('end-stats').textContent});for(const k of ['lumenfall.qa.one.v1','lumenfall.qa.records.v1','lumenfall.qa.story.v1'])localStorage.removeItem(k);return r;})()"}
 ]
