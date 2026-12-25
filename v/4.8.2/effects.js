@@ -80,7 +80,9 @@ export function activeFx(){return live.length;}
 function blit(r,camX,camY,x0,y0,x1,y1,colorStyle,glowStyle){
   const C=frame.color,L=frame.light;let n=0;
   for(let y=y0;y<y1;y++)for(let x=x0,i=y*W+x0;x<x1;x++,i++){
-    const c=C[i],a=c>>>24;
+    let c=C[i];const a=c>>>24;
+    // (v4.8.1) the library's near-black: no stone here has an outline, and soot is the garden's own darkest stone
+    if((c&0xffffff)===0x22141a)continue;if((c&0xffffff)===0x120a0d)c=(c&0xff000000)|0x1e1809;
     if(a&&n<MAX){const o=n++*6;points[o]=x+camX;points[o+1]=y+camY;points[o+2]=1;points[o+3]=((c&255)<<16)|(c&0xff00)|((c>>>16)&255);points[o+4]=a/255;points[o+5]=0;}
   }
   if(n){r.fx.style(colorStyle);r.fx.points(points,n);}
