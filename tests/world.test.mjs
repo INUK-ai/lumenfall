@@ -176,7 +176,7 @@ test('v3.0: the far road has a home with a door to each of three gardens, and ea
   assert.equal(FAR.atrium.doors.every(d=>!d.requires&&!d.shortcut),true);
   for(const id of FAR_COURTS){
     const r=FAR[id];
-    assert.equal(r.doors.length,1);assert.equal(r.doors[0].to,'atrium');
+    const day=r.doors.filter(d=>!d.home);assert.equal(day.length,1);assert.equal(day[0].to,'atrium');   // (v4.9: one more is open for the hour of the last fire)
     assert.ok(topAt(r,r.checkpoint[0],r.checkpoint[1]),id+': the brazier stands on nothing');
     assert.ok(topAt(r,r.lighthouse[0],r.lighthouse[1]),id+': the lighthouse stands on nothing');
     assert.ok(topAt(r,r.lighthouse[0]-14,r.lighthouse[1]),id+': there is no room to stand before the lighthouse');
@@ -217,8 +217,19 @@ test('v3.0: every lantern of a far garden hangs over ground and is reached by a 
     assert.ok(topAt(r,bx+5,by+18)&&Math.abs(bx+5-r.checkpoint[0])<2,id+': the brazier is not where the keeper stands again');
   }
 });
+test('v4.9: a record left in a court that was laid out anew goes on by its brazier or its last lantern, not beside the lighthouse',()=>{
+  const old={room:'salt',visited:['atrium','salt'],checkpoint:[1000,254]};
+  for(const [room,lamps] of [['salt',[]],['salt',['salt:1']],['snow',[]],['snow',['snow:0']]]){
+    const s=sanitizeSave({...old,room,visited:['atrium',room],lamps},'far');assert.equal(s.room,room);assert.deepEqual(s.checkpoint,farSpawn({lamps},room),room+lamps);assert.equal(s.laid,2);
+    assert.deepEqual(sanitizeSave(s,'far').checkpoint,s.checkpoint,'and only once');
+  }
+  const now=sanitizeSave({...old,laid:2},'far');assert.equal(now.checkpoint[0],1000);
+});
 test('v3.0 (salt): every wall shelters ground, the door is sheltered, no pit is wider than a jump and a dash, and each leg fits into the still air',()=>{
-  const r=FAR.salt,ground=r.platforms.filter(p=>p.kind==='ground').sort((a,b)=>a.x-b.x);
+  // (v4.9) it is walked westward: read it from the other end
+  const S=FAR.salt,W=S.width,m=x=>W-x,r={platforms:S.platforms.map(p=>({...p,x:W-p.x-p.w})),breaks:S.breaks.map(([a,b])=>[W-b,W-a]).reverse(),spawn:[W-10-S.spawn[0]],checkpoint:[m(S.checkpoint[0])],lighthouse:[m(S.lighthouse[0])]};
+  assert.equal(S.wind,1,'the wind stands against the way');assert.equal(S.doors[0].side,'right');
+  const ground=r.platforms.filter(p=>p.kind==='ground').sort((a,b)=>a.x-b.x);
   for(let i=1;i<ground.length;i++)assert.ok(ground[i].x-(ground[i-1].x+ground[i-1].w)<=150,'a pit too wide for a jump and a dash');
   for(const [a,b] of r.breaks){assert.ok(b>a+40);assert.ok(ground.some(p=>a>=p.x-1&&b<=p.x+p.w),`the shelter ${a}..${b} is not over one floor`);}
   assert.ok(r.breaks[0][0]<=r.spawn[0]&&r.breaks[0][1]>r.checkpoint[0],'the door and the brazier are not behind the first wall');

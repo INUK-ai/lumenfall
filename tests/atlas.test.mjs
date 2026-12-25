@@ -73,3 +73,12 @@ test('the map in its two halves is the whole map',()=>{
   const chart=emptyChart();walk(chart,'day','atrium',400);const save=defaultSave('day'),o={mode:'day',chart,save,at:{id:'atrium',x:400,y:272}};
   const a=ink(),b=ink();drawAtlas(a.rect,o);drawAtlas(b.rect,{...o,part:'ground'});drawAtlas(b.rect,{...o,part:'marks'});assert.deepEqual([...a.px],[...b.px]);
 });
+test('v4.9: a map of the salt court made before it was turned about turns with it, once; no way is drawn that is shut by roots',()=>{
+  const W=roomsFor('far').salt.width,n=columnsOf(roomsFor('far').salt),old={v:1,seen:{atrium:0,salt:0b111},pins:[{r:'salt',k:'star',x:100,y:200},{r:'atrium',k:'star',x:100,y:200}],read:[]};
+  const c=sanitizeChart(old,'far',['atrium','salt']);
+  assert.equal(c.seen.salt,0b111*2**(n-3));assert.deepEqual(c.pins.map(p=>p.x),[W-100,100]);
+  assert.deepEqual(sanitizeChart(JSON.parse(JSON.stringify(c)),'far',['atrium','salt']),c,'and only once');
+  const all=Object.fromEntries(Object.entries(roomsFor('far')).map(([id,r])=>[id,fullMask(r)])),L=layoutOf('far').mint,px=[];
+  drawAtlas((x,y,w,h,col)=>px.push([x,y,w,h,col]),{mode:'far',chart:{...emptyChart(),seen:all},save:defaultSave('far'),part:'ground'});
+  assert.ok(!px.some(([x,,,,col])=>col===INK.way&&x>L.x+L.w+1&&x<L.x+L.w+12),'a passage out of the wall behind the lighthouse');
+});

@@ -4,7 +4,7 @@
  * what lies in a room or where to go next. What is worth coming back for, the keeper marks: four signs, set by hand.
  * Pure: no page, no clock. `drawAtlas` paints through a `rect(x,y,w,h,colour,alpha)` it is given.
  */
-import { ROOMS, PATHS, DEEP, HIGH, FAR, GARDEN, FLOOR, ROOM_HEIGHT, geometry, slabsOf, lidOf, awake } from './world.js';
+import { ROOMS, PATHS, DEEP, HIGH, FAR, GARDEN, FLOOR, ROOM_HEIGHT, geometry, slabsOf, lidOf, awake, homeward } from './world.js';
 
 export const MAP={w:456,h:180,scale:12,column:80,near:170};
 export const PIN_KINDS=['thorn','star','arrow','ring'],PIN_MAX=32;
@@ -43,23 +43,25 @@ export const columnsOf=room=>Math.ceil(room.width/MAP.column);
 export const fullMask=room=>2**columnsOf(room)-1;
 
 // ---- what the keeper has walked, and marked -------------------------------------------------------------------
-export const emptyChart=()=>({v:1,seen:{},pins:[],read:[]});
+export const emptyChart=()=>({v:1,laid:2,seen:{},pins:[],read:[]});
 /** A chart read back: only rooms this journey has been in, columns that exist, marks that lie in them. A room that was
  *  visited before there were charts is known whole. */
 export function sanitizeChart(raw,mode,visited){
   const G=roomsFor(mode),src=raw&&typeof raw==='object'?raw:{},seen={},pins=[];
+  // (v4.9) the salt court was turned about: what was walked and marked in it before turns with it (Gemini)
+  const turn=mode==='far'&&src.v===1&&src.laid!==2,about=m=>{let q=0;const n=columnsOf(G.salt);for(let i=0;i<n;i++)if(m>>i&1)q|=1<<n-1-i;return q;};
   for(const id of visited){
     if(!Object.hasOwn(G,id))continue;
     const m=src.seen&&typeof src.seen==='object'&&Object.hasOwn(src.seen,id)?src.seen[id]:null,full=fullMask(G[id]);
-    seen[id]=Number.isInteger(m)&&m>=0&&m<=full?m:src.v===1&&m===null?0:full;
+    seen[id]=Number.isInteger(m)&&m>=0&&m<=full?(turn&&id==='salt'?about(m):m):src.v===1&&m===null?0:full;
   }
   for(const p of Array.isArray(src.pins)?src.pins:[]){
     if(pins.length>=PIN_MAX||!p||typeof p!=='object'||!Object.hasOwn(seen,p.r)||!PIN_KINDS.includes(p.k)||!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
-    pins.push({r:p.r,k:p.k,x:Math.max(0,Math.min(G[p.r].width,Math.round(p.x))),y:Math.max(0,Math.min(ROOM_HEIGHT,Math.round(p.y)))});
+    pins.push({r:p.r,k:p.k,x:Math.max(0,Math.min(G[p.r].width,Math.round(turn&&p.r==='salt'?G.salt.width-p.x:p.x))),y:Math.max(0,Math.min(ROOM_HEIGHT,Math.round(p.y)))});
   }
   // the stones this keeper has read: 'room', or 'room+' once the same stone has something new to say
   const read=[...new Set(Array.isArray(src.read)?src.read.filter(v=>typeof v==='string'&&Object.hasOwn(seen,v.replace(/:\d+\+?$/,''))&&/^[a-z]+:\d+\+?$/.test(v)):[])];
-  return {v:1,seen,pins,read};
+  return {v:1,laid:2,seen,pins,read};
 }
 /** The keeper stands at x of a room: the columns about him are known from now on. True when one is new. */
 export function walk(chart,mode,id,x){
@@ -97,7 +99,7 @@ function waysOf(mode){
   const mouth=(id,d)=>{const b=L[id];return d.side==='left'?{x:b.x,y:b.y+fy,dx:-1,dy:0,wx:0}:d.side==='right'?{x:b.x+b.w,y:b.y+fy,dx:1,dy:0,wx:G[id].width-1}:
     {x:b.x+Math.round(d.x/S),y:d.side==='down'?b.y+b.h:b.y,dx:0,dy:d.side==='down'?1:-1,wx:d.x};};
   for(const id of Object.keys(L))for(const d of G[id].doors){
-    if(!L[d.to]||done.has(d.to+'>'+id))continue;done.add(id+'>'+d.to);
+    if(d.home||!L[d.to]||done.has(d.to+'>'+id))continue;done.add(id+'>'+d.to);
     const back=G[d.to].doors.find(e=>e.to===id);
     const from=mouth(id,d),to=back?mouth(d.to,back):L[d.to].y===L[id].y?{x:L[d.to].x,y:L[d.to].y+fy,dx:-1,dy:0,wx:0}:{x:L[d.to].x+L[d.to].w-8,y:L[d.to].y+L[d.to].h,dx:0,dy:1,wx:G[d.to].width-90};   // (a way that cannot be walked back has no mouth of its own there)
     out.push({a:id,b:d.to,from,to,shut:d.shortcut||null,back:!!back,crack:d.crack!==undefined?`${id}:${d.crack}`:back?.crack!==undefined?`${d.to}:${back.crack}`:null});
@@ -115,7 +117,7 @@ export function wayPath(w){
 }
 /** The roof is drawn by hand: it steps down 1 to 3 px at the corners and in long uneven runs, never over a shaft. */
 export function roofOf(room,b){
-  const up=room.doors.filter(d=>d.side==='up').map(d=>[Math.floor(d.at[0]/MAP.scale)-1,Math.ceil(d.at[1]/MAP.scale)+1]),out=[];let h=0,run=0,n=room.seed>>>0;
+  const up=[...room.doors.filter(d=>d.side==='up').map(d=>d.at),...room.roof?[room.roof]:[]].map(a=>[Math.floor(a[0]/MAP.scale)-1,Math.ceil(a[1]/MAP.scale)+1]),out=[];let h=0,run=0,n=room.seed>>>0;
   const next=()=>(n=(Math.imul(n^n>>>15,2246822519)+0x9e3779b9)>>>0)/2**32;
   for(let x=0;x<b.w;x++){
     if(run--<=0){run=3+Math.floor(next()*9);h=Math.floor(next()*3);}
@@ -165,7 +167,7 @@ function drawGround(rect,mode,chart,save){
     };
     const open=(mx,my)=>mx>=0&&mx<b.w&&my>=roof[mx]&&my<b.h&&!solid(mx*S+S/2,my*S+S/2);
     for(let my=0;my<b.h;my++){let from=-1;for(let mx=0;mx<=b.w;mx++){const on=mx<b.w&&open(mx,my)&&inside(mx,my);if(on&&from<0)from=mx;else if(!on&&from>=0){rect(b.x+from,b.y+my,mx-from,1,fill,1);from=-1;}}}
-    const holeUp=mx=>room.doors.some(d=>d.side==='up'&&mx*S+S/2>=d.at[0]&&mx*S+S/2<=d.at[1]);
+    const holeUp=mx=>room.roof&&mx*S+S/2>=room.roof[0]&&mx*S+S/2<=room.roof[1]||room.doors.some(d=>d.side==='up'&&mx*S+S/2>=d.at[0]&&mx*S+S/2<=d.at[1]);
     for(let mx=0;mx<b.w;mx++){
       if(!known(mx))continue;
       if(!holeUp(mx)){const t=roof[mx],n=Math.max(t,Math.min(b.h,roof[mx-1]??t),Math.min(b.h,roof[mx+1]??t));rect(b.x+mx,b.y+t,1,n-t+1,INK.edge,.9);}
@@ -175,7 +177,7 @@ function drawGround(rect,mode,chart,save){
         if(top)rect(b.x+mx,b.y+my,1,2,INK.floor,1);else if((side||under)&&!open(mx,my-2))rect(b.x+mx,b.y+my,1,1,INK.edge,1);
       }
     }
-    const wall=(mx,side)=>{if(!known(mx))return;const door=room.doors.some(d=>d.side===side),h=Math.round(FLOOR/S),t=roof[mx];rect(b.x+mx,b.y+t,1,(door?h-5:h)-t,INK.edge,.9);};
+    const wall=(mx,side)=>{if(!known(mx))return;const door=room.doors.some(d=>d.side===side&&(d.home===undefined||mode==='far'&&d.home===homeward(save))),h=Math.round(FLOOR/S),t=roof[mx];rect(b.x+mx,b.y+t,1,(door?h-5:h)-t,INK.edge,.9);};
     wall(0,'left');wall(b.w-1,'right');
     for(const p of geo){
       if(!p.oneWay)continue;

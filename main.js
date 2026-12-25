@@ -1081,10 +1081,28 @@ function updateGloom(e,dt){
     if(!far)wall('moth',2,'나방은 켜진 등불과 쉼터 곁에 오지 못해요');
   }
 }
+/** (v4.9, docs/decisions/0039) The road home is dropped into from the court that is left through its floor. */
+const dropsIn=(target,from)=>!!target.roof&&!!WORLD[from]?.doors.some(d=>d.side==='down');
+/** (v4.9) The last of the way in: from the edge, or out of the hole, to where the keeper stands. {x, dir, t, rise} or {fall, t}. */
+let arrive=null,dropping=false;
+function led(input){
+  const A=arrive;if(!A)return input;
+  A.t-=1/60;
+  if(A.fall){                                                        // out of the roof straight down onto the step: a key held since before the fall is heard again once they stand
+    const a=input.axisX();A.key??=a;if(hero.grounded&&!A.stood){A.stood=true;A.t=.25;}
+    if(!A.key||a!==A.key||A.t<=0||input.pressed('jump')){arrive=null;return input;}
+    const still=Object.create(input);still.axisX=()=>0;return still;
+  }
+  const past=(A.x-hero.body.x-5)*A.dir<=0;
+  if(A.rise&&hero.grounded&&A.t<A.over){A.rise=false;A.t=.6;holdBack(.9);}   // (over the lip: a key still held does not lead back down)
+  if(A.t<=0||!A.rise&&(past||!hero.grounded||input.axisX()===-A.dir)){arrive=null;return input;}
+  const keys=Object.create(input);keys.axisX=()=>A.rise?past?0:A.dir:A.dir;return keys;
+}
 function chooseSpawn(id,from){
   const target=WORLD[id];
   if(!from&&save.room===id)return save.checkpoint;
   if(far&&WORLD[from]?.way)return [27,FLOOR-18];                     // (v3.9) the road home runs one way: in from the west
+  if(dropsIn(target,from))return [(target.roof[0]+target.roof[1])/2-5,FLOOR-18];
   const d=target.doors.find(d=>d.to===from);
   return d?[d.land[0]-5,d.land[1]-18]:target.spawn;
 }
@@ -1102,22 +1120,26 @@ function loadRoom(id,from=null,position=null){
   setGroundProbe((x,y)=>{const g=map.groundBelow(x,y,120);let best=g;const R=works&&works.raft&&works.raft.solid;if(R&&x>=R.x&&x<R.x+R.w&&R.y>=y-1&&R.y<=y+120&&!(best<=R.y))best=R.y;for(const s of works?works.stones:[])if(s.open>0&&x>=s.x-12&&x<s.x+12&&s.y>=y-1&&s.y<=y+120&&!(best<=s.y))best=s.y;for(const s of lid?[...slabs,lid]:slabs)if(x>=s[0]&&x<s[0]+s[2]&&s[1]>=y-1&&s[1]<=y+120&&!(best<=s[1]))best=s[1];return best;});
   stomp=0;stompT=0;stompLag=0;seeds=[];chimeHum=.4;dropToll();curtain=0;gliding=false;glideAge=0;windIn=.3;trialView=false;sealFall=9;windNear=null;leafGrace=0;
   trial=room.windchimes&&!night&&!sealFree(room,id,save)?createTrial():null;chimeHit=(room.windchimes||[]).map(()=>-1);chimeAge=chimeHit.map(()=>99);
-  const spawn=position||chooseSpawn(id,from),came=!position&&from?room.doors.find(d=>d.to===from)||(room.way||WORLD[from]?.way?{side:'left'}:null):null;
+  const spawn=position||chooseSpawn(id,from),came=!position&&from?room.doors.find(d=>d.to===from)||(dropsIn(room,from)?{side:'up',top:40}:room.way||WORLD[from]?.way?{side:'left'}:null):null;
   pits=pitsOf(room);wayNear=null;wayTold=0;
   // the way one came by stays shut until the keeper has let go of it (or stands on ground), or a held key would throw
   // them back and forth between two rooms
   wayShut=came?came.side:'';
-  const from0=came&&came.side==='up'?Math.max(12,spawn[1]-140):spawn[1];   // (dropped in from above: they fall into the room)
-  hero=createPlatformer(world,spawn[0],from0,{feel:{BODY_W:10,BODY_H:18,RUN_MAX:150,RUN_ACCEL:1500,RUN_DECEL:1800,RUN_TURN:2100,JUMP_SPEED:300,GRAVITY:950,COYOTE_TIME:.11,INPUT_BUFFER:.12,MAX_FALL:330,STEP_UP:1,...SWIM},onEvent(type,e){
+  // (v4.9) and out of the way itself: in at the edge, out of the opening in the roof, up through the hole
+  const rises=!!came&&came.side==='down',dir=!came||came.side==='up'?0:rises?Math.sign(came.land[0]-came.x):came.side==='left'?1:-1;
+  const in0=!dir?spawn[0]:rises?came.x-5:dir>0?(came.to?4:WALL+2):room.width-14,from0=!came?spawn[1]:rises?FLOOR+8:came.side==='up'?Math.max(2,came.top-42):spawn[1];
+  arrive=dir?{x:spawn[0]+5,dir,t:rises?1.2:.6,over:1.1,rise:rises}:came?{fall:true,t:2}:null;
+  dropping=!!room.way&&!!came&&came.side==='up';
+  hero=createPlatformer(world,in0,from0,{feel:{BODY_W:10,BODY_H:18,RUN_MAX:150,RUN_ACCEL:1500,RUN_DECEL:1800,RUN_TURN:2100,JUMP_SPEED:300,GRAVITY:950,COYOTE_TIME:.11,INPUT_BUFFER:.12,MAX_FALL:330,STEP_UP:1,...SWIM},onEvent(type,e){
     if(type==='water'&&works&&works.water&&entered>.1&&e.speed>70){audio.play(e.on?'works-in':'works-out');for(const c of [0xc9ecd6,0x8eaa8a])burst(e.x,works.water.s-1,c,e.on?7:4);}
     if(type==='jump'){jumpedOff=true;audio.play('jump');burst(e.x,e.y,COLORS.mint,5);}
     if(type==='land'&&e.speed>100){audio.play('land');burst(e.x,e.y,0x92aa88,5);if(e.hard)trauma=.7;if(living)living.impact(e.x,e.y,22,e.speed);}
   }});
-  hero.facing=came?(came.side==='left'?1:came.side==='right'?-1:came.side==='down'?-1:lastFacing):from?(spawn[0]<room.width/2?1:-1):1;
+  hero.facing=came?(came.side==='left'?1:came.side==='up'?lastFacing:dir):from?(spawn[0]<room.width/2?1:-1):1;
   if(came){                                                          // the step, the fall or the leap that brought them goes on
-    if(came.side==='left')hero.vx=130;else if(came.side==='right')hero.vx=-130;else if(came.side==='up')hero.vy=170;else hero.vy=-190;
+    if(came.side==='left')hero.vx=130;else if(came.side==='right')hero.vx=-130;else if(came.side==='up')hero.vy=170;else hero.spring(300);
   }
-  thrownBack=0;if(came&&came.side==='down')holdBack(.9);              // (out of a shaft, beside the hole it leads down by: the map bot)
+  thrownBack=0;
   hero.body.updateContacts();
   hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.facing=hero.facing;hero.anim.grounded=hero.body.onGround;
   resetExplorer(hero.body.x+5,hero.body.y+18,hero.facing);
@@ -1145,7 +1167,7 @@ function loadRoom(id,from=null,position=null){
   syncGems();wakeAge=night?(darkTarget>0?-1:999):save.ended?999:-1;finale=null;
   vision=null;homing=null;echo=null;storySig=-1;echoGlow=0;echoVis=night&&darkTarget>0?0:1;memFlash=null;syncStory();echoFace=echo&&spawn[0]<echo.x?-1:1;
   // the lanterns and the belfry's bell are lifted out of the baked layers there, so that a cut can set them swinging
-  living=createLiving(room,{asleep:night&&darkTarget>0,play:art.baked.buffers.play,wall:art.baked.buffers.wall,night,lit:lampLit,slabs});
+  living=createLiving(room,{asleep:night&&darkTarget>0,play:art.baked.buffers.play,wall:art.baked.buffers.wall,night,lit:lampLit,slabs});if(far)living.gate(d=>canEnter(d,save));
   lampHit=room.lamps.map(()=>-1);lampAge=room.lamps.map((_,i)=>!night||lampLit[i]?99:0);
   const random=rng(room.seed*19);
   motes=Array.from({length:28},(_,i)=>({x:random()*room.width,y:30+random()*230,phase:random()*6.28,speed:3+random()*8,parallax:[.18,.42,.72,1][i%4],tier:i%4}));
@@ -1212,14 +1234,14 @@ function ways(input){
   wayTold=Math.max(0,wayTold-1);
   const open=d=>d&&!busy&&canEnter(d,save),meant=s=>ax===s||dash>0&&hero.facing===s,stop=x=>{b.place(x,b.y);hero.vx=0;if(dash>0)dash=0;};
   const wetWay=!!L&&drowned(L);
-  const lo=L?(canEnter(L,save)&&!wetWay?2:WALL+4):WALL,hi=room.width-10-(E?(canEnter(E,save)?2:WALL+4):WALL);
+  const bar=d=>d.home===undefined?WALL+4:26,lo=L?(canEnter(L,save)&&!wetWay?2:bar(L)):WALL,hi=room.width-10-(E?(canEnter(E,save)?2:bar(E)):WALL);   // (26: the roots are thicker than a grille)
   if(b.x<=lo){if(open(L)&&!wetWay&&wayShut!=='left'&&meant(-1)&&hurt<=1.2){travel(leadsTo(L));return;}if(b.x<lo)stop(lo);if(L&&ax<0&&!wetWay)shutWay(L);}
-  else if(b.x>=hi){if(open(E)&&wayShut!=='right'&&meant(1)&&(hurt<=1.2||room.way)){travel(E.to);return;}if(b.x>hi)stop(hi);if(E&&ax>0)shutWay(E);}
+  else if(b.x>=hi){if(open(E)&&wayShut!=='right'&&meant(1)&&(hurt<=1.2||room.way)){travel(leadsTo(E));return;}if(b.x>hi)stop(hi);if(E&&ax>0)shutWay(E);}
   if(toBeacon&&chase&&b.x<chase.x+4)stop(chase.x+4);                  // (home, the dark stands at the west arch and gives way to no one)
   const mid=b.x+5,feet=b.y+18;
   for(const p of pits)if(mid>p.x&&mid<p.x+p.w){
     if(!p.way){if(feet>FLOOR+THORN_TOUCH&&!(works&&works.water))damage(b.x,true);}
-    else if(feet>ROOM_HEIGHT-4){if(open(p.way))travel(p.way.to);else if(!busy)damage(b.x,true);}
+    else if(feet>ROOM_HEIGHT-4){if(open(p.way))travel(leadsTo(p.way));else if(!busy)damage(b.x,true);}
     break;
   }
   if(feet>ROOM_HEIGHT+8&&!busy&&!pits.some(p=>mid>p.x&&mid<p.x+p.w))damage(b.x,true);   // under the floor where there is no hole: never a way, always set back
@@ -1246,7 +1268,8 @@ const WAY_MARK={left:'←',right:'→',up:'↑',down:'↓'};
 function shutWay(d){
   if(canEnter(d,save))return;                                         // (an open side one is only held back from for a moment says nothing: Gemini)
   if(wayTold||toastTime)return;wayTold=240;audio.play('deny');
-  if(d.shortcut==='leaf')notify('ANOTHER WAY, ANOTHER TIME','닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있지만, 두 번의 도약보다 높아요.':'얼어붙은 창틀에 잎 모양 자국이 비어 있어요.',3);
+  if(d.home!==undefined)notify('ANOTHER WAY, ANOTHER TIME','뿌리가 막은 길',d.home?'굵은 뿌리들이 아직 서로를 붙들고 있어요.':'지나온 길을 뿌리들이 덮었어요.',3);
+  else if(d.shortcut==='leaf')notify('ANOTHER WAY, ANOTHER TIME','닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있지만, 두 번의 도약보다 높아요.':'얼어붙은 창틀에 잎 모양 자국이 비어 있어요.',3);
   else notify('ANOTHER WAY, ANOTHER TIME','잠긴 수문','녹슨 문 한가운데 물결 모양 자국이 비어 있어요.',3);
 }
 /** A key still held toward the nearest hole does not lead into it for a moment: after the thorns, and out of a shaft. */
@@ -1430,7 +1453,7 @@ function updatePrompt(){
     else if(lampNear)text=shardsHeld(save)>0?`${kb('attack')}뛰어올라 칼날로 등불 깨우기 · ✧ 1`:'꺼진 등불 · 깨우려면 빛 조각이 필요해요';
   }
   if(!text&&wayNear&&!toastTime&&!duel&&!drowned(wayNear)){                             // a way out: its name and which way, no key
-    const d=wayNear,m=WAY_MARK[d.side],n=canEnter(d,save)?(homeward(save)&&room.lighthouse?WORLD[WAY_HOME[0]].name:nameOf(d.to,d.label)):d.shortcut==='leaf'&&!save.seals.includes('leaf')?'◇ 잎의 인장으로 열리는 지붕창':d.shortcut&&d.shortcut!=='leaf'?'◇ 물결의 인장으로 열리는 수문':(d.requires==='glide'?'잎새 활공으로 오르는 길 · ':'새벽의 날개로 오르는 길 · ')+d.label;
+    const d=wayNear,m=WAY_MARK[d.side],n=canEnter(d,save)?(homeward(save)&&room.lighthouse?WORLD[WAY_HOME[0]].name:nameOf(d.to,d.label)):d.home!==undefined?'◇ 뿌리가 막은 길':d.shortcut==='leaf'&&!save.seals.includes('leaf')?'◇ 잎의 인장으로 열리는 지붕창':d.shortcut&&d.shortcut!=='leaf'?'◇ 물결의 인장으로 열리는 수문':(d.requires==='glide'?'잎새 활공으로 오르는 길 · ':'새벽의 날개로 오르는 길 · ')+d.label;
     text=`<span class="way">${d.side==='right'?n+' '+m:m+' '+n}</span>`;
   }
   if(text!==lastPrompt){$('prompt').innerHTML=text;$('prompt').hidden=!text;lastPrompt=text;}
@@ -1447,7 +1470,7 @@ function simulate(dt,input){
   // the next one R.whiff after its press, and a press inside that time is dropped, not kept for later
   const F=foe();
   // (v3.7) down and a cut in the air is the stomp: it is asked before the cut, and never in the night (it is not known there)
-  if(!stomp&&dash<=0&&attack<=0&&!hero.grounded&&!hero.swimming&&!F&&input.down('down')&&input.pressed('attack')&&can(save,'stomp')){stomp=1;stompT=0;hero.vx=0;hero.vy=0;audio.play('stomp-draw');input.consume('attack');}
+  if(!stomp&&dash<=0&&attack<=0&&!hero.grounded&&!hero.swimming&&!F&&!arrive?.rise&&input.down('down')&&input.pressed('attack')&&can(save,'stomp')){stomp=1;stompT=0;hero.vx=0;hero.vy=0;audio.play('stomp-draw');input.consume('attack');}
   if(!stomp&&input.pressed('attack')&&attack<=0&&dash<=0&&(!F||swingReady(F,F.t-swingAt,swingHit,misses))){const cut=lastCut=nextCut();setCut(cut);attack=.25;attackSerial++;audio.play(CUT_SOUND[cut]);spawnFx(cut,hero.body.x+5,hero.body.y+18,hero.facing<0);if(F){misses=nextMisses(F,F.t-swingAt,swingHit,misses);swingAt=F.t;swingHit=false;whiffed=false;bladeGlint=0;tugHeard=false;}}
   // (the design bot) pressed while it is heavy, the blade answers: its point stirs and falls back; heard once a miss
   else if(F&&bladeHeavy&&input.pressed('attack')){bladeTug=.16;if(!tugHeard){tugHeard=true;audio.play('heft');}}
@@ -1460,7 +1483,8 @@ function simulate(dt,input){
   if(night){
     // The keeper's light. Shards still carried widen it; a dash or a cut pulls it in for a moment; standing still
     // lets it open. It closes faster than it opens. The room's own darkness eases toward what its lanterns leave.
-    roomClock+=dt;
+    if(dropping&&(hero.grounded||hero.body.y>FLOOR))dropping=false;
+    if(!dropping)roomClock+=dt;                                      // (the road home begins under the feet, not in the fall: Gemini)
     if(dash>0||attack>0)strain=.55;else strain=Math.max(0,strain-dt);
     calm=hero.grounded&&Math.abs(hero.vx)<8&&strain<=0?calm+dt:0;
     const want=duel&&!duel.done?BEACON_SIGHT[duel.d.beacon]:far?(46+.9*ember)*(chase&&chase.touch?.75:1):(strain>0?46:calm>=.35?92:78)+8*Math.min(8,shardsHeld(save));   // (in the duel the beacon's steps set it: the art bot)   // (the far road: the narrowing world is the warning, the design bot)
@@ -1469,8 +1493,8 @@ function simulate(dt,input){
     if(afterglow>0){afterglow=Math.max(0,afterglow-dt);hero.feel.RUN_MAX=afterglow>0?180:150;}
   }
   if(hero.swimming&&input.pressed('dash')&&can(save,'dash')&&dashCool<=0){dashCool=.3;audio.play('works-wet');burst(hero.body.x+5,hero.body.y+8,0x8eaa8a,5);}
-  if(!stomp&&input.pressed('dash')&&can(save,'dash')&&dashCool<=0&&!dashUsed){
-    dashFrom=true;dash=.2;dashCool=afterglow>0?.3:.55;dashUsed=true;hero.vy=0;if(input.axisX())hero.facing=Math.sign(input.axisX());audio.play('dash');burst(hero.body.x+5,hero.body.y+10,COLORS.mint,12);
+  if(!stomp&&!arrive?.rise&&input.pressed('dash')&&can(save,'dash')&&dashCool<=0&&!dashUsed){
+    dashFrom=true;arrive=null;dash=.2;dashCool=afterglow>0?.3:.55;dashUsed=true;hero.vy=0;if(input.axisX())hero.facing=Math.sign(input.axisX());audio.play('dash');burst(hero.body.x+5,hero.body.y+10,COLORS.mint,12);
   }
   const dashing=dash>0;dashTick=dashing;if(dashing)dashAge=0;
   if(works)worksTick(dt,dashing,dashFrom);else wingbeat=false;
@@ -1492,7 +1516,7 @@ function simulate(dt,input){
     if(input.pressed('jump')&&!hero.grounded&&(jumpedOff||airTicks>7)&&!airJump&&can(save,'double')){
       airJump=true;hero.vy=-315;input.consume('jump');wingbeat=true;audio.play('double');burst(hero.body.x+5,hero.body.y+18,COLORS.mint,14);
     }
-    const from=hero.body.x;glideTick(dt,input);hero.update(dt,heard(works,hero,input));
+    const from=hero.body.x;glideTick(dt,input);hero.update(dt,heard(works,hero,led(input)));
     if(stompLag>0&&hero.grounded){hero.body.place(from,hero.body.y);hero.vx=0;}
     if(thrownBack>0){thrownBack-=dt;if((holeAt-from)*input.axisX()<=0||input.pressed('jump'))thrownBack=0;else{hero.body.place(from,hero.body.y);hero.vx=0;}}
   }
@@ -1510,8 +1534,9 @@ function simulate(dt,input){
     if(x<lo||x>hi){hero.body.place(x<lo?lo:hi,hero.body.y);hero.vx=x<lo?Math.max(0,hero.vx):Math.min(0,hero.vx);if(dash>0)dash=0;}
   }
   explorer.update(dt,hero.anim);
-  poseExplorer(attack,dashing,time,dt,hurt>1.2,stomp>0||stompLag>.05,gliding);followCut();
+  poseExplorer(attack,dashing,time,dt,hurt>1.2,stomp>0||stompLag>.05,gliding,hero.vx);followCut();
   slabTick(dt);if(room.winds||trial)updraftTick(dt);if(room.windchimes&&!night)trialTick(dt);
+  if(far)living.gate(d=>canEnter(d,save));
   living.update(dt,hero.body,hero.vx,hero.vy,cam);
   for(let i=0;i<lampAge.length;i++)if(!night||lampLit[i])lampAge[i]+=dt;
   // A grounded point becomes a near-bank rescue only when the entire body is on a broad ledge.
@@ -2005,7 +2030,7 @@ function render(r){
       !bladeHeavy&&!swingHit&&whiffed&&nextMisses(F,F.t-swingAt,false,misses)?1-(F.t-swingAt-weight(F,misses))/DUEL_HEAVY.calm:0);
   }
   drawLantern(r,night?sight:0,truth||!(started&&hurt>1&&Math.floor(hurt*20)%2===0));   // (Gemini: no lantern left alone in the air while the keeper blinks)
-  if(far&&(room.lighthouse||homeward(save))&&darkTarget>0)drawEmber(r,ember,t,gustState>0&&!inLee);   // (the flame leans from the second of warning on: a keeper in the open can see what is coming)
+  if(far&&(room.lighthouse||homeward(save))&&darkTarget>0)drawEmber(r,ember,t,gustState>0&&!inLee?room.wind||-1:0);   // (the flame leans from the second of warning on: a keeper in the open can see what is coming)
   if(works)drawWater(r,works,t);                                      // (before the keeper and what has gone under, behind the front grass)
   living.draw(r,1);living.sync(r);
   if(scrap&&scrap.room===currentRoom&&night&&!far&&!save.ended)drawScrap(r,scrap,t);   // (until the dawn; after the front grass: the art bot)
@@ -2299,13 +2324,13 @@ function toggleMap(value=!mapOpen){
 const FAR_SWIFT=270;                                                 // "the early step": the three lighthouses and the road home (v3.9; 210 s to the third lighthouse before)
 const FARVIEW={get lit(){return darkTarget<=0;},get gust(){return gustState;},get clock(){return roomClock;},get gave(){return stoneGave;},get cold(){return stoneCold;},get bush(){return bushHp;},get age(){return lightAge;},get ember(){return ember;}};
 /** The wind of the salt court and of the road home: 2 s of still air, 1 s in which everything leans (the warning), 2 s of
- *  wind from the right. Behind a wall it passes overhead; anywhere else it pushes the keeper back. @returns whether it does */
+ *  wind from the right (v4.9: in the salt court, which is walked westward, from the left). Behind a wall it passes overhead; anywhere else it pushes the keeper back. @returns whether it does */
 function windTick(dt,hx){
   const ph=roomClock%EMBER.gustCycle,was=gustState;
   gustState=ph>=EMBER.gustCycle-EMBER.gustBlow?2:ph>=EMBER.gustCycle-EMBER.gustBlow-EMBER.gustLead?1:0;
   if(gustState!==was)audio.play(gustState===2?'gust-blow':gustState===1?'gust-rise':'gust-fall');
   inLee=room.breaks.some(([a,b])=>hx>=a&&hx<b);exposed=gustState===2&&!inLee;
-  if(exposed){hero.body.moveX(-EMBER.gustPush*dt,()=>{});hero.body.updateContacts();hero.anim.x=hero.body.x+5;}   // (to lean out of the still air into it costs as much as to stand in it: free, no one would ever have to wait. Tried in v3.9 for the map bot: the blind bot walked through)
+  if(exposed){hero.body.moveX((room.wind||-1)*EMBER.gustPush*dt,()=>{});hero.body.updateContacts();hero.anim.x=hero.body.x+5;}   // (to lean out of the still air into it costs as much as to stand in it: free, no one would ever have to wait. Tried in v3.9 for the map bot: the blind bot walked through)
   return exposed;
 }
 /** (v3.9, docs/decisions/0027) The way home. The dark comes from behind (chase.js); the wind, the snow and the mist of the
@@ -2328,7 +2353,7 @@ function wayTick(dt){
   if(!homeward(save)){                                               // the beacon burns: the dark draws back out of the west arch
     chase.x-=90*dt;chase.touch=false;ember=EMBER.full;syncEmber();if(chase.x<-60)chase=null;return;
   }
-  if(transitionTime>0){curtains(hero.body.x+5,hero.body.y+9);syncEmber();return;}   // (a curtain is shut from the first step: the map bot)
+  if(transitionTime>0||dropping){curtains(hero.body.x+5,hero.body.y+9);syncEmber();return;}   // (a curtain is shut from the first step: the map bot)
   const hx=hero.body.x+5,hy=hero.body.y+9,feet=hero.body.y+18,home=!room.way;
   for(let i=0;i<answerAge.length;i++)if(answerAge[i]>=0)answerAge[i]+=dt;
   if(home){stepChase(chase,hx,dt,{gentle:save.gentle,stop:CHASE.homeX});chase.touch=false;syncEmber();return;}

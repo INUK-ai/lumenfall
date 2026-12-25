@@ -137,7 +137,7 @@ const SWING={b:0,c:0,nu:0,nv:0,fb:0,fc:0,fu:0,fv:0,gu:0,gv:0,lu:0,lv:0,k:0,t:-1,
 // The keeper's rig: gait, crouch, cuts, reach. What is seen of the keeper is drawn over its joints (keeper.js, v4.2).
 export const explorer=createHero({
   H:Math.max(26,FACE_MIN_H),skin:VOID,top:TUNIC,outline:0x15282b,head:.29,build:1.05,hem:.31,
-  states:{runSpeed:150,half:.22,stance:.3,lift:.14,kick:.3,anticipate:1,release:2,apex:105,land:6,hardVy:330,squash:.65,blend:4,breath:3.2},
+  states:{runSpeed:150,half:.3,stance:.27,lift:.14,kick:.3,anticipate:1,release:2,apex:105,land:6,hardVy:330,squash:.65,blend:4,breath:3.2},
   ground:(x,y)=>(groundProbe?groundProbe(x,y):NaN),
 });
 // ---- what the hands and the trunk do on top of the rig's own states. Numbers are rest-space px for a 30 px figure
@@ -145,7 +145,8 @@ export const explorer=createHero({
 const WAS=new Float64Array(2),HANGS={dash:false,glide:false,hurt:false,cut:false};
 const HAND=new Float64Array(2),LANTERN={x:NaN,d:0,v:0},LIGHT_OBJ={x:0,y:0,color:LAMP,intensity:.55,radius:40,kind:'spark',gi:0,name:'explorer'};
 const AIR={rise:[6,6.5,-3,-1],apex:[5.5,5.5,-3.5,2],fall:[3,3,-2.5,1]},STEP=new Float64Array([2.5,0,-2.5,0]);   // (v4.5) the feet in the air: one knee leads, the other leg is left behind, both reach for the ground
-const W={vx:0,air:0,glide:0,dive:0,dash:0,dashT:0,hurt:0,fall:0,run:0,feet:false},FAR=new Float64Array([9.5,17]);
+const EASE=new Float64Array(5),FEET=new Float64Array(4);                 // (v4.9) where the feet were drawn last, where they were when the pose changed hands, and how much of that is left
+const W={push:0,brake:0,last:0,mode:0,vx:0,air:0,glide:0,dive:0,dash:0,dashT:0,hurt:0,fall:0,run:0},FAR=new Float64Array([9.5,17]);
 // where the lantern is carried in each state: at the waist, higher in the air, never down at the shins
 const CARRY={idle:[9.5,17],run:[10.5,17.5],anticipate:[9.5,16],rise:[9.5,18.5],apex:[9.5,18.5],fall:[9,19.5],land:[10,15.5],climb:[4,18]};
 const toward=(v,to,step)=>(v<to?Math.min(to,v+step):Math.max(to,v-step));
@@ -157,7 +158,7 @@ function reachFor(R,i,u,v){
 }
 /** Put the explorer down somewhere new (a room entry, a rescue): no pose, swing or lantern lag is carried over. */
 export function resetExplorer(x,y,facing){
-  restT=-1;SWING.t=-1;SWING.k=0;SWING.last=0;SWING.b=SWING.c=SWING.fb=SWING.fc=0;W.vx=W.air=0;STEP[0]=2.5;STEP[2]=-2.5;STEP[1]=STEP[3]=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dashT=W.glide=W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=9.5;FAR[1]=17;
+  restT=-1;W.push=W.brake=W.mode=EASE[4]=0;W.last=-1;SWING.t=-1;SWING.k=0;SWING.last=0;SWING.b=SWING.c=SWING.fb=SWING.fc=0;W.vx=W.air=0;STEP[0]=2.5;STEP[2]=-2.5;STEP[1]=STEP[3]=0;LANTERN.x=NaN;LANTERN.d=0;LANTERN.v=0;W.dashT=W.glide=W.dive=W.dash=W.hurt=W.fall=W.run=0;FAR[0]=9.5;FAR[1]=17;
   explorer.reset(x,y,facing);resetKeeper(facing);WAS[0]=x;WAS[1]=y;poseExplorer(0,false,0,1/60,false);
 }
 /**
@@ -169,16 +170,24 @@ export function resetExplorer(x,y,facing){
 let restT=-1;
 /** (v4.5) At a lantern the keeper bows to it for a moment: down in seven ticks, held, up again. */
 export function restPose(){restT=0;}
-export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,glide=false){
+export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,glide=false,vx=0){
   const R=explorer.R,P=R.pose,J=R.J,s=R.H/30,state=explorer.states.state;
   W.glide=toward(W.glide,glide?1:0,dt/(glide?.16:.12));W.dashT=dashing?W.dashT+dt:W.dash>0?W.dashT:0;
   W.dive=toward(W.dive,dive?1:0,dt/(dive?.05:.09));W.dash=toward(W.dash,dashing?1:0,dt/(dashing?.05:.067));W.hurt=toward(W.hurt,hurt?1:0,dt/(hurt?.05:.067));
   W.fall=toward(W.fall,state==='fall'?1:0,dt/.067);W.run=toward(W.run,state==='run'?1:0,dt/.1);
   const wd=smooth(W.dash),wh=smooth(W.hurt),wf=smooth(W.fall),carry=CARRY[state]||CARRY.idle,ph=(explorer.states.phase||0)*Math.PI*2;
   FAR[0]=toward(FAR[0],carry[0],dt*30);FAR[1]=toward(FAR[1],carry[1],dt*30);
-  let fu=FAR[0]+W.run*.8*Math.sin(ph),fv=FAR[1]+W.run*.6*Math.sin(ph*2);       // the lantern hand, with the bounce of the stride
+  let fu=FAR[0]+W.run*(1.9*Math.cos(2*ph-1)+.5*Math.sin(ph)),fv=FAR[1]-W.run*1.1*Math.cos(2*ph-1.6);       // the lantern hand, with the bounce of the stride
   let nu=J.handU[0]/s,nv=J.handV[0]/s,nw=0;                                       // the free hand: where the rig left it, and how much is ours
+  // (v4.9, docs/decisions/0040) weight. Off the mark the keeper throws the trunk forward and then rights it; to stop they
+  // lean back over a foot set ahead; the stride sinks on each foot and floats between two
+  const gait=state==='run'&&!dashing,speed=Math.abs(vx),gain=W.last<0?0:speed-W.last,sink=Math.cos(2*ph-1);W.last=speed;
+  if(gait&&gain>12&&speed<140)W.push=1;else W.push=toward(W.push,0,dt/.26);
+  if(!dashing&&!AIR[state]&&gain<-12&&state!=='anticipate')W.brake=1;else W.brake=toward(W.brake,0,dt/(speed>60?.09:.2));
   P.bow+=.08*W.run;
+  if(gait){P.bob=Math.round(-2*sink*W.run*Math.min(1,speed/120));P.bow+=.05*sink*W.run+.26*smooth(W.push);P.crouch+=1.2*smooth(W.push);}
+  if(dashing)P.bob=0;
+  {const b=smooth(W.brake)*(AIR[state]||attackLeft>0?0:1);P.bow-=.34*b;P.crouch+=2.4*b;}
   // (v4.5) the dip before a leap was a third of the keeper's height for one tick; on the run the stride goes straight into it
   if(state==='anticipate'){const deep=Math.abs(W.vx)>60?1.2:3;P.crouch=Math.min(P.crouch,deep*s);P.sy=Math.max(P.sy,.94);}
   if(restT>=0){
@@ -217,16 +226,21 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
     P.bow=mix(P.bow,.34,wv);P.crouch=mix(P.crouch,3,wv);nu=mix(nu,4.5,wv);nv=mix(nv,10,wv);nw=Math.max(nw,wv);fu=mix(fu,-3,wv);fv=mix(fv,21,wv);
     if(dive){SWING.k=1;SWING.th=-1.52;SWING.down=true;}
   }
-  if(wv>.5){P.legs='free';P.feet[0]=4*s;P.feet[1]=6*s;P.feet[2]=-3.5*s;P.feet[3]=4*s;W.feet=true;}
-  else if(wg>.5&&wd<=.5){const q=Math.sin(t*5)*.7;P.legs='free';P.feet[0]=(-4.5+q)*s;P.feet[1]=2.2*s;P.feet[2]=(-7+q)*s;P.feet[3]=3.6*s;W.feet=true;}
-  else if(wd>.5){const q=Math.min(1,W.dashT/.18);P.legs='free';P.feet[0]=(4+3.5*Math.sin(q*Math.PI*.8))*s;P.feet[1]=(1.6-1.2*q)*s;P.feet[2]=(-5.5-3*Math.sin(q*Math.PI))*s;P.feet[3]=(1.5+2*q)*s;W.feet=true;}   // a lunge, not a run cycle at three times its speed
-  else if(SWING.t>=.03&&SWING.t<.24&&CUTS[cutKind].step&&W.run<=.5&&state!=='rise'&&state!=='fall'&&state!=='apex'){const C=CUTS[cutKind].step,q=mix(C[0],C[1],sweep(SWING.t))*(1-smooth((SWING.t-.18)/.06));P.legs='free';P.feet[0]=(2.5+q)*s;P.feet[1]=0;P.feet[2]=(-2.5-q*.8)*s;P.feet[3]=0;W.feet=true;}   // the weight goes into it
-  else if(SWING.t>=.03&&SWING.t<.22&&CUTS[cutKind].tuck){P.legs='free';P.feet[0]=4.5*s;P.feet[1]=5.5*s;P.feet[2]=-3.5*s;P.feet[3]=4.5*s;W.feet=true;}   // the air cut: knees drawn up while the blade goes round
+  let m=0;
+  if(wv>.5){P.legs='free';P.feet[0]=4*s;P.feet[1]=6*s;P.feet[2]=-3.5*s;P.feet[3]=4*s;m=1;}
+  else if(wg>.5&&wd<=.5){const q=Math.sin(t*5)*.7;P.legs='free';P.feet[0]=(-4.5+q)*s;P.feet[1]=2.2*s;P.feet[2]=(-7+q)*s;P.feet[3]=3.6*s;m=2;}
+  else if(wd>.5){const q=Math.min(1,W.dashT/.18);P.legs='free';P.feet[0]=(4+3.5*Math.sin(q*Math.PI*.8))*s;P.feet[1]=(1.6-1.2*q)*s;P.feet[2]=(-5.5-3*Math.sin(q*Math.PI))*s;P.feet[3]=(1.5+2*q)*s;m=3;}   // a lunge, not a run cycle at three times its speed
+  else if(SWING.t>=.03&&SWING.t<.24&&CUTS[cutKind].step&&W.run<=.5&&state!=='rise'&&state!=='fall'&&state!=='apex'){const C=CUTS[cutKind].step,q=mix(C[0],C[1],sweep(SWING.t))*(1-smooth((SWING.t-.18)/.06));P.legs='free';P.feet[0]=(2.5+q)*s;P.feet[1]=0;P.feet[2]=(-2.5-q*.8)*s;P.feet[3]=0;m=4;}   // the weight goes into it
+  else if(SWING.t>=.03&&SWING.t<.22&&CUTS[cutKind].tuck){P.legs='free';P.feet[0]=4.5*s;P.feet[1]=5.5*s;P.feet[2]=-3.5*s;P.feet[3]=4.5*s;m=5;}   // the air cut: knees drawn up while the blade goes round
   else if(AIR[state]){                                              // (v4.5) in a leap: it was one straight column of cloth from the ground to the ground
     const a=AIR[state],far=1+Math.min(1,Math.abs(W.vx)/150)*.7;for(let i=0;i<4;i++)STEP[i]+=(a[i]*(i%2?1:far)-STEP[i])*Math.min(1,dt*(state==='rise'?16:11));
-    P.legs='free';for(let i=0;i<4;i++)P.feet[i]=STEP[i]*s;W.feet=true;W.air=1;
+    P.legs='free';for(let i=0;i<4;i++)P.feet[i]=STEP[i]*s;m=6;W.air=1;
   }
-  else if(W.feet){P.feet[0]=P.feet[1]=P.feet[2]=P.feet[3]=NaN;W.feet=false;}
+  else if(W.brake>.35&&!gait){const q=smooth(W.brake);P.legs='free';P.feet[0]=(2.5+4.5*q)*s;P.feet[1]=0;P.feet[2]=(-2.5-1.5*q)*s;P.feet[3]=0;m=7;}   // both feet down, one well ahead: nobody stands on a lifted foot
+  // one pose hands the feet to the next over five ticks: they were set down anew in one, and that was the snap at either end of a dash
+  if(m!==W.mode){W.mode=m;EASE[4]=1;for(let i=0;i<4;i++)EASE[i]=FEET[i];}
+  if(EASE[4]>0){EASE[4]=toward(EASE[4],0,dt/.085);const q=smooth(EASE[4]);if(P.feet[0]===P.feet[0])for(let i=0;i<4;i++)P.feet[i]=mix(P.feet[i],EASE[i],q);}
+  if(P.feet[0]===P.feet[0])for(let i=0;i<4;i++)FEET[i]=P.feet[i];
   if(!AIR[state]&&W.air){W.air=0;STEP[0]=2.5;STEP[2]=-2.5;STEP[1]=STEP[3]=0;}
   if(wh>0){P.bow=mix(P.bow,-.22,wh);nu=mix(nu,-5,wh);nv=mix(nv,20,wh);nw=Math.max(nw,wh);}
   if(nw>0)reachFor(R,0,nu*s,nv*s);else{P.hands[0]=NaN;P.hands[1]=NaN;}
@@ -657,7 +671,7 @@ function farTower(p,room){
   surface(p,shapeRect(lx-5,ly-60,10,11),plain(HAZE,1),.414,formFlat());
   surface(p,shapePoly([lx-9,ly-60,lx+9,ly-60,lx+3,ly-67,lx-3,ly-67]),plain(BRONZE,4),.41,formFlat());
   brushAt(p,.409);
-  if(T==='salt'){p.rect(lx,ly-76,1,9,BRONZE[5]);p.rect(lx-6,ly-76,6,1,0xcbc5a7);p.rect(lx-5,ly-75,5,1,0xcbc5a7);p.rect(lx-3,ly-74,3,1,0xb7b093);p.rect(lx-1,ly-73,1,1,0xb7b093);}   // a pennant, blown to the lee
+  if(T==='salt'){p.rect(lx,ly-76,1,9,BRONZE[5]);const s=room.wind>0;for(const [n,w,c] of [[76,6,0xcbc5a7],[75,5,0xcbc5a7],[74,3,0xb7b093],[73,1,0xb7b093]])p.rect(s?lx+1:lx-w,ly-n,w,1,c);}   // a pennant, blown to the lee
   if(T==='snow'){p.rect(lx-9,ly-61,18,1,0xeae3c5);p.rect(lx-6,ly-64,12,1,0xeae3c5);p.rect(lx-3,ly-68,6,1,0xeae3c5);p.rect(lx-2,ly-69,4,1,0xffffff);p.rect(lx-8,ly-60,2,2,0xcfe6e0);p.rect(lx+6,ly-60,2,3,0xcfe6e0);}   // snow on its roof
   if(T==='mint'){p.rect(lx-1,ly-70,2,3,BRONZE[6]);for(let k=0;k<6;k++){const y=ly-12-k*6,x=lx+(k%2?4:-7);p.rect(x,y,4,2,MOSS[7]);p.rect(x+(k%2?3:0),y+1,1,2,MOSS[5]);}}
 }
@@ -669,12 +683,13 @@ function farDressing(p,room){
   // salt: a wall of stone at the windward end of every shelter. Salt has crusted on the face the wind hits (in
   // patches: a column of dots read as a strip of lamps) and drifted into its lee; the ground is pale gravel, not grass.
   if(room.breaks){
-    for(const [i,[,b]] of room.breaks.entries()){
-      const h=62+(i%3)*6,FLOOR=footing(room,b),wall=shapeEdge(shapeRect(b,FLOOR-h,16,h+4),{kind:'chip',amp:4,cell:9,seed:seed+i,sides:'top'});
+    const L=room.wind>0,lay=(b,x,w)=>L?2*b+16-x-w:x;                   // (v4.9) where the wind comes from the left the wall stands at the shelter's left end, and its drifts lie the other way
+    for(const [i,[a0,b0]] of room.breaks.entries()){
+      const b=L?a0-16:b0,h=62+(i%3)*6,FLOOR=footing(room,b),wall=shapeEdge(shapeRect(b,FLOOR-h,16,h+4),{kind:'chip',amp:4,cell:9,seed:seed+i,sides:'top'});
       surface(p,wall,{...stone(seed+90+i,6,.8),pattern:patternOf('courses',{cell:[10,8],jitter:.35,seed:seed+90+i,relief:2})},.411,formBevel(wall,{width:2}));
       brushAt(p,.4095);
-      for(let k=0;k<h/4;k++){const y=FLOOR-h+5+Math.round(r()*(h-9)),w=1+Math.round(r()*2.4);p.rect(b+16-w+(r()<.3?1:0),y,w,1+Math.round(r()*2),r()<.3?0xeae3c5:0xcbc5a7);}
-      brushAt(p,.4004);p.rect(b-11,FLOOR-1,11,2,0xcbc5a7);p.rect(b-7,FLOOR-2,7,1,0xcbc5a7);p.rect(b-4,FLOOR-3,4,1,0xeae3c5);p.rect(b-2,FLOOR-4,2,1,0xeae3c5);
+      for(let k=0;k<h/4;k++){const y=FLOOR-h+5+Math.round(r()*(h-9)),w=1+Math.round(r()*2.4);const x=b+16-w+(r()<.3?1:0);p.rect(lay(b,x,w),y,w,1+Math.round(r()*2),r()<.3?0xeae3c5:0xcbc5a7);}
+      brushAt(p,.4004);for(const [w,y,h,c] of [[11,1,2,0xcbc5a7],[7,2,1,0xcbc5a7],[4,3,1,0xeae3c5],[2,4,1,0xeae3c5]])p.rect(lay(b,b-w,w),FLOOR-y,w,h,c);
     }
     brushAt(p,.4005);
     for(const g of geometry(room))for(let x=g.x+2;x<g.x+g.w-2;x+=2+Math.round(r()*5)){const w=1+Math.round(r()*2);p.rect(x,g.y-(r()<.25?1:0),w,1,r()<.35?0xeae3c5:r()<.5?0xb7b093:0xcbc5a7);}
@@ -1135,7 +1150,7 @@ export function bakeRoom(room){
         for(let i=0;i<3;i++){const x=150+i*260;root(p,[[x,-20],[x+40,62],[x+5,144],[x+45,FL+20]],[17,8],.6,i+50);foliage(p,x+30,62,52,26,.59,i+70,5);}
       }
       if(room.way)wayDressing(p,room,FL);
-      else if(T==='salt'){windmill(p,470,FL,room.seed);windmill(p,1130,FL,room.seed+5);}   // (one in sight at either end of the court)
+      else if(T==='salt'){windmill(p,1290,FL,room.seed);windmill(p,630,FL,room.seed+5);}   // (one in sight at either end of the court)
       if(T==='snow'&&!room.way)sundial(p,510,FL,room.seed);
       if(T==='mint'&&!room.way){still(p,430,FL,room.seed);still(p,1010,FL,room.seed+4);}
       if(room.path)underDressing(p,room,FL);
@@ -1158,6 +1173,7 @@ export function bakeRoom(room){
       }
       for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x,room.works&&room.works.water?16:0);}
       for(const d of room.doors)if(d.side==='up')shaftUp(p,d,room.seed+31);
+      if(room.roof)shaftUp(p,{at:room.roof,top:40},room.seed+31);          // (the road home: where one from the court of snow drops in)
       if(!room.doors.some(d=>d.side==='left'))fallenWall(p,0,1,room.seed+41);
       if(!room.doors.some(d=>d.side==='right'))fallenWall(p,room.width,-1,room.seed+43);
       if(room.upgrade||room.seal||room.pedestal){
@@ -1358,20 +1374,20 @@ const GROUND_OBJ={x:0,y:0,color:KEEPER,intensity:0,radius:78,kind:'point',soft:t
 const LAN=[0,0];
 /** The fire the keeper carries on the far road, over the lantern (the art bot: an open flame in four sizes; it leans
  *  from a gust; in its last cell it is a coal that blinks and smokes). Drawn right after drawLantern. */
-export function drawEmber(r,ember,t,lean=false){
-  const b=r.batch,fx=r.fx,x=LAN[0],y=LAN[1]+2,cells=Math.ceil(ember/20),tk=Math.floor(t*8),dx=lean?-2:0;
+export function drawEmber(r,ember,t,lean=0){
+  const b=r.batch,fx=r.fx,x=LAN[0],y=LAN[1]+2,cells=Math.ceil(ember/20),tk=Math.floor(t*8),dx=2*lean;
   b.style(styles.glow);
   if(cells>=4){b.rect(x-1,y-3,3,4,0xebad6d);b.rect(x-1+(dx>>1),y-5,2,2,0xffe6ad);b.rect(x+dx,y-6-(tk%2),1,1,0xfff4c2);b.rect(x,y-2,1,2,0xfff4c2);}
   else if(cells===3){b.rect(x-1,y-2,3,3,0xebad6d);b.rect(x+(dx>>1),y-4-(tk%2),1,2,0xffe6ad);}
   else if(cells===2){b.rect(x-1,y-1,3,2,0xb86b42);b.rect(x+(tk%4?0:dx>>1),y-2-(tk%2),1,1,0xebad6d);}
-  else if(cells===1){b.rect(x-1,y,2,1,Math.floor(t/.12)%2?0xebad6d:0x6e3a28);fx.style(FX_AIR);for(let k=0;k<2;k++){const q=(t*.9+k*.5)%1;fx.rect(x+(k?1:-1)-(lean?Math.round(q*6):0),y-2-Math.round(q*9),1,1,0x5c7b7d,.5*(1-q));}}
-  if(cells>=3){fx.style(FX_ADD);for(let k=0;k<(cells>=4?3:1);k++){const q=(t*1.3+k*.37)%1;fx.rect(x-1+((k*5+tk)%3)-(lean?Math.round(q*8):0),y-6-Math.round(q*10),1,1,0xffe6ad,.8*(1-q));}}
+  else if(cells===1){b.rect(x-1,y,2,1,Math.floor(t/.12)%2?0xebad6d:0x6e3a28);fx.style(FX_AIR);for(let k=0;k<2;k++){const q=(t*.9+k*.5)%1;fx.rect(x+(k?1:-1)+lean*Math.round(q*6),y-2-Math.round(q*9),1,1,0x5c7b7d,.5*(1-q));}}
+  if(cells>=3){fx.style(FX_ADD);for(let k=0;k<(cells>=4?3:1);k++){const q=(t*1.3+k*.37)%1;fx.rect(x-1+((k*5+tk)%3)+lean*Math.round(q*8),y-6-Math.round(q*10),1,1,0xffe6ad,.8*(1-q));}}
 }
 const LEE=new WeakMap();
 /** For every px across a salt court, whether it lies behind a wall (and the wall itself). Built once per room. */
 function leeOf(room){
   let m=LEE.get(room);
-  if(!m){m=new Uint8Array(room.width);for(const [a,b] of room.breaks)for(let x=Math.max(0,a);x<Math.min(room.width,b+16);x++)m[x]=1;LEE.set(room,m);}
+  if(!m){m=new Uint8Array(room.width);for(const [a,b] of room.breaks)for(let x=Math.max(0,room.wind>0?a-16:a);x<Math.min(room.width,room.wind>0?b:b+16);x++)m[x]=1;LEE.set(room,m);}
   return m;
 }
 const FAR_LIGHT={x:0,y:0,color:LAMP,radius:190,intensity:1.0,kind:'point',name:'far-lighthouse',important:true};
@@ -1396,18 +1412,18 @@ export function drawFarRoom(r,room,t,V){
   }else if(room.lighthouse&&Math.floor(t*1.4)%3){b.style(styles.lampEmber);b.rect(lx-1,ly-53,2,1,0x7a5632);}
   if(room.breaks){
     // salt: a few motes while the air is still; for a second before it blows the air fills with short dashes that
-    // quicken (the warning); then long lines pour in from the right. Behind a wall the lines stop short and a little
+    // quicken (the warning); then long lines pour in from where the wind comes from (the right; in the salt court the left). Behind a wall the lines stop short and a little
     // salt turns in the lee. Once the lighthouse burns it is a breeze.
-    const g=V.lit?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room);
+    const g=V.lit?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room),L=room.wind>0;
     fx.style(FX_AIR);
     if(room.way===1)for(let i=0;i<18;i++){const u=t*(90+(i%5)*22)+i*83,x=Math.round(cx+520-(u%570));fx.rect(x,8+((i*37)%170),6+(i%4)*4,1,0x5f8c80,.3+.1*(i%3));}   // (this road's own air: it never rests up there)
     for(let i=0;i<n;i++){
-      const x=Math.round(cx+520-((t*sp+i*97.3)%560)),y=14+((i*53+((t*sp/560)|0)*31)%244),len=g===2?6+(i%4)*3:g===1?2+(i%3):1;
+      const u=(t*sp+i*97.3)%560,x=Math.round(L?cx-40+u:cx+520-u),y=14+((i*53+((t*sp/560)|0)*31)%244),len=g===2?6+(i%4)*3:g===1?2+(i%3):1;
       if(g===2&&x>=0&&x<lee.length&&lee[x]){if(i%6===0)fx.rect(x,y,1,1,0xcbc5a7,.35);continue;}
       fx.rect(x,y,len,1,g===2?0xeae3c5:0xcbc5a7,g===2?.6-(i%3)*.08:g===1?.5:.38);
-      if(g===2&&i%5===0)fx.rect(x+len,y+1,3,1,0xcbc5a7,.3);
+      if(g===2&&i%5===0)fx.rect(L?x-3:x+len,y+1,3,1,0xcbc5a7,.3);
     }
-    if(g===2)for(const [a,bb] of room.breaks)if(seen(a)||seen(bb))for(let k=0;k<5;k++){const q=(t*.8+k*.2)%1;fx.rect(Math.round(bb-8-q*26),FLOOR-6-((k*13+tk)%34),1,1,0xeae3c5,.45*(1-q));}
+    if(g===2)for(const [a,bb] of room.breaks)if(seen(a)||seen(bb))for(let k=0;k<5;k++){const q=(t*.8+k*.2)%1;fx.rect(Math.round(L?a+7+q*26:bb-8-q*26),FLOOR-6-((k*13+tk)%34),1,1,0xeae3c5,.45*(1-q));}
   }
   if(room.stones){
     // snow: it falls slowly and sways. A warm stone shows a fissure of fire across its back, lights the snow round it
@@ -1772,7 +1788,7 @@ export function drawWays(r,room,pits,t,can,dark=0,shut=null){
       if(open){
         fx.style(FX_AIR);for(let i=0;i<10;i++)for(let j=0;j<4;j++){const h=34+j*13-i*(1+j*.4);fx.rect(L?i*4:room.width-(i+1)*4,Math.round(FLOOR-h),4,Math.round(h),c,(.034-i*.0034)*k);}
         fx.style(FX_ADD);for(let i=0;i<3;i++){const q=(t*.2+i*.34)%1;fx.rect(Math.round(X(4+q*34)),FLOOR-18-i*17,2,1,c,.6*Math.sin(q*Math.PI));}
-      }else{                                                          // the sluice: bronze bars from the ceiling to the floor
+      }else if(d.home===undefined){                                   // the sluice: bronze bars from the ceiling to the floor
         const x0=L?4:room.width-16;b.style(styles.prop);
         for(let i=0;i<3;i++){b.rect(x0+i*5,0,2,FLOOR,0x5b6e5e);b.rect(x0+i*5,0,1,FLOOR,0x8eaa8a);}
         for(const y of [30,70,110,150,186,222,262])b.rect(x0-2,y,16,3,0x6d5b34);
@@ -1963,6 +1979,16 @@ export function slabPieces(room,[x,y,w,h]){
   const deep=createSprite(w,h,{z:.4215});for(const c of cuts)c.forEach(([cx,cw],j)=>{if(!gone(cx,y+j))deep.rect(cx-x,j,cw,1,STONE[j<4?1:0]);});
   parts.unshift({art:deep,x,y,loose:0});
   return {parts,gaps:cuts.map(c=>c[h-1][0])};
+}
+/** (v4.9, docs/decisions/0039) The roots that hold each other over a way until it is the hour for it: made by the painter of the
+ *  roots in the walls, a layer of thick ones over a layer of thin ones, with the moss of the place at their foot. */
+export function rootGate(room,side){
+  const W=36,k=rng(room.seed*7+(side==='left'?1:2)),p=createSprite(W,ROOM_HEIGHT),X=x=>side==='left'?x:W-x,H=FLOOR+3;
+  const strand=(x,w,z,body,seed)=>{const pts=[];for(let y=-6;y<=H;y+=34)pts.push([X(x+(k()-.5)*9),y]);pts.push([X(x+(k()-.5)*6),H]);root(p,pts,w,z,seed,WOOD,body);};
+  strand(4,5,.412,3,3);strand(13,5,.411,3,4);strand(20,3,.411,2,5);
+  strand(2,9,.408,4,6);strand(10,8,.407,5,7);strand(17,6,.408,4,8);
+  for(const y of [58,131,204])root(p,[[X(-2),y+k()*8],[X(9),y+10+k()*6],[X(22),y+3+k()*8]],[5,3],.4055,Math.round(y),WOOD,5);
+  return {art:p,x:side==='left'?0:room.width-W,y:0};
 }
 /** Now and then a grain falls out of one gap of a cracked slab, then out of another. `gaps`: living.js slab(id). */
 export function drawSlabGrain(r,[x,y,,h],gaps,t){

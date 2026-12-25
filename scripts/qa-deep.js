@@ -25,7 +25,7 @@
   // ---- the three slabs over the deep, and from below
   const falls=[];for(const [from,x,to] of [['depths',763,'echoheart'],['cellar',239,'seedroot'],['culvert',607,'deepdrain']]){await breathe();warp(from,x);dive();until(s=>s.room===to,160);step(70);falls.push([from,state().room,state().health,state().grounded]);if(state().room!==to||state().health!==5||!state().grounded)falls.bad=1;}
   check('each slab over the deep, broken, lets the keeper down unhurt',!falls.bad,falls);
-  __px.set({broken:[]});const ups=[];for(const [from,x,y,to] of [['echoheart',183,70,'depths'],['seedroot',247,70,'cellar'],['deepdrain',823,62,'culvert'],['bellpit',699,54,'bellroot']]){await breathe();warp(from,x,y);I.tap('jump',14);step(17);I.tap('jump',20);until(s=>s.room===to,90);step(60);ups.push([from,state().room,state().slabs.length,state().grounded]);if(state().room!==to||state().slabs.length||!state().grounded)ups.bad=1;}
+  __px.set({broken:[]});const ups=[];for(const [from,x,y,to] of [['echoheart',183,70,'depths'],['seedroot',247,70,'cellar'],['deepdrain',823,62,'culvert'],['bellpit',699,54,'bellroot']]){await breathe();warp(from,x,y);I.tap('jump',14);step(17);I.tap('jump',20);until(s=>s.room===to,90);step(60);until(s=>s.grounded,60);ups.push([from,state().room,state().slabs.length,state().grounded]);if(state().room!==to||state().slabs.length||!state().grounded)ups.bad=1;}
   check('climbing out from under a slab opens it for good',!ups.bad&&['depths:0','cellar:0','culvert:0'].every(b=>__lumen.save.broken.includes(b)),ups);
   };
   const second=async()=>{

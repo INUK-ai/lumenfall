@@ -40,32 +40,32 @@
   check('the music of a dark garden is the road\'s',__lumen.audio.music.state==='road',__lumen.audio.music.state);
 
   // --- salt: the gusts
-  settle();warp('salt',300);__px.set({roomClock:0});__px.step(6);
+  settle();warp('salt',1450);__px.set({roomClock:0});__px.step(6);
   const g0=F().gust;__px.set({roomClock:2.4});__px.step(3);const g1=F().gust;__px.set({roomClock:3.1});__px.step(3);const g2=F().gust;
   check('the air is still, then leans for a second, then blows',g0===0&&g1===1&&g2===2,{g0,g1,g2});
   __px.set({roomClock:3.1,ember:100});const sx=state().x;__px.step(60);
   check('behind a wall the wind passes overhead: the keeper is not moved and the fire is whole',near(state().x,sx,1)&&F().ember===100&&!F().exposed,{x:state().x,sx,ember:F().ember});
-  warp('salt',395);__px.set({roomClock:3.1,ember:100});__px.step(2);const ox=state().x;__px.step(8);
-  check('in the open it pushes the keeper back as fast as a keeper runs and tears at the fire',state().x<ox-14&&F().ember<97&&F().ember>88,{x:state().x,ox,ember:F().ember});
-  warp('salt',380);__px.set({roomClock:0,ember:100});__px.step(60);
+  warp('salt',1355);__px.set({roomClock:3.1,ember:100});__px.step(2);const ox=state().x;__px.step(8);
+  check('in the open it pushes the keeper back as fast as a keeper runs and tears at the fire',state().x>ox+14&&F().ember<97&&F().ember>88,{x:state().x,ox,ember:F().ember});
+  warp('salt',1370);__px.set({roomClock:0,ember:100});__px.step(60);
   check('between gusts nothing is lost',F().ember===100,{ember:F().ember});
-  warp('salt',FAR.salt.checkpoint[0]+20);__px.set({ember:30,roomClock:0});__px.step(60);
+  warp('salt',FAR.salt.checkpoint[0]-30);__px.set({ember:30,roomClock:0});__px.step(60);
   check('the brazier gives the fire back',F().ember>80,{ember:F().ember});
 
   // --- a lantern on the way costs fire and becomes the place to stand again
-  warp('salt',300);__px.set({ember:15,roomClock:0});{const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:15,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
+  warp('salt',1450);__px.set({ember:15,roomClock:0});{const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:15,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
   check('with too little fire a lantern stays dark, and the game says why',F().lamps.length===0&&$('toast-title').textContent==='불씨가 모자랍니다',{lamps:F().lamps,toast:$('toast-title').textContent});
   {const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:90,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
   check('with fire to spare the blade kindles it for one cell',F().lamps.join()==='salt:0'&&near(F().ember,72,5)&&JSON.parse(localStorage.getItem('lumenfall.qa.far.v1')).lamps.join()==='salt:0',{lamps:F().lamps,ember:F().ember});
   __px.set({ember:20});__px.step(120);
   check('by a burning lantern the fire comes back',F().ember>40,{ember:F().ember});
   // the fire goes out in the open: the keeper stands again under that lantern, with 60, hearts as they were
-  warp('salt',860);__px.set({health:3,ember:2,roomClock:3.1});__px.input.hold('right');
+  warp('salt',890);__px.set({health:3,ember:2,roomClock:3.1});__px.input.hold('left');
   for(let k=0;k<40&&F().outs===0;k++)__px.step(1);__px.input.releaseAll();
-  const outAt=F().outs;for(let k=0;k<200;k++){__px.step(1);if(k>60&&state().x<400)break;}__px.step(30);await breathe();
+  const outAt=F().outs;for(let k=0;k<200;k++){__px.step(1);if(k>60&&state().x>1350)break;}__px.step(30);await breathe();
   check('when the fire goes out the keeper stands again under the lantern lit last, with 60 of it, and the hearts are as they were',outAt===1&&state().room==='salt'&&near(state().x,FAR.salt.lamps[0][0]-5,6)&&near(F().ember,60,12)&&state().health===3&&JSON.parse(localStorage.getItem('lumenfall.qa.far.v1')).outs===1,{outs:outAt,x:state().x,ember:F().ember,health:state().health});
   // a hit costs fire too
-  warp('salt',300);__px.set({ember:100,roomClock:0});__px.step(2);__px.set({teleport:[220,290]});__px.step(40);
+  warp('salt',1450);__px.set({ember:100,roomClock:0});__px.step(2);__px.set({teleport:[1530,290]});__px.step(40);
   check('a fall into a pit costs a heart and a quarter of the fire',state().health===4&&F().ember>68&&F().ember<92,{health:state().health,ember:F().ember});
 
   // --- the lighthouse

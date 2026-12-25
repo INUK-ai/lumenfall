@@ -24,7 +24,7 @@ test('v3.6: the line of a lunge is chosen when it folds: a keeper who steps past
 test('v3.6: it keeps to its own ground: no hole, no resting light, no entrance, whatever it runs after',()=>{
   for(const [id,r] of Object.entries(GARDEN))for(const [i,def] of r.enemies.entries()){
     if(def.fly)continue;
-    const g=geometry(r).find(p=>p.y===def.y&&def.x>=p.x&&def.x<=p.x+p.w),quiet=quietSpans(r);
+    const g=geometry(r).find(p=>p.y===def.y&&def.x>=p.x&&def.x<=p.x+p.w),quiet=quietSpans(r,def);
     for(const side of [-1,1]){
       const e=createFoe(def,i,r);
       run(e,()=>({x:e.x+side*70,y:263}),14,()=>{
@@ -90,7 +90,7 @@ test('a beetle turns back well before the thorns, on its beat and in its chase',
 });
 // ---- v3.7: the stoneback and the seed pod (docs/decisions/0025)
 import { FOE_FLIP, SEED, shielded, flipFoe, pushFoe, seedOf, stepSeed, returnSeed } from '../foes.js';
-const deep={...GARDEN.deepdrain,calm:null},shell=()=>{const e=createFoe(deep.enemies[0],0,deep);e.x=1300;e.face=-1;return e;},POD={x:720,y:272,min:720,max:720,kind:'pod'},pod=()=>createFoe(POD,1,deep);
+const deep={...GARDEN.deepdrain,calm:null,doors:GARDEN.deepdrain.doors.map(d=>d.side==='up'?{...d,side:'down',land:[980,272]}:d)},shell=()=>{const e=createFoe(deep.enemies[0],0,deep);e.x=1300;e.face=-1;return e;},POD={x:720,y:272,min:720,max:720,kind:'pod'},pod=()=>createFoe(POD,1,deep);
 test('v3.7: a stoneback turns a cut from in front, takes one from behind, and takes any on its back',()=>{
   const e=shell();assert.ok(shielded(e,1),'the keeper on its left, cutting right, meets the shell');assert.ok(!shielded(e,-1),'from behind');
   e.state='windup';e.timer=.3;pushFoe(e,1);assert.equal(e.state,'windup','a blow on the shell does not stop it');

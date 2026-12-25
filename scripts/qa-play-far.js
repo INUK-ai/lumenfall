@@ -108,8 +108,8 @@
   function door(to){const ok=leave(R.atrium,R.atrium.doors.find(d=>d.to===to))&&S().room===to;if(ok)think(90);return ok;}
   /** At the lighthouse: carry the fire over, then take the way home it opens. */
   function lighthouse(){
-    const id=S().room,[lx]=R[id].lighthouse;
-    (S().y===254?walkTo:walkOn)(lx-14,4);rel();tap('interact');step(20);
+    const id=S().room,[lx]=R[id].lighthouse;                    // (come to from the side of the way in)
+    (S().y===254?walkTo:walkOn)(S().x+5>lx?lx+14:lx-14,4);rel();tap('interact');step(20);
     if(!F().lit.includes(id))return false;
     if(F().lit.length===3)return true;                               // the third: the road home begins (below)
     think(120);
@@ -120,9 +120,9 @@
   // ---- the salt-wind court: from wall to wall, between gusts
   const trace=[];
   function salt(){
-    const stops=[104,320,552,792,1040,1256,1516,1692],legs=[.7,1.8,1.8,1.9,1.9,1.7,2.0,1.4];   // seconds each leg takes with its pit
+    const stops=[104,320,552,792,1040,1256,1516,1692].map(x=>R.salt.width-x),legs=[.7,1.8,1.8,1.9,1.9,1.7,2.0,1.4];   // seconds each leg takes with its pit
     for(let i=0;i<stops.length;i++){
-      if(S().x+5>stops[i]-4)continue;
+      if(S().x+5<stops[i]+4)continue;
       if(!BLIND){
         // leave only when the leg fits into what is left of the still air (the bot reads the gust clock; a player reads the lean)
         for(let k=0;k<400;k++){const ph=F().clock%E.gustCycle,left=E.gustCycle-E.gustBlow-ph;if(left>=legs[i]+.25)break;step();if(gone())return false;}

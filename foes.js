@@ -36,14 +36,15 @@ const rules=e=>FOE[e.kind]||(e.fly?FOE.fly:FOE.ground);
 export const FOE_THORNS=60;
 
 /** The stretches of x the creatures keep out of: [from, to]. */
-export function quietSpans(room){
+export function quietSpans(room,def=null){
   const out=[];
   if(room.calm)out.push(...room.calm);                               // (v4.8) where a riddle is worked in nobody hunts
   if(room.checkpoint)out.push([room.checkpoint[0]-FOE_REST,room.checkpoint[0]+FOE_REST]);
   for(const d of room.doors){
     if(d.side==='left')out.push([-99,FOE_ENTRY]);
     else if(d.side==='right')out.push([room.width-FOE_ENTRY,room.width+99]);
-    if(d.land)out.push([d.land[0]-FOE_ENTRY,d.land[0]+FOE_ENTRY]);
+    // (v4.9) one who drops in stands on a step under the roof: what walks the floor far below it need not know
+    if(d.land&&!(def&&!def.fly&&d.side==='up'&&Math.abs(d.land[1]-def.y)>100))out.push([d.land[0]-FOE_ENTRY,d.land[0]+FOE_ENTRY]);
   }
   return out;
 }
@@ -51,7 +52,7 @@ const inside=(spans,x)=>spans.some(([a,b])=>x>a&&x<b);
 
 /** A creature as the room's data has it ({x,y,min,max,fly}), ready to live. */
 export function createFoe(def,i,room){
-  const e={...def,hp:HEARTY[def.kind]??(def.fly?2:3),baseY:def.y,face:i%2?-1:1,flash:0,hitSerial:-1,phase:i*2,state:'walk',timer:0,lost:0,pace:.86+.28*((i*.618+.3)%1),vx:0,vy:0,lo:12,hi:room.width-12,quiet:quietSpans(room)};
+  const e={...def,hp:HEARTY[def.kind]??(def.fly?2:3),baseY:def.y,face:i%2?-1:1,flash:0,hitSerial:-1,phase:i*2,state:'walk',timer:0,lost:0,pace:.86+.28*((i*.618+.3)%1),vx:0,vy:0,lo:12,hi:room.width-12,quiet:quietSpans(room,def)};
   if(!def.fly){                                                      // a beetle never leaves the ground it walks on: a hole stops it
     const g=geometry(room).find(p=>p.y===def.y&&def.x>=p.x&&def.x<=p.x+p.w);
     if(g){

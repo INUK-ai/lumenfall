@@ -3,7 +3,7 @@
 // fireflies that gather where a lantern burns. Everything is seeded per room and nothing is allocated per tick.
 import { createWind, createCollider, createLife, createBlades, createStrands, createCritters, makeStyle, liftArt, createPainted, createSprite } from './engine/pixelcore.js';
 import { geometry } from './world.js';
-import { RAMPS, BARE, coverOf, rng, slabPieces } from './art.js';
+import { RAMPS, BARE, coverOf, rng, slabPieces, rootGate } from './art.js';
 
 
 const BIRD=[RAMPS.STONE[11],RAMPS.STONE[7],RAMPS.GOLD[4]],BAT=[RAMPS.HAZE[4],RAMPS.HAZE[7],RAMPS.HAZE[9]];
@@ -80,6 +80,8 @@ export function createLiving(room,o={}){
     const {parts,gaps}=slabPieces(room,s);
     slabs.set(s[4],{gaps,parts:parts.map(q=>({...q,kit:life.add(createPainted({layer:o.play,name:'play',art:q.art,x:q.x,y:q.y+q.loose,anchor:[0,0],mode:'over'}))}))});
   }
+  // (v4.9) roots over a way that is not open at this hour
+  const gates=(o.play?room.doors:[]).filter(d=>d.home!==undefined).map(d=>({d,kit:null,...rootGate(room,d.side)}));
   // every firefly's own orbit, fixed at load: rx, ry, angular speed, phase, blink period
   const flies=new Float32Array(room.lamps.length*FIREFLY.count*5),between=(r)=>r[0]+random()*(r[1]-r[0]);
   for(let k=0;k<flies.length;k+=5){
@@ -104,6 +106,8 @@ export function createLiving(room,o={}){
         if(d!==bell.d){bell.d=d;bell.kit.moveTo(bellX+d,59);}
       }
     },
+    /** the roots over a way give it free, or close over it */
+    gate(open){for(const g of gates){const shut=!open(g.d);if(shut&&!g.kit)g.kit=life.add(createPainted({layer:o.play,name:'play',art:g.art,x:g.x,y:g.y,anchor:[0,0],mode:'over'}));else if(!shut&&g.kit){g.kit.remove();life.remove(g.kit);cleared=g.kit;g.kit=null;}}},
     /** the blade reached lantern i from the side `dir` (±1): it swings; `wide` for the one that was just kindled */
     strike(i,dir,wide){const h=hung[i];if(h){h.t=0;h.amp=dir*(wide?SWING.kindled:SWING.lit);}},
     /** lantern i catches: its glass is the lit one from now on */

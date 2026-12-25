@@ -8,19 +8,35 @@ import { EPITHETS } from '../story.js';
 const worlds=[['garden',GARDEN],['night',NIGHT_GARDEN],['far',FAR]],OPP={left:'right',right:'left',up:'down',down:'up'};
 const under=(room,x,y)=>geometry(room).find(p=>x-5<p.x+p.w&&x+5>p.x&&p.y===y);
 
+test('v4.9: one comes out on the side opposite to the one left by, in all three journeys; who drops in comes out of the opening itself',()=>{
+  for(const [name,W] of worlds)for(const [id,r] of Object.entries(W))for(const d of r.doors){
+    const to=W[d.to],back=to.doors.find(b=>b.to===id);
+    if(!back){                                                       // the road home: in from the west, or down through its roof
+      assert.ok(d.home||r.way,`${name}: ${id} -> ${d.to}: nothing leads back`);assert.equal(d.side,'right',`${id} -> ${d.to}`);continue;
+    }
+    assert.equal(back.side,OPP[d.side],`${name}: ${id} -> ${d.to}: left by the ${d.side}, come out by the ${back.side}`);
+    const [x]=back.land;
+    if(back.side==='up')assert.ok(x>back.at[0]&&x<back.at[1],`${d.to}: dropped in beside the opening`);
+    if(back.side==='down'){const gap=x<back.at[0]?back.at[0]-x:x-back.at[1];assert.ok(gap>=10&&gap<=72,`${d.to}: ${gap} px from the hole they climb out of`);}
+  }
+  // with the last fire in hand all three courts lead to the first root of the road, and it is come into the same way
+  const homeSide=id=>FAR[id].doors.find(d=>d.home!==false).side;
+  assert.deepEqual(['salt','snow','mint'].map(id=>FAR[id].doors.length>1?FAR[id].doors.find(d=>d.home).side:homeSide(id)),['right','down','right']);
+  assert.ok(FAR.windway.roof,'the court of snow is left through its floor: the road needs an opening over it');
+});
 test('v3.6: every way out has its way back, and sets the keeper down on solid footing inside the room',()=>{
   for(const [name,W] of worlds)for(const [id,r] of Object.entries(W))for(const d of r.doors){
     assert.ok(W[d.to],`${name}: ${id} leads to nowhere (${d.to})`);
     if(r.way){assert.equal(d.side,'right',`${id}: the road home runs one way`);assert.equal(r.doors.length,1);continue;}   // (v3.9, tests/chase.test.mjs)
+    if(d.home)continue;                                                // (v4.9: open for the hour of the last fire only)
     const back=W[d.to].doors.filter(b=>b.to===id);
     assert.equal(back.length,1,`${id} -> ${d.to}: one way back`);
-    if(name!=='far')assert.equal(back[0].side,OPP[d.side],`${id} -> ${d.to}: the way back is on the other side`);
     assert.equal(!!back[0].shortcut,!!d.shortcut,`${id} -> ${d.to}: a sluice is shut from both sides`);
     const [x,y]=d.land;
     assert.ok(under(r,x,y),`${id}: arriving from ${d.to} at ${x},${y} has nothing underfoot`);
     assert.ok(x>=30&&x<=r.width-30,`${id}: arriving from ${d.to} stands in the edge`);
     // a keeper who falls in lands where the record says: nothing catches them on the way
-    if(d.side==='up')assert.ok(!geometry(r).some(p=>x-5<p.x+p.w&&x+5>p.x&&p.y<y&&p.y>=y-140),`${id}: a ledge over the landing from ${d.to}`);
+    if(d.side==='up')assert.ok(!geometry(r).some(p=>x-5<p.x+p.w&&x+5>p.x&&p.y<y&&p.y>d.top),`${id}: a ledge over the landing from ${d.to}`);
   }
 });
 test('v3.6: a hole is a way or it is full of thorns, never neither; the way covers the whole hole',()=>{
