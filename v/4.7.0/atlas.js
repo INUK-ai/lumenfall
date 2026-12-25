@@ -17,16 +17,17 @@ export const PIN_ART={
 };
 /** The same four on the sheet itself, small enough to leave the room round them to be seen (Gemini). */
 export const PIN_SMALL={thorn:['..##..','#.##.#','.####.','######','.####.','#....#'],star:['..##..','..##..','######','######','..##..','..##..'],arrow:['..##..','.####.','######','..##..','..##..','..##..'],ring:['.####.','.#..#.','######','##..##','##..##','######']};
-export const INK={paper:0x181c1a,room:0x23302d,awake:0x3a3b2b,edge:0x466256,floor:0x8eaa8a,ledge:0x6f8d78,way:0x35473f,lit:0xffd27a,keeper:0xf1ead0};
+export const INK={paper:0x181c1a,room:0x23302d,awake:0x3a3b2b,edge:0x466256,floor:0x8eaa8a,ledge:0x6f8d78,way:0x35473f,water:0x47847c,lit:0xffd27a,keeper:0xf1ead0};
 // Where each room lies, in px of the world: a hole of one stands as near over the shaft of the next as the rows allow.
 const ROW=34*12;
-const DAY={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],belfry:[3840,1],canopy:[1560,0],
+const DAY={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],belfry:[3840,1],canopy:[1900,0],
   cellar:[-120,2],depths:[828,2],culvert:[2130,2],bellroot:[3930,2],seedroot:[-120,3],echoheart:[900,3],deepdrain:[2080,3],bellpit:[3830,3],
   seedloft:[330,-1],glassroof:[1230,-1],mistspan:[2290,-1],windnest:[4120,-1]};
+const NIGHT={...DAY,canopy:[1560,0]};   // (its hole is where it was)
 const ROAD={salt:[0,1],atrium:[1850,1],mint:[2900,1],snow:[1990,0],windway:[-900,2],frostway:[460,2],mistway:[1820,2]};
 const BY_NIGHT={...ROOMS,...PATHS};
 export const roomsFor=mode=>mode==='far'?FAR:mode==='night'?BY_NIGHT:GARDEN;
-export const placesFor=mode=>{const all=mode==='far'?ROAD:DAY,G=roomsFor(mode);return Object.fromEntries(Object.entries(all).filter(([id])=>Object.hasOwn(G,id)));};
+export const placesFor=mode=>{const all=mode==='far'?ROAD:mode==='night'?NIGHT:DAY,G=roomsFor(mode);return Object.fromEntries(Object.entries(all).filter(([id])=>Object.hasOwn(G,id)));};
 const layouts={};
 /** Every room of a journey on the map: {id: {x, y, w, h}} in map px, the whole of it in the middle of the sheet. */
 export function layoutOf(mode){
@@ -184,7 +185,9 @@ function drawGround(rect,mode,chart,save){
     for(const c of slabs)for(let mx=Math.round(c[0]/S);mx<Math.round((c[0]+c[2])/S);mx++)if(known(mx))rect(b.x+mx,b.y+Math.round(c[1]/S),1,2,mx===Math.round((c[0]+c[2]/2)/S)?INK.edge:INK.floor,1);
     const lid=lidOf(room,save);
     if(lid)for(let mx=Math.round(lid[0]/S);mx<Math.round((lid[0]+lid[2])/S);mx++)if(known(mx))rect(b.x+mx,b.y+Math.floor(lid[1]/S),1,1,mx%2?INK.lit:INK.edge,.8);
-    // what the keeper did stays on the sheet: the lanterns that burn, the lighthouse
+    // what the keeper did stays on the sheet: the water that was sent on, the lanterns that burn, the lighthouse
+    const A=room.works?.water;
+    if(A&&A.needs&&(save.works||[]).includes(A.needs))for(let mx=Math.round(A.x0/S);mx<Math.round(A.x1/S);mx++)if(known(mx)&&open(mx,Math.round(A.low/S)))rect(b.x+mx,b.y+Math.round(A.low/S),1,2,INK.water,1);
     for(const l of save.lamps||[]){const [r,i]=l.split(':');if(r!==id||!room.lamps?.[i])continue;const [x,y]=room.lamps[i];rect(b.x+Math.round(x/S)-1,b.y+Math.round(y/S)-1,2,2,INK.lit,1);}
     if(room.lighthouse&&(save.lit||[]).includes(id)&&room.beacon){const x=b.x+Math.round(room.beacon[0]/S),y=b.y+Math.round(room.beacon[1]/S);rect(x-1,y-5,2,4,INK.lit,1);rect(x-2,y-4,4,1,INK.lit,.6);}
   }

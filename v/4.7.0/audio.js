@@ -35,8 +35,23 @@ const FAR_LIGHT=[[146.83,2.8,'sine',.08,0,{room:.75,fixed:true}],[293.66,.9,'sin
   [587.33,1.55,'sine',.075,1.45,{room:.85,echo:.45,fixed:true}],[880,1.45,'sine',.055,1.5,{room:.85,echo:.45,fixed:true}]];
 const FAR_OWN={salt:[[659.25,1.45,'sine',.085,1.05,{cents:5,room:.85,echo:.4,fixed:true}]],snow:[[554.37,1.45,'sine',.085,1.05,{room:.85,echo:.4,fixed:true}]],mint:[[739.99,1.45,'sine',.085,1.05,{cents:-4,room:.85,echo:.4,fixed:true}]]};
 const TRUTH_TURN=[[440,.24,'triangle',.09,0,{lp:1400,lpEnd:700,room:.55}],[293.66,.44,'sine',.096,.09,{room:.65,echo:.25}]];
+// v4.7 (the sound bot): the dawn flowers, the shard that rings by itself. A flower opens a breath after the wingbeat that opened it.
+const BLOOM={
+  'bud-bloom':[['n',.1,.09,.05,{f:1400,fEnd:2800,q:1.5,room:.45}],[587.33,.26,'triangle',.085,.05,698.46,{lp:2200,fixed:true,room:.55}],[880,.34,'sine',.06,.09,880,{fixed:true,room:.6,echo:.25}]],
+  'bud-quiver':[['n',.07,.085,0,{f:1200,fEnd:1700,q:2,room:.35}],[523.25,.09,'sine',.085,0,493.88,{fixed:true,room:.35}]],
+  'bud-shut':[['n',.11,.08,0,{f:1300,fEnd:520,q:1.4,room:.4}],[587.33,.16,'sine',.08,0,349.23,{fixed:true,room:.45}]],
+  'sap-flow':[['n',.26,.1,0,{f:900,fEnd:1900,q:2.2,room:.55}],[440,.12,'sine',.08,0,587.33,{fixed:true,room:.55}],[587.33,.14,'sine',.08,.1,698.46,{fixed:true,room:.55,echo:.25}]],
+  'shard-lone':[[587.33,1.1,'sine',.04,0,587.33,{fixed:true,cents:-14,room:.7,echo:.3}],[880,.9,'sine',.022,.02,880,{fixed:true,cents:17,room:.7}]],
+  'shard-calm':[[583,.32,'triangle',.085,.04,587.33,{lp:1800,fixed:true,room:.65}],[888,.32,'sine',.06,.04,880,{fixed:true,room:.7}],[293.66,1.4,'sine',.07,.28,293.66,{fixed:true,room:.7}],[440,1.3,'sine',.055,.34,440,{fixed:true,room:.75,echo:.35}]],
+};
 export class GardenAudio {
   constructor(){this.enabled=false;this.ctx=null;this.timer=null;this.music=new Music();this.files={};this.seed=20240;this.pitch=1;this.gain=1;}
+  /** (v4.7) The stroke that could not end, once more on its way down the roots: d 0 in the belfry .. 1 where it is held. */
+  pulse(d){
+    this.tone(146.83,.62+.13*d,'triangle',.035+.04*d,0,146.83,{fixed:true,cents:-3-13*d,lp:380+380*d,room:.65});
+    this.tone(d<.5?293.66:220,.52+.13*d,'sine',.02+.022*d,.02,d<.5?293.66:220,{fixed:true,cents:4+14*d,room:.7});
+    if(d>=.5)this.noise(.35,.06*(d-.4)/.6,0,{f:340,fEnd:190,q:1.2,room:.6});
+  }
   /** A seeded coin for the small differences between two plays of one sound (the same run sounds the same). */
   rand(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296;}
   /** Build the buses on a context (the game's, or an OfflineAudioContext in a test). */
@@ -169,6 +184,27 @@ export class GardenAudio {
     if(id==='dark-hold'){this.tone(146.83,.45,'triangle',.1,.06,82,{lp:520,lpEnd:180,room:.55});this.tone(587.33,.6,'sine',.075,.08,587.33,F({cents:4,room:.7,echo:.3}));this.noise(.35,.09,.06,{f:1400,fEnd:380,q:1.3,room:.5});return;}
     if(id==='dark-resume'){this.tone(98,.35,'sawtooth',.1,0,130,{lp:320,lpEnd:600,room:.4});return;}
   }
+  /** (v4.6) What the wind moves, in the key of the garden: the sound bot's numbers. `p`: for a pinwheel the how-manieth that
+   *  spins, for its last second how far through it is, for the water its height 0..1 (falling: minus one less it). */
+  works(id,p){
+    const F=o=>({fixed:true,...o});
+    if(id==='vane'){const f=[587.33,698.46,880][Math.min(2,p)];this.noise(.14,.11,0,{f:1100,fEnd:2600,q:1.4,room:.45});this.tone(f,.24,'triangle',.095,0,f*1.19,F({lp:2200,room:.55,echo:.25}));return;}
+    if(id==='tick'){this.tone(880+166*p,.055,'sine',.095,0,698.46,F({room:.3}));this.noise(.018,.09,0,{f:2400+800*p,q:2.8});return;}
+    if(id==='open'){this.noise(.22,.11,0,{f:420,fEnd:1100,q:1.2,room:.5});this.tone(293.66,.28,'triangle',.095,0,440,F({lp:1500,room:.55}));this.tone(587.33,.45,'sine',.075,.08,587.33,F({room:.65,echo:.3}));return;}
+    if(id==='back'){this.tone(440,.16,'sine',.09,.05,880,F({room:.5}));this.noise(.12,.08,.05,{f:1400,fEnd:3000,q:1.3,room:.4});return;}
+    if(id==='loose'){this.tone(130.81,.22,'triangle',.1,0,98,F({lp:620,room:.5}));this.noise(.2,.11,0,{f:520,fEnd:240,q:1.8,room:.5});return;}
+    if(id==='knock'){this.tone(698.46,.07,'triangle',.095,0,587.33,F({lp:1800,room:.35}));this.noise(.03,.1,0,{f:1700,q:2.2,room:.3});return;}
+    if(id==='dry'){this.tone(110,.2,'triangle',.1,.06,87.31,F({lp:480,room:.55}));this.noise(.1,.1,.06,{f:380,fEnd:200,q:1.3,room:.5});return;}
+    if(id==='far'){this.noise(2.3,.05*p,0,{f:520,fEnd:380,q:.8,room:.9});this.noise(1.7,.035*p,.5,{f:900,fEnd:640,q:.9,room:.9});return;}
+    if(id==='shut'){this.noise(.16,.12,0,{f:900,fEnd:280,q:1.1,room:.45});this.tone(349.23,.22,'triangle',.095,0,146.83,F({lp:1100,room:.5}));return;}
+    if(id==='wheel'){this.tone(146.83,.26,'triangle',.1,0,220,F({lp:900,room:.5}));this.noise(.18,.12,0,{f:480,fEnd:1200,q:1.2,room:.5});this.noise(.09,.085,.12,{f:1400,fEnd:650,q:1.4,room:.55});return;}
+    if(id==='water'){const up=p>=0,h=up?p:p+1,f=146.83*3**h;this.noise(.24,.09,0,{f:360+680*h,fEnd:360+680*h+(up?180:-180),q:1.6,room:.6});this.tone(f,.22,'sine',.055,0,f*(up?1.06:.94),F({room:.6}));return;}
+    if(id==='sail'){this.noise(.55,.13,.04,{f:750,fEnd:1650,q:1.1,room:.55});this.tone(293.66,.42,'sine',.07,.04,440,F({room:.6,echo:.25}));this.tone(146.83,.36,'triangle',.065,.04,174.61,F({lp:700,room:.5}));return;}
+    if(id==='in'){this.tone(196,.16,'sine',.105,0,98,{room:.55});this.tone(261.63,.13,'sine',.07,.05,523.25,{room:.6});this.noise(.18,.12,0,{f:1100,fEnd:380,q:1,room:.6});return;}
+    if(id==='out'){this.tone(293.66,.14,'sine',.095,0,587.33,{room:.55});this.noise(.12,.1,0,{f:900,fEnd:2400,q:1.4,room:.55});return;}
+    if(id==='wet'){this.noise(.14,.12,0,{f:520,fEnd:240,q:1.6,room:.55});this.tone(174.61,.14,'triangle',.095,0,110,{lp:500,room:.5});this.tone(349.23,.08,'sine',.05,.04,440,{room:.5});return;}
+    if(id==='flow'){this.noise(1.6,.16,0,{f:1200,fEnd:280,q:.9,room:.85});this.tone(146.83,1.4,'triangle',.1,0,110,F({lp:750,lpEnd:320,room:.75}));[293.66,349.23,440,587.33].forEach((f,k)=>this.tone(f,1.5,'sine',.085-.01*k,.16+k*.12,f,F({room:.85,echo:.45})));this.music.duck(-3,1.6);}
+  }
   /** The place's light, as the music hears it: 'day' | 'sleep' | 'awake' | 'dawn'. */
   mood(state){this.music.setState(state);}
   /** The game is paused: the music goes behind a wall. */
@@ -204,6 +240,9 @@ export class GardenAudio {
     if(id==='foe-notice'){if(this.ctx&&this.ctx.currentTime-(this.noticed??-1)<.12)return;this.noticed=this.ctx?.currentTime;this.tone(392,.07,'triangle',.09,0,440);this.tone(587.33,.1,'triangle',.095,.07,622);return;}   // (two that see the keeper at once say it once)
     if(id==='foe-windup'){this.noise(.26,.11,0,{f:900,fEnd:2200,q:2.2});this.tone(146.83,.28,'sawtooth',.095,0,220,{lp:650,lpEnd:1300});return;}
     if(id==='foe-lunge'){this.noise(.16,.12,0,{f:1100,fEnd:320,q:.9});this.tone(165,.16,'triangle',.11,0,78);return;}
+    if(BLOOM[id]){for(const v of BLOOM[id])v[0]==='n'?this.noise(...v.slice(1)):this.tone(...v);return;}
+    if(id==='bell-pulse'){this.pulse(Math.max(0,Math.min(1,stage||0)));return;}
+    if(id.startsWith('works-')){this.works(id.slice(6),stage);return;}
     // (v3.7) the stomp: drawn up (a short breath in), landed (a low bronze stroke under the grit); the slab gives, breaks;
     // a shard hums on D and its fifth, a little sour, and closes on the clean fifth when it is stilled; the pod and its seed
     if(id==='stomp-draw'){this.noise(.08,.095,0,{f:700,fEnd:2100,q:1.3});this.tone(220,.09,'triangle',.095,0,330);return;}

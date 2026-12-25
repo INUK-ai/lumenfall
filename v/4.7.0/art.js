@@ -388,6 +388,18 @@ function massDetail(p,g,seed,C=MOSS){
   for(let cy=g.y+18;cy<by-14;cy+=26+Math.floor(r()*20))crack(p,g.x+4+Math.floor(r()*Math.max(1,g.w-8)),cy,8+Math.floor(r()*10),seed+cy,.412);
   if(g.w>=32&&by<FLOOR)for(let k=0,n=Math.max(1,Math.round(g.w/44));k<n;k++){const x=g.x+6+Math.floor(r()*(g.w-12)),len=8+Math.floor(r()*12);root(p,[[x,by-4],[x+(r()-.5)*6,by+len*.5],[x+(r()-.5)*8,by+len]],[2,1],.411,seed+k,WOOD,4);}
 }
+/** (v4.6) A wall somebody built, in the rooms of the works: courses of cut stone with a lit edge and a dark one, so that it
+ *  reads at once as what stands in the way; and where two of them stand over each other, the opening left between. */
+function builtWall(p,g,room,seed){
+  const r=rng(seed*13+3),by=Math.min(g.y+g.h,FLOOR);brushAt(p,.4115);
+  for(let y=g.y+12,k=0;y<by-3;y+=10,k++){p.rect(g.x+2,y,g.w-4,2,STONE[4]);p.rect(g.x+2,y+2,g.w-4,1,STONE[10]);for(let x=g.x+(k%2?6:12);x<g.x+g.w-4;x+=12+Math.floor(r()*3))p.rect(x,y+2,2,8,STONE[4]);}
+  p.rect(g.x,g.y+2,2,by-g.y-2,STONE[11]);p.rect(g.x+g.w-2,g.y+2,2,by-g.y-2,STONE[3]);
+  const under=room.platforms.find(q=>q.kind==='mass'&&q!==g&&q.x===g.x&&q.w===g.w&&q.y>g.y+g.h);if(!under)return;
+  const y0=g.y+g.h,h=under.y-y0;
+  // open: two thin posts of the far side of the wall carry the upper piece, and the hall is seen between them
+  brushAt(p,.47);for(const [x,c] of [[g.x+2,8],[g.x+g.w-6,6]]){p.rect(x,y0,4,h,STONE[c]);p.rect(x+3,y0,1,h,STONE[4]);p.rect(x+4*(x===g.x+2?1:-1)+(x===g.x+2?0:2),y0+4,2,4,STONE[c]);}
+  brushAt(p,.41);p.rect(g.x-2,y0-4,g.w+4,4,STONE[9]);p.rect(g.x-2,y0-2,g.w+4,2,STONE[5]);p.rect(g.x-2,under.y,g.w+4,3,STONE[12]);
+}
 // A column of the wall plane: flutes, volutes, a necking and a base, and ivy climbing most of them.
 function columnDetail(p,x,top,FL,seed){
   const r=rng(seed*7+11);
@@ -444,7 +456,7 @@ function clutter(p,room,g,seed){
   for(const e of room.enemies)if((e.kind==='pod'||e.kind==='bellow')&&e.y===g.y)keep.push([e.x-14,e.x+14]);
   if(room.checkpoint)keep.push([room.checkpoint[0]-22,room.checkpoint[0]+22]);
   if(room.beacon)keep.push([room.beacon[0]-46,room.beacon[0]+46]);
-  for(const it of [room.upgrade,room.seal])if(it&&it.y===g.y)keep.push([it.x-32,it.x+32]);
+  for(const it of [room.upgrade,room.second,room.seal])if(it&&it.y===g.y)keep.push([it.x-32,it.x+32]);
   if(g.w>150){const mx=g.x+Math.min(g.w*.64,180);keep.push([mx-6,mx+26]);}
   if(T==='atrium')keep.push([414,612]);if(T==='archive')keep.push([74,276]);                  // the reflecting inlays
   const clear=(x0,x1)=>!keep.some(([a,b])=>x1>a&&x0<b);
@@ -781,17 +793,18 @@ function beaconBase(p,x,y,seed){
 // ---- the edges of a room (v3.6, docs/decisions/0024): a hole that is a way, a hole full of thorns, a side that is
 // open and a side that is not. They must be told apart at a glance, in a window that shows only 22 px under the floor.
 /** A hole that leads nowhere: briars from wall to wall, their tips over the floor's line. Salt and ice in the far courts. */
-function thorns(p,pit,T,seed){
+function thorns(p,pit,T,seed,low=0){                                     // (low: how far under the floor's line they begin, v4.6: a channel has room for its water)
+  const FL=FLOOR+low;
   const r=rng(seed),x0=pit.x,x1=pit.x+pit.w,K=[BRIAR[1],BRIAR[2],BRIAR[4],BRIAR[6],78];   // (the tips keep a glow of their own: a dark room still shows where they are)
-  surface(p,shapeRect(x0,FLOOR+2,pit.w,ROOM_HEIGHT-FLOOR-2),plain(HAZE,0),.489,formFlat());
+  surface(p,shapeRect(x0,FL+2,pit.w,ROOM_HEIGHT-FL-2),plain(HAZE,0),.489,formFlat());
   // the hole is choked: packed earth and stones right under the briars, so that nothing below them can be taken for a way
-  const bed=shapeEdge(shapeRect(x0,FLOOR+12,pit.w,ROOM_HEIGHT-FLOOR),{kind:'chip',amp:3,cell:9,seed:seed+5,sides:'top'});
+  const bed=shapeEdge(shapeRect(x0,FL+12,pit.w,ROOM_HEIGHT-FL),{kind:'chip',amp:3,cell:9,seed:seed+5,sides:'top'});
   surface(p,bed,{ramp:STONE,body:6,pattern:patternOf('cells',{cell:[13,9],cracks:.5,seed:seed+9}),vary:.7,occ:0,seed},.4872,formRelief({shape:bed,round:3,seed:seed+9,depth:2}));
   if(T==='salt'||T==='snow'){                                          // crystals: broad, two-faced, crowded; never a blade of grass
     const C=T==='salt'?[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2]:[0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff];
     for(let row=0;row<2;row++)for(let cx=x0+(row?5:1);cx<x1;cx+=8+Math.floor(r()*4)){
-      const tip=FLOOR+THORN_TOP+(row?5:0)+Math.floor(r()*6),half=5+Math.floor(r()*2),lean=(r()-.5)*.35,z=.484-row*.005;
-      for(let y=tip;y<FLOOR+15+((cx*5)%4);y++){
+      const tip=FL+THORN_TOP+(row?5:0)+Math.floor(r()*6),half=5+Math.floor(r()*2),lean=(r()-.5)*.35,z=.484-row*.005;
+      for(let y=tip;y<FL+15+((cx*5)%4);y++){
         const d=y-tip,h=Math.min(half,.5+d*.36),m=cx+Math.round(lean*Math.min(d,16)),a=Math.max(x0,Math.round(m-h)),b=Math.min(x1,Math.round(m+h)),deep=d>11;
         if(b<=a)continue;
         brushAt(p,z,d<3?56:d<9?16:4);p.rect(a,y,b-a,1,d<3?C[4]:deep?C[0]:C[1]);
@@ -800,12 +813,12 @@ function thorns(p,pit,T,seed){
     }
     return;
   }
-  for(let k=0,n=Math.round(pit.w/13);k<n;k++){const x=x0+4+Math.floor(r()*(pit.w-10)),y=FLOOR+17+Math.floor(r()*22);root(p,[[x,FLOOR+8],[x+(r()-.5)*8,(FLOOR+8+y)/2],[x+(r()-.5)*14,y]],[2,1],.4868,seed+k*3,BRIAR,2);}
+  for(let k=0,n=Math.round(pit.w/13);k<n;k++){const x=x0+4+Math.floor(r()*(pit.w-10)),y=FL+17+Math.floor(r()*22);root(p,[[x,FL+8],[x+(r()-.5)*8,(FL+8+y)/2],[x+(r()-.5)*14,y]],[2,1],.4868,seed+k*3,BRIAR,2);}
   for(let row=0;row<3;row++){
     const z=.486-row*.004,step=row===2?7:6,lift=[0,3,7][row];
     for(let cx=x0+2+(row*3)%5;cx<x1-1;cx+=step-1+Math.floor(r()*3)){
-      const tip=FLOOR+THORN_TOP+lift+Math.floor(r()*r()*9),lean=Math.round((r()-.5)*5),half=row===2?4:3;
-      for(let y=tip;y<FLOOR+13+((cx*5)%4);y++){
+      const tip=FL+THORN_TOP+lift+Math.floor(r()*r()*9),lean=Math.round((r()-.5)*5),half=row===2?4:3;
+      for(let y=tip;y<FL+13+((cx*5)%4);y++){
         const d=y-tip,w=Math.min(half*2,1+Math.floor(d*.42)),cy=cx+Math.round(lean*Math.max(0,1-d/14)),a=Math.max(x0,cy-(w>>1)),b=Math.min(x1,cy-(w>>1)+w);
         if(b<=a)continue;
         brushAt(p,z,d<3?K[4]:d<9?14:0);p.rect(a,y,b-a,1,d<2?K[3]:d<4?K[2]:d<13+((cx*7)%5)?K[row===0?0:1]:d<20?K[0]:HAZE[(cx+y)%5?0:1]);
@@ -814,15 +827,15 @@ function thorns(p,pit,T,seed){
     }
   }
   for(let k=0,n=Math.max(1,Math.round(pit.w/54));k<n;k++){                     // canes arched over them, barbed
-    const a=x0+k*pit.w/n+3,w=pit.w/n-6,top=FLOOR-3-Math.floor(r()*4);
+    const a=x0+k*pit.w/n+3,w=pit.w/n-6,top=FL-3-Math.floor(r()*4);
     for(let i=0;i<w;i++){
-      const u=i/w,y=Math.round(FLOOR+15-(FLOOR+15-top)*Math.sin(u*Math.PI));
+      const u=i/w,y=Math.round(FL+15-(FL+15-top)*Math.sin(u*Math.PI));
       brushAt(p,.4745,16);p.rect(Math.round(a+i),y,1,2,BRIAR[3]);p.rect(Math.round(a+i),y+2,1,1,BRIAR[1]);
       if(i%6===3){brushAt(p,.474,46);p.rect(Math.round(a+i),y-2,1,2,BRIAR[6]);}
     }
   }
   brushAt(p,.4055,12);                                                 // the lips are broken stone, stained
-  for(const [x,d] of [[x0,-1],[x1,1]])for(let k=0;k<4;k++)p.rect(d<0?x-2-k*3:x+k*3,FLOOR+(k%2),2,2+((k*5+seed)%3),BRIAR[k<2?3:2]);
+  for(const [x,d] of [[x0,-1],[x1,1]])for(let k=0;k<4;k++)p.rect(d<0?x-2-k*3:x+k*3,FL+(k%2),2,2+((k*5+seed)%3),BRIAR[k<2?3:2]);
 }
 /** A hole that is a way down: dressed lips, roots that hang into it, nothing in its middle. Its light is drawn live. */
 function shaftDown(p,pit,seed){
@@ -1098,7 +1111,7 @@ export function bakeRoom(room){
       if(T==='archive')nicheWall(p,140,72,172,FL+12-72,room.seed);
       if(T==='garden')basin(p,408,FL,room.seed);
       if(T==='belfry'){
-        bell(p,528,56,FL,room.seed);
+        bell(p,room.hangs??528,56,FL,room.seed);
         root(p,[[440,0],[424,80],[438,181],[412,300]],[18,9],.58,88);
         root(p,[[610,0],[622,90],[613,186],[650,292]],[16,8],.58,89);
       }
@@ -1123,11 +1136,11 @@ export function bakeRoom(room){
       for(const [i,g] of geometry(room).entries()){
         const sh=shapeRect(g.x,g.y,g.w,g.h);
         const form=g.kind==='ledge'?formBevel(sh,{width:2}):formRelief({shape:sh,round:4,ledges:8,seed:room.seed+i,depth:3});
-        surface(p,sh,{...stone(room.seed+i,g.kind==='ledge'?9:7),occ:g.oneWay?OCC_CAST:255},.42,form);
+        surface(p,sh,{...stone(room.seed+i,g.kind==='ledge'?9:room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
         // the top is its own surface facing up, so the key and the lamps catch it
         surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
         if(g.kind==='ledge'){ledgeDetail(p,g,room.seed+i,C,room.deep||room.path||T==='depths'?1:0);if(g.w>=56&&(room.seed+i)%3&&!BARE.has(T)){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}}
-        else if(g.kind==='mass')massDetail(p,g,room.seed+i,C);
+        else if(g.kind==='mass'){massDetail(p,g,room.seed+i,C);if(room.works)builtWall(p,g,room,room.seed+i);}
         else{groundDetail(p,g,room.seed+i,C);clutter(p,room,g,room.seed+i);}
         if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
         if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
@@ -1137,7 +1150,7 @@ export function bakeRoom(room){
         surface(p,shapeRect(x,y,w,h),plain(WATER,5,{light:{reflect:.5,receive:.4,gloss:.5}}),.396,formPlane({pitch:60}));
         bakeReflection(p,p,{line:y,x,w,h,tint:0x6eaaa0,alpha:.45});water.push({x,y,w,h});
       }
-      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x);}
+      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x,room.works&&room.works.water?16:0);}
       for(const d of room.doors)if(d.side==='up')shaftUp(p,d,room.seed+31);
       if(!room.doors.some(d=>d.side==='left'))fallenWall(p,0,1,room.seed+41);
       if(!room.doors.some(d=>d.side==='right'))fallenWall(p,room.width,-1,room.seed+43);
@@ -1164,7 +1177,7 @@ export function bakeRoom(room){
       }
       // hanging lanterns: every one is a real light
       for(const [i,[x,y]]of room.lamps.entries()){
-        for(let cy=y-12-16;cy>118;cy-=16)stampMap(p,PROPS.CHAIN,RAMPS,x-1,cy+16,{z:.46});
+        for(let cy=y-12-16;cy>(room.works&&y<140?24:118);cy-=16)stampMap(p,PROPS.CHAIN,RAMPS,x-1,cy+16,{z:.46});
         surface(p,shapeRect(x-5,y-12,10,3),plain(BRONZE,3),.452);
         surface(p,shapeRect(x-4,y-9,8,11),plain(GOLD,5,{emis:130,light:{gloss:.4}}),.45,formRound({of:'cylinder',box:[x-4,y-9,8,11]}));
         surface(p,shapeRect(x-5,y+2,10,3),plain(BRONZE,3),.449);
@@ -1551,17 +1564,19 @@ export function drawGloom(r,e,t){
 /** What each room does by itself: the fall from the broken channel, light through the greenhouse glass. */
 export function drawRoomFx(r,room,t,dark=0,asleep=false,age=-1){
   const ph=Math.floor(t*12);
+  // (v4.6: in the first journey the fall comes from the far end of the broken span, down into the stream it feeds)
+  const X=room.works?487:345,foot=room.works?276:306;
   if(room.theme==='aqueduct'&&asleep){
     // while the room sleeps in the long night the channel only drips
-    const b=r.batch;b.style(styles.trickle);b.rect(346,131,2,177,0x3f7f7a);
-    for(let y=131;y<306;y+=14){const k=(((y/14)|0)*3+ph)%7;if(k<2)b.rect(346,y,1,5,0x8fd0c2);}
+    const b=r.batch;b.style(styles.trickle);b.rect(X+1,131,2,foot-129,0x3f7f7a);
+    for(let y=131;y<foot;y+=14){const k=(((y/14)|0)*3+ph)%7;if(k<2)b.rect(X+1,y,1,5,0x8fd0c2);}
   }else if(room.theme==='aqueduct'){
-    const b=r.batch;
-    b.style(styles.water);b.rect(345,131,4,60,0x4f9a94);b.rect(344,191,6,60,0x4f9a94);b.rect(343,251,8,57,0x4f9a94);
+    const b=r.batch,third=Math.round((foot-129)/3);
+    b.style(styles.water);b.rect(X,131,4,third,0x4f9a94);b.rect(X-1,131+third,6,third,0x4f9a94);b.rect(X-2,131+third*2,8,foot+2-131-third*2,0x4f9a94);
     b.style(styles.foam);
-    for(let y=131;y<306;y+=7){const k=(((y/7)|0)*3+ph)%6;if(k<2)b.rect(345+(k?2:0),y,2,6,0xcfeede);else if(k===4)b.rect(347,y,1,5,0x8fd0c2);}
-    for(let i=0;i<7;i++){const k=(ph+i*3)%8;if(k<6)b.rect(336+i*4-(k>>1),306-k,2,2,0xcfeede);}
-    b.rect(339,307,16,2,0xcfeede);b.rect(342,305,10,2,0x8fd0c2);
+    for(let y=131;y<foot;y+=7){const i=(y/7)|0,k=(i*i*3+i*5+ph)%7;if(k<2)b.rect(X+(k?2:0),y,2,6,0xcfeede);else if(k===4)b.rect(X+2,y,1,5,0x8fd0c2);}
+    for(let i=0;i<7;i++){const k=(ph+i*3)%8;if(k<6)b.rect(X-9+i*4-(k>>1),foot-k,2,2,0xcfeede);}
+    b.rect(X-6,foot+1,16,2,0xcfeede);b.rect(X-3,foot-1,10,2,0x8fd0c2);
   }
   if(room.theme==='canopy'){
     r.fx.style(FX_AIR);
@@ -1666,7 +1681,7 @@ export function drawWake(r,room,t,age,dawn=0){
     fx.style(FX_FAR);
   }
   if(T==='belfry'){
-    const x=528+ox,y=90+oy;
+    const x=(room.hangs??528)+ox,y=90+oy;
     // three tolls, each two waves .22 s apart, as broken arcs that stop at the stone (v2.10: unbroken circles round
     // the bell read as a targeting mark: Gemini's review of v2.9)
     if(age<2.6)for(let n=0;n<3;n++)for(let k=0;k<2;k++){const a=age-n*.75-k*.22;if(a>0&&a<.8){const q=Math.floor(a/.8*8)/8;drawArcs(r,x,y,14+70*q,0xffe2a8,.6*(1-q)*(1-n*.25),n+k);}}
@@ -1997,7 +2012,7 @@ export function drawBeacon(r,x,y,t,seals,ended,D=null){
   BEACON_LIGHT.x=x;BEACON_LIGHT.y=y-55;BEACON_LIGHT.color=ended?LAMP:COOL;BEACON_LIGHT.radius=ended?160:75;BEACON_LIGHT.intensity=ended?2:1;
   r.addLight(BEACON_LIGHT);
 }
-const RELIC_SPRITE={glide:'RELIC_LEAF',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
+const RELIC_SPRITE={glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
 export function drawPickup(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/2),false,styles.relic,styles.relicGlow);
