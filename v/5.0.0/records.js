@@ -10,7 +10,7 @@ const LOG_KEY = testMode ? 'lumenfall.qa.log.v1' : 'lumenfall.log.v1';
 const SETTINGS_KEY = testMode ? 'lumenfall.qa.settings.v1' : 'lumenfall.settings.v1';
 const SENDING = false;                                   // (v3.5.2 opens sending, with everyone's records)
 const $ = id => document.getElementById(id);
-const JOURNEY = { day: '잊힌 정원', night: '긴 밤', far: '먼 길' };
+const JOURNEY = { day: '고향 뜰', night: '깊은 밤', far: '먼 정원' };
 const ENDS = { won: '이김', fall: '쓰러짐', out: '등불이 꺼짐', left: '그만둠' };
 const roomName = id => (GARDEN[id] || FAR[id])?.name || id;
 const clock = s => {
@@ -49,7 +49,7 @@ function milestones(run, met) {
   }
   // the far road: its first lamp, then each court's lighthouse in the order they were lit (Gemini: once two 'first' lamps)
   const court = id => at(e => e[1] === 'court' && e[2] === id);
-  return [['첫 등불', lamp(1)], ...FAR_COURTS.map(id => [FAR[id].name, court(id)]).sort((a, b) => (a[1] ?? Infinity) - (b[1] ?? Infinity)), ['먼 길의 끝', end]];
+  return [['첫 등불', lamp(1)], ...FAR_COURTS.map(id => [FAR[id].name, court(id)]).sort((a, b) => (a[1] ?? Infinity) - (b[1] ?? Infinity)), ['귀향', end]];
 }
 
 function runView(run, met) {

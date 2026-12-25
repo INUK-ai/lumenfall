@@ -15,8 +15,6 @@
 .journeys .primary-button{margin:0;min-width:0;flex:1 1 0;max-width:210px;gap:12px;padding:10px 16px;text-align:left}
 .primary-button b{font-weight:500;display:flex;flex-direction:column;gap:3px}
 .primary-button small{font-size:9px;letter-spacing:.5px;opacity:.72;font-weight:400}
-.primary-button.night{background:#14262a;color:#e6d9ae;border-color:#b79a5e}
-.primary-button.night:hover{background:#20393d}
 .lamps{display:flex;align-items:center;gap:8px;font:16px Georgia;color:#d8c58f}
 .lamp-icon{display:block;width:9px;height:14px;border:1px solid #b79a5e;border-top-width:3px;border-bottom-width:2px;background:#f1d594;box-shadow:0 0 7px #f1d59470}
 
@@ -172,8 +170,6 @@
 .game-frame.compact .interaction-prompt.high{top:21%}
 .game-frame.compact .words.caption small{font-size:9px}
 /* v3.0 the far road: its button on the title, the carried fire in the HUD (five cells; the art bot's colours) */
-.primary-button.far{background:#162b26;color:#dfead0;border-color:#7fa892}
-.primary-button.far:hover{background:#21403a}
 .ember{display:flex;align-items:center;gap:8px;background:#081315b8;padding:5px 10px;border-radius:4px}
 .ember small{font:10px 'Noto Sans KR',sans-serif;color:#c5d6bd;letter-spacing:0}
 .ember span{display:flex;gap:3px;align-items:flex-end}
@@ -335,7 +331,7 @@ body{background:#060c0e}
 .map-pins button[aria-pressed=true]{opacity:1;border-color:#8eaa8a88;background:#23302d}
 .map-pins canvas{width:20px;height:20px;image-rendering:pixelated}
 .map-sheet{position:relative;line-height:0}
-#atlas{image-rendering:pixelated;display:block;cursor:crosshair;touch-action:manipulation;outline:none}
+#atlas{image-rendering:pixelated;display:block;cursor:crosshair;touch-action:none;outline:none}
 .map-names{position:absolute;inset:0;pointer-events:none;line-height:1}
 .map-names span{position:absolute;transform:translate(-50%,-96%);white-space:nowrap;font-size:.86em;color:#6f8d78;text-shadow:0 0 3px #181c1a,0 0 3px #181c1a,0 0 3px #181c1a}
 .map-names span.here{color:#e8dfc0}

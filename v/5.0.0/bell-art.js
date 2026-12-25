@@ -271,14 +271,14 @@ export function drawBellFight(r,d,t,{curtain=1,boxes=null,top=0,raise=false}={})
     if(tell){
       fx.style(ADD);
       if(m==='ring'||m==='ring2')ringTell(r,x,d,t,m==='ring2');
-      if(m==='root'){const y=BELL.root.low,[a,b]=BELL.arena;for(let X=a+Math.floor(t*30)%12;X<b;X+=12)fx.rect(X,y,7,1,0xe65c3e,.3+.5*q);const s=d.dir>0?a+10:b-10;for(let k=0;k<3;k++)fx.star(s+(k-1)*10,Math.round(top)+22+Math.round(q*34),3,0xe65c3e,.5+.5*q,1);
+      if(m==='root'){const y=BELL.root.low,[a,b]=BELL.arena;for(let X=a+Math.floor(t*30)%12;X<b;X+=12)fx.rect(X,y,7,1,0xe65c3e,.3+.5*q);const s=d.dir>0?a+10:b-10;for(let k=0;k<3;k++)fx.star(s+(k-1)*10,Math.round(top)+22+Math.round(q*34),3,0xe65c3e,.5+.5*q,2);
         const bt=r.batch;bt.style(styles.leaf);for(let k=0;k<3;k++)bt.rect(s+(k-1)*10-2,0,4,Math.round(top+14+q*34),ROOT[1+k%2]);}
-      if(m==='orb'){const R=3+Math.round(q*5);fx.rect(Math.round(x)-R,FL-68-R,R*2,R*2,0x7fe0d0,.5+.4*q);fx.star(Math.round(x),FL-68,4+Math.round(q*5),0xedfff8,.8,1);}
-      if(m==='roll'){fx.star(Math.round(x+d.dir*26),FL-26,4+(Math.floor(t*16)%2)*3,0xe65c3e,.95,1);for(let k=0;k<4;k++)fx.rect(Math.round(x-d.dir*(18+k*6)),FL-2-(k+Math.floor(t*20))%4,3,1,0xb8a184,.6);}
+      if(m==='orb'){const R=3+Math.round(q*5);fx.rect(Math.round(x)-R,FL-68-R,R*2,R*2,0x7fe0d0,.5+.4*q);fx.star(Math.round(x),FL-68,4+Math.round(q*5),0xedfff8,.8,2);}
+      if(m==='roll'){fx.star(Math.round(x+d.dir*26),FL-26,4+(Math.floor(t*16)%2)*3,0xe65c3e,.95,2);for(let k=0;k<4;k++)fx.rect(Math.round(x-d.dir*(18+k*6)),FL-2-(k+Math.floor(t*20))%4,3,1,0xb8a184,.6);}
     }
     // the second of two says so again before it comes (the balance bot: the first alone could be read as all there is)
     if(M==='act'&&d.again>0&&m==='ring2'&&d.again<.5)ringTell(r,x,d,t,false,1-d.again/.5);
-    if(M==='act'&&d.again>0&&m==='orb'&&d.again<.4){const u=1-d.again/.4;fx.style(ADD);const R=2+Math.round(u*5);fx.rect(Math.round(x)-R,FL-68-R,R*2,R*2,0x7fe0d0,.5+.4*u);fx.star(Math.round(x),FL-68,4+Math.round(u*5),0xedfff8,.85,1);}
+    if(M==='act'&&d.again>0&&m==='orb'&&d.again<.4){const u=1-d.again/.4;fx.style(ADD);const R=2+Math.round(u*5);fx.rect(Math.round(x)-R,FL-68-R,R*2,R*2,0x7fe0d0,.5+.4*u);fx.star(Math.round(x),FL-68,4+Math.round(u*5),0xedfff8,.85,2);}
     if(d.thread){                                                    // from the shard to the crack it belongs to
       const f=1-d.thread.t/BELL.thread,x0=d.thread.x,n=26;fx.style(ADD);
       for(let k=0;k<n;k++){const u=k/n;if(u>f*1.15)break;fx.rect(Math.round(x0+(x-x0)*u),Math.round(FL-10-Math.sin(u*Math.PI)*22-u*24),3,2,0xf7d98c,.9);}

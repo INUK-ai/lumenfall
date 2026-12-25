@@ -8,6 +8,8 @@ const ledge = (x,y,w) => ({x:Math.round(x/8)*8,y:Math.round(y/8)*8,w:Math.round(
 // [x of the body's middle, y of the ground]. `at` is the span of x of a hole or a shaft, `top` the height the feet pass.
 /** (v3.7) Living rock: solid from every side, for the walls and roofs of the deep rooms. */
 const mass = (x,y,w,h) => ({x,y,w,h,kind:'mass'});
+// (v5.0, docs/decisions/0041) `dawn`: the three ways to the far gardens. They are there from the first hour, held shut by
+// roots, and give way when the long night is over.
 const west = (to,label,more={}) => ({side:'left',x:0,y:FLOOR,to,label,land:[32,FLOOR],...more});
 const east = (to,label,more={}) => ({side:'right',x:0,y:FLOOR,to,label,land:null,...more});          // (x and land: from the room's width, below)
 const down = (at,to,label,land,more={}) => ({side:'down',x:(at[0]+at[1])/2,y:ROOM_HEIGHT,at,to,label,land,...more});
@@ -62,28 +64,28 @@ export const ROOMS = {
   },
 };
 /** (v3.6) The root ways under the garden: what the holes of the upper rooms lead to. They are ways, not gardens: no
- *  lantern, no shard, no memory and no echo, so the seven rooms, the fifteen lanterns and the twenty-one memories of the
- *  story stay what they are. Every one can be climbed out of with a plain jump. The stairs are the map bot's. */
+ *  memory and no echo, so the seven rooms and the twenty-one memories of the story stay what they are. (v5.0) One lantern
+ *  hangs in each of the three that are open at night: the beacon asks for fifteen, and eighteen hang. Every one can be climbed out of with a plain jump. The stairs are the map bot's. */
 const stairs=(x,step)=>[232,192,152,112,72].map((y,i)=>ledge(x+step*i,y,96));
 export const PATHS = {
   cellar: {name:'묵은 뿌리 움',english:'THE OLD ROOT CELLAR',width:800,seed:131,theme:'cellar',path:true,map:[0,2],spawn:[772,254],
     platforms:[floor(0,216),floor(272,528),...stairs(448,40)],
     doors:[east('depths','잠긴 저수조'),down([216,272],'seedroot','깊은 씨앗굴',[330,272],{crack:0}),up([608,704],40,'archive','이슬 저장고',[392,272])],
     checkpoint:[312,272],gems:[],enemies:[{x:600,y:272,min:544,max:650}],
-    lore:[{x:112,y:272,text:'일곱 방 밖의 뿌리 움이에요. 등불은 없지만, 저장고의 빛이 흙틈으로 조금 스며요.'}],
+    lore:[{x:112,y:272,text:'일곱 방 밖의 뿌리 움이에요. 누군가 등불 하나를 여기까지 들고 내려와 걸어 두었어요.'}],lamps:[[404,208]],
     nightLore:{x:112,y:FLOOR,text:'위에서 켠 불빛이 흙틈으로 스며요. 긴 밤에도 뿌리 길은 빛을 기억해요.'}},
   culvert: {name:'숨은 지하 물길',english:'THE HIDDEN CONDUIT',width:1600,seed:149,theme:'culvert',path:true,map:[2,2],span:2,spawn:[1059,254],
     // (its hole lies past the aqueduct's own gate of thorns, so whoever falls here has the wind's step: the design bot)
     platforms:[floor(0,232),floor(296,288),floor(640,640),floor(1432,168),ledge(376,232,96),...stairs(640,40)],
     doors:[west('depths','잠긴 저수조',{shortcut:'tide'}),east('bellroot','메아리 뿌리굴'),down([584,640],'deepdrain','깊은 돌수로',[544,272],{crack:0}),up([800,896],40,'aqueduct','마른 수로',[1056,272])],
     checkpoint:[968,272],gems:[],enemies:[{x:390,y:272,min:360,max:436},{x:1190,y:272,min:1160,max:1216},{x:560,y:190,min:500,max:600,fly:true}],
-    lore:[{x:1136,y:272,text:'등불 없이 이어진 물길이에요. 물이 떠난 자리에는 가시가 먼저 들어와 살았어요.'}],
+    lore:[{x:1136,y:272,text:'등불 하나로 이어진 긴 물길이에요. 물이 떠난 자리에는 가시가 먼저 들어와 살았어요.'}],lamps:[[1216,208]],
     nightLore:{x:1136,y:FLOOR,text:'위의 불빛이 늘수록, 마른 물길의 깊은 곳도 훤해져요.'}},
   bellroot: {name:'메아리 뿌리굴',english:'THE ECHO ROOT HOLLOW',width:800,seed:163,theme:'bellroot',path:true,map:[4,2],spawn:[475,254],
     platforms:[floor(0,280),floor(336,464),...stairs(344,-40)],
-    doors:[west('culvert','숨은 지하 물길'),down([280,336],'bellpit','청동 뿌리터',[424,272],{day:true}),up([184,280],40,'belfry','뿌리 종탑',[480,272])],
+    doors:[west('culvert','숨은 지하 물길'),down([280,336],'bellpit','청동 뿌리터',[392,272],{day:true}),up([184,280],40,'belfry','뿌리 종탑',[480,272])],
     checkpoint:[552,272],gems:[],enemies:[{x:174,y:272,min:136,max:216},{x:690,y:206,min:640,max:750,fly:true}],
-    lore:[{x:728,y:272,text:'타렌은 마지막 한 번을 너무 세게 쳤어요. 그 소리는 멎지 않고, 뿌리를 타고 아래로 내려갔어요.'}],
+    lore:[{x:728,y:272,text:'타렌은 마지막 한 번을 너무 세게 쳤어요. 그 소리는 멎지 않고, 뿌리를 타고 아래로 내려갔어요.'}],lamps:[[632,208]],
     nightLore:{x:728,y:FLOOR,text:'일곱 방의 불빛이 종탑 아래까지 닿아요. 침묵하던 뿌리굴도 서서히 밝아 와요.'}},
 };
 /** (v3.7, docs/decisions/0025) The deep: four rooms under the ways, of the first journey alone. The bell pit teaches the
@@ -164,7 +166,7 @@ export const HIGH={
     lore:[{x:140,y:272,text:'발이 땅에 닿기 전에 다섯 풍경이 모두 울면, 바람은 쥐고 있던 것을 내려놓았대요.'}]},
   seedloft:{name:'별씨 다락',english:'THE STARSEED LOFT',width:800,seed:233,theme:'seedloft',map:[1,-1],spawn:[763,254],
     platforms:[floor(0,160),floor(576,224),ledge(40,144,96),ledge(352,200,64)],
-    doors:[east('glassroof','유리 속지붕')],
+    doors:[east('glassroof','유리 속지붕'),up([48,128],72,'snow','첫눈의 마당',[88,144],{requires:'double',dawn:true})],
     winds:[[440,484,136,300],[272,316,64,300]],
     checkpoint:[688,272],upgrade:{id:'seedheart',needs:'glide',asleep:['잠든 별씨 살펴보기','NOT YET AWAKE','별씨는 아직 잠들어 있어요','바람에 몸을 맡겨 본 적 없는 손에는 깨어나지 않아요.'],x:88,y:144,name:'별씨의 온기',label:'A HEART STILL WARM',text:'말려 둔 별씨 하나가 아직 따뜻해요.'},gems:[],
     enemies:[{x:380,y:84,min:350,max:410,fly:true,kind:'dart'},{x:608,y:272,min:608,max:608,kind:'bellow'}],
@@ -174,10 +176,15 @@ for(const r of Object.values(HIGH)){r.path=true;r.high=true;r.lamps=[];r.gloom=0
 // a way down that is cracked is shut by a slab of the floor itself, until it is broken (the first journey's alone)
 for(const r of [ROOMS.depths,PATHS.cellar,PATHS.culvert]){const d=r.doors.find(d=>d.crack===0);d.day=true;r.cracks=[[d.at[0],FLOOR,d.at[1]-d.at[0],16]];}
 /** Every place of the home garden: its seven rooms, the ways under them, the deep under those and the high rooms over them. */
+/** The home garden as the night knows it: the seven rooms and the ways under them. */
+const HOME = {...ROOMS,...PATHS};
 export const GARDEN = {...ROOMS,...PATHS,...DEEP,...HIGH};
-const settle=r=>{for(const d of r.doors)if(d.side==='right'){d.x=r.width;d.land??=[r.width-32,FLOOR];}};
+// (v4.9, docs/decisions/0039) one comes out on the side opposite to the one left by: a keeper who drops in comes out of the
+// opening in the roof itself, and stands on the first thing under it.
+const under=(r,x,top)=>Math.min(...geometry(r).filter(p=>x-5<p.x+p.w&&x+5>p.x&&p.y>top).map(p=>p.y));
+const settle=r=>{r.doors=r.doors.map(d=>({...d}));for(const d of r.doors){if(d.side==='right'){d.x=r.width;d.land??=[r.width-32,FLOOR];}if(d.side==='up')d.land=[d.x,under(r,d.x,d.top)];}};
 for(const r of Object.values(GARDEN))settle(r);
-for(const r of Object.values(PATHS)){r.lamps=[];r.gloom=1;}
+for(const r of Object.values(PATHS)){r.lamps??=[];r.gloom=1;}
 /** The holes of a room's floor: {x, w, way}. `way` is the way down it is, or null: then it is full of thorns. */
 export function pitsOf(room){
   const g=room.platforms.filter(p=>p.kind==='ground').sort((a,b)=>a.x-b.x),out=[];
@@ -195,24 +202,30 @@ for(const r of Object.values(ROOMS)){
   r.lamps??=r.theme==='atrium'?[[270,204],[666,172],[850,216]]:r.theme==='belfry'?[[144,211],[716,214]]:[[144,211],[r.width-196,205]];
   r.gloom=r.theme==='aqueduct'||r.theme==='depths'?2:1;
 }
+/** How many burning lanterns wake the beacon: as many as hang in the seven rooms. (v5.0) Three more hang in the ways under
+ *  them, and any fifteen will do: which are left dark is the keeper's to choose. */
 export const LAMP_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.lamps.length,0);
 export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
+/** (v5.0, the design bot) Where the light went when the night fell: the shards that lay by a hole of the floor, and the
+ *  one the water had, are found under it at night. {shard: [room, [x, y]]} */
+export const FALLEN={'archive:2':['cellar',[246,238]],'archive:3':['cellar',[600,97]],'aqueduct:0':['culvert',[424,217]],'belfry:0':['bellroot',[72,232]],'belfry:1':['bellroot',[704,236]]};
+/** The shards that lie in a room at this hour: [{id, at: [x, y]}]. */
+export function gemsIn(save,id){
+  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at}));if(save.mode!=='night')return own;
+  return [...own.filter(g=>!FALLEN[g.id]),...Object.entries(FALLEN).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
+}
 // The night's words: one stone per room (v2.1; the lines are Gemini's). Each names one rule or one room.
 const NIGHT_LORE={
   atrium:[588,'조각을 품으면 멀리 보이고, 나누면 등불이 깨어나요.'],
   garden:[716,'어둠 나방은 등불 곁을 두려워해, 빛의 둘레를 넘지 못해요.'],
-  archive:[330,'놓친 빛은 사라지지 않아요. 처음 잠들었던 자리로 돌아갈 뿐.'],
-  aqueduct:[278,'끊어진 물길 너머 종탑에도 두 불씨가 기다려요. 지름길은 열려 있어요.'],
+  archive:[236,'놓친 빛은 사라지지 않아요. 처음 잠들었던 자리로 돌아갈 뿐.'],
+  aqueduct:[98,'다시 흐르는 물길 너머 종탑에도 두 불씨가 기다려요.'],
   belfry:[430,'방의 등불이 모두 타오르면 어둠이 물러나고, 지친 숨도 돌아와요.'],
-  canopy:[300,'유리 천장 아래 달빛이 얇아질 때, 위쪽 길은 늘 등대로 이어져요.'],
-  depths:[200,'멈춘 수차 아래 가장 깊은 밤이 고여 있어요. 불을 밝히면 물이 흘러요.'],
+  canopy:[780,'유리 천장 아래 달빛이 얇아질 때, 위쪽 길은 늘 등대로 이어져요.'],
+  depths:[836,'수차 아래 가장 깊은 밤이 고여 있어요. 물은 흘러도, 빛은 아직이에요.'],
 };
 for(const [id,[x,text]] of Object.entries(NIGHT_LORE))ROOMS[id].nightLore={x,y:FLOOR,text};
-/** The garden as the long night has it: no deep, no slabs; the holes that led there are full of thorns, as they were. (Made
- *  here, when the rooms have their lanterns and the night's words.) */
-export const NIGHT_GARDEN = Object.fromEntries(Object.entries({...ROOMS,...PATHS}).map(([id,r])=>[id,r.doors.some(d=>d.day)?{...r,doors:r.doors.filter(d=>!d.day),cracks:undefined}:r]));
-// (v4.6, docs/decisions/0036) Wind and water: four rooms as the first journey finds them. The long night and the far road keep
-// the rooms as they were (by then the wheels have been turned). `works` is what the wind's step moves (works.js):
+// (v4.6, docs/decisions/0036) Wind and water: four rooms and what the wind's step moves in them (`works`, works.js), by day and by night (v5.0: one world):
 //   vanes     [x, y, seconds it spins]          shutters  {x, y, w, h, by: its vanes, back: the side it opens to by itself, flow}
 //   wheels    [x, y, 'fill' | 'drain' | 'send'] water     {x0, x1, low, high: y of its face, up, down: px/s, twice that outside `band`, flow: the raft's drift, drift: a swimmer's}
 //   raft      {x, sits: y of its deck on its shelf, after: where it lies once the water has gone on, dry: y of its deck where there is no water yet}
@@ -222,7 +235,7 @@ export const findsOf=room=>[room.upgrade,room.second].filter(Boolean);
 export const DAY={
   // the relic lies behind a wall one gets over and does not get back over: the wind it gives is the way out
   archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(424,240,104),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],
-    doors:[east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
+    doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
     works:{vanes:[[116,250,3.2]],shutters:[shutter(320,[0])]}},
   // two pinwheels for the way east: the far one's time is only enough for one who takes the wind it gives back, in the air
   // (the design bot); three for the nook in the west, in one flight
@@ -232,12 +245,12 @@ export const DAY={
   // the reservoir is one question: how does the raft come to the far wall? It lies on a shelf at the height the water once had, so
   // it floats only over the window of the middle wall: the water has to be let down again with the raft before the window, and
   // up once more behind it. (A step of stone on either side of the window, to go through on foot when the water is low)
-  depths:{platforms:[floor(0,736),floor(800,160),mass(0,176,72,16),mass(408,144,24,16),mass(408,216,24,56),mass(384,248,24,24),mass(432,248,24,24),mass(688,112,32,120),ledge(896,232,56),ledge(832,192,56),ledge(792,160,96),ledge(736,128,56)],
+  depths:{platforms:[floor(0,736),floor(800,160),mass(0,184,72,16),mass(408,144,24,16),mass(408,216,24,56),mass(384,248,24,24),mass(432,248,24,24),mass(688,112,32,120),ledge(896,232,56),ledge(832,192,56),ledge(792,160,96),ledge(736,128,56)],
     doors:[west('cellar','묵은 뿌리 움'),east('culvert','숨은 지하 물길',{shortcut:'tide'}),down([736,800],'echoheart','깊은 울림터',[832,272],{crack:0,day:true}),up([584,680],72,'garden','이끼 묘상',[632,272])],
     lore:[{...ROOMS.depths.lore[0],text:'손으로 돌리던 물레들은 아직 바람을 기억해요. 물결의 인장이 끼워져 있던 큰 수차는, 종이 울던 밤 인장을 놓친 채 깊이 잠들었어요.',after:'물결의 인장이 놓여 있던 자리예요. 멈춰 있던 큰 수차가 천천히 숨을 되찾아요.'}],
-    enemies:[],lamps:[[96,116],[764,205]],echoX:862,cracks:[[736,FLOOR,64,16]],
+    enemies:[],lamps:[[96,116],[764,205]],cracks:[[736,FLOOR,64,16]],
     works:{wheels:[[196,250,'fill'],[420,124,'drain'],[704,92,'send']],shutters:[{x:696,y:232,w:16,h:40,flow:true}],
-      water:{x0:0,x1:696,low:266,high:152,up:22,down:14,band:[164,212]},raft:{x:10,sits:168,after:470}}},
+      water:{x0:0,x1:696,low:266,high:152,up:22,down:14,band:[164,212]},raft:{x:10,sits:176,after:470}}},
   // the channel: without water a bed of thorns no step clears; with it a current, and the raft goes against it only on the wind
   aqueduct:{platforms:[floor(0,200),floor(496,520),floor(1064,56),mass(352,136,16,64),mass(496,232,16,40),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
     lore:[{...ROOMS.aqueduct.lore[0],x:98,text:'물이 흐르던 날엔 뗏목이 다리였대요. 노는 따로 없었어요. 바람을 데리고 다녔거든요.'}],gateHint:null,flowing:'다시 흐르는 수로',
@@ -247,10 +260,11 @@ export const DAY={
   // go in and only a beat of them over the buds goes out; the bell's tremor shuts whatever stands open on its root.
   // The first bud has a vine of its own, so that it is learned in peace;
   // the beat is learned from the second (the design bot). (The stone that hangs beside the wall: Gemini flew from the wall's top to the loft in one breath, over every flower)
-  belfry:{platforms:[floor(0,456),floor(504,296),mass(512,112,24,160),mass(608,0,16,120),ledge(248,232,72),ledge(328,192,72),ledge(408,152,72),ledge(416,112,96),ledge(312,112,80),ledge(752,40,48)],
+  belfry:{doors:[...ROOMS.belfry.doors.slice(0,1),east('mint','박하 언덕',{dawn:true,over:52}),...ROOMS.belfry.doors.slice(1)],
+    platforms:[floor(0,456),floor(504,296),mass(512,112,24,160),mass(608,0,16,120),ledge(248,232,72),ledge(328,192,72),ledge(408,152,72),ledge(416,112,96),ledge(312,112,80),ledge(752,40,48)],
     gems:[[284,216],[364,176],[344,96],[640,120],[180,176],[760,240]],
     second:{id:'bellheart',needs:'double',asleep:['잠든 울림 살펴보기','NOT YET AWAKE','울림은 아직 잠들어 있어요','허공을 한 번 더 디뎌 본 적 없는 발소리에는 깨어나지 않아요.'],x:776,y:40,name:'울림 심장',label:'A HEART OF RESONANCE',text:'종탑 끝에 고여 있던 맑은 울림 하나가 당신 안에서 고르게 뛰어요.'},
-    upgrade:{...ROOMS.belfry.upgrade,x:704},works:{buds:[[664,232,0],[592,192],[640,152],[712,112]],tremor:true},hangs:484,echoX:564},   // (hangs: where the bell is behind the play, clear of the stone that would cut it in two)
+    upgrade:{...ROOMS.belfry.upgrade,x:704},works:{buds:[[664,232,0],[592,192],[640,152],[712,112]],tremor:true},hangs:484},   // (hangs: where the bell is behind the play, clear of the stone that would cut it in two)
   // the greenhouse asks for a plan. A vine has sap for one of its two buds. The pinwheel over the west holds the shutter in the
   // east, and a pane shuts the high way between: whoever comes under it has time for one leaf, not for two (3.85 s and a breath while the shutter falls; with
   // both still to open the quickest of 13,000 tries took 4.1, with the upper one open 2.3), so that one has to stand open beforehand
@@ -261,43 +275,52 @@ export const DAY={
     works:{buds:[[248,232,0],[320,192,0],[688,232,1],[616,192,1]],full:'canopy:0',vanes:[[328,32,3.85]],steady:true,shutters:[{x:744,y:80,w:16,h:40,by:[0],back:1}]}},
 };
 for(const [id,more] of Object.entries(DAY))GARDEN[id]={...GARDEN[id],...more};
-for(const id of Object.keys(DAY))settle(GARDEN[id]);
+// (v5.0) a room has one stone, whatever the hour writes on it
+for(const r of Object.values(GARDEN))if(r.nightLore&&r.lore?.[0])r.nightLore={...r.nightLore,x:r.lore[0].x,y:r.lore[0].y};
+for(const id of Object.keys(DAY)){settle(GARDEN[id]);for(const part of [ROOMS,PATHS])if(part[id])part[id]=GARDEN[id];}   // (v5.0: one garden at every hour; what a room was before its works is gone)
 /** How many moths a dark room holds: in the harsh night every room holds two. (The far road keeps its own, apart.) */
-export const gloomCount=(room,save)=>save.mode==='far'?0:room.path?1:save.harsh?Math.max(2,room.gloom):room.gloom;
+export const gloomCount=(room,save)=>save.mode==='far'||room.far?0:room.path?1:save.harsh?Math.max(2,room.gloom):room.gloom;
 // ---------------------------------------------------------------------------------------------------------------
 // The far road (v3.0): the third journey. The three far lighthouses that answered first (the salt-wind court, the
 // court of first snow, the mint hill) spent their last wick on that one answer and went dark. The keeper carries the
 // home fire to each of them. Home is the quiet atrium itself (the design bot: no corridor that asks nothing), and
-// its three ways out lead to the three gardens, in any order. The rooms are the map bot's.
+// the three gardens lie past the ends of the home one (v5.0: west of the archive, east of the belfry, over the seed loft),
+// in any order. The rooms are the map bot's.
 //   breaks  [x0, x1): where a wall keeps the gusts off (salt)      stones  warm stones [x, y of the ground] (snow)
 //   stems   the mint curtains that close the way until they are cut [x, y of the ground] (mint)
 //   lighthouse  where the fire is carried to                        moths  how many cling to warmth here, in all
+/** A room laid the other way about: what ran from left to right runs from right to left, and so does its wind. */
+function turned(r){
+  const W=r.width,at=p=>[W-p[0],...p.slice(1)];
+  return {...r,wind:1,spawn:[W-10-r.spawn[0],r.spawn[1]],platforms:r.platforms.map(p=>({...p,x:W-p.x-p.w})),breaks:r.breaks.map(([a,b])=>[W-b,W-a]).reverse(),
+    checkpoint:at(r.checkpoint),lighthouse:at(r.lighthouse),lamps:r.lamps.map(at)};
+}
 export const FAR={
-  atrium:{...ROOMS.atrium,far:true,map:[1,1],gems:[],enemies:[],lore:[],
-    doors:[west('salt','소금바람 뜰'),up([440,528],152,'snow','첫눈의 마당',[484,192]),east('mint','박하 언덕')],
-    nightLore:{x:588,y:FLOOR,text:'모든 정원은 땅 밑 한 뿌리로 이어져, 한 등대가 깨면 나머지도 숨을 쉰다.'}},
-  salt:{name:'소금바람 뜰',english:'THE SALT-WIND COURT',width:1760,seed:101,theme:'salt',far:true,map:[0,1],spawn:[48,254],
+  // (v4.9) it lies west of home, so it is come into from the east and walked westward; what is written here runs from the
+  // brazier on, and `turned` lays it the other way about
+  salt:turned({name:'소금바람 뜰',english:'THE SALT-WIND COURT',width:1760,seed:101,theme:'salt',far:true,map:[0,1],spawn:[48,254],
     // (the first five floors are the map bot's; the court was made half as long again after the first bot run, which
     // crossed it in 14 s without waiting for the wind once)
     platforms:[floor(0,200),floor(264,136),floor(504,96),floor(736,120),floor(960,160),floor(1200,136),floor(1472,88),floor(1624,136),ledge(176,248,48),ledge(424,248,48)],
-    doors:[west('atrium','고요한 등대')],checkpoint:[72,272],lighthouse:[1720,272],lamps:[[320,214],[1040,214]],
+    doors:[east('archive','이슬 저장고')],checkpoint:[72,272],lighthouse:[1720,272],lamps:[[320,214],[1040,214]],
     // (the first wall covers the door too: a keeper who stops to look on arriving is not blown against the room's edge)
-    breaks:[[0,144],[280,368],[520,584],[752,832],[992,1088],[1216,1296],[1488,1544],[1640,1744]],gems:[],enemies:[],lore:[],gloom:0},
-  snow:{name:'첫눈의 마당',english:'THE COURT OF FIRST SNOW',width:960,seed:113,theme:'snow',far:true,map:[1,0],spawn:[48,254],
-    platforms:[floor(0,304),floor(368,216),floor(664,296),ledge(104,216,88),ledge(160,160,88),ledge(264,112,112),ledge(456,88,88),ledge(640,96,176),ledge(904,200,56),ledge(848,144,88)],
-    doors:[west('atrium','고요한 등대')],checkpoint:[64,272],lighthouse:[720,96],lamps:[[480,214],[892,86]],
+    breaks:[[0,144],[280,368],[520,584],[752,832],[992,1088],[1216,1296],[1488,1544],[1640,1744]],gems:[],enemies:[],lore:[],gloom:0}),
+  snow:{name:'첫눈의 마당',english:'THE COURT OF FIRST SNOW',width:960,seed:113,theme:'snow',far:true,map:[1,0],spawn:[123,254],
+    // (v4.9) over home: come up into through the ground
+    platforms:[floor(0,32),floor(96,208),floor(368,216),floor(664,296),ledge(104,216,88),ledge(160,160,88),ledge(264,112,112),ledge(456,88,88),ledge(640,96,176),ledge(904,200,56),ledge(848,144,88)],
+    doors:[down([32,96],'seedloft','별씨 다락',[128,272])],checkpoint:[136,272],lighthouse:[720,96],lamps:[[480,214],[892,86]],
     stones:[[208,272],[440,272],[536,272],[720,272],[896,272],[336,112]],gems:[],enemies:[],lore:[],gloom:0},
   mint:{name:'박하 언덕',english:'THE MINT HILL',width:1440,seed:127,theme:'mint',far:true,map:[2,1],spawn:[48,254],
     // (up the slope as the map bot drew it, then down its far side to the lighthouse: the hill was made half as long
     // again after the first bot run, which was over it in 17 s)
     platforms:[floor(0,216),floor(296,168),floor(560,136),floor(800,160),floor(1240,200),ledge(152,240,144),ledge(312,208,136),ledge(480,176,128),ledge(648,144,112),ledge(808,112,152),ledge(1000,144,120),ledge(1160,176,120)],
-    doors:[west('atrium','고요한 등대')],checkpoint:[64,272],lighthouse:[1400,272],lamps:[[380,150],[880,54]],
+    doors:[west('belfry','뿌리 종탑')],checkpoint:[64,272],lighthouse:[1400,272],lamps:[[380,150],[880,54]],
     stems:[[128,272],[256,240],[408,208],[568,176],[728,144],[864,112],[1064,144],[1224,176],[1330,272]],moths:8,gems:[],enemies:[],lore:[],gloom:0},
   // (v3.9, docs/decisions/0027) the way home: three roads through the roots, from left to right, walked once and in one
   // direction, with the dark behind (chase.js). `way`: which of the three. They have no way back (nothing on their left
-  // side) and are reached from the third lighthouse only. `answers`: where a far light answers the keeper who passes.
+  // side) and are reached from the third lighthouse only, down among the roots under it. `answers`: where a far light answers the keeper who passes.
   //   From one wall's shelter to the next is never more than 272 px; the lantern hangs in the middle one; a curtain stands in the lee of a wall.
-  windway:{name:'해풍 뿌리 길',english:'THE GALE ROOTWAY',width:1280,seed:211,theme:'salt',far:true,way:1,map:[1,2],spawn:[27,254],
+  windway:{name:'해풍 뿌리 길',english:'THE GALE ROOTWAY',width:1280,seed:211,theme:'salt',far:true,way:1,map:[1,2],spawn:[27,254],roof:[32,88],
     platforms:[floor(0,208),floor(280,248),floor(600,192),floor(880,400),ledge(216,240,56),ledge(808,232,56)],
     doors:[east('frostway','눈바람 뿌리 길')],checkpoint:[56,272],lamps:[[688,214]],
     nightLore:{x:104,y:FLOOR,text:'불을 아끼면 어둠이 따라붙고, 등불에 나누면 밤이 잠시 멈춰 선다.'},
@@ -313,9 +336,10 @@ export const FAR={
     breaks:[[0,120],[272,344],[432,536],[632,760],[1008,1120],[1208,1280]],stems:[[504,208],[736,272],[1088,272]],answers:[320,820,1170],gems:[],enemies:[],lore:[],gloom:0},
 };
 for(const r of Object.values(FAR))settle(r);
+/** (v5.0, docs/decisions/0041) Every place there is, in one world: the home garden and what lies round it. */
+export const WORLD={...GARDEN,...FAR};
+/** The places of the journey by theme, in the order it is lived: the map, the title and the pause panel name them. */
 export const FAR_COURTS=['salt','snow','mint'],WAY_HOME=['windway','frostway','mistway'];
-/** The rooms a journey is played in. */
-export const roomsOf=mode=>mode==='far'?FAR:mode==='night'?NIGHT_GARDEN:GARDEN;
 /** The fire that is carried (0..100) and what the far road does to it, per second unless said otherwise. The shape of
  *  the rules is the design bot's; the numbers lie between its and the balance bot's and were set by the play bot. */
 export const EMBER={full:100,relight:60,lampCost:20,lampGain:15,restGain:60,hit:25,mothHit:20,
@@ -365,16 +389,15 @@ export const BREAKABLE=new Set(Object.entries(GARDEN).flatMap(([id,r])=>[...(r.c
 /** (v3.7) three shards rang there, each stilled by itself: who had stilled them all has the seal free; one or two of them
  *  count for nothing now, the bell is met from its start. */
 const OLD_SHARDS=[0,1,2].map(i=>`echoheart:c${i}`),TOLL='echoheart:bell';
-/** The slabs of a room that still hold: [x, y, w, h, id]. */
-export const slabsOf=(id,save)=>(GARDEN[id]?.cracks||[]).map((c,i)=>[...c,`${id}:${i}`]).filter(c=>save.mode!=='night'&&save.mode!=='far'&&!(save.broken||[]).includes(c[4]));
+/** The slabs of a room that still hold: [x, y, w, h, id]. (At night roots lie over those holes, and no slab.) */
+export const slabsOf=(id,save)=>save.mode==='night'?[]:(GARDEN[id]?.cracks||[]).map((c,i)=>[...c,`${id}:${i}`]).filter(c=>!(save.broken||[]).includes(c[4]));
 /** The seal lies free: what stands before it is quiet, or the seal was won before anything stood there. */
 export const sealFree=(room,id,save)=>room.windchimes?(save.seals||[]).includes(room.seal.id)||!!save.chimed:!room.bell||(save.seals||[]).includes(room.seal.id)||(save.broken||[]).includes(`${id}:bell`);
 /** The skylight over a way down, while the seal that opens it is not won: [x, y, w, h, seal] or null. */
-export const lidOf=(room,save)=>room.lid&&!isNight(save)&&!save.seals.includes(room.lid[4])?room.lid:null;
-/** (v4.0, Codex) A page of v3.9 that is still about reads a record of v4.0, drops what it does not know, and writes it
- *  back. So what the sky gave is kept once more beside it, with enough of the record to know it again. */
+export const lidOf=(room,save)=>room.lid&&!save.seals.includes(room.lid[4])?room.lid:null;
+/** (v4.0, Codex) A page of v3.9 dropped what it did not know from a record of v4.0, so until v5.0 what the sky gave was
+ *  kept once more beside it. An old save is read with it still. */
 const SKY_KEPT=['glide','seedheart'];
-export const skyOf=save=>save.mode==='day'&&save.abilities.some(a=>SKY_KEPT.includes(a))?{sky:save.abilities.filter(a=>SKY_KEPT.includes(a)),chimed:!!save.chimed,seconds:save.seconds,has:[...save.abilities.filter(a=>!SKY_KEPT.includes(a)),...save.seals,...save.gems,...save.broken]}:null;
 /** The record with the sky given back, if it is the same journey, further on; else the record as it was. */
 export function withSky(raw,kept){
   if(!raw||typeof raw!=='object'||!kept||!Array.isArray(kept.sky)||!Array.isArray(kept.has))return raw;
@@ -397,131 +420,170 @@ export function makeGrid(room){
   }
   return grid.map(row=>row.join(''));
 }
-export const DEFAULT_SAVE = {room:'atrium',checkpoint:[390,254],abilities:[],seals:[],broken:[],works:[],chimed:false,gems:[],visited:['atrium'],ended:false,seconds:0,rev:0};
-/** The two journeys keep separate saves. 'night' (the long night) has no abilities or seals to find: it has lanterns. */
+export const DEFAULT_SAVE = {mode:'day',room:'atrium',checkpoint:[390,254],abilities:[],seals:[],broken:[],works:[],chimed:false,gems:[],lamps:[],visited:['atrium'],ended:false,seconds:0,rev:0};
+/** (v5.0, docs/decisions/0041) One journey, one save. `mode` is the hour of it: 'day' the garden, its roots and its roofs,
+ *  until both seals are given back; 'night' the same garden gone dark; 'far' the morning after, the gardens round it and
+ *  the way home. `seconds` runs in the hour in hand; `past` keeps how long the hours before it took. */
 export const JOURNEYS=['day','night','far'];
-export const defaultSave=mode=>mode==='far'?{mode:'far',room:'atrium',checkpoint:[390,254],gems:[],lamps:[],lit:[],way:0,cut:[],freed:0,freedAt:[],outs:0,falls:0,visited:['atrium'],ended:false,seconds:0,rev:0}:mode==='night'?{room:'atrium',checkpoint:[390,254],gems:[],lamps:[],visited:['atrium'],ended:false,seconds:0,rev:0}:DEFAULT_SAVE;
+/** What a keeper has when the night falls: the seals cannot be won without the four of them. */
+export const NIGHT_KIT=['dash','double','stomp','glide'];
+const HOME_LAMPS=Object.entries(HOME).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`));
+/** An hour's bare beginning. (The game itself passes from one to the next with `fallNight` and `breakDawn`.) */
+export const defaultSave=mode=>mode==='far'?{...DEFAULT_SAVE,mode:'far',laid:2,abilities:NIGHT_KIT,seals:['leaf','tide'],lit:[],way:0,cut:[],freed:0,freedAt:[],outs:0,falls:0}
+  :mode==='night'?{...DEFAULT_SAVE,mode:'night',abilities:NIGHT_KIT,seals:['leaf','tide']}:DEFAULT_SAVE;
+/** Both seals lie in the beacon: the hour turns. What the keeper is and can do stays; the shards go back to where each was
+ *  found, as every light does that slips away (the design bot: a night begun with all of them had nothing to look for and
+ *  nothing to choose). `past.gems` remembers the places, and the keeper's map shows them. */
+export const fallNight=save=>sanitizeSave({...save,mode:'night',room:'atrium',checkpoint:[390,254],gems:[],lamps:[],ended:false,seconds:0,falls:0,past:{...save.past,day:save.seconds,gems:save.gems}},'night');
+/** The question is answered: morning over the home garden, and the ways out of it are free. */
+/** (v5.0) What the night was, for the end of the journey: harsh, harsh without one fall, nine shards kept, an early dawn. */
+export const NIGHT_MARKS=['harsh','wick','nine','early'],NIGHT_SWIFT=540;
+export const nightMarks=save=>[...(save.harsh?['harsh',...(save.falls?[]:['wick'])]:[]),...(save.eased?[]:[...(shardsHeld(save)>=9?['nine']:[]),...(save.seconds<=NIGHT_SWIFT?['early']:[])])];
+export const breakDawn=save=>sanitizeSave({...save,mode:'far',laid:2,room:'atrium',checkpoint:[390,254],gems:[...(save.past?.gems||[]),...save.gems],lamps:[],lit:[],cut:[],freedAt:[],freed:0,outs:0,falls:0,way:0,wayOuts:{},answered:[],fire:0,ended:false,seconds:0,gentle:save.gentle===true,eased:save.gentle===true,past:{...save.past,night:save.seconds,marks:nightMarks(save)}},'far');
+/** The three records of before v5.0 as one: the journey goes on from the hour that was got furthest in, with everything
+ *  found in any of them. The old ones are only read. `story` says which hours were ever ended. */
+export function joinJourneys({day=null,night=null,far=null},story){
+  const is=v=>v&&typeof v==='object'?v:null,D=is(day),N=is(night),F=is(far);if(!D&&!N&&!F)return null;
+  const list=v=>Array.isArray(v)?v:[],over=story.ended.night&&story.truth;
+  const base={...(D||DEFAULT_SAVE),visited:[...new Set([...list(D?.visited),...list(N?.visited),...list(F?.visited)])]};
+  const dayDone=story.ended.day||!!D&&D.ended===true,lamps=list(N?.lamps).length;
+  // the garden of the first hour is still being walked, or nothing past it was ever done (a night could be begun, and
+  // answered, before the day was done: who had answered goes on from the morning)
+  const deep=lamps>=MEETING.after&&(Number(N.seconds)||0)>(Number(D?.seconds)||0);   // (a night walked further and longer than the day is what is gone on with: Gemini)
+  if(!over&&!dayDone&&!deep&&(D||!lamps))return sanitizeSave({...base,mode:'day'},'day');
+  const all=k=>[...new Set([...list(D?.[k]),...list(N?.[k]),...list(F?.[k])])],marks=N&&N.ended===true?nightMarks(sanitizeSave(N,'night')):[];
+  const kept={abilities:[...list(D?.abilities),...NIGHT_KIT],seals:['leaf','tide'],works:all('works'),broken:all('broken'),chimed:[D,N,F].some(v=>v?.chimed===true),past:{day:Number(D?.seconds)||0,night:Number(N?.seconds)||0,gems:list(D?.gems),marks}};
+  const gems=[...new Set([...list(D?.gems),...list(N?.gems)])];
+  if(over&&F)return sanitizeSave({...base,...F,...kept,gems,visited:base.visited,mode:'far'},'far');
+  if(over){const s=breakDawn({...base,...N,...kept,gems:list(N?.gems),visited:base.visited,seconds:Number(N?.seconds)||0});if(marks.length)s.past.marks=marks;else delete s.past.marks;return s;}
+  if(N&&(lamps||list(N.gems).length||N.harsh===true))return sanitizeSave({...base,...N,...kept,gems:list(N.gems),visited:base.visited,mode:'night'},'night');
+  return fallNight({...base,...kept,gems,seconds:Number(D?.seconds)||0});
+}
 // only the one spelling of an id counts ("atrium:0", never "atrium:00"): a second spelling would be a second shard
-const realId=(v,key)=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&Object.hasOwn(ROOMS,m[1])&&Number(m[2])<ROOMS[m[1]][key].length;};
-/** The far road's save: which far lighthouses burn, which of the gardens' lanterns, which curtains are cut, how many
- *  moths were let go, how often the fire went out. Nothing in it can be more than the gardens hold. */
-function sanitizeFar(source){
-  const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])],count=(v,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.min(max,Math.floor(n)):0;};
-  let room=Object.hasOwn(FAR,source.room)?source.room:'atrium';
-  const id=key=>v=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&m[1]!=='atrium'&&Object.hasOwn(FAR,m[1])&&Array.isArray(FAR[m[1]][key])&&Number(m[2])<FAR[m[1]][key].length;};
-  const visited=unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(FAR,v));
+const realId=(v,key,of=HOME)=>{const m=typeof v==='string'&&/^([a-z]+):(0|[1-9]\d*)$/.exec(v);return !!m&&Object.hasOwn(of,m[1])&&Array.isArray(of[m[1]][key])&&Number(m[2])<of[m[1]][key].length;};
+const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])];
+const count=(v,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.min(max,Math.floor(n)):0;};
+/** A place a keeper can stand in a room: clear of stone and of shut gates, with a floor under the feet. */
+function standsAt(room,[x,y],works){
+  const R=WORLD[room],g=geometry(R),hits=(p,h)=>x<p.x+p.w&&x+10>p.x&&y<p.y+h&&y+18>p.y;
+  return x>=8&&x<R.width-18&&y>=0&&y<ROOM_HEIGHT-30&&!g.some(p=>!p.oneWay&&hits(p,p.h))
+    &&!(R.works?.shutters||[]).some((s,i)=>!s.flow&&!works.includes(`${room}:${i}`)&&hits(s,s.h))   // (nor in a gate that is shut: Gemini)
+    // a floor or a ledge directly under the feet: a point over a pit would kill the explorer on every return
+    &&g.some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
+}
+/** What the morning after adds: which far lighthouses burn, which of the gardens' lanterns, which curtains are cut, how
+ *  many moths were let go, how often the fire went out. Nothing in it can be more than the gardens hold. */
+function farPart(source,visited){
   // (Codex, v3.0) a lighthouse lit in a garden that was never entered does not count; a count of outs that is missing
   // or broken is not "never" once anything is lit; three lit lighthouses are the end, whatever the record says
-  const lit=unique(source.lit,v=>FAR_COURTS.includes(v)&&visited.includes(v)),lamps=unique(source.lamps,id('lamps')),cut=unique(source.cut,id('stems'));
+  const lit=unique(source.lit,v=>FAR_COURTS.includes(v)&&visited.includes(v)),fires=unique(source.lamps,v=>realId(v,'lamps',FAR)),cut=unique(source.cut,v=>realId(v,'stems',FAR));
   const oc=source.outs,outs=typeof oc==='number'&&Number.isFinite(oc)&&oc>=0?Math.min(9999,Math.floor(oc)):lit.length?1:0;
   // (v3.9) `way`: 0 before the road home and in every record of before v3.9; 1 on it; 2 to 6 home, with 1 to 5 cells of
   // fire. It counts only with the three lit. A record of three lit lighthouses and no such field is one that ended there.
   const way=lit.length===FAR_COURTS.length?count(source.way,6):0;
-  if(FAR[room].way&&way!==1)room='atrium';
-  if(way===1&&room==='atrium'&&!visited.includes('mistway'))room=WAY_HOME[0];   // (home before the road was walked: it is walked)
-  const checkpoint=FAR[room].spawn.slice();
-  if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
-    const [x,y]=source.checkpoint,g=geometry(FAR[room]);
-    const clear=!g.some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y),held=g.some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
-    if(x>=8&&x<FAR[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held){checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
-  }
   // the hill's moths let go, by the curtain each sat by (v3.3); a record from before kept only how many: the lowest seats
-  const S0=FAR.mint.stems.length-FAR.mint.moths,seat=v=>id('stems')(v)&&v.startsWith('mint:')&&Number(v.slice(5))>=S0;
+  const S0=FAR.mint.stems.length-FAR.mint.moths,seat=v=>realId(v,'stems',FAR)&&v.startsWith('mint:')&&Number(v.slice(5))>=S0;
   const freedAt=Array.isArray(source.freedAt)?unique(source.freedAt,seat):Array.from({length:count(source.freed,FAR.mint.moths)},(_,k)=>'mint:'+(S0+k));
-  const gentle=source.gentle===true,eased=source.eased===true||gentle;
-  return {mode:'far',gentle,eased,harsh:false,falls:count(source.falls,9999),outs,freed:freedAt.length,freedAt,room,checkpoint,
-    abilities:[],seals:[],gems:[],lamps,lit,cut,visited,way,fire:way===1?count(source.fire,100):0,
-    answered:way===1?unique(source.answered,id('answers')):[],               // (the balance bot: each far light gives its fire once, whatever the page does)
+  return {laid:2,lit,lamps:[...HOME_LAMPS,...fires],cut,outs,way,freed:freedAt.length,freedAt,fire:way===1?count(source.fire,100):0,
+    answered:way===1?unique(source.answered,v=>realId(v,'answers',FAR)):[],   // (the balance bot: each far light gives its fire once, whatever the page does)
     wayOuts:Object.fromEntries(WAY_HOME.map(w=>[w,way===1?count(source.wayOuts?.[w],3):0])),   // (Codex: how often the fire went out in each room of the road: it slows the dark there)
-    ended:lit.length===FAR_COURTS.length&&way!==1,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
+    ended:lit.length===FAR_COURTS.length&&way!==1};
 }
-export function sanitizeSave(raw,mode='day'){
-  const source=raw&&typeof raw==='object'?raw:{};
-  if(mode==='far')return sanitizeFar(source);
-  const G=roomsOf(mode),room=Object.hasOwn(G,source.room)?source.room:'atrium';
-  const unique=(v,valid)=>[...new Set(Array.isArray(v)?v.filter(valid):[])];
-  const night=mode==='night';
-  const abilities=night?[]:unique(source.abilities,v=>ABILITIES.includes(v));
-  const seals=night?[]:unique(source.seals,v=>v==='leaf'||v==='tide');
-  const gems=unique(source.gems,v=>realId(v,'gems'));
+/** (v3.4) The night's side of the duel: whether he was met after seven lanterns, which of the duel's words were shown
+ *  (a mask: the opening and the three layers), how often it was lost, whether it was won (the answer may still be owed),
+ *  and the night's clock as it stood when the duel began (the record is that time: the duel is not raced). */
+function nightPart(source,gems){
   // a lantern costs a shard: a save can never hold more burning lanterns than shards found
-  const lamps=night?unique(source.lamps,v=>realId(v,'lamps')).slice(0,gems.length):[];
+  const lamps=unique(source.lamps,v=>realId(v,'lamps')).slice(0,gems.length),all=lamps.length>=LAMP_TOTAL,ended=source.ended===true&&all;
+  const met=source.met===true&&lamps.length>=MEETING.after,sc=source.scrap;
+  return {lamps,ended,met,duelSeen:all?count(source.duelSeen,15):0,duelLost:all?count(source.duelLost,9999):0,duelWon:all&&(source.duelWon===true||ended),stopped:all?count(source.stopped,864000):0,
+    // a night of v3.3 reopened for its duel is counted already (main.js readSave); the scrap of his cloak lies where it fell
+    tallied:all&&source.tallied===true,
+    scrap:met&&sc&&typeof sc==='object'&&typeof sc.room==='string'&&sc.room!=='atrium'&&Object.hasOwn(ROOMS,sc.room)&&Number.isFinite(sc.x)&&sc.x>=0&&sc.x<=ROOMS[sc.room].width?{room:sc.room,x:Math.round(sc.x),read:sc.read===true}:null};
+}
+/** A record as the game may read it. Nothing in it can be more than the world holds or the hour allows. */
+export function sanitizeSave(raw,hour){
+  const source=raw&&typeof raw==='object'?raw:{},mode=JOURNEYS.includes(hour)?hour:JOURNEYS.includes(source.mode)?source.mode:'day',day=mode==='day';
+  let room=typeof source.room==='string'&&Object.hasOwn(WORLD,source.room)&&(mode==='far'||!FAR[source.room])&&!(mode==='night'&&source.room in {...DEEP,...HIGH})?source.room:'atrium';
+  const abilities=unique(day?source.abilities:[...NIGHT_KIT,...(Array.isArray(source.abilities)?source.abilities:[])],v=>ABILITIES.includes(v));
+  const seals=day?unique(source.seals,v=>v==='leaf'||v==='tide'):['leaf','tide'];
+  const gems=unique(source.gems,v=>realId(v,'gems'));
   if((abilities.includes('stomp')||abilities.includes('glide')||abilities.includes('seedheart')||abilities.includes('bellheart'))&&!abilities.includes('double')) abilities.unshift('double');
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=night?[]:unique(source.works,v=>WORKS.has(v)&&abilities.includes(v==='canopy:0'?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));if(!night&&!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
+  const works=unique(source.works,v=>WORKS.has(v)&&abilities.includes(v==='canopy:0'?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
+  if(!day&&!works.includes('archive:0'))works.push('archive:0');      // (v5.0: nobody has the wind's step without having been through that gate)
+  if(!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them
-  if(!night&&!works.includes('canopy:0')&&(abilities.includes('glide')||seals.includes('leaf')))works.push('canopy:0');
+  if(!works.includes('canopy:0')&&(abilities.includes('glide')||seals.includes('leaf')))works.push('canopy:0');
   // (v3.7) a slab or a shard is broken only by one who has the stomp
-  const broken=night||!abilities.includes('stomp')?[]:unique(Array.isArray(source.broken)&&OLD_SHARDS.every(c=>source.broken.includes(c))?[...source.broken,TOLL]:source.broken,v=>BREAKABLE.has(v));
-  const checkpoint=G[room].spawn.slice();
-  if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
-    const [x,y]=source.checkpoint;
-    const clear=!geometry(G[room]).some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y)
-      &&(night||!(G[room].works?.shutters||[]).some((s,i)=>!s.flow&&!works.includes(`${room}:${i}`)&&x<s.x+s.w&&x+10>s.x&&y<s.y+s.h&&y+18>s.y));   // (nor in a gate that is shut: Gemini)
-    // a floor or a ledge directly under the feet: a point over a pit would kill the explorer on every return
-    const held=geometry(G[room]).some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
-    if(x>=8&&x<G[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held) {checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}
+  const broken=!abilities.includes('stomp')?[]:unique(Array.isArray(source.broken)&&OLD_SHARDS.every(c=>source.broken.includes(c))?[...source.broken,TOLL]:source.broken,v=>BREAKABLE.has(v));
+  if(!day)for(const k of [TOLL,'bellpit:lone'])if(BREAKABLE.has(k)&&!broken.includes(k))broken.push(k);   // (the seal of the tide is won: the bell is quiet)
+  const visited=unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(WORLD,v)&&(mode==='far'||!FAR[v]));
+  const part=mode==='far'?farPart(source,visited):mode==='night'?nightPart(source,gems):{lamps:[],ended:false};
+  if(mode==='far'){
+    if(FAR[room]?.way&&part.way!==1)room='atrium';
+    // on the road home one is on the road, in the atrium at its end, or still in a court: nowhere else
+    if(part.way===1&&!FAR[room]&&!(room==='atrium'&&visited.includes('mistway')))room=WAY_HOME[0];
   }
+  const checkpoint=WORLD[room].spawn.slice(),at=source.checkpoint;
+  // (v4.9) two of the gardens were laid out anew: a place kept from before is not that place now
+  if(mode==='far'&&source.laid!==2&&(room==='salt'||room==='snow')){const [x,y]=farSpawn(part,room);checkpoint[0]=x;checkpoint[1]=y;}
+  else if(room===source.room&&Array.isArray(at)&&at.length===2&&at.every(Number.isFinite)&&standsAt(room,at,works)){checkpoint[0]=Math.round(at[0]);checkpoint[1]=Math.round(at[1]);}
   // (v3.8) a save of v3.7 may rest where the bell now stands: it wakes beside that ground, on the side it was on, not in the fight (the QA bot)
-  const bell=G[room].bell;if(!night&&bell&&Math.abs(checkpoint[0]+5-bell[0])<215&&!sealFree(G[room],room,{abilities,seals,broken})){checkpoint[0]=checkpoint[0]+5<bell[0]?355:883;checkpoint[1]=254;}
-  const ended=source.ended===true&&(night?lamps.length===LAMP_TOTAL:seals.length===2);
-  // the gentler night belongs to this night's record: on now, and whether it was ever on (its time is kept apart)
-  const gentle=night&&source.gentle===true,eased=night&&(source.eased===true||gentle);
+  const bell=WORLD[room].bell;if(bell&&Math.abs(checkpoint[0]+5-bell[0])<215&&!sealFree(WORLD[room],room,{abilities,seals,broken})){checkpoint[0]=checkpoint[0]+5<bell[0]?355:883;checkpoint[1]=254;}
+  // the gentler night (and road) belongs to the hour's own record: on now, and whether it was ever on (its time is kept apart)
+  const gentle=!day&&source.gentle===true,eased=!day&&(source.eased===true||gentle);
   // the harsh night (v2.11) is the other choice: never a night that was eased, and it counts the keeper's falls
   // (a harsh night whose count of falls is missing or not a number was not written by the game: it counts as fallen)
-  const harsh=night&&source.harsh===true&&!eased,fr=source.falls,counted=typeof fr==='number'&&Number.isFinite(fr)&&fr>=0;
-  const falls=!night?0:counted?Math.min(9999,Math.floor(fr)):harsh?1:0;
-  // (v3.4) the night's side of the duel: whether he was met after seven lanterns, which of the duel's words were shown
-  // (a mask: the opening and the three layers), how often it was lost, whether it was won (the answer may still be owed),
-  // and the night's clock as it stood when the duel began (the record is that time: the duel is not raced)
-  const count=(v,max)=>{const n=Number(v);return Number.isFinite(n)&&n>=0?Math.min(max,Math.floor(n)):0;};
-  const all=lamps.length===LAMP_TOTAL,met=night&&source.met===true&&lamps.length>=MEETING.after;
-  const duelSeen=night&&all?count(source.duelSeen,15):0,duelLost=night&&all?count(source.duelLost,9999):0;
-  const duelWon=night&&all&&(source.duelWon===true||ended),stopped=night&&all?Math.min(count(source.stopped,864000),864000):0;
-  // a night of v3.3 reopened for its duel is counted already (main.js readSave); the scrap of his cloak lies where it fell
-  const tallied=night&&all&&source.tallied===true,sc=source.scrap;
-  const scrap=met&&sc&&typeof sc==='object'&&typeof sc.room==='string'&&sc.room!=='atrium'&&Object.hasOwn(ROOMS,sc.room)&&Number.isFinite(sc.x)&&sc.x>=0&&sc.x<=ROOMS[sc.room].width?{room:sc.room,x:Math.round(sc.x),read:sc.read===true}:null;
-  const duel=night?{met,duelSeen,duelLost,duelWon,stopped,tallied,scrap}:{};
-  return {mode:night?'night':'day',gentle,eased,harsh,falls,...duel,room,checkpoint,abilities,seals,...(night?{}:{broken,works,chimed:source.chimed===true&&abilities.includes('glide')}),gems,lamps,visited:unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(G,v)),ended,rev:Math.max(0,Math.floor(Number(source.rev)||0)),seconds:Math.max(0,Math.min(864000,Number(source.seconds)||0))};
+  const harsh=mode==='night'&&source.harsh===true&&!eased,fr=source.falls,counted=typeof fr==='number'&&Number.isFinite(fr)&&fr>=0;
+  const falls=day?0:counted?Math.min(9999,Math.floor(fr)):harsh?1:0,secs=v=>Math.max(0,Math.min(864000,Number(v)||0));
+  const past={};if(!day){past.day=secs(source.past?.day);past.gems=unique(source.past?.gems,v=>realId(v,'gems'));}if(mode==='far'){past.night=secs(source.past?.night);past.marks=unique(source.past?.marks,v=>NIGHT_MARKS.includes(v));}
+  return {mode,gentle,eased,harsh,falls,...part,past,room,checkpoint,abilities,seals,broken,works,chimed:source.chimed===true&&abilities.includes('glide'),gems,visited,rev:count(source.rev,Number.MAX_SAFE_INTEGER),seconds:secs(source.seconds)};
 }
-const isNight=save=>save.mode==='night'||save.mode==='far';                           // (the keeper of the far road, too, carries the wind and the wings)
-/** The keeper of the long night already moves like the wind and the dawn; on the first journey both are found. */
-export function can(save,ability){return isNight(save)?ability==='dash'||ability==='double':save.abilities.includes(ability);}
-export function canEnter(door,save){return isNight(save)||((!door.requires||save.abilities.includes(door.requires))&&(!door.shortcut||save.seals.includes(door.shortcut)));}
-/** The way back to the beacon from a seal's ledge: opened by that seal, always open in the long night. */
-export function returnOpen(room,save){return !!room.shortcut&&(isNight(save)||save.seals.includes(room.shortcut[3]));}
+/** What the keeper has found, they have: by day, by night and on the far roads (v5.0). */
+export function can(save,ability){return save.abilities.includes(ability);}
+/** (v5.0) Roots lie over a way that is not of this hour: out to the far gardens until the morning, and at night down to the
+ *  deep and up to the glass, where there is no lantern to light. */
+export const rooted=(door,save)=>!!door.dawn&&save.mode!=='far'||!!door.day&&save.mode==='night';
+export function canEnter(door,save){return !rooted(door,save)&&(!door.requires||save.abilities.includes(door.requires))&&(!door.shortcut||save.seals.includes(door.shortcut));}
+/** The way back to the beacon from a seal's ledge: opened by that seal. */
+export function returnOpen(room,save){return !!room.shortcut&&save.seals.includes(room.shortcut[3]);}
 /** Shards found and not yet spent on a lantern. */
-export function shardsHeld(save){return save.mode==='far'?0:save.gems.length-(save.lamps?save.lamps.length:0);}   // (the far road has no shards: its lanterns cost fire)
+export function shardsHeld(save){return save.mode==='far'?0:Math.max(0,save.gems.length-homeLamps(save));}   // (the far gardens' lanterns cost fire, not shards)
 /** Does a cut by the keeper (body top-left at bx, by; facing ±1) reach the lantern hanging at [x, y]? One rule for
  *  the game and for the test that proves every lantern can be reached. */
 export function bladeReaches(lamp,bx,by,facing){const dx=lamp[0]-(bx+5),dy=lamp[1]-4-(by+9);return Math.abs(dx)<36&&Math.abs(dy)<30&&dx*facing>-10;}
 export function litIn(save,id){let n=0;for(const l of save.lamps||[])if(l.startsWith(id+':'))n++;return n;}
-/** [burning, of how many] that decide how light a place is at night: a room's own lanterns; for a way under the garden,
- *  all of them: each one that burns above lets a little more down to the roots. */
-export function lightOf(save,id){return PATHS[id]?[(save.lamps||[]).length,LAMP_TOTAL]:[litIn(save,id),ROOMS[id].lamps.length];}
+/** How many of the home garden's lanterns burn (a far garden's are counted apart). */
+export function homeLamps(save){let n=0;for(const l of save.lamps||[])if(Object.hasOwn(HOME,l.slice(0,l.indexOf(':'))))n++;return n;}
+/** [burning, of how many] that decide how light a place is at night: a room's own lanterns; under the garden and over it,
+ *  all of them: each one that burns lets a little more through to the roots and the panes. */
+export function lightOf(save,id){
+  if(Object.hasOwn(ROOMS,id)||HOME[id]?.lamps.length&&litIn(save,id))return [litIn(save,id),HOME[id].lamps.length];   // (its own lantern wakes a way at once)
+  return [Math.min(homeLamps(save),LAMP_TOTAL),LAMP_TOTAL];
+}
 /** (v3.9) On the way home: the three lighthouses burn, the home fire is going out. */
 export const homeward=save=>save.mode==='far'&&save.way===1;
-export function awake(save,id){if(save.mode==='far')return FAR[id].way||homeward(save)&&id==='atrium'?false:!FAR[id].lighthouse||save.lit.includes(id);const [n,of]=lightOf(save,id);return n===of;}
+export function awake(save,id){if(FAR[id])return !!FAR[id].lighthouse&&(save.lit||[]).includes(id);if(save.mode==='far')return !homeward(save)||id!=='atrium';const [n,of]=lightOf(save,id);return n===of;}
 /** What the journey is about now, for the pause panel: what is asked, never where it is (v4.5, the user: "어디에 뭐가 있고는
  *  사용자가 직접 느껴야돼"). The places are told by the world: the beacon, the stones, what can be seen and not yet reached. */
 export function objective(save,named=false){
   if(save.mode==='far'){
-    const left=FAR_COURTS.length-save.lit.length,here=FAR[save.room];
-    if(save.ended)return (save.way?'고향과 세 등대가':'세 등대가')+' 다시 탑니다';
+    const left=FAR_COURTS.length-save.lit.length,here=WORLD[save.room];
+    if(save.ended)return '고향과 세 등대가 다시 탑니다';
     if(homeward(save))return here.way?'어둠보다 먼저 고향으로':save.room==='atrium'?'고향 봉화에 불씨를 돌려주세요':'고향의 불이 꺼져 갑니다 · 뿌리 길이 고향으로 이어집니다';
     if(!here.lighthouse)return `꺼진 먼 등대 ${left}곳`;
     return save.lit.includes(save.room)?'등대가 탑니다':'불씨를 지켜 등대까지';
   }
-  if(isNight(save)){
-    const lit=save.lamps.length;
+  if(save.mode==='night'){
+    const lit=homeLamps(save);
     if(save.ended)return '긴 밤이 끝났습니다';
-    if(lit===LAMP_TOTAL&&save.duelWon)return (named?'이안이':'그가')+' 답을 기다립니다';   // (v3.4: won, not yet answered)
-    if(lit===LAMP_TOTAL)return '모든 등불이 탑니다 · 장미창 아래에서 그가 기다립니다';
-    return `꺼진 등불 ${LAMP_TOTAL-lit}개`;
+    if(lit>=LAMP_TOTAL&&save.duelWon)return (named?'이안이':'그가')+' 답을 기다립니다';   // (v3.4: won, not yet answered)
+    if(lit>=LAMP_TOTAL)return '등불 열다섯이 탑니다 · 장미창 아래에서 그가 기다립니다';
+    return `등대가 깨기까지 등불 ${LAMP_TOTAL-lit}개`;
   }
-  if(save.ended)return '정원이 다시 깨어났습니다';
   if(save.seals.length===2)return '두 인장이 모였습니다 · 등대가 기다립니다';
   return save.seals.length?'인장 하나가 아직 돌아오지 않았습니다':'잎과 물결, 두 인장이 등대를 떠났습니다';
 }

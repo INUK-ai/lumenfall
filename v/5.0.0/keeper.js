@@ -48,19 +48,20 @@ export function tickKeeper(E,dt,vx,vy,o){
   S.t+=dt;S.f=f;S.cut=!!o.cut;
   const sway=k<.1&&!air?Math.sin(S.t*1.1)*.9:0;                       // standing, the hem breathes
   // (v4.5) at a run it hung out behind like a board and hid the stride: it trails half as far now, and each step knocks it
-  const step=st==='run'?Math.sin((E.states.phase||0)*Math.PI*4)*k:0;
-  const want=sway-(o.dash?13:air?6:7.5+1.6*step)*Math.sign(vx)*(o.dash?1:k)-f*(3*(1-k)+Math.max(0,E.R.pose.bow)*(o.dash?0:o.cut?9:4)-(o.hurt?9:0));
+  const step=st==='run'&&!o.dash?Math.cos((E.states.phase||0)*Math.PI*4+.6)*k:0;
+  const want=sway-(o.dash?19:air?6:7.5+3*step)*Math.sign(vx)*(o.dash?1:k)-f*(3*(1-k)+Math.max(0,E.R.pose.bow)*(o.dash?0:o.cut?9:4)-(o.hurt?9:0));
   // off the ground it ends above the feet: drawn in on the way up, opening where the leap hangs, filled by the fall
-  const up=o.dash?0:o.glide?4.5:air?(vy>60?Math.min(7,3.5+vy/70):vy<-60?3:4):2.5*k+.8*step,wide=o.dash?6:o.glide?10:air?(vy>60?12:vy<-120?8:11):10-1.5*k;
+  const up=o.dash?0:o.glide?4.5:air?(vy>60?Math.min(7,3.5+vy/70):vy<-60?3:4):2.5*k+1.2*step,wide=o.dash?7:o.glide?10:air?(vy>60?12:vy<-120?8:11):10-1.5*k+1.5*step;
+  if(o.dash&&!S.dash){S.wide=13;S.hv-=26*Math.sign(vx);}S.dash=!!o.dash;      // (v4.9) thrown open by the first step of the dash, then drawn out long behind
   S.wide+=(wide-S.wide)*Math.min(1,dt*10);S.wave+=((st==='run'||o.dash?k:air?.5:0)-S.wave)*Math.min(1,dt*8);
   S.hv+=(want-S.hx)*120*dt;S.hv*=Math.pow(1e-7,dt);S.hx+=S.hv*dt*4;
   // (v4.5) wings beaten in the air: the hem is thrown up and open
   if(air&&vy<S.vy-150&&S.air){S.lv+=22;S.wide+=3;}S.vy=vy;S.air=air;
-  const far=o.cut?11:16;if(Math.abs(S.hx)>far){S.hx=far*Math.sign(S.hx);S.hv=0;}              // the cloth is only so long: turned about in mid cut it swung out to twice the keeper's height
+  const far=o.cut?11:o.dash?21:16;if(Math.abs(S.hx)>far){S.hx=far*Math.sign(S.hx);S.hv=0;}              // the cloth is only so long: turned about in mid cut it swung out to twice the keeper's height
   S.lv+=(up-S.lift)*150*dt;S.lv*=Math.pow(.002,dt);S.lift+=S.lv*dt*4;
   // the ribbon: down behind at rest, straight back with speed, up in a fall
   const rx=-f*.55*(1-k)-Math.sign(vx)*k*1.1,ry=k*-.05+(1-k)*1-(vy>60?Math.min(1.9,vy/110):0)+(vy<-60?.7:0),e=Math.min(1,dt*9);
-  S.rx+=((o.hurt?f*.9:rx)-S.rx)*e;S.ry+=((o.hurt?-.35:ry)-S.ry)*e;S.rl+=((o.dash?16:air?11:5+8*k)-S.rl)*e;
+  S.rx+=((o.hurt?f*.9:rx)-S.rx)*e;S.ry+=((o.hurt?-.35:ry)-S.ry)*e;S.rl+=((o.dash?20:air?11:5+8*k+3*step)-S.rl)*e;
   // which drawing: held at least four ticks, so nothing flickers between two
   const bow=E.R.pose.bow,front=Math.abs(E.R.pose.turn)<.4;
   const head=o.dash?HEADS.down:front?HEADS.front:bow>.27?HEADS.down:bow<-.1||(st==='rise'&&bow<.12)?HEADS.up:HEADS.level;

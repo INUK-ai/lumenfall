@@ -1,17 +1,15 @@
 // LUMENFALL's story (v2.8): the garden's history, told in play. Five things carry it, and one record keeps it:
-//   memories   21 fragments, three in every room. How one is reached is when it happened (the design bot's rule):
-//              long ago -> where only the wind's step or the dawn's wings reach (first journey);
-//              that night -> shown only to a keeper who carries three shards or more (the long night; the atrium's
-//              and the garden's are simply touched on the first journey, in the first minute);
-//              afterwards -> only in a room that has woken (the long night)
+//   memories   21 fragments, three in every room of the garden. How one is reached is when it happened (the design
+//              bot's rule): long ago -> where only the wind's step or the dawn's wings reach (by day); that night ->
+//              shown only to a keeper who carries three shards or more (at night; the atrium's and the garden's are
+//              simply touched, in the first minute); afterwards -> only in a room that has woken (at night)
 //   echoes     the faint shapes of the four who kept the garden, one in every room; the same person says something
-//              else on the first journey, in the dark, and once the room is awake
-//   words      two or three lines at the beginning and at the end of each journey (the only time control is taken)
-//   far lights twelve other lighthouses, seen through the rose window: dark until a journey ends
-//   the truth  the last story, told by the echo under the rose window once both journeys are ended and all is remembered
-// The chronicle is one record for both journeys (its own save): a new journey never erases what was remembered.
-// The world, its four people and every sentence are the world bot's (trimmed to the design bot's limits: one line at
-// a time, a memory's body is read in the chronicle and only its title rises in play). The titles are added here.
+//              else by day, in the dark, and once the room is awake
+//   words      two or three lines where one hour passes into the next (the only time control is taken)
+//   far lights twelve other lighthouses, seen through the rose window: dark until the morning
+//   the truth  the last story, told by the echo under the rose window once the journey is ended and all is remembered
+// The chronicle is kept beside the journey's save (v5.0: one journey, docs/decisions/0041): beginning again never erases
+// what was remembered.
 import { ROOMS, FAR, FLOOR, geometry } from './world.js';
 
 /** The chronicle's chapters (the world bot's), each holding the rooms whose memories it tells. */
@@ -46,16 +44,16 @@ export const MEMORIES=[
   {id:'archive:c',room:'archive',era:'after',gate:'awake',x:250,y:238,title:'떠오르는 계절의 이름',text:'이슬병이 일제히 밝아지자, 명부 끝줄에서 앞글자가 번진 채 "…안" 한 자만 겨우 떠올랐다.'},
   {id:'aqueduct:a',room:'aqueduct',era:'ago',gate:'reach',x:470,y:214,title:'옷자락의 푸른 이슬',text:'옛날엔 다리 아래 물안개가 자욱해, 늘 맨 앞에서 건너던 이웃의 낡은 망토엔 푸른 이슬이 맺혔다.'},
   {id:'aqueduct:b',room:'aqueduct',era:'night',gate:'light',x:520,y:240,title:'스스로 끊은 다리',text:'위쪽 수문이 닫히자 폭포가 먼저 멎었고, 오린은 물이 돌아올 자리를 지키려 다리 끝을 끊었다.'},
-  {id:'aqueduct:c',room:'aqueduct',era:'after',gate:'awake',x:320,y:240,title:'첫날의 노래',text:'절벽에서 물줄기가 쏟아지자, 오래 비어 있던 돌바닥이 첫날의 노래처럼 낮게 울리기 시작했다.'},
-  {id:'belfry:a',room:'belfry',era:'ago',gate:'reach',x:460,y:92,title:'뿌리 끝까지 번진 울림',text:'청동 종이 한 번 울릴 때마다 뿌리 끝까지 진동이 번져, 잠든 잎들이 일제히 고개를 들었다.'},
-  {id:'belfry:b',room:'belfry',era:'night',gate:'light',x:300,y:240,title:'갈라질 때까지 친 종',text:'긴 밤이 시작되던 날, 종 아래서 "왜냐"고 묻던 이웃의 목소리를 덮듯 타렌의 종이 갈라질 때까지 울렸다.'},
+  {id:'aqueduct:c',room:'aqueduct',era:'after',gate:'awake',x:762,y:240,title:'첫날의 노래',text:'절벽에서 물줄기가 쏟아지자, 오래 비어 있던 돌바닥이 첫날의 노래처럼 낮게 울리기 시작했다.'},
+  {id:'belfry:a',room:'belfry',era:'ago',gate:'reach',x:676,y:84,title:'뿌리 끝까지 번진 울림',text:'청동 종이 한 번 울릴 때마다 뿌리 끝까지 진동이 번져, 잠든 잎들이 일제히 고개를 들었다.'},
+  {id:'belfry:b',room:'belfry',era:'night',gate:'light',x:350,y:240,title:'갈라질 때까지 친 종',text:'긴 밤이 시작되던 날, 종 아래서 "왜냐"고 묻던 이웃의 목소리를 덮듯 타렌의 종이 갈라질 때까지 울렸다.'},
   {id:'belfry:c',room:'belfry',era:'after',gate:'awake',x:548,y:238,title:'금 간 자장가',text:'금 간 청동 종이 다시 울리자, 그 갈라진 소리마저 어둠 속 나방들을 잠재우는 자장가가 되었다.'},
   {id:'canopy:a',room:'canopy',era:'ago',gate:'reach',x:470,y:168,title:'식지 않는 초록',text:'지상의 겨울이 길어질수록 사람들은 이 유리 지붕 아래 모여 식지 않는 초록을 나누어 보았다.'},
   {id:'canopy:b',room:'canopy',era:'night',gate:'light',x:740,y:240,title:'따뜻한 잎맥 하나',text:'유리가 서리에 덮이던 날, 세라는 시든 잎 사이에서 아직 따뜻한 잎맥 하나를 골라 인장을 빚었다.'},
-  {id:'canopy:c',room:'canopy',era:'after',gate:'awake',x:730,y:134,title:'유리에 비친 웃음',text:'온실 가득 금빛이 차오르자, 유리창 너머로 낡은 망토를 여민 이웃이 웃던 얼굴이 고요히 비쳤다.'},
+  {id:'canopy:c',room:'canopy',era:'after',gate:'awake',x:706,y:240,title:'유리에 비친 웃음',text:'온실 가득 금빛이 차오르자, 유리창 너머로 낡은 망토를 여민 이웃이 웃던 얼굴이 고요히 비쳤다.'},
   {id:'depths:a',room:'depths',era:'ago',gate:'reach',x:540,y:164,title:'거꾸로 오르는 물',text:'수차가 돌던 시절, 한 이웃이 돌계단에 앉아 "이 물은 어디서 오느냐"고 오린에게 자주 물었다.'},
   {id:'depths:b',room:'depths',era:'night',gate:'light',x:500,y:244,title:'축에 끼운 인장',text:'수문이 잠기고 바퀴가 멈춘 뒤에도, 오린은 물결의 인장을 수차 축에 끼워 둔 채 자리를 지켰다.'},
-  {id:'depths:c',room:'depths',era:'after',gate:'awake',x:400,y:244,title:'되살아난 깊은 물',text:'수차가 천천히 돌기 시작하자, 잠겨 있던 깊은 물이 빛을 머금고 일곱 방의 뿌리로 되살아났다.'},
+  {id:'depths:c',room:'depths',era:'after',gate:'awake',x:340,y:244,title:'되살아난 깊은 물',text:'수차가 천천히 돌기 시작하자, 잠겨 있던 깊은 물이 빛을 머금고 일곱 방의 뿌리로 되살아났다.'},
 ];
 /** The echoes: who sits in each room, where, and what they say: on the first journey, in the dark of the long
  *  night, and once the room is awake (two lines each: a second word to the keeper who asks again). */
@@ -64,14 +62,14 @@ export const ECHOES={
   garden:{who:'mir',x:390,day:['수반에 금이 간 뒤로 새싹이 하나도 돋지 않았어요.','세라가 빚어 건넨 작은 숨 하나를, 부서진 돌 아래 묻어 두었지요.'],night:['세라가 빚어 건넨 작은 숨 하나를, 부서진 돌 아래 묻어 두었지요.','젖지 않은 이끼는 아직 지난봄의 이름을 외우고 있어요.'],awake:['물결이 깨진 턱을 넘었네요. 이제 뿌리가 숨을 쉬어요.','당신이 그날 묻은 봉오리였군요. 무사히 자라 주었어요.']},
   archive:{who:'mir',x:290,day:['병마다 다른 아침이 담겨 있어요. 지금은 다 식었지만.','독서대 위의 문장은 끝을 맺지 못한 채 접어 두었지요.'],night:['독서대 위의 문장은 끝을 맺지 못한 채 접어 두었지요.','이름을 잊었는데 불러 줄 이도 없으면, 결국 날개가 되고 말아요.'],awake:['병 속 이슬이 다시 빛나요. 잊힌 계절이 돌아왔어요.','이제 독서대의 마지막 줄은 당신의 발자국으로 채워지겠네요.']},
   aqueduct:{who:'orin',x:620,day:['다리 아래가 저리 고요한 건 영 익숙해지질 않는군.','아무도 안 다치게, 물 돌아올 자리도 지킬 겸 다리 끝을 끊었지.'],night:['아무도 안 다치게, 물 돌아올 자리도 지킬 겸 다리 끝을 끊었지.','마른 돌에 귀를 대 보게. 아직 물소리가 뼈에 남아 있네.'],awake:['하, 저 폭포 소리 좀 들어 보게. 정원 맥박이 다시 뛰는구먼.','다리가 끊겼어도 빛을 든 발걸음은 끝내 건너오는 법이지.']},
-  belfry:{who:'taren',x:700,day:['종에 금이 간 날부터 정원엔 아침도 밤도 없어졌지.','마지막으로 한 번만 더 치려다, 소리를 너무 세게 실었나 봐.'],night:['마지막으로 한 번만 더 치려다, 소리를 너무 세게 실었나 봐.','귀를 기울여 보아라. 뿌리 밑바닥엔 아직 여운이 고여 있다.'],awake:['금 간 종도 제 할 일을 잊지 않았구나. 참 고운 울림이야.','저 소리가 닿는 곳마다, 헤매던 그림자들도 이제 쉬게 될 거다.']},
+  belfry:{who:'taren',x:564,day:['종에 금이 간 날부터 정원엔 아침도 밤도 없어졌지.','마지막으로 한 번만 더 치려다, 소리를 너무 세게 실었나 봐.'],night:['마지막으로 한 번만 더 치려다, 소리를 너무 세게 실었나 봐.','귀를 기울여 보아라. 뿌리 밑바닥엔 아직 여운이 고여 있다.'],awake:['금 간 종도 제 할 일을 잊지 않았구나. 참 고운 울림이야.','저 소리가 닿는 곳마다, 헤매던 그림자들도 이제 쉬게 될 거다.']},
   canopy:{who:'sera',x:350,day:['여기선 늘 한 계절이 더 머물다 가곤 했다.','잎이 다 진 뒤에도 유리창엔 햇볕의 자리가 남아 있었지.'],night:['잎이 다 진 뒤에도 유리창엔 햇볕의 자리가 남아 있었지.','네 두건 모양을 보니, 그때 남긴 싹이 헛되지 않았구나.'],awake:['금빛이 유리를 채우니 비로소 이 방이 제 이름을 찾았다.','떠난 이들도 이 온기만은 오래 기억하고 있을 것이다.']},
-  depths:{who:'orin',x:770,day:['저 바퀴가 멈춘 날, 정원 전체가 숨을 참기 시작했지.','수문 너머로 물이 얼마나 남았는진 나도 오래전부터 모르네.'],night:['수문 너머로 물이 얼마나 남았는진 나도 오래전부터 모르네.','그래도 축은 녹슬지 않았어. 누군가 다시 돌릴 날을 기다렸거든.'],awake:['돌아간다, 마침내! 깊은 물이 뿌리를 타고 올라가는군.','이제 이 정원은 네 발걸음과 함께 숨을 쉴 게다.']},
+  depths:{who:'orin',x:862,day:['저 바퀴가 멈춘 날, 정원 전체가 숨을 참기 시작했지.','수문 너머로 물이 얼마나 남았는진 나도 오래전부터 모르네.'],night:['수문 너머로 물이 얼마나 남았는진 나도 오래전부터 모르네.','그래도 축은 녹슬지 않았어. 누군가 다시 돌릴 날을 기다렸거든.'],awake:['돌아간다, 마침내! 깊은 물이 뿌리를 타고 올라가는군.','이제 이 정원은 네 발걸음과 함께 숨을 쉴 게다.']},
 };
 // (v3.0) the three far keepers: two lines while their lighthouse is dark, two after it burns
 Object.assign(ECHOES,{
-  salt:{who:'naru',x:112,day:['약속을 지켜 줬구려. 답신을 보낸 뒤 돌풍에 마지막 심지마저 꺼졌소.','바람막이 벽 뒤에 숨어 쉬며 가시오. 예전 오린이 쌓아 준 돌벽이오.'],night:['약속을 지켜 줬구려. 답신을 보낸 뒤 돌풍에 마지막 심지마저 꺼졌소.','바람막이 벽 뒤에 숨어 쉬며 가시오. 예전 오린이 쌓아 준 돌벽이오.'],awake:['허, 드디어 바닷바람이 제 숨을 찾았구려. 멀리서 불씨를 잘 날랐소.','바람이 잦아드니, 저 너머 타렌의 금 간 종소리까지 실려 오는구려.']},
-  snow:{who:'seola',x:150,day:['같은 밤을 골라 주셨군요. 답신 뒤에 화로가 식어 눈밭이 매섭습니다.','미르가 보내 준 이슬병 편지 덕분에, 그쪽 아침을 오래 기다렸습니다.'],night:['같은 밤을 골라 주셨군요. 답신 뒤에 화로가 식어 눈밭이 매섭습니다.','미르가 보내 준 이슬병 편지 덕분에, 그쪽 아침을 오래 기다렸습니다.'],awake:['고맙습니다. 이제야 첫눈이 차갑기만 한 얼음이 아니라 포근해졌습니다.','세라가 남긴 불씨답군요. 식어 있던 돌들까지 온기를 기억해 냈습니다.']},
+  salt:{who:'naru',x:1648,day:['약속을 지켜 줬구려. 답신을 보낸 뒤 돌풍에 마지막 심지마저 꺼졌소.','바람막이 벽 뒤에 숨어 쉬며 가시오. 예전 오린이 쌓아 준 돌벽이오.'],night:['약속을 지켜 줬구려. 답신을 보낸 뒤 돌풍에 마지막 심지마저 꺼졌소.','바람막이 벽 뒤에 숨어 쉬며 가시오. 예전 오린이 쌓아 준 돌벽이오.'],awake:['허, 드디어 바닷바람이 제 숨을 찾았구려. 멀리서 불씨를 잘 날랐소.','바람이 잦아드니, 저 너머 타렌의 금 간 종소리까지 실려 오는구려.']},
+  snow:{who:'seola',x:176,day:['같은 밤을 골라 주셨군요. 답신 뒤에 화로가 식어 눈밭이 매섭습니다.','미르가 보내 준 이슬병 편지 덕분에, 그쪽 아침을 오래 기다렸습니다.'],night:['같은 밤을 골라 주셨군요. 답신 뒤에 화로가 식어 눈밭이 매섭습니다.','미르가 보내 준 이슬병 편지 덕분에, 그쪽 아침을 오래 기다렸습니다.'],awake:['고맙습니다. 이제야 첫눈이 차갑기만 한 얼음이 아니라 포근해졌습니다.','세라가 남긴 불씨답군요. 식어 있던 돌들까지 온기를 기억해 냈습니다.']},
   mint:{who:'choa',x:98,day:['우리 약속 안 잊었구나! 답신 보냈다가 안개가 덮쳐서 불이 꺼졌어.','옛날에 미르한테 빌린 씨앗이 아직 여기 숨어 있는데, 깨워 줘야 해.'],night:['우리 약속 안 잊었구나! 답신 보냈다가 안개가 덮쳐서 불이 꺼졌어.','옛날에 미르한테 빌린 씨앗이 아직 여기 숨어 있는데, 깨워 줘야 해.'],awake:['와, 이제야 숨통이 탁 트인다! 박하 향이 이렇게 맑았던가 싶어.','세라의 등대가 먼저 불을 밝혀 준 덕분이야. 이 향기, 꼭 전해 줘!']},
 });
 /** The words that rise at the beginning and the end of each journey, and the last story (the fourth line of the
@@ -79,14 +77,14 @@ Object.assign(ECHOES,{
 export const LINES={
   // (v3.1, the lore bot: the same story on the surface; read again, there is a crack in every one of them)
   dayPrologue:['땅 밑 깊은 곳에, 위쪽의 아침을 품어 기르던 정원이 있었다.','어느 밤 하늘이 닫혔다고 했고, 뿌리는 오래 빛을 잊었다.','갈라진 수반 곁에서 *작은 봉오리* 하나가 눈을 뜬다.'],
-  dayEpilogue:['잠든 뿌리가 마침내 숨겨 둔 *작은 불*을 다시 깨운다.','그 불이 남겨진 까닭을 알려면, *가장 깊은 밤*을 건너야 한다.'],
-  nightPrologue:['*열다섯 등불*이 숨겨진 밤이 정원 바닥을 덮는다.','흩어진 아침을 품을수록 길은 멀리까지 열리지만,','어둠 속 마른 날개들이 제 몫의 온기를 쫓아 몰려든다.'],
+  // (v5.0, the lore bot) the two seals are home: what wakes the garden is what calls the night down on it
+  nightPrologue:['두 인장이 돌아와, 잠들었던 *작은 불*이 마침내 눈을 뜬다.','온기를 맡은 마른 날개가 몰려들고, 모은 빛은 *제자리로* 흩어진다.','흩어진 빛으로 *열다섯 등불*을 켜야, 이 밤의 까닭을 마주한다.'],
   nightEpilogue:['열다섯 *작은 불*이 모두 켜졌고, 이제 장미창만 남았다.','어둠 속 날개들이 닫힌 유리 아래로 모여, 답을 기다린다.'],
   truthTitle:'빛이 내려앉은 정원 — 오래된 봉오리의 아침',
   // the far road (v3.0, the lore bot). What the rose window showed was one answer, sent with a last wick: the three
   // gardens that answered first have been dark since.
-  farPrologue:['약속에 답한 *세 정원*이, 마지막 심지를 태운 채 다시 어두워진다.','함께 밤을 견디기로 한 그곳들에, 이제 우리가 불을 돌려줄 차례다.','등지기는 고향의 *작은 불씨*를 품고, *뿌리 길*로 발을 뗀다.'],
-  farPrologueOpen:['창을 열자 아홉 등대가 침묵했고, *세 정원*만 희미하게 떨린다.','위쪽의 찬 기운이 뿌리까지 스며, 그곳의 밤은 더욱 깊고 매섭다.','등지기는 식어 가는 *불씨*를 품고, *뿌리 길*로 발을 뗀다.'],
+  farPrologue:['약속에 답한 *세 정원*이 마지막 심지를 태운 채 흔들리고, 정원 끝을 막던 뿌리가 비로소 열린다.','함께 밤을 견디기로 한 그곳들에, 이제 우리가 불을 돌려줄 차례다.','등지기는 고향의 *작은 불씨*를 품고, 열린 *세 갈래 길*로 발을 뗀다.'],
+  farPrologueOpen:['창이 열리자 아홉 등대가 침묵했고, 찬 기운 속 *세 정원*만 희미하게 떨린다.','정원 끝을 막던 뿌리가 걷히지만, 위쪽의 냉기가 스며 그곳의 밤은 더욱 매섭다.','등지기는 식어 가는 *불씨*를 품고, 열린 *세 갈래 길*로 발을 뗀다.'],
   farEpilogue:['어둠을 앞질러 돌아온 불씨가, 꺼져 가던 *고향 봉화*를 다시 살린다.','세 정원에서 깨어난 빛이 한 뿌리로 모여, 남은 *아홉 등대*까지 이어진다.'],
   farEpilogueOpen:['매서운 어둠을 뚫고 돌아온 불씨가, 식어 가던 *고향 봉화*를 끝내 지킨다.','침묵한 아홉 등대 너머로, 손으로 나른 *불씨* 셋이 고향과 함께 남는다.'],
 };
@@ -173,7 +171,7 @@ export const HOMEWARD={
 export const FAR_CHAPTER='제5장 · 뿌리 너머 이어진 불씨';
 /** One memory in each far garden (found by reaching it; it has no vision: these are other keepers' days). */
 export const FAR_MEMORIES=[
-  {id:'salt:m',far:true,room:'salt',era:'ago',gate:'reach',x:448,y:236,title:'돌벽 너머의 뱃노래',text:'오린이 바람막이 돌벽을 세워 주던 날, 나루는 감사의 뜻으로 소금 냄새 밴 갈대 피리를 깎아 건넸다.'},
+  {id:'salt:m',far:true,room:'salt',era:'ago',gate:'reach',x:1312,y:236,title:'돌벽 너머의 뱃노래',text:'오린이 바람막이 돌벽을 세워 주던 날, 나루는 감사의 뜻으로 소금 냄새 밴 갈대 피리를 깎아 건넸다.'},
   {id:'snow:m',far:true,room:'snow',era:'ago',gate:'reach',x:892,y:132,title:'이슬병에 담긴 겨울',text:'설아는 해마다 첫눈 한 줌을 유리병에 담아 미르에게 보냈고, 답장으로는 늘 따뜻한 봄의 이슬이 돌아왔다.'},
   {id:'mint:m',far:true,room:'mint',era:'ago',gate:'reach',x:350,y:258,title:'안개 속의 빌린 씨앗',text:'긴 밤이 닥치기 전, 초아는 미르에게 빌린 박하 씨앗을 등대 아래 묻고 세라의 불빛이 닿길 기다렸다.'},
 ];
@@ -183,7 +181,7 @@ const FAR_IDS=new Set(FAR_MEMORIES.map(m=>m.id));
 export const farOpen=story=>story.ended.day&&story.ended.night&&story.truth;
 export const MEMORY_TOTAL=MEMORIES.length,FAR_LIGHTS=12;
 const IDS=new Set(MEMORIES.map(m=>m.id)),ERA={ago:0,night:1,after:2};
-export const defaultStory=()=>({choice:null,spoke:[],memories:[],farMem:[],seen:[],met:[],heard:[],rested:[],owed:[],ended:{day:false,night:false,far:false},truth:false,named:false});
+export const defaultStory=()=>({choice:null,spoke:[],memories:[],farMem:[],seen:[],met:[],heard:[],rested:[],owed:[],ended:{day:false,night:false,far:false},turn:0,truth:false,named:false});
 /** What a stored chronicle may hold: real memory ids once each, known flags, booleans. `owed` names a journey whose
  *  ending was reached but whose last panel was not shown yet (the page was left during the words before it). */
 export function sanitizeStory(raw){
@@ -196,7 +194,7 @@ export function sanitizeStory(raw){
   const heard=[...new Set(Array.isArray(s.heard)?s.heard.filter(id=>memories.includes(id)):[])];
   const rested=[...new Set(Array.isArray(s.rested)?s.rested.filter(r=>typeof r==='string'&&Object.hasOwn(ECHOES,r)&&'abc'.split('').every(k=>memories.includes(`${r}:${k}`)&&heard.includes(`${r}:${k}`))):[])];
   const ended={day:e.day===true,night:e.night===true,far:e.far===true&&e.day===true&&e.night===true};   // (the far road is only ever walked after both)
-  const owed=[...new Set(Array.isArray(s.owed)?s.owed.filter(k=>(k==='day'||k==='night'||k==='far')&&ended[k]):[])];
+  const owed=[...new Set(Array.isArray(s.owed)?s.owed.filter(k=>k==='far'&&ended[k]):[])];
   const farMem=[...new Set(Array.isArray(s.farMem)?s.farMem.filter(id=>FAR_IDS.has(id)):[])];
   // (v3.1) the answer at the end of the last story: a story told before there was a question kept the night the keepers
   // chose. (v3.4) It is given at the end of the duel that ends the long night, whatever has been remembered: the long
@@ -206,13 +204,13 @@ export function sanitizeStory(raw){
   const named=s.named===true&&truth&&memories.length===MEMORY_TOTAL;
   const choice=truth?(s.choice==='open'?'open':'answer'):null;
   const spoke=choice?[...new Set(Array.isArray(s.spoke)?s.spoke.filter(w=>typeof w==='string'&&Object.hasOwn(DISSENT[choice],w)):[])]:[];
-  return {choice,spoke,memories,farMem,seen,met,heard,rested,owed,ended,truth,named};
+  return {turn:Number.isSafeInteger(s.turn)&&s.turn>0?s.turn:0,choice,spoke,memories,farMem,seen,met,heard,rested,owed,ended,truth,named};
 }
 /** The memories of a room that are there to be found now. ctx: { night, awake (this room has woken), held (shards
  *  carried) }. A memory of that night shows itself only to enough carried light. */
 export function memoriesHere(room,ctx,story){
   return MEMORIES.filter(m=>m.room===room&&!story.memories.includes(m.id)&&(
-    m.gate==='awake'?ctx.night&&ctx.awake:m.gate==='light'?ctx.night&&ctx.held>=LIGHT_NEEDED:!ctx.night));
+    m.gate==='awake'?ctx.far||ctx.night&&ctx.awake:m.gate==='light'?ctx.far||ctx.night&&ctx.held>=LIGHT_NEEDED:true));
 }
 /** (v4.6) What Orin says over the channel once its water is back, on the first journey. */
 /** (v4.7) ... and Taren under his bell, when the stroke he could not end has been quieted below. */
@@ -243,10 +241,10 @@ export const ERA_NAME={ago:'오래전',night:'그날 밤',after:'그 후'};
 export const STAR_ROOMS=['atrium','canopy','aqueduct','belfry','depths','garden','archive'];
 /** What must be done to find a memory, as a mark and a word (never where it is). */
 export const GATE_HINT={
-  reach:['↟','첫 여정 · 바람의 걸음이나 새벽의 날개로만 닿는 곳에 떠 있습니다.'],
-  touch:['·','첫 여정 · 걷는 길 위에 떠 있습니다.'],
-  light:['✧',`긴 밤 · 빛 조각 ${LIGHT_NEEDED}개 이상을 품은 등지기에게만 모습을 드러냅니다.`],
-  awake:['◌','긴 밤 · 방이 깨어난 뒤에 나타납니다.'],
+  reach:['↟','바람의 걸음이나 새벽의 날개로 닿는 곳에 떠 있습니다.'],
+  touch:['·','정원의 걷는 길 위에 떠 있습니다.'],
+  light:['✧',`밤이 내린 뒤 · 빛 조각 ${LIGHT_NEEDED}개 이상을 품으면 모습을 드러냅니다.`],
+  awake:['◌','밤이 내린 뒤 · 방의 등불이 모두 깨어나면 나타납니다.'],
 };
 /** The chronicle as it is read: chapters, their rooms in order, each room's three memories in the order they happened. */
 export function chronicle(story){
@@ -316,18 +314,18 @@ export const VISIONS={
   'archive:a':{cast:[['mir',112,FLOOR,'walk']],event:true,marks:['rise'],light:0xc8e8e0},
   'archive:b':{cast:[['mir',606,FLOOR,'raise']],marks:['close'],light:0x8088a8,dim:true},
   'archive:c':{cast:[['mir',172,FLOOR,'stand']],marks:['rise'],light:0xf0c070},
-  'aqueduct:a':{cast:[['worker',520,118,'walk'],['child',552,118,'walk']],event:true,marks:['drops'],light:0x9fd0c8,spot:[512,FLOOR]},
+  'aqueduct:a':{cast:[['worker',520,118,'walk'],['child',552,118,'walk']],event:true,marks:['drops'],light:0x9fd0c8,spot:[528,FLOOR]},
   'aqueduct:b':{cast:[['orin',514,118,'raise']],marks:['embers','cut'],light:0x7088a0,dim:true,spot:[548,FLOOR]},
-  'aqueduct:c':{cast:[['orin',262,FLOOR,'raise']],marks:['ring'],light:0xb8ecec},
-  'belfry:a':{cast:[['taren',388,FLOOR,'raise']],event:true,marks:['rise'],light:0xf0d8a0},
-  'belfry:b':{cast:[['taren',340,FLOOR,'raise']],event:true,marks:['embers'],light:0xc07850,dim:true},
+  'aqueduct:c':{cast:[['orin',800,FLOOR,'raise']],marks:['ring'],light:0xb8ecec},
+  'belfry:a':{cast:[['taren',652,FLOOR,'raise']],event:true,marks:['rise'],light:0xf0d8a0},
+  'belfry:b':{cast:[['taren',300,FLOOR,'raise']],event:true,marks:['embers'],light:0xc07850,dim:true},
   'belfry:c':{cast:[['taren',624,FLOOR,'stand']],marks:['ring'],light:0xe8e0c0},
   'canopy:a':{cast:[['folk',530,FLOOR,'stand'],['child',552,FLOOR,'stand'],['elder',574,FLOOR,'stand']],event:true,marks:['rise'],light:0xe0f0a8},
   'canopy:b':{cast:[['sera',778,FLOOR,'raise']],marks:['embers'],light:0x88a8e0,dim:true},
   'canopy:c':{cast:[['far',664,258,'stand','far'],['far',690,258,'stand','far']],marks:['fall'],light:0xffdc90,spot:[722,FLOOR]},
   'depths:a':{cast:[['orin',512,FLOOR,'raise']],event:true,marks:['rise'],light:0x80d8c8},
-  'depths:b':{cast:[['orin',452,FLOOR,'raise']],marks:['close'],light:0x5068a0,dim:true},
-  'depths:c':{cast:[['orin',366,FLOOR,'walk']],marks:['beam'],light:0xc8f0c0},
+  'depths:b':{cast:[['orin',546,FLOOR,'raise']],marks:['close'],light:0x5068a0,dim:true},
+  'depths:c':{cast:[['orin',296,FLOOR,'walk']],marks:['beam'],light:0xc8f0c0},
 };
 /** How long a vision lasts (the design bot: two beats of a figure's gesture, and over before the memory's title is),
  *  and how long its light takes to come and to go. */
@@ -381,3 +379,7 @@ export {AFTER,AFTER_OPEN};
 // (v3.1, the lore bot) what the old neighbours say once they know: where the window was left shut, and where it was opened
 export const NEIGHBOURS=['이제야 알겠네요. 말 안 해 준 게 제일 서운했어요.','큰 아침은 아니어도, 이 작은 불 곁에 앉아 있을게요.','먼 등대들도 같은 밤을 견뎠다니, 조금 덜 외롭네요.'];
 export const NEIGHBOURS_OPEN=['눈부실 만큼 밝은데, 왜인지 조금 미안한 기분이 들어요.','다시 얼굴을 마주 보니 반가워요. 이 볕은 아껴 쓸게요.','창 너머가 참 조용하네요. 다른 정원은 아직 밤인가 봐요.'];
+/** What belongs to one journey (the answer, what was said on it, which hours ended) is taken only from the newer `turn`:
+ *  a window left behind by a restart must not write the old journey's answer back into the new one (Gemini). */
+const NEW_TURN={choice:null,spoke:[],seen:[],owed:[],ended:{},truth:false,named:false};
+export const joinStories=(x,y,shown=new Set())=>{const turn=Math.max(x.turn||0,y.turn||0),of=s=>(s.turn||0)===turn?s:{...s,...NEW_TURN},a=of(x),b=of(y);return sanitizeStory({turn,choice:a.choice||b.choice,spoke:[...a.spoke,...b.spoke],farMem:[...a.farMem,...b.farMem],memories:[...a.memories,...b.memories],seen:[...a.seen,...b.seen],met:[...a.met,...b.met],heard:[...a.heard,...b.heard],rested:[...a.rested,...b.rested],owed:[...a.owed,...b.owed].filter(k=>!shown.has(k)),ended:{day:a.ended.day||b.ended.day,night:a.ended.night||b.ended.night,far:a.ended.far||b.ended.far},truth:a.truth||b.truth,named:a.named||b.named});};
