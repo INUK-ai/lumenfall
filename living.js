@@ -3,7 +3,7 @@
 // fireflies that gather where a lantern burns. Everything is seeded per room and nothing is allocated per tick.
 import { createWind, createCollider, createLife, createBlades, createStrands, createCritters, makeStyle, liftArt, createPainted, createSprite } from './engine/pixelcore.js';
 import { geometry } from './world.js';
-import { RAMPS, BARE, coverOf, rng } from './art.js';
+import { RAMPS, BARE, coverOf, rng, slabPieces } from './art.js';
 
 
 const BIRD=[RAMPS.STONE[11],RAMPS.STONE[7],RAMPS.GOLD[4]],BAT=[RAMPS.HAZE[4],RAMPS.HAZE[7],RAMPS.HAZE[9]];
@@ -74,6 +74,12 @@ export function createLiving(room,o={}){
   }
   // the belfry's bell, lifted out of the wall layer: it swings when its room wakes
   const bellX=(room.hangs??528)-33,bell=room.theme==='belfry'&&o.wall?{t:9,d:0,kit:life.add(createPainted({layer:o.wall,name:'wall',art:liftArt(o.wall,bellX,59,66,61,{z:[.5875,.5965]}),x:bellX,y:59,anchor:[0,0],plane:{parallax:.72,z:.65}}))}:null;
+  // (v4.8.2) the cracked slabs that still hold, in pieces laid over the baked stone
+  const slabs=new Map();let cleared=null;
+  if(o.play)for(const s of o.slabs||[]){
+    const {parts,gaps}=slabPieces(room,s);
+    slabs.set(s[4],{gaps,parts:parts.map(q=>({...q,kit:life.add(createPainted({layer:o.play,name:'play',art:q.art,x:q.x,y:q.y+q.loose,anchor:[0,0],mode:'over'}))}))});
+  }
   // every firefly's own orbit, fixed at load: rx, ry, angular speed, phase, blink period
   const flies=new Float32Array(room.lamps.length*FIREFLY.count*5),between=(r)=>r[0]+random()*(r[1]-r[0]);
   for(let k=0;k<flies.length;k+=5){
@@ -114,10 +120,16 @@ export function createLiving(room,o={}){
     wake(){if(bats){bats.scatter();leaving=2.4;}},
     /** which flock holds the ledge: 'bats' | 'birds' | 'none' */
     flock(){return bats?'bats':flocks.length?'birds':'none';},
+    /** the x of each crack of a slab, at its foot */
+    slab(id){return slabs.get(id)?.gaps;},
+    /** the loose pieces of a slab shiver by a px while someone comes down on it (k 0..1) */
+    stir(id,k,t){for(const q of slabs.get(id)?.parts||[])if(q.loose)q.kit.moveTo(q.x,q.y+q.loose-(k>.3&&Math.floor(t*20)%2?1:0));},
+    /** a slab is gone: the stone beside it has its own edges back */
+    breakSlab(id){const s=slabs.get(id);if(!s)return;for(const q of [...s.parts].reverse()){q.kit.remove();life.remove(q.kit);cleared=q.kit;}slabs.delete(id);},
     /** the belfry's bell is set swinging */
     ring(){if(bell)bell.t=0;},
     /** once a frame, before the frame ends: the art that moved is written into its layer and that rect re-uploaded */
-    sync(r){life.lights(r);},
+    sync(r){if(cleared){cleared.sync(r);cleared=null;}life.lights(r);},
     /** pass 0 behind the keeper, pass 1 in front */
     draw(r,pass){life.draw(r.batch,pass,r.camera);},
     /** a landing, a cut that lands, a lantern that catches: the kits near it bend away */

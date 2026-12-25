@@ -7,7 +7,7 @@ import {
   shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeCurve, shapeProfile,
   formFlat, formPlane, formRound, formBevel, formRelief, patternOf, patternSum, paintSurface,
   massRecipe, stampSet, createHero, FACE_MIN_H, bladeFan, markMass, frameLeaves,
-  bakeOcclusion, bakeReflection, makeStyle, setFrame,
+  bakeOcclusion, bakeReflection, makeStyle, setFrame, createSprite, liftArt,
 } from './engine/pixelcore.js';
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
 import { PROPS, CREATURES, stampMap, mapRuns, drawRuns, betweenMap, narrowRuns } from './sprites.js';
@@ -1034,6 +1034,17 @@ function brokenSpan(p,room,seed){
 // the solids of the room on screen: a carried light must never be placed inside one (it would be blocked on every side)
 let SOLIDS=[];
 export const inSolid=(x,y)=>{for(const p of SOLIDS)if(x>=p.x-1&&x<=p.x+p.w&&y>=p.y-1&&y<=p.y+p.h)return true;return false;};
+/** The stone of one solid of a room, without what grows and lies on it. */
+function paintSolid(p,room,g,seed,C,i=seed-room.seed){
+  const sh=shapeRect(g.x,g.y,g.w,g.h),T=room.theme;
+  const form=g.kind==='ledge'?formBevel(sh,{width:2}):formRelief({shape:sh,round:4,ledges:8,seed,depth:3});
+  surface(p,sh,{...stone(seed,g.kind==='ledge'?9:room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
+  // the top is its own surface facing up, so the key and the lamps catch it
+  surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
+  if(g.kind==='ledge')ledgeDetail(p,g,seed,C,room.deep||room.path||T==='depths'?1:0);
+  else if(g.kind==='mass'){massDetail(p,g,seed,C);if(room.works)builtWall(p,g,room,seed);}
+  else groundDetail(p,g,seed,C);
+}
 export function bakeRoom(room){
   SOLIDS=geometry(room);
   const lamps=[],water=[],glass=[],sconces=[],T=room.theme;
@@ -1134,14 +1145,9 @@ export function bakeRoom(room){
     {name:'walkable masonry',paint(ctx){
       const p=ctx.layers.play,C=BARE.has(T)?null:coverOf(room);
       for(const [i,g] of geometry(room).entries()){
-        const sh=shapeRect(g.x,g.y,g.w,g.h);
-        const form=g.kind==='ledge'?formBevel(sh,{width:2}):formRelief({shape:sh,round:4,ledges:8,seed:room.seed+i,depth:3});
-        surface(p,sh,{...stone(room.seed+i,g.kind==='ledge'?9:room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
-        // the top is its own surface facing up, so the key and the lamps catch it
-        surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
-        if(g.kind==='ledge'){ledgeDetail(p,g,room.seed+i,C,room.deep||room.path||T==='depths'?1:0);if(g.w>=56&&(room.seed+i)%3&&!BARE.has(T)){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}}
-        else if(g.kind==='mass'){massDetail(p,g,room.seed+i,C);if(room.works)builtWall(p,g,room,room.seed+i);}
-        else{groundDetail(p,g,room.seed+i,C);clutter(p,room,g,room.seed+i);}
+        paintSolid(p,room,g,room.seed+i,C,i);
+        if(g.kind==='ledge'&&g.w>=56&&(room.seed+i)%3&&!BARE.has(T)){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}
+        if(g.kind!=='ledge'&&g.kind!=='mass')clutter(p,room,g,room.seed+i);
         if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
         if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
       }
@@ -1922,40 +1928,46 @@ export function drawSealWind(r,x,y,t,left){
   for(let j=0;j<left*2;j++){const R=13+j*5,sp=(j%2?-1:1)*(2.4-j*.3);for(let k=0;k<20;k++){const a=k/20*Math.PI*2+t*sp;if((k+j)%5<3)r.fx.rect(Math.round(x+Math.cos(a)*R),Math.round(yy+Math.sin(a)*R*.55),2,1,j%2?FROST[6]:FROST[7],.75);}}
 }
 const FX_WIND={blend:'add',lit:false,z:.4};
-const slabRuns=new Map();
-/** A stone that a stomp breaks (v4.8.1): the same stone as what lies beside it, come apart. What tells it is its shape and
- *  nothing that shines: every sound stone has a line of light from end to end, and here it stops at each gap; the pieces
- *  are cut by gaps two px wide with a lit lip, every other one has sunk by two, the foot is broken off, and now and then
- *  a grain falls out of a gap. `stir` 0..1: someone stands on it or came down on it, and the pieces rock. */
-function slabParts(x,w,h){
-  const k=rng(x*7+w),R2=v=>2*Math.round(v/2),n=Math.max(3,Math.round(w/16)),rows=h/2,cuts=[],parts=[],gaps=[];
-  for(let v=1;v<n;v++){let cx=R2(v*w/n+(k()-.5)*8);const c=[];for(let j=0;j<rows;j++){if(j&&k()<.42)cx+=k()<.5?-2:2;cx=Math.max(R2(v*w/n)-6,Math.min(R2(v*w/n)+6,cx));c.push(cx);}cuts.push(c);}
-  // the layers of the stone beside it: a cap that darkens over four rows, the seam under it, then dark blocks in courses
-  const layer=j=>j<5?[0,8,7,6,5][j]:j===5?3:(j-5)%4===0?2:(j-5)%4===1?5:4;
-  for(let p=0;p<n;p++){
-    const out=[],own=[0,-1,1,0,-1][(p+(x>>3))%5],foot=[];for(let c=0;c<=w/2;c++)foot.push(k()<.45?2+2*Math.floor(k()*2):0);
-    for(let j=0;j<rows;j++){
-      const a=p?cuts[p-1][j]+2:0,b=p<n-1?cuts[p][j]:w,y=j*2,tone=layer(j)+(j<5?own:j%2?0:Math.min(0,own));if(b<=a)continue;
-      if(j===0){const l=p?2:0,q=p<n-1?2:0;if(b-q>a+l)out.push([a+l,0,b-q-a-l,2,STONE[11]]);continue;}      // (the edges at a gap are worn away)
-      for(let c=a;c<b;){                                                                                    // the foot: broken off in lumps
-        const up=y>=h-foot[c>>2];let e=c+2;while(e<b&&(y>=h-foot[e>>2])===up)e+=2;
-        if(!up)out.push([c,y,e-c,2,STONE[Math.max(1,y>=h-2?2:tone)]]);c=e;
-      }
-      if(y<h-4&&p)out.push([a,y,2,2,STONE[Math.min(11,tone+3)]]);                                                // the lip of a gap takes the light
-    }
-    if(p%2&&h>16){const j=6,a=cuts[p-1][j]+2,b=p<n-1?cuts[p][j]:w,m=2*Math.floor((b-a)/4)+2;out.push([a,j*2,m,2,STONE[1]],[a+m-2,j*2+2,Math.max(2,b-a-m),2,STONE[1]]);}   // a crack across it
-    parts.push(out);
+/** A stone that a stomp breaks (v4.8.2): baked by the very code that bakes the stone beside it. The two neighbours and
+ *  what lies between them are painted once more as one mass, on a sheet of their own, so the courses, the wear, the moss
+ *  and the light run on through it; the slab is cut out of that sheet along its cracks. The pieces at the ends reach
+ *  over the neighbours' bevelled edges by `over` px, and give them back when the slab is broken. What tells it is its
+ *  shape: the line of light on top stops at each gap, the pieces between have sunk, lumps of the foot are gone.
+ *  Answers {parts:[{art,x,y,loose}], gaps:[x of each crack at the foot]}; living.js lays them in the room. */
+export function slabPieces(room,[x,y,w,h]){
+  const all=geometry(room),L=all.find(g=>g.x+g.w===x&&g.y===y),R=all.find(g=>g.x===x+w&&g.y===y),floor=y===FLOOR;
+  const x0=L?Math.max(L.x,x-160):x,x1=R?Math.min(R.x+R.w,x+w+160):x+w,over=floor?0:4,seed=room.seed+Math.max(0,all.indexOf(L));
+  const p=createSprite(room.width,ROOM_HEIGHT),g={x:x0,y,w:x1-x0,h:floor?ROOM_HEIGHT-y:h,kind:floor?'ground':'mass'};
+  paintSolid(p,room,g,seed,BARE.has(room.theme)?null:coverOf(room));
+  const k=rng(x*7+w),n=Math.max(3,Math.round(w/16)),cuts=[];
+  for(let v=1;v<n;v++){                                                // a crack: a staircase of one px steps, three px wide at the mouth, one at the foot
+    let cx=Math.round(v*w/n+(k()-.5)*8),run=0,dir=k()<.5?-1:1;const c=[];
+    for(let j=0;j<h;j++){if(--run<0&&j>1){run=1+Math.floor(k()*4);if(k()<.3)dir=-dir;cx=Math.max(4,Math.min(w-5,Math.max(Math.round(v*w/n)-6,Math.min(Math.round(v*w/n)+6,cx+dir))));}c.push([x+cx,j<3?3:j<h*.6?2:1]);}
+    cuts.push(c);
   }
-  for(const c of cuts)c.forEach((cx,j)=>{gaps.push([cx,j*2,2,2,STONE[j<2?0:1]]);});
-  return {parts,gaps,cuts};
+  // the lip of a crack that faces the light, and hairlines that run off it
+  brushAt(p,.4066);for(const c of cuts)c.forEach(([cx,cw],j)=>{if(j>1&&j<h-3)p.rect(cx+cw,y+j,1,1,STONE[j<9?10:7]);});
+  for(const c of cuts){const j=5+Math.floor(k()*(h/3)),s=k()<.5?-1:1;let X=c[j][0]+(s<0?-1:c[j][1]),Y=y+j;brushAt(p,.4064);for(let q=0,m=2+Math.floor(k()*3);q<m;q++){const l=2+Math.floor(k()*2);p.rect(s<0?X-l+1:X,Y,l,1,STONE[2]);X+=s*l;Y++;}}
+  const foot=[];for(let q=0;q<w;){const l=3+Math.floor(k()*5),d=k()<.5?1+Math.floor(k()*3):0;for(let e=0;e<l;e++)foot[q+e]=d;q+=l;}
+  const gone=(px,py)=>px>=x&&px<x+w&&py>=y+h-foot[px-x];
+  const parts=[];
+  for(let v=0;v<n;v++){
+    const a=v?cuts[v-1]:null,b=v<n-1?cuts[v]:null,ax=v?x+Math.round(v*w/n)-8:x-over,bx=b?x+Math.round((v+1)*w/n)+8:x+w+over;
+    const art=liftArt(p,ax,y-3,bx-ax,h+3,{keep:true,where(px,py){
+      const j=Math.max(0,py-y);if(a&&px<a[j][0]+a[j][1]||b&&px>=b[j][0]||gone(px,py))return false;
+      return !(px<x&&L&&py>=L.y+L.h)&&!(px>=x+w&&R&&py>=R.y+R.h);
+    }});
+    parts.push({art,x:ax,y:y-3,loose:v>0&&v<n-1?1+v%2:0});              // (the ends hold to their neighbours; what lies between has sunk by two, or by one)
+  }
+  // the dark inside the cracks
+  const deep=createSprite(w,h,{z:.4215});for(const c of cuts)c.forEach(([cx,cw],j)=>{if(!gone(cx,y+j))deep.rect(cx-x,j,cw,1,STONE[j<4?1:0]);});
+  parts.unshift({art:deep,x,y,loose:0});
+  return {parts,gaps:cuts.map(c=>c[h-1][0])};
 }
-export function drawSlab(r,[x,y,w,h,id],t,stir=0){
-  let R=slabRuns.get(id);if(!R)slabRuns.set(id,R=slabParts(x,w,h));
-  const b=r.batch;b.style(styles.slab);
-  for(const [dx,ry,rw,rh,c] of R.gaps)b.rect(x+dx,y+ry,rw,rh,c);
-  R.parts.forEach((P,i)=>{const dy=(stir>.5)===!(i%2)?2:0;for(const [dx,ry,rw,rh,c] of P)b.rect(x+dx,y+ry+dy,rw,rh,c);});
-  // a grain out of one gap, then out of another
-  const T=t/2+x*.13,q=T%1,c=R.cuts[Math.floor(T)%R.cuts.length];if(q<.36){const u=q*2;b.rect(x+c[c.length-1],2*Math.round((y+h+130*u*u)/2),2,2,STONE[q<.22?11:9]);}
+/** Now and then a grain falls out of one gap of a cracked slab, then out of another. `gaps`: living.js slab(id). */
+export function drawSlabGrain(r,[x,y,,h],gaps,t){
+  const T=t/2+x*.13,q=T%1;if(!gaps||q>=.36)return;
+  const u=q*2,b=r.batch;b.style(styles.slab);b.rect(gaps[Math.floor(T)%gaps.length],Math.round(y+h+130*u*u),q<.2?2:1,q<.2?2:1,STONE[q<.22?10:8]);
 }
 /** (v4.0) The skylight of the wind nest: panes in a bronze frame, a leaf worked into the middle; shut until the leaf is won. */
 export function drawLid(r,[x,y,w,h],t){

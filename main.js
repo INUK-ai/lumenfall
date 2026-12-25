@@ -4,7 +4,7 @@ import {
 } from './engine/pixelcore.js';
 import { ABILITIES, skyOf, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, roomsOf, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
-import { drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlab, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, budAt, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
+import { drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, budAt, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
 import { drawBellFight, drawBell, warmBell } from './bell-art.js';
 import { keeperBox } from './keeper.js';
 import { folk } from './folk.js';
@@ -1145,7 +1145,7 @@ function loadRoom(id,from=null,position=null){
   syncGems();wakeAge=night?(darkTarget>0?-1:999):save.ended?999:-1;finale=null;
   vision=null;homing=null;echo=null;storySig=-1;echoGlow=0;echoVis=night&&darkTarget>0?0:1;memFlash=null;syncStory();echoFace=echo&&spawn[0]<echo.x?-1:1;
   // the lanterns and the belfry's bell are lifted out of the baked layers there, so that a cut can set them swinging
-  living=createLiving(room,{asleep:night&&darkTarget>0,play:art.baked.buffers.play,wall:art.baked.buffers.wall,night,lit:lampLit});
+  living=createLiving(room,{asleep:night&&darkTarget>0,play:art.baked.buffers.play,wall:art.baked.buffers.wall,night,lit:lampLit,slabs});
   lampHit=room.lamps.map(()=>-1);lampAge=room.lamps.map((_,i)=>!night||lampLit[i]?99:0);
   const random=rng(room.seed*19);
   motes=Array.from({length:28},(_,i)=>({x:random()*room.width,y:30+random()*230,phase:random()*6.28,speed:3+random()*8,parallax:[.18,.42,.72,1][i%4],tier:i%4}));
@@ -1767,8 +1767,8 @@ function stompLand(){
   for(const e of enemies)if(e.hp>0&&!e.gloom&&!e.fly&&Math.abs(e.x-mid)<=STOMP.reach&&Math.abs(e.y-feet)<=4)flipFoe(e);
   const s=slabs.find(s=>feet===s[1]&&mid>s[0]-4&&mid<s[0]+s[2]+4);
   if(s){
-    slabs.splice(slabs.indexOf(s),1);world.removeSolid(s.solid);save.broken.push(s[4]);persist();audio.play('slab');hitstop=6;trauma=4;stompLag=0;hero.body.updateContacts();
-    const random=rng(ticks);for(let k=0;k<26;k++)particles.push({x:s[0]+random()*s[2],y:s[1]+random()*s[3],vx:(random()-.5)*110,vy:-30-random()*90,g:420,life:.5+random()*.5,max:1,color:[0x5c7b7d,0x30535b,0x466f7a,0x9ab1a3][k%4],size:k%3?2:4});
+    slabs.splice(slabs.indexOf(s),1);world.removeSolid(s.solid);living.breakSlab(s[4]);save.broken.push(s[4]);persist();audio.play('slab');hitstop=6;trauma=4;stompLag=0;hero.body.updateContacts();
+    const random=rng(ticks);for(let k=0;k<44;k++)particles.push({x:s[0]+random()*s[2],y:s[1]+random()*s[3],vx:(random()-.5)*110,vy:-30-random()*90,g:420,life:.5+random()*.5,max:1,color:[0x5c7b7d,0x30535b,0x466f7a,0x9ab1a3][k%4],size:k%3?1:2});
   }
   if(rung){stompLag=0;hero.spring(300);jumpedOff=true;hero.body.updateContacts();return;}
   stillLone(mid,feet);
@@ -1919,7 +1919,7 @@ function render(r){
   if(works)drawWorks(r,works,t);
   if(hushed)drawHush(r,hushed.x,hushed.y,hushed.t);
   if(!night&&room.theme==='atrium'&&save.works.includes('canopy:0'))drawPetals(r,t);
-  if(!night){for(const s of slabs)drawSlab(r,s,t,s[4]===slabOn||slabStir>0&&slabOn===''?slabStir:0);}
+  if(!night)for(const s of slabs){living.stir(s[4],s[4]===slabOn||slabOn===''?slabStir:0,t);drawSlabGrain(r,s,living.slab(s[4]),t);}
   if(!night&&room.bell){if(toll)drawBellFight(r,toll.d,t,{curtain,top:Math.max(0,LENS.y),raise:toll.first,boxes:DUEL_BOX?bellHurts(toll.d):null});else drawBell(r,room.bell[0],room.bell[1],t,tollDone()?'quiet':tollKept.met?'shut':'shards',tollDone()?3:tollKept.stage);}
   if(!(room.beacon&&(homeward(save)||farEnd>=0)))drawWays(r,room,pits,t,d=>canEnter(d,save)&&!drowned(d),night?darkTarget:0,slabs.length||lid?p=>slabs.some(s=>s[0]===p.x&&s[1]===FLOOR)||!!lid&&lid[0]===p.x:null);
   if(returnOpen(room,save)){
