@@ -1768,7 +1768,7 @@ function stompLand(){
   const s=slabs.find(s=>feet===s[1]&&mid>s[0]-4&&mid<s[0]+s[2]+4);
   if(s){
     slabs.splice(slabs.indexOf(s),1);world.removeSolid(s.solid);save.broken.push(s[4]);persist();audio.play('slab');hitstop=6;trauma=4;stompLag=0;hero.body.updateContacts();
-    const random=rng(ticks);for(let k=0;k<26;k++)particles.push({x:s[0]+random()*s[2],y:s[1]+random()*s[3],vx:(random()-.5)*110,vy:-30-random()*90,g:420,life:.5+random()*.5,max:1,color:[0x5c7b7d,0x30535b,0xe6cf95,0x9ab1a3][k%4],size:k%3?3:4});
+    const random=rng(ticks);for(let k=0;k<26;k++)particles.push({x:s[0]+random()*s[2],y:s[1]+random()*s[3],vx:(random()-.5)*110,vy:-30-random()*90,g:420,life:.5+random()*.5,max:1,color:[0x5c7b7d,0x30535b,0x466f7a,0x9ab1a3][k%4],size:k%3?2:4});
   }
   if(rung){stompLag=0;hero.spring(300);jumpedOff=true;hero.body.updateContacts();return;}
   stillLone(mid,feet);
