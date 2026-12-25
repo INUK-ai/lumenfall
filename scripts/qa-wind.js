@@ -28,7 +28,8 @@ export function makeWind(a){
     a.tick({[dir]:1});a.tick({[dir]:1,dash:1});until(()=>{a.tick({[dir]:1});return !a.dashing;},.3);return true;
   }
   /** Down through the ledges to the floor. */
-  const down=()=>{for(let i=0;i<6&&a.feet<272;i++){a.tick({down:1});until(()=>{a.tick({down:1,jump:1});},.05);until(()=>{a.tick({});return a.grounded;},1.5);}return a.feet===272;};
+  const down=()=>{for(let i=0;i<6&&a.feet<272;i++){const f=a.feet;a.tick({down:1});until(()=>{a.tick({down:1,jump:1});},.05);until(()=>{a.tick({});return a.grounded;},1.5);if(a.feet===f)until(()=>{a.tick({right:1});return a.feet>f;},.3);until(()=>{a.tick({});return a.grounded;},1.5);}   // (a plate is not dropped through: off its side)
+   return a.feet===272;};
 
   /** The archive: over the wall to the relic (nothing but legs). */
   function archiveIn(){
@@ -212,17 +213,73 @@ export function makeWind(a){
     }
     return a.free[0]&&a.x>750;
   }
-  return {bloom,soar,beat,wellIn,wellOut,wellLoft,vine,shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
+  /** (v4.8) A leap and straight down: on the plate at x, or on whatever is there. In the air again, thrown up, when it returns true. */
+  function strike(x,when=null){
+    if(!run(x,6,3))return false;rest(.05);const foot=a.feet;
+    if(when&&!until(()=>{if(when())return true;a.tick(to(x,3));},6))return false;
+    let n=0;until(()=>{a.tick({jump:n<8});return ++n>=9;},1);a.tick({stomp:1});
+    return until(()=>{a.tick({});return a.vy<-100||a.grounded||a.feet>foot+2;},1);
+  }
+  /** Up a stair of things that stand a while: [x, feet] one after another, the wind's step while on the ground for as long as `hurry`. */
+  function climb(P,last=()=>false){
+    for(const [x,feet] of P){
+      let n=0;const from=a.feet,dir=Math.sign(x-a.x);
+      const ok=until(()=>{const gap=Math.abs(a.x-x),k=to(x,4);k.jump=a.grounded&&gap<78||!a.grounded&&a.vy<0&&n++<24;a.tick(k);return a.grounded&&Math.abs(a.feet-feet)<=2&&Math.abs(a.x-x)<18||last();},2.2);
+      if(!ok)return false;
+    }
+    return true;
+  }
+  /** The tunnel under the terrace: the plate, and out by what its ring holds. */
+  function tunnel(){for(let i=0;i<5&&!a.free[0];i++){if(!strike(176))continue;until(()=>{a.tick({left:1});return a.x<30;},1.6);}return a.free[0];}
+  /** The stoneway's east: behind one's own sound, up the stones and through the gate at the top. */
+  function chimes(tries=6,note=null){
+    for(let i=0;i<tries&&!a.free[0];i++){
+      if(a.feet!==272&&!down()||!strike(1488))continue;const t0=a.t;
+      if(!climb([[1424,232],[1360,192],[1296,152],[1224,112]]))continue;
+      until(()=>{a.tick(a.x>1218?{left:1}:{});return a.shut[0]>=.8;},1.6);let n=0;until(()=>{a.tick({left:1,jump:n++<20});return a.x<1130;},1.6);if(a.free[0]&&note)note(a.t-t0);
+    }
+    return a.free[0]&&a.x<1140;
+  }
+  /** ... its west: the flower from the long ledge, down and back to the plate, an answer to the bell, the pinwheel, the leaf, the gate. */
+  function answer(tries=8,note=null){
+    for(let i=0;i<tries&&!a.free[1];i++){
+      if(a.feet!==120){if(a.feet!==272&&!down()||!run(790,8,4)||!soar(784,208))continue;if(!run(756,2,3)||!soar(628,120))continue;}
+      if(!run(470,5,3))continue;
+      if(a.beat>=0)until(()=>{a.tick({});return a.beat>2.12&&a.beat<2.22;},8);
+      const t0=a.t;let f=0;until(()=>{const over=Math.abs(a.x-376)<=18&&a.feet<=196&&a.feet>=150;if(!f&&over)f=1;a.tick({left:a.x>380,jump:f>0&&f++<16});return a.grounded&&a.feet>120;},2.5);
+      if(!a.buds[0])continue;
+      until(()=>{a.tick({right:1});return a.grounded&&a.feet===272;},1.5);step('right',.4);
+      if(!strike(664,()=>a.beat<0||a.beat<1.2&&a.beat>.35))continue;
+      until(()=>{a.tick({left:1});return a.x<530;},2);step('left',.6);if(!(a.vanes[0]>0))continue;
+      until(()=>{a.tick({left:1});return a.x<432;},1);
+      if(!soar(376,184,14)||!a.buds[0])continue;until(()=>{a.tick({});return a.shut[1]>=.8||!a.buds[0];},4);
+      let n=0;until(()=>{a.tick({left:1,jump:n<16||n>=18&&n<36});n++;return a.x<270;},1.6);if(a.free[1]&&note)note(a.t-t0);
+    }
+    return a.free[1];
+  }
+  /** The seed hollow: the far plate, ahead of its ring to the near one, the two together at the gate, and through. */
+  function chord(tries=8,wait=4.3,note=null){
+    for(let i=0;i<tries&&!a.free[0];i++){
+      if(a.feet!==272&&!down()||!strike(712))continue;const t0=a.t;
+      until(()=>{a.tick({left:1});return a.x<700&&a.grounded;},1);step('left',.6);until(()=>{a.tick({left:1});return a.cool<=0&&a.grounded;},1);step('left',.6);
+      if(!run(376,3,5)||!soar(330,208)||!soar(256,152)){continue;}
+      if(note)note(a.t-t0);
+      if(!run(256,1,4)||!strike(256,()=>a.t-t0>wait))continue;
+      until(()=>{a.tick({left:1});return a.x<200;},1);step('left',.4);until(()=>{a.tick({left:1});return a.x<126;},1.5);
+    }
+    return a.free[0];
+  }
+  return {strike,tunnel,chimes,answer,chord,bloom,soar,beat,wellIn,wellOut,wellLoft,vine,shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
 }
 /** The headless keeper of tests/keeper.mjs as such a body. */
 export const handOf=o=>({get t(){return o.t;},get x(){return o.x;},get feet(){return o.feet;},get vy(){return o.hero.vy;},get grounded(){return o.hero.grounded;},get riding(){return o.riding;},get swimming(){return o.swimming;},
   get cool(){return o.cool;},get dashing(){return o.dash>0;},get raft(){const R=o.W.raft;return R?[R.x,R.y,R.v]:null;},get s(){return o.W.water?o.W.water.s:0;},get to(){return o.W.water?o.W.water.to:0;},get flow(){return o.W.flow;},
-  get vanes(){return o.W.vanes.map(v=>v.left);},get buds(){return o.W.buds.map(b=>b.on);},get beat(){return o.W.still?-1:o.W.beat;},get free(){return o.W.shutters.map(s=>s.free);},tick:k=>o.tick(k)});
+  get vanes(){return o.W.vanes.map(v=>v.left);},get buds(){return o.W.buds.map(b=>b.on);},get beat(){return o.W.still?-1:o.W.beat;},get free(){return o.W.shutters.map(s=>s.free);},get shut(){return o.W.shutters.map(s=>s.open);},tick:k=>o.tick(k)});
 /** The keeper of the real game: `step(n)` steps it one tick and returns nothing, `S()` its state. */
 export const handIn=(step,S)=>{
-  const I=__px.input,keys=['left','right','up','down','jump','dash'];let t=0,s=S();
+  const I=__px.input,keys=['left','right','up','jump','dash'];let t=0,s=S();
   return {get t(){return t;},get x(){return s.x+5;},get feet(){return s.y+18;},get vy(){return s.vy;},get grounded(){return s.grounded;},get riding(){return s.works.riding;},get swimming(){return s.works.swimming;},
-    get cool(){return s.works.cool;},get dashing(){return s.works.dash;},get raft(){return s.works.raft;},get s(){return s.works.s;},get to(){return s.works.to;},get flow(){return s.works.flow;},get vanes(){return s.works.vanes;},get buds(){return s.works.buds;},get beat(){return s.works.beat;},get free(){return s.works.free;},
-    tick(k){for(const a of keys){if(k[a])I.hold(a);else I.release(a);}step(1);t+=1/60;s=S();if(!s.works)throw new Error('left '+s.room);},
+    get cool(){return s.works.cool;},get dashing(){return s.works.dash;},get raft(){return s.works.raft;},get s(){return s.works.s;},get to(){return s.works.to;},get flow(){return s.works.flow;},get vanes(){return s.works.vanes;},get buds(){return s.works.buds;},get beat(){return s.works.beat;},get free(){return s.works.free;},get shut(){return s.works.open;},
+    tick(k){for(const a of keys){if(k[a])I.hold(a);else I.release(a);}for(const a of ['down','attack']){if(k.stomp||a==='down'&&k.down)I.hold(a);else I.release(a);}step(1);t+=1/60;s=S();if(!s.works)throw new Error('left '+s.room);},
     refresh(){s=S();}};
 };

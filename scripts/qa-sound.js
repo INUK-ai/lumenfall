@@ -43,7 +43,9 @@
     ['updraft:0.35',.32,[293,1500],1.2,.006],['updraft:1',.32,[293,2000],1.2],['glide-open',.14,[392,2500],1],['glide-shut',.08,[293,1900],.2],...[587.33,698.46,880,1046.5,1174.66].map((f,k)=>['sky-chime-'+k,.95,[f,f*2.8],1.7]),
     ['sky-chime-done',2.2,[293,1200],1.8],['sky-chime-drop',.28,[293,440],1.1],['glass-tell',.48,[1300,4800],1.1],['glass-dive',.18,[440,3700],.2],['glass-lock',.09,[1500,2700],.6],['glass-stick',.14,[392,2500],.2],
     // v4.7 (the sound bot): the dawn buds, the stroke that comes down the root, the shard that rings by itself
-    ['bud-bloom',.43,[587,2800],1],['bud-quiver',.09,[494,1700],.6],['bud-shut',.16,[349,1300],.7],['sap-flow',.26,[440,1900],1],['shard-lone',1.1,[587,880],1.6,.01],['shard-calm',1.7,[293,888],1.6],['bell-pulse:0.2',.5,[60,600],1.2,.006],['bell-pulse:1',.6,[60,600],1.4],['bellow-in',.55,[196,1100],1],['bellow-out',.75,[110,1300],1.1]];
+    ['bud-bloom',.43,[587,2800],1],['bud-quiver',.09,[494,1700],.6],['bud-shut',.16,[349,1300],.7],['sap-flow',.26,[440,1900],1],['shard-lone',1.1,[587,880],1.6,.01],['shard-calm',1.7,[293,888],1.6],['bell-pulse:0.2',.5,[60,600],1.2,.006],['bell-pulse:1',.6,[60,600],1.4],['bellow-in',.55,[196,1100],1],['bellow-out',.75,[110,1300],1.1],
+    // v4.8 (the sound bot): the clean ring
+    ['plate-ring',.8,[73,900],1.6],['plate-tap',.26,[290,1200],1.2],['stone-rise:0',.38,[280,900],1.3],['stone-rise:3',.38,[280,1800],1.3],['stone-sink:0',.18,[100,560],1],['ring-cancel',.5,[290,1600],1.3],['ring-chord',.95,[290,1200],1.8],['ring-miss',.24,[300,960],1]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;

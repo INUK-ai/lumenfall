@@ -93,16 +93,26 @@ export const PATHS = {
 export const DEEP = {
   bellpit: {name:'청동 뿌리터',english:'THE BRONZE ROOTBED',width:800,seed:181,theme:'bellpit',map:[4,3],spawn:[395,254],
     // (the terrace is a double jump over the floor: whoever has no wings yet climbs back up the stairs)
-    platforms:[floor(0,800),mass(0,0,24,216),mass(24,184,48,32),mass(120,184,128,32),mass(232,216,16,56),ledge(456,232,80),ledge(560,192,72),ledge(664,152,80),ledge(568,112,72),ledge(656,72,96)],cracks:[[72,184,48,32]],
+    platforms:[floor(0,800),mass(0,0,24,216),mass(24,184,48,32),mass(24,216,32,16),mass(120,184,112,16),mass(232,184,16,88),ledge(456,232,80),ledge(560,192,72),ledge(664,152,80),ledge(568,112,72),ledge(656,72,96)],cracks:[[72,184,48,32]],
     doors:[west('deepdrain','깊은 돌수로'),up([656,752],40,'bellroot','메아리 뿌리굴',[400,272])],
+    // (v4.8) the tunnel under the terrace is where a plate is first rung: its vein goes to the one thing in the way
+    works:{plates:[{x:176,y:272,line:[[176,282],[48,282],[48,250]]}],shutters:[{x:40,y:232,w:16,h:40,rung:[0],keep:2.4,back:-1}]},
     checkpoint:[332,272],lone:[552,272],upgrade:{id:'stomp',needs:'double',asleep:['잠든 종 파편 살펴보기','NOT YET AWAKE','파편은 아직 잠들어 있어요','아직 하늘을 디뎌 본 적 없는 발소리에는 답하지 않아요.'],x:184,y:184,name:'울림 내려찍기',label:'ABILITY DISCOVERED',text:'공중에서 {stomp}'},gems:[],enemies:[],
-    lore:[{x:752,y:272,text:'타렌은 종의 떨림을 굳은 흙과 뿌리 끝까지 내려 보내 잠든 싹을 깨우곤 했어요. 그 울림이 아직 이 아래 남아 있어요.'}]},
+    lore:[{x:752,y:272,text:'타렌의 맑은 울림이 흐르던 뿌리 줄기가, 청동 조각과 함께 아직 이 바닥 아래 잠들어 있어요.'}]},
   deepdrain: {name:'깊은 돌수로',english:'THE DEEP STONEWAY',width:1600,seed:191,theme:'deepdrain',map:[2,3],span:2,spawn:[1555,254],
-    // (its west end is shut by rock: over it, down through its roof, and out below)
-    platforms:[floor(0,520),floor(640,416),floor(1120,480),mass(120,0,24,216),mass(144,184,48,32),mass(240,184,64,32),mass(288,216,16,56),ledge(1184,232,80),ledge(752,208,72),ledge(872,144,64),ledge(784,80,88)],cracks:[[192,184,48,32]],
-    doors:[west('echoheart','깊은 울림터'),east('bellpit','청동 뿌리터'),up([784,872],40,'culvert','숨은 지하 물길',[964,272])],
-    checkpoint:[1500,272],gems:[],enemies:[{x:1340,y:272,min:1220,max:1390,kind:'shell'},{x:720,y:272,min:720,max:720,kind:'pod'},{x:400,y:272,min:350,max:440,kind:'shell'},{x:284,y:184,min:284,max:284,kind:'pod'}],
-    lore:[{x:1452,y:272,text:'돌등벌레는 바위 같은 등을 믿고 잠을 자요. 배를 보인 건 땅이 크게 울린 날뿐이었대요.'}]},
+    // (v4.8, docs/decisions/0038) two questions. The east: a stomp on the plate sends a ring west, and stones stand up behind it
+    // one after another to the height of the wall: one runs with one's own sound. The west asks for all three. The gate over
+    // the rock answers to a pinwheel and a ring at once; the flower before it opens only from above, from the long ledge, and
+    // the bell's stroke, quicker here, shuts it before one is back from the plate: unless the ring meets the stroke
+    platforms:[floor(0,1600),mass(120,0,24,216),mass(144,128,48,24),mass(240,128,64,24),mass(288,152,16,120),mass(288,0,16,88),ledge(192,208,48),
+      ledge(456,120,184),ledge(712,208,112),ledge(872,144,64),ledge(784,80,88),ledge(1064,216,56),ledge(1000,160,56),ledge(1072,112,64),mass(1136,80,16,192),mass(1136,0,16,40)],cracks:[[192,128,48,24]],
+    works:{plates:[{x:1488,y:272,line:[[1488,282],[1144,282],[1144,76]]},{x:664,y:272,line:[[664,282],[664,306],[632,306],[632,132],[520,132],[520,282],[296,282],[296,84]],back:[[664,282],[880,282]]}],
+      stones:[[1424,232],[1360,192],[1296,152],[1224,112]],stand:1.8,stays:'deepdrain:0',
+      vanes:[[470,250,3.4]],buds:[[376,184]],tremor:{at:2.1,period:4,eased:5},full:'deepdrain:1',steady:true,
+      shutters:[{x:1136,y:40,w:16,h:40,rung:[0],keep:2,back:-1},{x:288,y:88,w:16,h:40,by:[0],rung:[1],keep:1.8,back:-1}]},
+    doors:[west('echoheart','깊은 울림터'),east('bellpit','청동 뿌리터'),up([784,872],40,'culvert','숨은 지하 물길',[980,272])],
+    checkpoint:[1032,272],calm:[[-99,752]],gems:[],enemies:[{x:840,y:272,min:792,max:876,kind:'shell'}],
+    lore:[{x:1534,y:272,text:'맑은 소리가 돌수로를 지나갈 때면, 뿌리가 돌을 들어 올리고 거친 떨림도 숨을 고르곤 했대요.'},{x:980,y:272,text:'돌등벌레는 바위 같은 등을 믿고 잠을 자요. 배를 보인 건 땅이 크게 울린 날뿐이었대요.'}]},
   echoheart: {name:'깊은 울림터',english:'THE SUNKEN CHIMEBED',width:960,seed:197,theme:'echoheart',map:[1,3],spawn:[915,254],
     platforms:[floor(0,960),ledge(168,216,64),ledge(272,152,64),ledge(144,88,88)],
     // (v3.8) who falls in from the reservoir lands beside the bell's ground, not in it
@@ -112,11 +122,14 @@ export const DEEP = {
     bell:[620,272],gems:[],enemies:[],
     lore:[{x:930,y:272,text:'너무 세게 울린 종은 스스로 멎지 못해요. 그런 날이면 종지기는 종 위에 손을 얹어 주었대요.'}]},
   seedroot: {name:'깊은 씨앗굴',english:'THE DEEP SEEDHOLLOW',width:800,seed:211,theme:'seedroot',map:[0,3],spawn:[755,254],
-    platforms:[floor(0,800),mass(16,200,40,24),mass(104,200,32,24),mass(120,224,16,48),ledge(592,216,72),ledge(216,208,56),ledge(304,152,64),ledge(208,88,88)],cracks:[[56,200,48,24]],
+    // (v4.8) the nook of the heart opens only to two rings that come to it together: one goes the long way, under the roof
+    platforms:[floor(0,800),mass(16,200,40,24),mass(104,200,48,24),mass(136,224,16,48),mass(136,0,16,160),ledge(592,216,72),ledge(224,152,64),ledge(304,208,56),ledge(208,104,88)],cracks:[[56,200,48,24]],
+    works:{plates:[{x:712,y:272,line:[[712,282],[696,306],[784,306],[784,44],[640,44],[592,96],[520,96],[472,36],[344,36],[296,76],[200,76],[144,44],[144,160]]},{x:256,y:152,line:[[256,160],[208,166],[160,210],[144,200]]}],
+      shutters:[{x:136,y:160,w:16,h:40,rung:[0,1],keep:.4,latch:1.8,back:-1}]},
     doors:[east('echoheart','깊은 울림터'),up([208,296],40,'cellar','묵은 뿌리 움',[448,272])],
-    checkpoint:[496,272],upgrade:{id:'heart',x:76,y:272,name:'뿌리 심장',label:'A HEART OF THE ROOTS',text:'가장 깊은 씨앗이 당신과 함께 뛰어요.'},gems:[],
-    enemies:[{x:632,y:216,min:632,max:632,kind:'pod'},{x:640,y:272,min:570,max:660,kind:'shell'}],
-    lore:[{x:552,y:272,text:'봄마다 가장 튼튼한 씨앗 하나는 심지 않고 여기 묻어 두었대요. 언젠가 정원을 처음부터 다시 시작할 수 있도록.'}]},
+    checkpoint:[752,272],upgrade:{id:'heart',x:76,y:272,name:'뿌리 심장',label:'A HEART OF THE ROOTS',text:'가장 깊은 씨앗이 당신과 함께 뛰어요.'},gems:[],
+    enemies:[{x:632,y:216,min:632,max:632,kind:'pod'}],
+    lore:[{x:552,y:272,text:'봄마다 숨겨 둔 가장 튼튼한 씨앗은, 두 갈래 뿌리의 울림이 한자리에서 어우러질 때만 문을 열었대요.'}]},
 };
 for(const r of Object.values(DEEP)){r.path=true;r.deep=true;r.lamps=[];r.gloom=0;}
 /** (v4.0, docs/decisions/0028) The high rooms: the closed space between the greenhouse's own broken roof and the great
@@ -437,7 +450,7 @@ export function sanitizeSave(raw,mode='day'){
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=night?[]:unique(source.works,v=>WORKS.has(v)&&abilities.includes(v==='canopy:0'?'double':'dash'));if(!night&&!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
+  const works=night?[]:unique(source.works,v=>WORKS.has(v)&&abilities.includes(v==='canopy:0'?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));if(!night&&!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them
   if(!night&&!works.includes('canopy:0')&&(abilities.includes('glide')||seals.includes('leaf')))works.push('canopy:0');
   // (v3.7) a slab or a shard is broken only by one who has the stomp
@@ -445,7 +458,8 @@ export function sanitizeSave(raw,mode='day'){
   const checkpoint=G[room].spawn.slice();
   if(Array.isArray(source.checkpoint)&&source.checkpoint.length===2&&source.checkpoint.every(Number.isFinite)){
     const [x,y]=source.checkpoint;
-    const clear=!geometry(G[room]).some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y);
+    const clear=!geometry(G[room]).some(p=>!p.oneWay&&x<p.x+p.w&&x+10>p.x&&y<p.y+p.h&&y+18>p.y)
+      &&(night||!(G[room].works?.shutters||[]).some((s,i)=>!s.flow&&!works.includes(`${room}:${i}`)&&x<s.x+s.w&&x+10>s.x&&y<s.y+s.h&&y+18>s.y));   // (nor in a gate that is shut: Gemini)
     // a floor or a ledge directly under the feet: a point over a pit would kill the explorer on every return
     const held=geometry(G[room]).some(p=>x<p.x+p.w&&x+10>p.x&&p.y>=y+18&&p.y<=y+20);
     if(x>=8&&x<G[room].width-18&&y>=0&&y<ROOM_HEIGHT-30&&clear&&held) {checkpoint[0]=Math.round(x);checkpoint[1]=Math.round(y);}

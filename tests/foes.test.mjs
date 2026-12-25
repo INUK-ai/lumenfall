@@ -90,7 +90,7 @@ test('a beetle turns back well before the thorns, on its beat and in its chase',
 });
 // ---- v3.7: the stoneback and the seed pod (docs/decisions/0025)
 import { FOE_FLIP, SEED, shielded, flipFoe, pushFoe, seedOf, stepSeed, returnSeed } from '../foes.js';
-const deep=GARDEN.deepdrain,shell=()=>{const e=createFoe(deep.enemies[0],0,deep);e.x=1300;e.face=-1;return e;},pod=()=>createFoe(deep.enemies[1],1,deep);
+const deep={...GARDEN.deepdrain,calm:null},shell=()=>{const e=createFoe(deep.enemies[0],0,deep);e.x=1300;e.face=-1;return e;},POD={x:720,y:272,min:720,max:720,kind:'pod'},pod=()=>createFoe(POD,1,deep);
 test('v3.7: a stoneback turns a cut from in front, takes one from behind, and takes any on its back',()=>{
   const e=shell();assert.ok(shielded(e,1),'the keeper on its left, cutting right, meets the shell');assert.ok(!shielded(e,-1),'from behind');
   e.state='windup';e.timer=.3;pushFoe(e,1);assert.equal(e.state,'windup','a blow on the shell does not stop it');
@@ -110,10 +110,10 @@ test('v3.7: a pod swells before it spits, one seed at a time, at where the keepe
 test('v3.7: a seed that is cut flies home and strikes the pod; none flies into a quiet place',()=>{
   const e=pod();e.aim=[800,267];const q=seedOf(e);for(let i=0;i<30;i++)stepSeed(q,dt,()=>false);
   returnSeed(q);let r='';for(let i=0;i<120&&!r;i++)r=stepSeed(q,dt,()=>false);assert.equal(r,'home');
-  e.aim=[905,267];const w=seedOf(e);let end='';for(let i=0;i<120&&!end;i++)end=stepSeed(w,dt,()=>false);assert.equal(end,'burst');assert.ok(w.x<=868,'at the edge of the landing: '+w.x);
+  e.aim=[921,267];const w=seedOf(e);let end='';for(let i=0;i<120&&!end;i++)end=stepSeed(w,dt,()=>false);assert.equal(end,'burst');assert.ok(w.x<=884,'at the edge of the landing: '+w.x);
 });
 test('v3.7: rock on its ground stops a stoneback, and the one behind the rock is left alone (Codex, the map bot)',()=>{
-  const r=GARDEN.deepdrain,def=r.enemies.find(e=>e.kind==='shell'&&e.x<520);
+  const r={...GARDEN.deepdrain,calm:null},def={x:400,y:272,min:350,max:440,kind:'shell'};
   for(const [x,seen] of [[272,false],[322,true]]){                    // behind the rock at 288..304; before it
     const e=createFoe(def,2,r);let noticed=false;e.face=-1;
     for(let k=0;k<900;k++){if(stepFoe(e,dt,{x,y:263})==='notice')noticed=true;assert.ok(e.x>=315,`into the rock: ${e.x}`);}

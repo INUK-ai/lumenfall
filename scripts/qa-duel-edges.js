@@ -172,7 +172,8 @@
   const gaps=s=>s.slice(1).map((x,i)=>+(x.at-s[i].at).toFixed(3));
   seed({gems:GEMS,lamps:LAMPS,met:true,room:'atrium',duelSeen:15});atBeacon();until(()=>D()&&!D().hold&&D().phase==='fight',600);__px.set({invulnerable:true});played.length=0;
   const M=mash(22*60),gN=gaps(M.strokes),wN=W.DUEL_RULES.normal.whiff,long=gN.slice(3,6),stages=played.slice(0,5);
-  check('v3.4.1: mashed, the blade comes back later with each miss (x1, x1.35, x1.7, x2 of the first), and the miss sounds lower each time',Math.abs(gN[0]-wN)<.05&&Math.abs(gN[1]-wN*1.35)<.05&&Math.abs(gN[2]-wN*1.7)<.05&&long.every(g=>Math.abs(g-wN*W.DUEL_HEAVY.max)<.05)&&stages.join()==='0,1,2,2,2',{gaps:gN.slice(0,6),stages});
+  // (never sooner than the rule; later by the two ticks of a tap, and by two more when a tap goes into turning round after him)
+  check('v3.4.1: mashed, the blade comes back later with each miss (x1, x1.35, x1.7, x2 of the first), and the miss sounds lower each time',[[gN[0],1],[gN[1],1.35],[gN[2],1.7],...long.map(g=>[g,W.DUEL_HEAVY.max])].every(([g,k])=>g>wN*k-.02&&g<wN*k+.09)&&stages.join()==='0,1,2,2,2',{gaps:gN.slice(0,6),stages});
   check('v4.1: while he is there every stroke is the same down cut',M.strokes.length>3&&M.strokes.every(x=>x.cut==='down'),M.strokes.map(x=>x.cut));
   check('v3.4.1 (the design bot): (v4.5) nothing is explained over the duel, however it is mashed',M.hintAt.length===0,M.hintAt);
   // (v4.0.1: from a stroke that has only just begun. It is not heavy until it has missed, so the wait for light ended at once when the mashing stopped there)

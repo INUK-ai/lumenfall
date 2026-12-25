@@ -54,6 +54,7 @@ const CUT=new Map(),wind=s=>s.has.includes('dash'),flows=s=>s.has.includes('flow
   depths:[{x:688,w:32,top:112,east:flows,west:flows}],
   canopy:[{x:496,w:16,top:-99,east:()=>false,west:()=>true}],   // (v4.7: the pane; the ground goes on under it)
   belfry:[{x:512,w:24,top:112,east:s=>false,west:s=>s.has.includes('double')}],   // (v4.7: out of the well on the flowers)
+  deepdrain:[{x:1136,w:16,top:-99,east:()=>true,west:s=>['dash','double','stomp'].every(h=>s.has.includes(h))}],   // (v4.8: up the stones behind one's own ring; from the back the gate gives way)
 };
 function places(id){
   const r=GARDEN[id];if(!r.high&&!WALLS[id])return geometry(r);
@@ -115,7 +116,7 @@ function steps(s){
   if(r.shortcut&&s.has.includes(r.shortcut[3])&&Math.abs(r.shortcut[1]-A.y)<1&&r.shortcut[0]>A.x-20&&r.shortcut[0]<A.x+A.w+20)out.push({...s,room:'atrium',on:0});
   return out;
 }
-const VAULTS={bellpit:[120,0,232],seedroot:[104,16,120],deepdrain:[240,0,288]};   // room: [the x of its roof, from, to of the floor behind the rock]
+const VAULTS={bellpit:[120,0,232],seedroot:[104,16,136],deepdrain:[240,0,288]};   // room: [the x of its roof, from, to of the floor behind the rock]
 const VAULT=-1;   // (behind the rock: the bell pit's tunnel, the seed hollow's vault)
 const key=s=>[s.room,s.on,s.has.join()].join('|');
 test('v3.6: from every place the first journey can reach, with whatever is carried there, the way to both seals and home is open',()=>{

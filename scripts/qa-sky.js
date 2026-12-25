@@ -40,7 +40,7 @@
     F.steer(840);I.hold('right');until(s=>s.x>806&&s.grounded,160);rel();check('and over the wall',state().x>800&&state().grounded&&state().y===254,{x:state().x,y:state().y});
     F.fly([{x:880,up:92},{x:760,land:true}]);I.hold('left');until(s=>s.x<690&&s.grounded,160);rel();check('and back over it from the other side',state().x<700&&state().grounded,{x:state().x,y:state().y});
     // from the deep: no leaf
-    await breathe();warp('deepdrain',300);I.tap('jump',14);step(15);I.hold('jump');step(30);check('in the deep the leaf does not open, and nothing is explained',!state().gliding&&$('hint').hidden,$('hint').textContent);rel();
+    await breathe();warp('deepdrain',340);I.tap('jump',14);step(15);I.hold('jump');step(30);check('in the deep the leaf does not open, and nothing is explained',!state().gliding&&$('hint').hidden,$('hint').textContent);rel();
   };
   const second=async()=>{
     // ---- the bridge, both ways: the way alone (one who cannot be hurt is not noticed; play-day crosses it with every creature awake)

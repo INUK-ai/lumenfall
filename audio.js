@@ -184,6 +184,18 @@ export class GardenAudio {
     if(id==='dark-hold'){this.tone(146.83,.45,'triangle',.1,.06,82,{lp:520,lpEnd:180,room:.55});this.tone(587.33,.6,'sine',.075,.08,587.33,F({cents:4,room:.7,echo:.3}));this.noise(.35,.09,.06,{f:1400,fEnd:380,q:1.3,room:.5});return;}
     if(id==='dark-resume'){this.tone(98,.35,'sawtooth',.1,0,130,{lp:320,lpEnd:600,room:.4});return;}
   }
+  /** (v4.8, the sound bot's numbers) The clean ring: a plate struck, a plate only stepped on, the stones that stand up behind it like
+   *  a set of stone chimes and sink again, the ring and the bell's stroke gone still in each other, two rings in one gate. */
+  clean(id,k){
+    const T={fixed:true},f=[349.23,440,523.25,587.33][Math.max(0,Math.min(3,k))];
+    if(id==='plate-ring'){this.tone(146.83,.22,'triangle',.1,0,73.42,{...T,lp:900});this.tone(293.66,.75,'sine',.08,0,293.66,{...T,room:.65,echo:.3});this.tone(440,.65,'sine',.065,.02,440,{...T,room:.7,echo:.3});this.tone(587.33,.55,'sine',.04,.04,587.33,{...T,room:.7});this.tone(810,.22,'sine',.022,.01,810,{...T,room:.6});this.noise(.07,.1,0,{f:1400,fEnd:520,q:1.3,room:.45});this.music.duck(-2,.5);}
+    else if(id==='plate-tap'){this.tone(293.66,.26,'sine',.08,0,293.66,{...T,room:.55});this.tone(587.33,.2,'sine',.046,.01,587.33,{...T,room:.55});this.noise(.035,.045,0,{f:1200,fEnd:680,q:1.8});}
+    else if(id==='stone-rise'){this.tone(f,.38,'triangle',.095,0,f,{...T,lp:f*2.8,room:.55,echo:.25});this.tone(f*2,.18,'sine',.035,.008,f*2,{...T,room:.5});this.noise(.07,.085,0,{f:380,fEnd:760,q:1.4,room:.4});}
+    else if(id==='stone-sink'){this.tone(f*.5,.18,'triangle',.09,0,f*.375,{...T,lp:650,room:.45});this.noise(.14,.09,0,{f:520,fEnd:210,q:1.2,room:.45});}
+    else if(id==='ring-cancel'){this.tone(291,.22,'triangle',.095,0,293.66,{...T,lp:1400,lpEnd:420,room:.5});this.tone(444,.22,'sine',.07,0,440,{...T,room:.55});this.noise(.14,.095,0,{f:1600,fEnd:420,q:1.6,room:.5});this.tone(587.33,.34,'sine',.055,.14,587.33,{...T,room:.65});this.music.duck(-2,.45);}
+    else if(id==='ring-chord'){this.tone(293.66,.75,'triangle',.085,0,293.66,{...T,lp:1600,room:.65});this.tone(349.23,.72,'sine',.065,.02,349.23,{...T,room:.65});this.tone(440,.78,'sine',.065,.04,440,{...T,room:.65});this.tone(587.33,.85,'sine',.055,.06,587.33,{...T,cents:4,room:.75,echo:.35});this.noise(.12,.07,0,{f:1100,fEnd:2400,q:1.5});this.music.duck(-3,.8);}
+    else if(id==='ring-miss'){this.tone(349.23,.18,'triangle',.085,0,311.13,{...T,lp:1100,room:.45});this.tone(440,.18,'sine',.065,.05,392,{...T,cents:-18,room:.45});this.noise(.12,.08,0,{f:950,fEnd:380,q:1.4});}
+  }
   /** (v4.6) What the wind moves, in the key of the garden: the sound bot's numbers. `p`: for a pinwheel the how-manieth that
    *  spins, for its last second how far through it is, for the water its height 0..1 (falling: minus one less it). */
   works(id,p){
@@ -243,6 +255,7 @@ export class GardenAudio {
     if(BLOOM[id]){for(const v of BLOOM[id])v[0]==='n'?this.noise(...v.slice(1)):this.tone(...v);return;}
     if(id==='bell-pulse'){this.pulse(Math.max(0,Math.min(1,stage||0)));return;}
     if(id.startsWith('works-')){this.works(id.slice(6),stage);return;}
+    if(/^(plate|stone|ring)-(ring|tap|rise|sink|cancel|chord|miss)$/.test(id)){this.clean(id,stage|0);return;}
     // (v3.7) the stomp: drawn up (a short breath in), landed (a low bronze stroke under the grit); the slab gives, breaks;
     // a shard hums on D and its fifth, a little sour, and closes on the clean fifth when it is stilled; the pod and its seed
     if(id==='stomp-draw'){this.noise(.08,.095,0,{f:700,fEnd:2100,q:1.3});this.tone(220,.09,'triangle',.095,0,330);return;}

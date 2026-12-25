@@ -159,17 +159,14 @@
   /** The bell pit: up on the terrace, the stomp, and down through the slab. */
   function bellpit(){
     for(let t=0;t<4&&!S().abilities.includes('stomp');t++)if(climb([[274,238,184]])){walkOn(188,4);step(20);}
-    think(90);return S().abilities.includes('stomp')&&stomp(96)&&(land(),S().y===254);
+    think(90);return S().abilities.includes('stomp')&&stomp(96)&&(land(),S().y===254)&&wind('tunnel')||S().room==='deepdrain';
   }
-  /** The stoneway: to the rock that shuts it, over it and down through its roof. */
+  /** The stoneway (v4.8): up the stones behind the ring, over the wall; the bell answered, the gate over the rock, down through its roof. */
   function drain(){
-    for(let t=0;t<5;t++){
-      if(S().y===254&&S().x<280)return true;
-      if(S().y===254&&!walkTo(326,4))continue;
-      think(20);if(!jumpOnto(296,184))continue;
-      if(stomp(216)){land();if(S().y===254&&S().x<280)return true;}
-      if(S().y<254&&S().x>300)descend();
-    }
+    if(!wind('chimes'))return false;
+    __px.input.hold('left');for(let k=0;k<120&&S().x>1068;k++)step();rel();land();if(S().y<254&&!descend())return false;
+    if(!wind('answer'))return false;
+    for(let t=0;t<5;t++){if(S().y===254&&S().x<280)return true;if(stomp(216)){land();if(descend()&&S().x<280)return true;}}
     return false;
   }
   /** (v3.8) The chime bed: quiet the cracked toll, take the seal, home by the light beside it. The bot of qa-bell.js plays
