@@ -15,10 +15,10 @@
   __px.pause(true);$('confirm-restart').click();step(2);
   const first=async()=>{
     // ---- the way up, and the leaf
-    await breathe();fresh({abilities:['dash','double']});warp('canopy',750,134);
+    await breathe();fresh({abilities:['dash','double']});warp('canopy',812,102);
     I.tap('jump',14);step(17);I.tap('jump',20);const up=until(s=>s.room==='glassroof',90);step(70);
     check('from the greenhouse ledge the wings lead up through the broken roof',up>0&&state().room==='glassroof'&&state().grounded&&state().health===5,{up,room:state().room,x:state().x,y:state().y});
-    await breathe();warp('canopy',750,134);I.tap('interact',2);step(6);check('the stone where the seal lay says where it went',/떠올랐/.test($('toast').textContent),$('toast').textContent);
+    await breathe();warp('canopy',775,102);I.tap('interact',2);step(6);check('the stone where the seal lay says where it went',/떠올랐/.test($('toast').textContent),$('toast').textContent);
     // the wall: nothing but the wind goes over it
     let best=999;for(const x of [560,620,660,700,740]){await breathe();warp('glassroof',x);I.hold('right');for(const d of [10,14,18]){__px.set({teleport:[x,254]});step(3);I.tap('jump',16);step(d);I.tap('jump',16);step(12);I.tap('dash',2);for(let k=0;k<50;k++){step(1);best=Math.min(best,state().y);}}rel();}
     check('without the leaf no jump and no dash comes near the top of the wall',best+18>150&&state().x<776,{feet:best+18,x:state().x});
@@ -101,7 +101,7 @@
     await breathe();fresh();warp('seedloft',600);__px.set({invulnerable:true});const lw=G.seedloft.winds.map(q=>(q[0]+q[1])/2);const ok=F.fly([{x:lw[0],up:150},{x:lw[1],up:76},{x:112,land:true}]);F.walk(90,4,120);step(10);check('over the thorns of the loft lies the second heart',ok&&state().hearts===6&&state().health===6,{ok,x:state().x,y:state().y,hearts:state().hearts});
     __px.set({abilities:['dash','double','stomp','heart','glide','seedheart'],health:7});step(5);__lumen.leaveToTitle();__lumen.start('day');step(20);check('with both hearts there are seven',state().hearts===7&&$('hearts').children.length===7,{h:state().hearts,n:$('hearts').children.length});
     // ---- a record of v3.9 with the leaf seal, and a finished one
-    const old=x=>{__lumen.leaveToTitle();localStorage.removeItem('lumenfall.qa.v1.sky');localStorage.setItem('lumenfall.qa.v1',JSON.stringify({mode:'day',room:'canopy',checkpoint:[104,254],abilities:['dash','double'],seals:['leaf'],broken:[],gems:[],visited:['atrium','canopy'],ended:false,seconds:300,rev:(__lumen.save.rev||0)+50,...x}));__lumen.start('day');step(30);};
+    const old=x=>{__lumen.leaveToTitle();localStorage.removeItem('lumenfall.qa.v1.sky');localStorage.setItem('lumenfall.qa.v1',JSON.stringify({mode:'day',room:'canopy',checkpoint:[184,254],abilities:['dash','double'],seals:['leaf'],broken:[],gems:[],visited:['atrium','canopy'],ended:false,seconds:300,rev:(__lumen.save.rev||0)+50,...x}));__lumen.start('day');step(30);};
     old({});check('a v3.9 record keeps its leaf seal and its place',state().room==='canopy'&&state().seals.join()==='leaf'&&!state().abilities.includes('glide'),{r:state().room,s:state().seals});
     warp('windnest',300);check('... and finds no trial in the nest',!state().trial,state().trial);
     old({seals:['leaf','tide'],ended:true});check('a finished one stays finished',__lumen.save.ended&&state().seals.length===2,1);

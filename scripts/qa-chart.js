@@ -58,7 +58,7 @@
   again();const r=W.ROOMS.atrium.lore[0];warp('atrium',r.x-5);step(6);const un=$('prompt').innerText;
   I.tap('interact',2);step(4);const body=$('toast-body').textContent;check('a stone is read as it was, and is known as read from then on',body===r.text&&__lumen.chart.read.includes('atrium:0')&&kept('day').read.includes('atrium:0'),{un,body,read:__lumen.chart.read});
   step(420);I.tap('interact',2);step(4);check('read again it says the same and is counted once',$('toast-body').textContent===r.text&&__lumen.chart.read.length===1,{read:__lumen.chart.read});
-  __px.set({abilities:['dash','double']});const c=W.ROOMS.canopy.lore[0];warp('canopy',c.x-5,c.y-18);step(30);I.tap('interact',2);step(4);const old=__lumen.chart.read.includes('canopy:0');__px.set({seals:['leaf']});step(420);
+  __px.set({abilities:['dash','double']});const c=W.GARDEN.canopy.lore[0];warp('canopy',c.x-5,c.y-18);step(30);I.tap('interact',2);step(4);const old=__lumen.chart.read.includes('canopy:0');__px.set({seals:['leaf']});step(420);
   const fresh=!__lumen.chart.read.includes('canopy:0+');I.tap('interact',2);step(4);check('a stone that has something new to say is unread again',old&&fresh&&__lumen.chart.read.includes('canopy:0+')&&$('toast-body').textContent===c.after,{read:__lumen.chart.read,body:$('toast-body').textContent});
   const drawn=[];for(const [id,room] of Object.entries(W.GARDEN))for(const l of room.lore)if(/키로|\{|눌러|누르|세요/.test(l.text+(l.after||'')))drawn.push(id);
   check('no stone names a key or tells the keeper what to do',!drawn.length,{drawn});

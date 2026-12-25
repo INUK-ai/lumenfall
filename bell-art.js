@@ -116,6 +116,7 @@ function veil(r,x,y,a=.34){r.fx.style(VEIL);for(const [w,h,k] of [[60,46,.4],[48
 
 /** Outside the fight. how: 'shut' (it waits, and trembles) or 'quiet' (at rest for good, leaning in the moss). */
 export function drawBell(r,x,y,t,how,dark){
+  if(how==='shards'){for(let i=0;i<PIECES.length;i++)piece(r,i,x+PIECES[i][0],y,t);return;}   // (v4.7: before it has met anyone it is not a bell yet)
   if(how==='quiet'){
     veil(r,x,y-26,.2);legs(r,x+2,y-6,0);body(r,x,y+3,15,{dark:3,cut:y});
     const b=r.batch;b.style(styles.leaf);for(let i=0;i<15;i++){const X=x-29+i*4,h=2+(i*7)%4;b.rect(X,y-h,3,h,RAMPS.MOSS[3+(i%3)]);}
@@ -196,10 +197,35 @@ function pour(r,x,y,t,up){
   for(let i=0;i<9;i++){const q=(t*1.3+i*.37)%1;fx.rect(Math.round(x+Math.sin(i*2.4)*(8+q*14)),Math.round(y-1-q*62*up),1,2,0xf7d98c,.9*(1-q)*up);}
   for(let i=0;i<20;i++){const g=i/20*Math.PI*2;fx.rect(Math.round(x+Math.cos(g)*19),Math.round(y+Math.sin(g)*2.5),2,1,0xfff4cc,.6*up);}
 }
+// (v4.7) what fell of the bell, where it lies round its place, how big, and where in the bell it belongs: [dx, w, h, slot x, slot y over the ground]
+const PIECES=[[-64,12,10,-12,-20],[-30,16,12,8,-14],[6,10,8,-4,-52],[38,16,10,12,-34],[72,12,12,-14,-38]];
+function piece(r,i,x,foot,t,hot=0){
+  const [,w,h]=PIECES[i],b=r.batch,X=2*Math.round(x/2),Y=2*Math.round(foot/2);
+  b.style(styles.sprite);b.rect(X-w/2+2,Y-h,w-4,2,BR[4]??BR[BR.length-1]);b.rect(X-w/2,Y-h+2,w,h-4,BR[3]??BR[2]);b.rect(X,Y-h+2,w/2,h-4,BR[2]);b.rect(X-w/2+2,Y-2,w-2,2,BR[1]);b.rect(X-w/2,Y-h+4,2,2,VG[2]);
+  const a=hot||.18+.18*pulse(t+i*.6,2.6);r.fx.style(ADD);r.fx.rect(X-2,Y-h+2,2,h-4,0xd88c4a,a);
+}
+/** The first meeting: the roots come up, take the pieces one after another and hold them in the shape of a bell. q: s, of 1.6. */
+function drawRaise(r,x,q,t){
+  const b=r.batch,fx=r.fx,up=Math.min(1,q/.35);
+  if(q<.95){
+    veil(r,x,FL-30,.34*up);b.style(styles.leaf);
+    for(let i=0;i<6;i++){const s=i%2?1:-1,x0=x+s*(14+(i>>1)*24),n=Math.round((30+(i*7)%16)*up);for(let y=0;y<n;y+=2){const k=y/46,X=2*Math.round((x0-s*k*k*(10+(i>>1)*18)+Math.sin(y*.12+t*5+i)*1.5)/2);b.rect(X-2,FL-y-2,y>n-8?2:4,2,ROOT[1+(y>>2)%2]);if(y%6===0)b.rect(X-2,FL-y-2,2,2,ROOT[3]);}}
+    PIECES.forEach(([dx,,h,sx,sy],i)=>{
+      const u=Math.max(0,Math.min(1,(q-.35-i*.09)/.3)),e=u*u*(3-2*u),shake=u===0&&Math.floor(t*24+i)%2?1:0;
+      piece(r,i,x+dx+(sx-dx)*e+shake,FL+(sy+h/2)*e-Math.sin(e*Math.PI)*14,t,.5+.4*up);
+      if(u>0&&u<1){fx.style({blend:'alpha',lit:false,z:0});for(let j=0;j<3;j++)fx.rect(Math.round(x+dx+(sx-dx)*e*.7)+j*5-6,FL-8+Math.round(u*8)-j*3,2,2,ROOT[2],.8*(1-u));}
+    });
+    return;
+  }
+  const k=Math.min(1,(q-.95)/.35),grow=q<1.05?2:q<1.15?-2:0;
+  veil(r,x,FL-30);legs(r,x,FL-10,t);body(r,x,FL-11-grow,0,{glow:1.2+k});
+  fx.style(ADD);const n=16+Math.round(k*48);for(let i=0;i<28;i++){const g=i/28*Math.PI*2,y=FL-34+Math.sin(g)*n*.8;if(y<FL)fx.rect(Math.round(x+Math.cos(g)*n)-1,Math.round(y),2,2,0xf2c680,.8*(1-k));}
+}
 /** How long it has lain open, s. */
 const openSince=d=>d.t-(AT.get(d)?.at??-9);
 /** The fight. d: bell.js; curtain 0..1; boxes: what hurts, for the debug draw. */
-export function drawBellFight(r,d,t,{curtain=1,boxes=null,top=0}={}){
+export function drawBellFight(r,d,t,{curtain=1,boxes=null,top=0,raise=false}={}){
+  if(raise&&d.mode==='intro'&&d.timer>.3){drawCurtain(r,curtain);drawRaise(r,d.x,BELL.intro-d.timer,t);return;}
   const fx=r.fx,M=d.mode,dark=d.stage+(M==='won'?3:0),half=d.half,x=d.x,opt={dark:Math.min(3,dark),half};
   drawCurtain(r,curtain);
   if(d.root)drawRoot(r,d.root,t);

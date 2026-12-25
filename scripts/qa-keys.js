@@ -49,7 +49,7 @@
   const promptEnter=$('prompt').innerHTML;
   check('a hint names the key last pressed for its action (Enter, the look key 2)',promptEnter.includes('<kbd>Enter</kbd>'),promptEnter);
   __px.set({abilities:['dash']});press('KeyK',3);__px.step(60);
-  warp('belfry',543);__px.step(2);press('Enter');__px.step(2);
+  warp('belfry',699);__px.step(2);press('Enter');__px.step(2);
   const abilityLine=$('toast-body').textContent;
   check('a line that names a key is written with the key last pressed (K for the jump) and the word 키 keeps the grammar',abilityLine==='공중에서 K',abilityLine);
   warp('archive',205);__px.set({abilities:[]});__px.step(1);press('Enter');__px.step(2);

@@ -20,13 +20,14 @@ export const PIN_SMALL={thorn:['..##..','#.##.#','.####.','######','.####.','#..
 export const INK={paper:0x181c1a,room:0x23302d,awake:0x3a3b2b,edge:0x466256,floor:0x8eaa8a,ledge:0x6f8d78,way:0x35473f,water:0x47847c,lit:0xffd27a,keeper:0xf1ead0};
 // Where each room lies, in px of the world: a hole of one stands as near over the shaft of the next as the rows allow.
 const ROW=34*12;
-const DAY={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],belfry:[3840,1],canopy:[1560,0],
+const DAY={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],belfry:[3840,1],canopy:[1900,0],
   cellar:[-120,2],depths:[828,2],culvert:[2130,2],bellroot:[3930,2],seedroot:[-120,3],echoheart:[900,3],deepdrain:[2080,3],bellpit:[3830,3],
   seedloft:[330,-1],glassroof:[1230,-1],mistspan:[2290,-1],windnest:[4120,-1]};
+const NIGHT={...DAY,canopy:[1560,0]};   // (its hole is where it was)
 const ROAD={salt:[0,1],atrium:[1850,1],mint:[2900,1],snow:[1990,0],windway:[-900,2],frostway:[460,2],mistway:[1820,2]};
 const BY_NIGHT={...ROOMS,...PATHS};
 export const roomsFor=mode=>mode==='far'?FAR:mode==='night'?BY_NIGHT:GARDEN;
-export const placesFor=mode=>{const all=mode==='far'?ROAD:DAY,G=roomsFor(mode);return Object.fromEntries(Object.entries(all).filter(([id])=>Object.hasOwn(G,id)));};
+export const placesFor=mode=>{const all=mode==='far'?ROAD:mode==='night'?NIGHT:DAY,G=roomsFor(mode);return Object.fromEntries(Object.entries(all).filter(([id])=>Object.hasOwn(G,id)));};
 const layouts={};
 /** Every room of a journey on the map: {id: {x, y, w, h}} in map px, the whole of it in the middle of the sheet. */
 export function layoutOf(mode){

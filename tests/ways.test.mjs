@@ -52,11 +52,13 @@ const CUT=new Map(),wind=s=>s.has.includes('dash'),flows=s=>s.has.includes('flow
   archive:[{x:320,w:16,top:176,east:wind,west:s=>false}],
   cellar:[{x:128,w:16,top:-99,east:()=>true,west:wind},{x:728,w:16,top:-99,east:wind,west:()=>true}],
   depths:[{x:688,w:32,top:112,east:flows,west:flows}],
+  canopy:[{x:496,w:16,top:-99,east:()=>false,west:()=>true}],   // (v4.7: the pane; the ground goes on under it)
+  belfry:[{x:512,w:24,top:112,east:s=>false,west:s=>s.has.includes('double')}],   // (v4.7: out of the well on the flowers)
 };
 function places(id){
   const r=GARDEN[id];if(!r.high&&!WALLS[id])return geometry(r);
   if(!CUT.has(id)){
-    if(!r.high){CUT.set(id,geometry(r).flatMap(p=>{if(p.kind!=='ground')return [p];let out=[p];for(const m of WALLS[id])out=out.flatMap(q=>m.x>=q.x&&m.x+m.w<=q.x+q.w?[{...q,w:m.x-q.x},{...q,x:m.x+m.w,w:q.x+q.w-m.x-m.w}].filter(q=>q.w>0):[q]);return out;}));return CUT.get(id);}
+    if(!r.high){CUT.set(id,geometry(r).flatMap(p=>{if(p.kind!=='ground')return [p];let out=[p];for(const m of WALLS[id])if(id!=='canopy')out=out.flatMap(q=>m.x>=q.x&&m.x+m.w<=q.x+q.w?[{...q,w:m.x-q.x},{...q,x:m.x+m.w,w:q.x+q.w-m.x-m.w}].filter(q=>q.w>0):[q]);return out;}));return CUT.get(id);}
     const walls=geometry(r).filter(p=>p.kind==='mass');
     CUT.set(id,geometry(r).flatMap(p=>{if(p.kind!=='ground')return [p];const m=walls.find(m=>m.y+m.h===p.y&&m.x>=p.x&&m.x+m.w<=p.x+p.w);
       return m?[[p.x,m.x],[m.x+m.w,p.x+p.w]].filter(([a,b])=>b>a).map(([a,b])=>({...p,x:a,w:b-a})):[p];}));
@@ -99,6 +101,8 @@ function steps(s){
   if(s.room==='depths'&&dash&&!flows(s)&&A.y===FLOOR&&A.x<688)out.push({...s,on:P.findIndex(p=>p.kind==='mass'&&p.x===688),has:[...s.has,'flow'].sort()});
   // the channel: over it on the raft, once there is water, and only on the wind; the pier hangs too low for anything else
   if(s.room==='aqueduct'){const bank=P.findIndex(p=>p.kind==='ground'&&p.x===(A.x<352?496:0));if(A.kind==='ground'&&flows(s)&&(dash||A.x>352))out.push({...s,on:bank});}
+  // (v4.7) the greenhouse answered: behind its shutter, under the broken roof
+  if(s.room==='canopy'&&wing&&dash&&A.y===FLOOR)out.push({...s,on:P.findIndex(p=>p.kind==='mass'&&p.x===744&&p.y===120)},{...s,on:P.findIndex(p=>p.oneWay&&p.y===120)});
   const pier=B=>s.room==='aqueduct'&&(A.x+A.w<=352)!==(B.x+B.w<=352);
   if(s.on!==VAULT)P.forEach((B,on)=>{if(on!==s.on&&!walled(B)&&!shutIn(B)&&!pier(B)&&(B.kind!=='mass'||B.y>=184&&B.w>=32||r.high&&!!P.length||r.works&&B.w>=32)&&ok(A.y-B.y,gap(A.x,A.x+A.w,B.x,B.x+B.w)))out.push({...s,on});});
   for(const it of [r.upgrade,r.seal])if(it&&!s.has.includes(it.id)&&it.y===A.y&&it.x>A.x&&it.x<A.x+A.w&&(it.id!=='tide'||s.has.includes('bell'))&&(it.id!=='leaf'||s.has.includes('chimed'))&&(!it.needs||s.has.includes(it.needs))&&(it.id!=='heart'||s.on===VAULT))out.push({...s,has:[...s.has,it.id].sort()});
@@ -201,7 +205,7 @@ test('v3.7: a room of the long night is the day\'s room, but for the ways down t
   for(const [id,r] of Object.entries(NIGHT_GARDEN)){
     const day=GARDEN[id];for(const k of Object.keys(day))if(k!=='doors'&&k!=='cracks'&&!(DAY[id]&&k in DAY[id]))assert.equal(r[k],day[k],`${id}.${k}`);
     assert.ok(r.lamps&&r.nightLore&&!r.cracks);if(!DAY[id]?.doors)assert.deepEqual(r.doors,day.doors.filter(d=>!d.day));else assert.deepEqual(r.doors.map(d=>d.side+d.to).sort(),day.doors.filter(d=>!d.day).map(d=>d.side+d.to).sort());
-    assert.equal(r.works,undefined);assert.deepEqual([r.gems,r.width],[day.gems,day.width]);
+    assert.equal(r.works,undefined);assert.deepEqual([r.gems.length,r.width],[day.gems.length,day.width]);   // (v4.7: a shard may lie elsewhere by day; it is the same shard)
   }
 });
 test('v4.0: in the rooms that were there before it the leaf reaches nothing the wings and the wind did not (the QA bot)',()=>{

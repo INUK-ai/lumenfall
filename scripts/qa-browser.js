@@ -52,7 +52,7 @@
   warp('aqueduct',160);__px.set({abilities:['dash'],health:5});
   __px.input.timeline([{at:0,hold:'right'},{at:3,tap:'jump',ticks:28},{at:18,tap:'dash'},{at:82,release:'right'}]);__px.step(85);
   check('(v4.6) nor can a jump with the dash, while the channel is dry',state().x<200&&state().health===4,{x:state().x,y:state().y,health:state().health});
-  warp('belfry',543);tap('interact');
+  warp('belfry',699);tap('interact');
   check('double jump relic acquired',state().abilities.includes('double'),state().abilities);
   warp('atrium',470);__px.input.tap('jump',28);__px.step(20);const first=state().y;
   __px.input.releaseAll();__px.step(9);__px.input.tap('jump',20);__px.step(20);const second=state().y;

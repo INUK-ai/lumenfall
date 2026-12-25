@@ -8,7 +8,9 @@ import { parseGrid, createTilemap, createMoverWorld } from '../engine/pixelcore.
 import { GARDEN, NIGHT_GARDEN, ROOMS, PATHS, makeGrid, sanitizeSave, heartsOf, defaultSave } from '../world.js';
 import { createWorks, knock, stepWorks } from '../works.js';
 
-const ANSWERS=[['archiveOut','archive',{at:[205,254]}],['cellarEast','cellar',{at:[451,254]}],['cellarWest','cellar',{at:[451,254]}],['reservoir','depths',{at:[60,254]}],['channel','aqueduct',{at:[60,254],works:['flow']}]];
+const WINGS={abilities:['dash','double']};
+const ANSWERS=[['archiveOut','archive',{at:[205,254]}],['cellarEast','cellar',{at:[451,254]}],['cellarWest','cellar',{at:[451,254]}],['reservoir','depths',{at:[60,254]}],['channel','aqueduct',{at:[60,254],works:['flow']}],
+  ['wellIn','belfry',{at:[200,254]}],['wellOut','belfry',{at:[640,254],...WINGS}],['wellLoft','belfry',{at:[640,254],...WINGS}],['vine','canopy',{at:[180,254],...WINGS}]];
 let seed=1;const R=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
 const mash=(o,sec,stop=()=>false,dir=null)=>{let k={},next=0;while(o.t<sec&&!stop()){if(o.t>=next){next=o.t+.08+R()*.5;const r=R();k=dir?{[r<.82?dir:dir==='left'?'right':'left']:1,jump:R()<.55,dash:R()<.5}:{left:r<.4,right:r>=.4&&r<.85,jump:R()<.5,dash:R()<.4,down:R()<.1};}else k={...k,dash:0};o.tick(k);}};
 
@@ -73,16 +75,67 @@ test('records: the wings have the water behind them, junk is dropped, the dew is
   assert.equal(heartsOf(sanitizeSave({abilities:['dash','dewheart']})),heartsOf(sanitizeSave({abilities:['dash']}))+1);
   for(const id of ['archive','aqueduct','depths'])assert.equal(NIGHT_GARDEN[id].platforms,ROOMS[id].platforms);
 });
-test('a record of v4.5 kept anywhere on the ground of the four rooms wakes on ground, in no wall and over no pit',()=>{
+test('a record of v4.6 and before kept anywhere on the ground of the six rooms wakes on ground, in no wall and over no pit',()=>{
   const at=r=>createMoverWorld(createTilemap(parseGrid(makeGrid(r)),{walls:false})),before={...ROOMS,...PATHS};
-  for(const id of ['archive','cellar','depths','aqueduct']){
+  for(const id of ['archive','cellar','depths','aqueduct','belfry','canopy']){
     const was=at(before[id]),now=at(GARDEN[id]);
     for(let x=20;x<before[id].width-30;x+=8)for(let y=30;y<=254;y+=2){
       if(was.collideRect(x,y,10,18)||!was.collideRect(x,y+18,10,1)&&!before[id].platforms.some(p=>p.oneWay&&p.y===y+18&&x+10>p.x&&x<p.x+p.w))continue;
-      const s=sanitizeSave({room:id,checkpoint:[x,y],abilities:['dash'],visited:[id]}),[a,b]=s.checkpoint;
+      const s=sanitizeSave({room:id,checkpoint:[x,y],abilities:id==='canopy'||id==='belfry'?['dash','double']:['dash'],visited:[id]}),[a,b]=s.checkpoint;
       assert.equal(s.room,id);assert.ok(!now.collideRect(a,b,10,18),`${id} ${x},${y} wakes in a wall`);
       const holes=GARDEN[id].doors.filter(d=>d.side==='down');let c=b;const ledge=()=>GARDEN[id].platforms.some(p=>p.oneWay&&p.y===c+18&&a+10>p.x&&a<p.x+p.w);while(c<300&&!now.collideRect(a,c+18,10,1)&&!ledge())c+=2;
       assert.ok(c<=256||holes.some(d=>a+10>d.at[0]&&a<d.at[1]),`${id} ${x},${y} wakes over a pit`);
     }
   }
+});
+
+// ---- v4.7, the wings and the bell (docs/decisions/0037)
+const beat=(o,x,y)=>{o.wing=false;for(let i=0;i<12;i++){o.hero.body.place(x-5,y-19);o.hero.vx=o.hero.vy=0;o.tick({});}const n=o.log.length;o.tick({jump:1});o.tick({jump:1});return o.log.slice(n).map(e=>e[1]);};
+test('a wingbeat over a bud opens it; beside it, below it or without wings it does not',()=>{
+  const at=(dx,dy,ab=['dash','double'])=>{const o=rig('canopy',{at:[180,254],abilities:ab});return [beat(o,248+dx,232+dy),o.W.buds[0].on];};
+  assert.ok(at(0,-20)[1]);assert.ok(at(14,-40)[1]);
+  const beside=at(44,-10);assert.ok(!beside[1]&&beside[0].includes('bud-shy'),beside[0].join());
+  assert.ok(!at(0,-90)[1],'far above');assert.ok(!at(0,-20,['dash'])[1],'no wings');
+});
+test('a vine has sap for one bud; the shutter once passed, for both, and for good',()=>{
+  const o=rig('canopy',{at:[180,254],...WINGS});beat(o,688,212);assert.deepEqual(o.W.buds.map(b=>b.on),[false,false,true,false]);
+  beat(o,616,172);assert.deepEqual(o.W.buds.map(b=>b.on),[false,false,false,true]);beat(o,248,212);assert.deepEqual(o.W.buds.map(b=>b.on),[true,false,false,true]);
+  const p=rig('canopy',{at:[180,254],...WINGS,works:['canopy:0']});p.tick({});assert.ok(p.W.buds.every(b=>b.on)&&p.W.shutters[0].free);
+});
+test('the bell\'s tremor shuts what stands open, from above downward, until the bell is quieted',()=>{
+  const o=rig('belfry',{at:[700,254],...WINGS});for(const [x,y] of [[664,232],[592,192],[712,112]])beat(o,x,y-20);
+  o.hero.body.place(560,254);const n=o.log.length;while(o.t<8&&o.log.slice(n).filter(e=>e[1]==='bud-shut').length<2)o.tick({});
+  const shut=o.log.slice(n).filter(e=>e[1]==='bud-shut');assert.deepEqual(shut.map(e=>e[2]),[3,1]);assert.ok(shut[0][0]<shut[1][0]);assert.deepEqual(o.W.buds.map(b=>b.on),[true,false,false,false]);   // (the first has a vine of its own)
+  const q=rig('belfry',{at:[700,254],abilities:['dash','double','stomp'],broken:['echoheart:bell']});beat(q,592,172);q.hero.body.place(560,254);for(let i=0;i<900;i++)q.tick({});
+  assert.ok(q.W.buds[1].on&&!q.log.some(e=>e[1]==='tremor'));
+});
+test('no way out of the well without a flower, and none to the loft without the last two (from the floor, from the wall)',()=>{
+  const tries=(at,buds,goal,sec)=>{let through=0;for(let n=0;n<40;n++){seed=n*7919+13;const o=rig('belfry',{at,abilities:['dash','double','stomp'],broken:['echoheart:bell']});o.W.buds.forEach((b,i)=>{if(!buds.includes(i))b.x=-999;});mash(o,sec,()=>goal(o),n%2?'right':null);if(goal(o))through++;}return through;};
+  assert.equal(tries([640,254],[],o=>o.x<536&&o.feet<=112,25),0);
+  // (Gemini: from the wall's top one flew straight into the loft, over every flower; the hanging stone is for that)
+  let best=999;for(let j=516;j<=534;j+=3)for(let w=6;w<=40;w+=2)for(const d of [-1,8,16,24,32,40,48,56,64]){
+    const o=rig('belfry',{at:[517,94],...WINGS});o.W.buds.length=0;let air=0;while(o.t<2.4){if(o.x>j)air++;o.tick({right:1,jump:air>0&&air<w-1||air>=w&&air<w+18,dash:air===d});if(o.x>745&&o.hero.grounded)best=Math.min(best,o.feet);}
+  }
+  assert.ok(best>40,`feet ${best}`);
+});
+test('the greenhouse does not open to running back and forth, nor to one who has not opened the upper leaf beforehand',()=>{
+  let through=0;for(let n=0;n<12;n++){seed=n*7919+13;const o=rig('canopy',{at:[180,254],...WINGS});mash(o,90,()=>o.W.shutters[0].free,n%2?'right':null);if(o.W.shutters[0].free)through++;}
+  assert.equal(through,0);
+  // the hands that know the way, robbed of the upper leaf each time it is left
+  const o=rig('canopy',{at:[180,254],...WINGS}),h=handOf(o),tick=h.tick;h.tick=k=>{const b=o.W.buds[3];if(b.on&&Math.abs(o.x-b.x)>60){b.on=false;}return tick(k);};
+  let ok=false;try{ok=makeWind(h).vine();}catch{}assert.ok(!ok&&!o.W.shutters[0].free);
+});
+test('records: the wings and the leaf have the greenhouse behind them as they had it, the resonance is a heart, the shard stays quiet',()=>{
+  assert.ok(!sanitizeSave({abilities:['dash','double']}).works.includes('canopy:0'));
+  assert.ok(sanitizeSave({abilities:['dash','double','glide']}).works.includes('canopy:0'));
+  assert.ok(sanitizeSave({abilities:['dash','double'],seals:['leaf']}).works.includes('canopy:0'));
+  assert.ok(!sanitizeSave({abilities:['dash'],works:['canopy:0']}).works.includes('canopy:0'),'not without the wings');
+  assert.equal(heartsOf(sanitizeSave({abilities:['dash','double','bellheart']})),heartsOf(sanitizeSave({abilities:['dash','double']}))+1);
+  assert.deepEqual(sanitizeSave({abilities:['dash','double','stomp'],broken:['bellpit:lone','bellpit:x']}).broken.filter(b=>b.startsWith('bellpit')),['bellpit:lone']);
+  for(const id of ['belfry','canopy'])assert.equal(NIGHT_GARDEN[id].platforms,ROOMS[id].platforms);
+});
+test('a shutter still on its way down from the wind lets through, and it is for good; without the wind its front does not give way (Gemini)',()=>{
+  const at=left=>{const o=rig('canopy',{at:[728,102],...WINGS}),v=o.W.vanes[0],s=o.W.shutters[0];o.W.buds[3].on=true;o.hero.body.place(728,102);if(left>0){v.left=left;s.open=1;s.byWind=true;}o.hero.vx=150;for(let i=0;i<50;i++)o.tick({right:1,dash:i===1});return [o.x>764&&o.feet<=121,s.free];};
+  let edge=0;for(let l=.02;l<.4;l+=.02){const [past,free]=at(l);assert.equal(past,free,`left ${l}`);if(free)edge++;}
+  assert.ok(edge>0);assert.deepEqual(at(0),[false,false]);
 });

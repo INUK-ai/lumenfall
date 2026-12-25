@@ -73,7 +73,7 @@ export function createLiving(room,o={}){
     hung.push(h);
   }
   // the belfry's bell, lifted out of the wall layer: it swings when its room wakes
-  const bell=room.theme==='belfry'&&o.wall?{t:9,d:0,kit:life.add(createPainted({layer:o.wall,name:'wall',art:liftArt(o.wall,495,59,66,61,{z:[.5875,.5965]}),x:495,y:59,anchor:[0,0],plane:{parallax:.72,z:.65}}))}:null;
+  const bellX=(room.hangs??528)-33,bell=room.theme==='belfry'&&o.wall?{t:9,d:0,kit:life.add(createPainted({layer:o.wall,name:'wall',art:liftArt(o.wall,bellX,59,66,61,{z:[.5875,.5965]}),x:bellX,y:59,anchor:[0,0],plane:{parallax:.72,z:.65}}))}:null;
   // every firefly's own orbit, fixed at load: rx, ry, angular speed, phase, blink period
   const flies=new Float32Array(room.lamps.length*FIREFLY.count*5),between=(r)=>r[0]+random()*(r[1]-r[0]);
   for(let k=0;k<flies.length;k+=5){
@@ -95,7 +95,7 @@ export function createLiving(room,o={}){
       if(bell&&bell.t<=4){
         bell.t+=dt;
         const d=bell.t>4?0:Math.round(SWING.bell*Math.sin(bell.t*Math.PI*2/SWING.bellPeriod)*Math.exp(-SWING.bellDecay*bell.t));
-        if(d!==bell.d){bell.d=d;bell.kit.moveTo(495+d,59);}
+        if(d!==bell.d){bell.d=d;bell.kit.moveTo(bellX+d,59);}
       }
     },
     /** the blade reached lantern i from the side `dir` (±1): it swings; `wide` for the one that was just kindled */

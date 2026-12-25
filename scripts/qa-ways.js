@@ -15,7 +15,7 @@
     const old=mode==='day'?{room,checkpoint:[x,254],abilities:['dash','double'],seals:['leaf'],gems:['garden:0'],visited:['atrium','garden',room],ended:false,seconds:200,rev:rev+=100}
       :{mode:'night',room,checkpoint:[x,254],gems:['garden:0','garden:1'],lamps:['atrium:0'],visited:['atrium','garden',room],ended:false,seconds:200,rev:rev+=100};
     localStorage.setItem(KEY[mode],JSON.stringify(old));__lumen.start(mode);step(70);
-    const s=state(),hole=W.pitsOf(W.GARDEN[room]).some(p=>x+10>p.x&&x<p.x+p.w),at=hole?W.GARDEN[room].spawn[0]:x;   // (a floor that is a hole now: the room's first step instead)
+    const s=state(),R=(mode==='night'?W.NIGHT_GARDEN:W.GARDEN)[room],hole=W.pitsOf(R).some(p=>x+10>p.x&&x<p.x+p.w),at=hole?R.spawn[0]:x;   // (a floor that is a hole now: the room's first step instead)
     if(s.room!==room||Math.abs(s.x-at)>1||s.y!==254||s.health!==5)moved.push({mode,room,x,now:[s.room,s.x,s.y,s.health]});
   }
   check('a v3.5 record is taken up where it was left, by day and by night, and nothing carries the keeper off',!moved.length,moved);

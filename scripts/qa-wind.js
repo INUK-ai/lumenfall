@@ -154,17 +154,75 @@ export function makeWind(a){
     }
     return false;
   }
-  return {shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
+  /** (v4.7) Leap from where one stands and beat the wings over the bud at (tx, deck); down on its leaf. */
+  function bloom(tx,deck,dash=false){
+    let n=0,f=0;
+    return until(()=>{
+      const over=Math.abs(a.x-tx)<=17&&a.feet<=deck+5,k=to(tx,3);
+      if(!f&&n<19)k.jump=1;else if(!f&&n>19&&over)f=1;
+      if(f&&f<18){k.jump=1;f++;}
+      if(dash&&!f&&n===9)k.dash=1;
+      a.tick(k);n++;return n>8&&a.grounded;
+    },2)&&a.feet===deck;
+  }
+  /** A leap with the wings after it: `late` ticks after the first press. */
+  const soar=(tx,feet,late=20,sec=2)=>{let n=0;until(()=>{a.tick({...to(tx,3),jump:n<late-1||n>=late&&n<late+18});return ++n>late+4&&a.grounded;},sec);return Math.abs(a.feet-feet)<=1;};
+  /** The belfry: over the wall into the well (nothing but legs). */
+  function wellIn(){
+    for(let i=0;i<4;i++){if(a.x>540)return true;if(hop(240,264,232)&&hop(306,340,192)&&hop(386,420,152)&&hop(470,520,112)){until(()=>{a.tick({right:1});return a.x>560&&a.grounded;},3);return a.feet===272;}if(a.feet<272)down();}
+    return false;
+  }
+  /** Just after the stroke has gone by. */
+  const beat=(at=1.1)=>until(()=>{a.tick({});return a.beat<0||a.beat>at&&a.beat<at+.1;},5);
+  /** ... and out of it again on the buds, in one breath of the bell. */
+  function wellOut(){
+    for(let i=0;i<6;i++){
+      if(a.x<536&&a.grounded)return true;
+      if(a.feet!==272&&!down()||!run(640,5,3))continue;beat();
+      if(!bloom(664,232)||!bloom(592,192))continue;
+      run(576,1);if(soar(526,112))return true;
+    }
+    return false;
+  }
+  /** The well's steep side: all four in one breath, and up to the loft in the corner. */
+  function wellLoft(){
+    for(let i=0;i<8;i++){
+      if(a.feet===40&&a.x>745)return true;
+      if(a.feet!==272&&!down()||!run(642,5,3))continue;beat(.86+.04*(i%4));
+      if(!bloom(664,232)||!bloom(592,192)||!bloom(640,152)||!bloom(712,112))continue;
+      if(soar(768,40))return true;
+    }
+    return false;
+  }
+  /** The greenhouse: the upper leaf of the eastern vine first; then the flight to the pinwheel, under the pane, and up beside the
+   *  lower bud, never over it. */
+  function vine(){
+    for(let i=0;i<8;i++){
+      if(a.free[0]&&a.x>765)return true;
+      if(a.feet!==272&&!down())continue;
+      if(!a.buds[3]){if(!run(710,8,3)||!bloom(688,232)||!bloom(616,192)||!down())continue;}
+      if(!run(226,8,3)||!bloom(248,232)||!bloom(320,192))continue;
+      run(336,1);if(!soar(390,120))continue;
+      run(396,2,3);until(()=>{a.tick({});return a.cool<=0;},1);
+      let n=0;until(()=>{a.tick({left:n>14,jump:n<18||n>=20&&n<38});n++;return n>24&&a.feet<=44||n>60;},1.2);step('left',.05);if(!(a.vanes[0]>0))continue;
+      step('right',.3);if(a.vanes[0]>3.4)step('right',.3);               // (gone back through it, it gives once more)
+      until(()=>{a.tick({right:1});return a.grounded&&a.feet===272;},1.8);run(600,1.2,6);
+      if(!soar(614,192))continue;
+      n=0;until(()=>{a.tick({right:1,jump:n<19||n>=21&&n<40});n++;return n>16&&a.grounded;},1.6);until(()=>{a.tick({right:1});return a.x>780;},.8);
+    }
+    return a.free[0]&&a.x>750;
+  }
+  return {bloom,soar,beat,wellIn,wellOut,wellLoft,vine,shaft,until,to,run,hop,step,down,rest,archiveIn,archiveOut,cellarEast,cellarWest,board,reservoir,channel};
 }
 /** The headless keeper of tests/keeper.mjs as such a body. */
 export const handOf=o=>({get t(){return o.t;},get x(){return o.x;},get feet(){return o.feet;},get vy(){return o.hero.vy;},get grounded(){return o.hero.grounded;},get riding(){return o.riding;},get swimming(){return o.swimming;},
   get cool(){return o.cool;},get dashing(){return o.dash>0;},get raft(){const R=o.W.raft;return R?[R.x,R.y,R.v]:null;},get s(){return o.W.water?o.W.water.s:0;},get to(){return o.W.water?o.W.water.to:0;},get flow(){return o.W.flow;},
-  get vanes(){return o.W.vanes.map(v=>v.left);},get free(){return o.W.shutters.map(s=>s.free);},tick:k=>o.tick(k)});
+  get vanes(){return o.W.vanes.map(v=>v.left);},get buds(){return o.W.buds.map(b=>b.on);},get beat(){return o.W.still?-1:o.W.beat;},get free(){return o.W.shutters.map(s=>s.free);},tick:k=>o.tick(k)});
 /** The keeper of the real game: `step(n)` steps it one tick and returns nothing, `S()` its state. */
 export const handIn=(step,S)=>{
   const I=__px.input,keys=['left','right','up','down','jump','dash'];let t=0,s=S();
   return {get t(){return t;},get x(){return s.x+5;},get feet(){return s.y+18;},get vy(){return s.vy;},get grounded(){return s.grounded;},get riding(){return s.works.riding;},get swimming(){return s.works.swimming;},
-    get cool(){return s.works.cool;},get dashing(){return s.works.dash;},get raft(){return s.works.raft;},get s(){return s.works.s;},get to(){return s.works.to;},get flow(){return s.works.flow;},get vanes(){return s.works.vanes;},get free(){return s.works.free;},
+    get cool(){return s.works.cool;},get dashing(){return s.works.dash;},get raft(){return s.works.raft;},get s(){return s.works.s;},get to(){return s.works.to;},get flow(){return s.works.flow;},get vanes(){return s.works.vanes;},get buds(){return s.works.buds;},get beat(){return s.works.beat;},get free(){return s.works.free;},
     tick(k){for(const a of keys){if(k[a])I.hold(a);else I.release(a);}step(1);t+=1/60;s=S();if(!s.works)throw new Error('left '+s.room);},
     refresh(){s=S();}};
 };

@@ -190,7 +190,7 @@
   function sky(){
     const F=makeFly({S,step,rel,tap}),T=M.sky={tries:{},trial:null,seconds:0,hearts:0},from=ticks,h0=M.hits;
     const fly=(name,start,route,there,o)=>{for(let t=0;t<8;t++){if(there(S()))return true;if(S().y===254&&!walkTo(start,4))continue;think(30);T.tries[name]=(T.tries[name]||0)+1;F.fly(route,o);rel();for(let k=0;k<200&&!S().grounded;k++)step();step(20);}return there(S());};
-    for(let t=0;t<5&&S().room==='canopy';t++){if(!climb([[540,548,232],[588,604,200],[656,720,152]]))continue;walkOn(752,4);think(36);__px.input.hold('jump');step(16);rel();step(2);__px.input.hold('jump');for(let k=0;k<80&&S().room==='canopy';k++)step();rel();land();}
+    for(let t=0;t<5&&S().room==='canopy';t++){if(!walkOn(800,4))continue;think(36);__px.input.hold('jump');step(16);rel();step(2);__px.input.hold('jump');for(let k=0;k<80&&S().room==='canopy';k++)step();rel();land();}
     if(S().room!=='glassroof')return false;
     think(90);for(let t=0;t<5&&!S().abilities.includes('glide');t++)if(climb([[238,206,232]])){walkOn(180,4);step(20);}
     if(!S().abilities.includes('glide'))return false;
@@ -226,14 +226,14 @@
   const ROUTE=[
     ['door','garden'],['door','archive'],['wind','archiveIn'],['relic','dash'],['wind','archiveOut'],
     ['door','cellar'],['wind','cellarEast'],['door','depths'],['wind','reservoir'],['wind','shaft'],['door','atrium'],   // (v4.6) down where the wind leads, and the water sent on
-    ['door','aqueduct'],['wind','channel'],['door','belfry'],['relic','double'],
+    ['door','aqueduct'],['wind','channel'],['door','belfry'],['wind','wellIn'],['relic','double'],['wind','wellOut'],['west',430],   // (v4.7) into the well for the wings, and out on them
     ['door','bellroot'],['door','bellpit'],['bellpit'],['door','deepdrain'],['drain'],['door','echoheart'],['toll'],   // (v3.7) down under the bell; (v3.8) the cracked toll before the tide's seal
-    ['door','canopy'],['sky'],   // (v4.0) the leaf's seal is over the glass now
+    ['door','canopy'],['wind','vine'],['sky'],   // (v4.0) the leaf's seal is over the glass now
   ];
   let alive=true;
   for(const [verb,arg,hops,x,backX] of ROUTE){
     if(!alive)break;
-    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='wind'?wind(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='sky'?sky():verb==='seal'?seal(arg,hops,x,backX):descend());
+    alive=go(`${verb} ${arg||''}`,verb==='door'?door(arg):verb==='relic'?relic(arg):verb==='wind'?wind(arg):verb==='bellpit'?bellpit():verb==='toll'?toll():verb==='drain'?drain():verb==='sky'?sky():verb==='west'?walkOn(arg,4)&&descend():verb==='seal'?seal(arg,hops,x,backX):descend());
   }
   let ended=false;
   if(alive&&S().seals.length===2){
