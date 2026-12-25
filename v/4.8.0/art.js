@@ -456,7 +456,7 @@ function clutter(p,room,g,seed){
   for(const e of room.enemies)if((e.kind==='pod'||e.kind==='bellow')&&e.y===g.y)keep.push([e.x-14,e.x+14]);
   if(room.checkpoint)keep.push([room.checkpoint[0]-22,room.checkpoint[0]+22]);
   if(room.beacon)keep.push([room.beacon[0]-46,room.beacon[0]+46]);
-  for(const it of [room.upgrade,room.seal])if(it&&it.y===g.y)keep.push([it.x-32,it.x+32]);
+  for(const it of [room.upgrade,room.second,room.seal])if(it&&it.y===g.y)keep.push([it.x-32,it.x+32]);
   if(g.w>150){const mx=g.x+Math.min(g.w*.64,180);keep.push([mx-6,mx+26]);}
   if(T==='atrium')keep.push([414,612]);if(T==='archive')keep.push([74,276]);                  // the reflecting inlays
   const clear=(x0,x1)=>!keep.some(([a,b])=>x1>a&&x0<b);
@@ -1111,7 +1111,7 @@ export function bakeRoom(room){
       if(T==='archive')nicheWall(p,140,72,172,FL+12-72,room.seed);
       if(T==='garden')basin(p,408,FL,room.seed);
       if(T==='belfry'){
-        bell(p,528,56,FL,room.seed);
+        bell(p,room.hangs??528,56,FL,room.seed);
         root(p,[[440,0],[424,80],[438,181],[412,300]],[18,9],.58,88);
         root(p,[[610,0],[622,90],[613,186],[650,292]],[16,8],.58,89);
       }
@@ -1681,7 +1681,7 @@ export function drawWake(r,room,t,age,dawn=0){
     fx.style(FX_FAR);
   }
   if(T==='belfry'){
-    const x=528+ox,y=90+oy;
+    const x=(room.hangs??528)+ox,y=90+oy;
     // three tolls, each two waves .22 s apart, as broken arcs that stop at the stone (v2.10: unbroken circles round
     // the bell read as a targeting mark: Gemini's review of v2.9)
     if(age<2.6)for(let n=0;n<3;n++)for(let k=0;k<2;k++){const a=age-n*.75-k*.22;if(a>0&&a<.8){const q=Math.floor(a/.8*8)/8;drawArcs(r,x,y,14+70*q,0xffe2a8,.6*(1-q)*(1-n*.25),n+k);}}
@@ -2012,7 +2012,7 @@ export function drawBeacon(r,x,y,t,seals,ended,D=null){
   BEACON_LIGHT.x=x;BEACON_LIGHT.y=y-55;BEACON_LIGHT.color=ended?LAMP:COOL;BEACON_LIGHT.radius=ended?160:75;BEACON_LIGHT.intensity=ended?2:1;
   r.addLight(BEACON_LIGHT);
 }
-const RELIC_SPRITE={glide:'RELIC_LEAF',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
+const RELIC_SPRITE={glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
 export function drawPickup(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/2),false,styles.relic,styles.relicGlow);

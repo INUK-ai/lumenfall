@@ -35,8 +35,23 @@ const FAR_LIGHT=[[146.83,2.8,'sine',.08,0,{room:.75,fixed:true}],[293.66,.9,'sin
   [587.33,1.55,'sine',.075,1.45,{room:.85,echo:.45,fixed:true}],[880,1.45,'sine',.055,1.5,{room:.85,echo:.45,fixed:true}]];
 const FAR_OWN={salt:[[659.25,1.45,'sine',.085,1.05,{cents:5,room:.85,echo:.4,fixed:true}]],snow:[[554.37,1.45,'sine',.085,1.05,{room:.85,echo:.4,fixed:true}]],mint:[[739.99,1.45,'sine',.085,1.05,{cents:-4,room:.85,echo:.4,fixed:true}]]};
 const TRUTH_TURN=[[440,.24,'triangle',.09,0,{lp:1400,lpEnd:700,room:.55}],[293.66,.44,'sine',.096,.09,{room:.65,echo:.25}]];
+// v4.7 (the sound bot): the dawn flowers, the shard that rings by itself. A flower opens a breath after the wingbeat that opened it.
+const BLOOM={
+  'bud-bloom':[['n',.1,.09,.05,{f:1400,fEnd:2800,q:1.5,room:.45}],[587.33,.26,'triangle',.085,.05,698.46,{lp:2200,fixed:true,room:.55}],[880,.34,'sine',.06,.09,880,{fixed:true,room:.6,echo:.25}]],
+  'bud-quiver':[['n',.07,.085,0,{f:1200,fEnd:1700,q:2,room:.35}],[523.25,.09,'sine',.085,0,493.88,{fixed:true,room:.35}]],
+  'bud-shut':[['n',.11,.08,0,{f:1300,fEnd:520,q:1.4,room:.4}],[587.33,.16,'sine',.08,0,349.23,{fixed:true,room:.45}]],
+  'sap-flow':[['n',.26,.1,0,{f:900,fEnd:1900,q:2.2,room:.55}],[440,.12,'sine',.08,0,587.33,{fixed:true,room:.55}],[587.33,.14,'sine',.08,.1,698.46,{fixed:true,room:.55,echo:.25}]],
+  'shard-lone':[[587.33,1.1,'sine',.04,0,587.33,{fixed:true,cents:-14,room:.7,echo:.3}],[880,.9,'sine',.022,.02,880,{fixed:true,cents:17,room:.7}]],
+  'shard-calm':[[583,.32,'triangle',.085,.04,587.33,{lp:1800,fixed:true,room:.65}],[888,.32,'sine',.06,.04,880,{fixed:true,room:.7}],[293.66,1.4,'sine',.07,.28,293.66,{fixed:true,room:.7}],[440,1.3,'sine',.055,.34,440,{fixed:true,room:.75,echo:.35}]],
+};
 export class GardenAudio {
   constructor(){this.enabled=false;this.ctx=null;this.timer=null;this.music=new Music();this.files={};this.seed=20240;this.pitch=1;this.gain=1;}
+  /** (v4.7) The stroke that could not end, once more on its way down the roots: d 0 in the belfry .. 1 where it is held. */
+  pulse(d){
+    this.tone(146.83,.62+.13*d,'triangle',.035+.04*d,0,146.83,{fixed:true,cents:-3-13*d,lp:380+380*d,room:.65});
+    this.tone(d<.5?293.66:220,.52+.13*d,'sine',.02+.022*d,.02,d<.5?293.66:220,{fixed:true,cents:4+14*d,room:.7});
+    if(d>=.5)this.noise(.35,.06*(d-.4)/.6,0,{f:340,fEnd:190,q:1.2,room:.6});
+  }
   /** A seeded coin for the small differences between two plays of one sound (the same run sounds the same). */
   rand(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296;}
   /** Build the buses on a context (the game's, or an OfflineAudioContext in a test). */
@@ -169,6 +184,18 @@ export class GardenAudio {
     if(id==='dark-hold'){this.tone(146.83,.45,'triangle',.1,.06,82,{lp:520,lpEnd:180,room:.55});this.tone(587.33,.6,'sine',.075,.08,587.33,F({cents:4,room:.7,echo:.3}));this.noise(.35,.09,.06,{f:1400,fEnd:380,q:1.3,room:.5});return;}
     if(id==='dark-resume'){this.tone(98,.35,'sawtooth',.1,0,130,{lp:320,lpEnd:600,room:.4});return;}
   }
+  /** (v4.8, the sound bot's numbers) The clean ring: a plate struck, a plate only stepped on, the stones that stand up behind it like
+   *  a set of stone chimes and sink again, the ring and the bell's stroke gone still in each other, two rings in one gate. */
+  clean(id,k){
+    const T={fixed:true},f=[349.23,440,523.25,587.33][Math.max(0,Math.min(3,k))];
+    if(id==='plate-ring'){this.tone(146.83,.22,'triangle',.1,0,73.42,{...T,lp:900});this.tone(293.66,.75,'sine',.08,0,293.66,{...T,room:.65,echo:.3});this.tone(440,.65,'sine',.065,.02,440,{...T,room:.7,echo:.3});this.tone(587.33,.55,'sine',.04,.04,587.33,{...T,room:.7});this.tone(810,.22,'sine',.022,.01,810,{...T,room:.6});this.noise(.07,.1,0,{f:1400,fEnd:520,q:1.3,room:.45});this.music.duck(-2,.5);}
+    else if(id==='plate-tap'){this.tone(293.66,.26,'sine',.08,0,293.66,{...T,room:.55});this.tone(587.33,.2,'sine',.046,.01,587.33,{...T,room:.55});this.noise(.035,.045,0,{f:1200,fEnd:680,q:1.8});}
+    else if(id==='stone-rise'){this.tone(f,.38,'triangle',.095,0,f,{...T,lp:f*2.8,room:.55,echo:.25});this.tone(f*2,.18,'sine',.035,.008,f*2,{...T,room:.5});this.noise(.07,.085,0,{f:380,fEnd:760,q:1.4,room:.4});}
+    else if(id==='stone-sink'){this.tone(f*.5,.18,'triangle',.09,0,f*.375,{...T,lp:650,room:.45});this.noise(.14,.09,0,{f:520,fEnd:210,q:1.2,room:.45});}
+    else if(id==='ring-cancel'){this.tone(291,.22,'triangle',.095,0,293.66,{...T,lp:1400,lpEnd:420,room:.5});this.tone(444,.22,'sine',.07,0,440,{...T,room:.55});this.noise(.14,.095,0,{f:1600,fEnd:420,q:1.6,room:.5});this.tone(587.33,.34,'sine',.055,.14,587.33,{...T,room:.65});this.music.duck(-2,.45);}
+    else if(id==='ring-chord'){this.tone(293.66,.75,'triangle',.085,0,293.66,{...T,lp:1600,room:.65});this.tone(349.23,.72,'sine',.065,.02,349.23,{...T,room:.65});this.tone(440,.78,'sine',.065,.04,440,{...T,room:.65});this.tone(587.33,.85,'sine',.055,.06,587.33,{...T,cents:4,room:.75,echo:.35});this.noise(.12,.07,0,{f:1100,fEnd:2400,q:1.5});this.music.duck(-3,.8);}
+    else if(id==='ring-miss'){this.tone(349.23,.18,'triangle',.085,0,311.13,{...T,lp:1100,room:.45});this.tone(440,.18,'sine',.065,.05,392,{...T,cents:-18,room:.45});this.noise(.12,.08,0,{f:950,fEnd:380,q:1.4});}
+  }
   /** (v4.6) What the wind moves, in the key of the garden: the sound bot's numbers. `p`: for a pinwheel the how-manieth that
    *  spins, for its last second how far through it is, for the water its height 0..1 (falling: minus one less it). */
   works(id,p){
@@ -225,7 +252,10 @@ export class GardenAudio {
     if(id==='foe-notice'){if(this.ctx&&this.ctx.currentTime-(this.noticed??-1)<.12)return;this.noticed=this.ctx?.currentTime;this.tone(392,.07,'triangle',.09,0,440);this.tone(587.33,.1,'triangle',.095,.07,622);return;}   // (two that see the keeper at once say it once)
     if(id==='foe-windup'){this.noise(.26,.11,0,{f:900,fEnd:2200,q:2.2});this.tone(146.83,.28,'sawtooth',.095,0,220,{lp:650,lpEnd:1300});return;}
     if(id==='foe-lunge'){this.noise(.16,.12,0,{f:1100,fEnd:320,q:.9});this.tone(165,.16,'triangle',.11,0,78);return;}
+    if(BLOOM[id]){for(const v of BLOOM[id])v[0]==='n'?this.noise(...v.slice(1)):this.tone(...v);return;}
+    if(id==='bell-pulse'){this.pulse(Math.max(0,Math.min(1,stage||0)));return;}
     if(id.startsWith('works-')){this.works(id.slice(6),stage);return;}
+    if(/^(plate|stone|ring)-(ring|tap|rise|sink|cancel|chord|miss)$/.test(id)){this.clean(id,stage|0);return;}
     // (v3.7) the stomp: drawn up (a short breath in), landed (a low bronze stroke under the grit); the slab gives, breaks;
     // a shard hums on D and its fifth, a little sour, and closes on the clean fifth when it is stilled; the pod and its seed
     if(id==='stomp-draw'){this.noise(.08,.095,0,{f:700,fEnd:2100,q:1.3});this.tone(220,.09,'triangle',.095,0,330);return;}

@@ -38,6 +38,7 @@ export const FOE_THORNS=60;
 /** The stretches of x the creatures keep out of: [from, to]. */
 export function quietSpans(room){
   const out=[];
+  if(room.calm)out.push(...room.calm);                               // (v4.8) where a riddle is worked in nobody hunts
   if(room.checkpoint)out.push([room.checkpoint[0]-FOE_REST,room.checkpoint[0]+FOE_REST]);
   for(const d of room.doors){
     if(d.side==='left')out.push([-99,FOE_ENTRY]);

@@ -215,12 +215,14 @@ export function memoriesHere(room,ctx,story){
     m.gate==='awake'?ctx.night&&ctx.awake:m.gate==='light'?ctx.night&&ctx.held>=LIGHT_NEEDED:!ctx.night));
 }
 /** (v4.6) What Orin says over the channel once its water is back, on the first journey. */
+/** (v4.7) ... and Taren under his bell, when the stroke he could not end has been quieted below. */
+const QUIET={belfry:['…이제야 발밑 떨림이 멎었구나. 끝맺지 못한 소리를 아래에서 잠재워 주었어.','종탑의 꽃들도 더는 놀라 움츠리지 않겠지. 오래 묶여 있던 숨을 이제야 놓는군.']};
 const FLOWING={aqueduct:['허, 물소리군. 저 아래 물레를 도로 돌린 게 자네인가.','뗏목은 그냥 두게. 건널 사람이 또 올지 누가 아나.']};
 /** What an echo says now: on the first journey, in a dark room of the long night, or in a room that is awake. */
 export function echoOf(room,ctx){
   const e=ctx.open&&ECHOES_OPEN[room]||ECHOES[room];if(!e)return null;
   const after=ctx.truth&&(ctx.open?AFTER_OPEN_LINES:AFTER_LINES)[room];
-  return {who:e.who,name:PEOPLE[e.who],x:e.x,y:FLOOR,lines:after||(ctx.awake?e.awake:ctx.night?e.night:ctx.flow&&FLOWING[room]||e.day)};
+  return {who:e.who,name:PEOPLE[e.who],x:e.x,y:FLOOR,lines:after||(ctx.awake?e.awake:ctx.night?e.night:ctx.flow&&FLOWING[room]||ctx.quiet&&QUIET[room]||e.day)};
 }
 /** (v3.4, Q8) The far keepers where the window was opened: built once, so that the lines an echo is saying keep
  *  their identity (main.js starts an echo over only when its lines change). */
@@ -317,12 +319,12 @@ export const VISIONS={
   'aqueduct:a':{cast:[['worker',520,118,'walk'],['child',552,118,'walk']],event:true,marks:['drops'],light:0x9fd0c8,spot:[512,FLOOR]},
   'aqueduct:b':{cast:[['orin',514,118,'raise']],marks:['embers','cut'],light:0x7088a0,dim:true,spot:[548,FLOOR]},
   'aqueduct:c':{cast:[['orin',262,FLOOR,'raise']],marks:['ring'],light:0xb8ecec},
-  'belfry:a':{cast:[['taren',518,FLOOR,'raise']],event:true,marks:['rise'],light:0xf0d8a0},
+  'belfry:a':{cast:[['taren',388,FLOOR,'raise']],event:true,marks:['rise'],light:0xf0d8a0},
   'belfry:b':{cast:[['taren',340,FLOOR,'raise']],event:true,marks:['embers'],light:0xc07850,dim:true},
   'belfry:c':{cast:[['taren',624,FLOOR,'stand']],marks:['ring'],light:0xe8e0c0},
-  'canopy:a':{cast:[['folk',530,232,'stand'],['child',552,232,'stand'],['elder',574,232,'stand']],event:true,marks:['rise'],light:0xe0f0a8},
+  'canopy:a':{cast:[['folk',530,FLOOR,'stand'],['child',552,FLOOR,'stand'],['elder',574,FLOOR,'stand']],event:true,marks:['rise'],light:0xe0f0a8},
   'canopy:b':{cast:[['sera',778,FLOOR,'raise']],marks:['embers'],light:0x88a8e0,dim:true},
-  'canopy:c':{cast:[['far',664,258,'stand','far'],['far',690,258,'stand','far']],marks:['fall'],light:0xffdc90,spot:[722,152]},
+  'canopy:c':{cast:[['far',664,258,'stand','far'],['far',690,258,'stand','far']],marks:['fall'],light:0xffdc90,spot:[722,FLOOR]},
   'depths:a':{cast:[['orin',512,FLOOR,'raise']],event:true,marks:['rise'],light:0x80d8c8},
   'depths:b':{cast:[['orin',452,FLOOR,'raise']],marks:['close'],light:0x5068a0,dim:true},
   'depths:c':{cast:[['orin',366,FLOOR,'walk']],marks:['beam'],light:0xc8f0c0},
