@@ -6,6 +6,7 @@
 import { styles, RAMPS, SPRITES_CHIME } from './art.js';
 import { BELL, lyingAt } from './bell.js';
 import { drawRuns } from './sprites.js';
+import { S, RX, RY, held } from './grow.js';
 
 const FL=272,ADD={blend:'add',lit:false,z:0},VEIL={blend:'alpha',lit:false,z:.40};
 const BR=RAMPS.TOLL,VG=[0x22383a,0x2f4f4a,0x3f655a],ROOT=[0x111c1c,0x1c2d2a,0x2f473f,0x4b6a5c];
@@ -51,16 +52,16 @@ const TURNED=new Map(),STEP=7.5;
 function turned(deg,mouth=0){
   deg=((Math.round(deg/STEP)*STEP)%360+360)%360;const key=deg*10+mouth;
   let T=TURNED.get(key);if(T)return T;
-  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=21,N=R*2,px=new Int32Array(N*N),ck=new Uint8Array(N*N);   // (R and N in blocks)
+  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=28,N=R*2,px=new Int32Array(N*N),ck=new Uint8Array(N*N);   // (R and N in blocks)
   const lx=-.5*c-.56*s,ly=.5*s-.56*c;                                // the room's light, as the turned bell sees it
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const dx=(x-R)*2+1,dy=(y-R)*2+1,u=dx*c+dy*s+CX,v=-dx*s+dy*c+CY,i=y*N+x;
+    const dx=((x-R)*2+1)/S,dy=((y-R)*2+1)/S,u=dx*c+dy*s+CX,v=-dx*s+dy*c+CY,i=y*N+x;
     if(mouth){const e=((u-CX)/21)**2+((v-H+1)/mouth)**2;if(e<1){px[i]=0x0f0b0b;if(((u-CX)/10)**2+((v-H+1)/(mouth*.5))**2<1)ck[i]=9;continue;}}
     px[i]=bronze(u,v,lx,ly);
   }
   // the cracks are drawn at this angle, not turned with the blocks: one block across everywhere, and whole
   CRACKS.forEach((L,q)=>{for(let k=1;k<L.length;k++){
-    const P=[L[k-1],L[k]].map(([u,v])=>[((u-CX)*c-(v-CY)*s)/2+R,((u-CX)*s+(v-CY)*c)/2+R]),dx=P[1][0]-P[0][0],dy=P[1][1]-P[0][1],n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)));
+    const P=[L[k-1],L[k]].map(([u,v])=>[((u-CX)*c-(v-CY)*s)*S/2+R,((u-CX)*s+(v-CY)*c)*S/2+R]),dx=P[1][0]-P[0][0],dy=P[1][1]-P[0][1],n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)));
     for(let j=0;j<=n;j++){const i=Math.floor(P[0][1]+dy*j/n)*N+Math.floor(P[0][0]+dx*j/n);if(px[i]&&!ck[i])ck[i]=q+1;}
   }});
   const runs=[],edge=[],at=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&px[y*N+x]!==0;let low=0;
@@ -76,14 +77,14 @@ const LIGHT={x:0,y:0,color:0xf7c078,radius:70,intensity:1,kind:'point',name:'tol
 /** The body, its lowest px on the row over the line `foot`. dark: how many cracks are out; half: the next is dimmed;
  *  glow: 0..1.5 how bright the rest are; cut: nothing is drawn under this line (what lies sunk in the ground). */
 function body(r,x,foot,deg,{dark=0,half=false,glow=1,cut=1e9,rim=0,mouth=0,front=0}={}){
-  const b=r.batch,T=turned(deg,mouth),X=Math.round(x),Y=Math.round(foot)-1-T.low;
+  const b=r.batch.raw,T=turned(deg,mouth),X=RX(x),Y=RY(foot)-1-T.low;cut=cut<1e8?RY(cut):cut;   // (v5.2: px of the picture)
   const block=(dx,dy,n,c)=>{const y=Y+dy;if(y<cut)b.rect(X+dx,y,n,Math.min(2,cut-y),c);};
   b.style(styles.sprite);
   for(const [dx,dy,n,c,k] of T.runs)if(!k||k<=dark)block(dx,dy,n,k?SEAM:c);
   b.style(styles.spriteGlow);
-  if(rim)for(const [dx,dy,side] of T.edge)if(side===front&&dx*front>10)block(side>0?dx-2:dx,dy,4,rim);   // the side it comes with glows (it was a red line all the way round)
+  if(rim)for(const [dx,dy,side] of T.edge)if(side===front&&dx*front>13)block(side>0?dx-2:dx,dy,4,rim);   // the side it comes with glows (it was a red line all the way round)
   for(const [dx,dy,n,,k] of T.runs)if(k>dark)block(dx,dy,n,k===9?(glow>1?0xe0a45c:0x9c6238):k===dark+1&&half?0x7c5030:glow>1?0xffeec0:glow>.6?0xf7d98c:0xd7925b);
-  if(dark<3&&glow>0){LIGHT.x=X;LIGHT.y=Y;LIGHT.radius=60+16*glow;LIGHT.intensity=(.22+.26*Math.min(1,glow))*(3-dark+1)/4;r.addLight(LIGHT);}
+  if(dark<3&&glow>0){LIGHT.x=x;LIGHT.y=foot-1-T.low/S;LIGHT.radius=60+16*glow;LIGHT.intensity=(.22+.26*Math.min(1,glow))*(3-dark+1)/4;r.addLight(LIGHT);}
 }
 /** Where the body is on its way from one pose to the next. `to`: where the rules have it, [x, foot, deg, mouth]; when the
  *  mode changes, what is drawn starts from where it was and comes to it within SWING[mode] s. Only what is seen: what
@@ -158,7 +159,7 @@ function drawShardFall(r,s,d,t,top){
   if(d.mode==='tell'){
     const q=1-Math.max(0,d.timer)/(BELL.shards.tell*(d.ease?1.3:1)),w=2*Math.round(3+6*q);
     b.style(styles.dark);b.rect(x-w/2-1,FL-3,w+2,4,0x07111a);b.rect(x-w/2+1,FL-4,w-2,1,0x07111a);
-    fx.style(ADD);fx.rect(x-w/2-2,FL-2,2,2,0xff8a5c,.95);fx.rect(x+w/2,FL-2,2,2,0xff8a5c,.95);
+    fx.style(ADD);fx.part(x-w/2-2,FL-2,2,2,0xff8a5c,.95);fx.part(x+w/2,FL-2,2,2,0xff8a5c,.95);
     for(let y=hang+4+Math.floor(t*60)%12;y<FL-8;y+=12)fx.rect(x-(q>.5?1:0),y,q>.5?2:1,5,0xff8a5c,.25+.4*q);
     drawRuns(b,SPRITES_CHIME,x+(Math.floor(t*24)%2),hang,!s.main,styles.sprite,s.main?styles.spriteGlow:styles.sprite);
     if(s.main){fx.style(ADD);fx.rect(x-w/2,FL-4,w,1,0xf7d98c,.35+.5*q);}
@@ -175,7 +176,9 @@ function drawCalling(r,s,t){
   for(let j=0;j<2;j++){const q=(t*.8+j*.5)%1,R=8+q*30,n=16;for(let i=0;i<n;i++){const g=(i+j*.5)/n*Math.PI*2,y=FL-8+Math.sin(g)*R*.8;if(y<FL)fx.rect(Math.round(x+Math.cos(g)*R),Math.round(y),1,1,0xf7d98c,.9*(1-q));}}
   if(!late)drawFromAbove(r,x,FL-30,t,30);   // down on it
 }
-function drawOrb(r,q,t){
+function drawOrb(r,q,t){return orbAt(r,q,t);}
+const orbAt=held(orb,q=>[q.x,q.y]);
+function orb(r,q,t){
   const x=Math.round(q.x),y=Math.round(q.y),b=r.batch,c=q.back?0xfff6cc:0x7fe0d0,h=q.back?0xffffff:0xedfff8,l=Math.hypot(q.vx,q.vy)||1;
   b.style(styles.blade);const c2=q.back?0xd8b373:0x2f8f86;b.rect(x-4,y-3,8,6,c2);b.rect(x-3,y-4,6,8,c2);b.rect(x-2,y-2,4,4,q.back?0xf0d9a0:0x58bfb2);b.rect(x-2,y-2,2,2,h);
   r.fx.style(ADD);const g=Math.floor(t*16);for(let i=0;i<8;i++){const a=i/8*Math.PI*2+g*.4;r.fx.rect(Math.round(x+Math.cos(a)*9)-1,Math.round(y+Math.sin(a)*9)-1,2,2,c,.55);}

@@ -4,7 +4,7 @@ import {
 } from './engine/pixelcore.js';
 import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, DEEP, HIGH, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
-import { drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, budAt, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
+import { drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
 import { drawBellFight, drawBell, warmBell } from './bell-art.js';
 import { keeperBox } from './keeper.js';
 import { folk } from './folk.js';
@@ -22,16 +22,17 @@ import { createDuel, stepDuel, resetDuel, setRules, cueing, swingReady, nextMiss
 import { spawnFx, followFx, dropCutFx, updateFx, drawFx, clearFx, activeFx } from './effects.js';
 import { ACTIONS, SLOTS, defaultBinds, sanitizeBinds, assignKey, clearKey, emptyActions, sameAsDefault, engineKeys, keyLabel, actionOf, normalCode, usable } from './keys.js';
 import { createLiving } from './living.js';
+import { S, PX, lens, free as roomPx, drift } from './grow.js';
 import { createLog, consentPatch, consentState } from './records-log.js';
 import { versionIn, newerThan } from './version.js';
 const FLOOR_Y=272;                                                    // (world.js FLOOR: the scene's tables are written before the rooms are read)
 
 const $=id=>document.getElementById(id),THUMBS=matchMedia('(pointer:coarse)').matches;
-// The picture fills the window (v3.4.2). It is always drawn as 480 x 270; the window's shape decides how much of that is
+// The picture fills the window (v3.4.2). It is always drawn as 480 x 270 units of the room, 640 x 360 px (v5.2, grow.js); the window's shape decides how much of that is
 // seen, and the camera is told that size, so nothing of the play is ever left outside the glass. A wide window first gives
 // up the stone under the floor (SOIL_CUT of its 48 px), where nothing is played, then a little of the vault. Past
 // VIEW_MIN the window keeps dark bars.
-const VIEW_MAX=[480,270],VIEW_MIN=[432,216],SNAP=[1.126,426,216],SOIL_CUT=26;   // (SNAP: how much nearer it may come to be even, and the least of the room it then shows; 2560 x 1440 is 6 to 1)
+const VIEW_MAX=[480,270],VIEW_MIN=[432,216],SNAP=[1.126,420,216],SOIL_CUT=26;   // (SNAP: how much nearer it may come to be even, and the least of the room it then shows; 2560 x 1440 is 6 to 1)
 let VIEW={w:480,h:270},pixelScale=0;                                // (pixelScale: screen pixels to an art pixel, as the canvas really is)
 const within=(v,a,b)=>Math.max(a,Math.min(b,v));
 function fitGameFrame(){
@@ -39,8 +40,8 @@ function fitGameFrame(){
   if(!W||!H)return;
   let vw=within(VIEW_MAX[1]*W/H,VIEW_MIN[0],VIEW_MAX[0]),vh=within(VIEW_MAX[0]*H/W,VIEW_MIN[1],VIEW_MAX[1]),s=Math.min(W/vw,H/vh);
   // an art pixel close to a whole number of screen pixels is made exactly that (crisp), for a few px less of the room
-  const d=s*dpr,n=Math.ceil(d-.001);
-  if(n>d&&n/d<=SNAP[0]&&W*dpr/n>=SNAP[1]&&H*dpr/n>=SNAP[2]){s=n/dpr;vw=Math.min(VIEW_MAX[0],W/s);vh=Math.min(VIEW_MAX[1],H/s);}
+  const d=s*dpr/S,n=Math.ceil(d-.001);
+  if(n>d&&n/d<=SNAP[0]&&W*dpr/n>=SNAP[1]*S&&H*dpr/n>=SNAP[2]*S){s=n*S/dpr;vw=Math.min(VIEW_MAX[0],W/s);vh=Math.min(VIEW_MAX[1],H/s);}
   const w=Math.min(W,vw*s),h=Math.min(H,vh*s),at=v=>Math.round(v*dpr)/dpr;
   frame.style.width=`${w}px`;frame.style.height=`${h}px`;frame.style.left=`${at((W-w)/2)}px`;frame.style.top=`${at((H-h)*(H>W?.3:.5))}px`;   // (a phone held upright: the picture above, the thumbs under it)
   const view=$('view');view.style.width=`${VIEW_MAX[0]*s}px`;view.style.height=`${VIEW_MAX[1]*s}px`;
@@ -59,7 +60,7 @@ fitGameFrame();
 /** The scale the picture is shown at, read off the canvas itself: the browser, not a sum of ours, says how many screen
  *  pixels it has (it rounds at 125 % and 150 %). Asked before every picture; it changes only with the window. */
 function fitScale(){
-  const k=$('view').width/VIEW_MAX[0],whole=Math.round(k),to=whole&&Math.abs(k-whole)<.01?whole:k;
+  const k=$('view').width/PX[0],whole=Math.round(k),to=whole&&Math.abs(k-whole)<.01?whole:k;
   if(to>0&&to!==pixelScale){pixelScale=to;app.renderer.setScale(to);}
 }
 /** The camera for what the window shows. Its bounds leave out the stone a wide window gives up; and the lower the window,
@@ -76,7 +77,17 @@ const blinked=()=>started&&hurt>1&&Math.floor(hurt*20)%2===0;
 // (v4.2) What the picture is drawn from: the camera, on whole art px. Every plane then lies on one grid (the wall's px used
 // to sit a third of a px off the keeper's), and the keeper, who is on whole px too, no longer trembles against the glass:
 // running, the two were rounded apart and the figure stepped back and forth in 69 of 170 ticks, now in 5.
-const LENS={get x(){return Math.round(cam.x);},get y(){return Math.round(cam.y);},get shakeX(){return cam.shakeX;},get shakeY(){return cam.shakeY;}};
+// (v5.2, docs/decisions/0044) Whole px of the picture now, four thirds to a unit. The camera is counted from the keeper: it
+// stands as many px from them as the rules say, rounded once, so the two cannot be rounded apart. While the camera holds
+// still so does the picture.
+const EYE={x:{c:NaN,v:0},y:{c:NaN,v:0}};
+function eye(axis){
+  const E=EYE[axis],c=cam[axis];if(c===E.c)return E.v;E.c=c;
+  const k=hero&&hero.anim?hero.anim[axis]:NaN,far=(k-c)*S;return E.v=k===k&&Math.abs(far)<700?Math.round(k*S)-Math.round(far):Math.round(c*S);
+}
+/** The camera on whole px of the picture: for the renderer in px, for what is laid out in the room in units. */
+const PICTURE={get x(){return eye('x');},get y(){return eye('y');},get shakeX(){return Math.round(cam.shakeX*S);},get shakeY(){return Math.round(cam.shakeY*S);}};
+const LENS={get x(){return eye('x')/S;},get y(){return eye('y')/S;},get shakeX(){return cam.shakeX;},get shakeY(){return cam.shakeY;}};
 let viewLock=null;                                                    // (the camera's lock, kept so that a window resized in the middle of a scene keeps the scene's view)
 function lockView(x0,x1,o){viewLock=[x0,x1,o];setLock(o);}
 /** A scene's span is written for the whole 270 px. Seen through less, it ends a little lower, so that those who stand in it
@@ -87,7 +98,7 @@ function refit(){
   const was=VIEW;fitGameFrame();if(mapOpen){fitMap();drawMap();}
   if(!app)return;
   if(!cam||!room||!hero||(was.w===VIEW.w&&was.h===VIEW.h))return;
-  cam=makeCamera();game.camera=LENS;
+  cam=makeCamera();game.camera=PICTURE;
   if(viewLock)setLock({...viewLock[2],blend:0});
   cam.snap(hero.body);
 }
@@ -347,8 +358,8 @@ function notify(label,title,text,duration=4.5,weight=1,who=null,rest=false){
 const CHAIN=.6,CUT_SOUND={down:'swing',rise:'swing-rise',thrust:'swing-thrust',air:'swing-air'};
 let cutStep=0,cutAge=9,cutAir=false,dashAge=9,lastCut='';           // (ages in played seconds: the record's clock stands still in the duel: Codex)
 /** The light goes with the blade as it is drawn: turning about, the body takes three ticks longer than the keys (Codex). */
-/** What a cut meets, px from the middle of the body: 39 ahead, 9 behind, 26 down and (v5.1, the keeper is taller) 34 up. */
-const inCut=(dx,dy)=>Math.abs(dx)<39&&dy>-34&&dy<26&&dx*hero.facing>-9;
+/** What a cut meets, px from the middle of the body: 39 ahead, 9 behind, 26 up and down (v5.2: the rooms have grown to the keeper, and the reach over them is again what it was). */
+const inCut=(dx,dy)=>Math.abs(dx)<39&&dy>-26&&dy<26&&dx*hero.facing>-9;
 function followCut(){followFx(explorer.x,explorer.y,explorer.R.pose.turn<0);}
 function resetCuts(){dropCutFx();cutStep=0;cutAge=9;dashAge=9;setCut('down');}
 function nextCut(){
@@ -516,7 +527,7 @@ function runTruth(dt,input){
   IDLE.update();world.update(dt);hero.update(dt,IDLE);
   attack=Math.max(0,attack-dt);
   if(T.swing){T.swing=false;spawnFx('rise',hero.body.x+5,hero.body.y+18,hero.facing<0);}   // (in the tick the arm begins, whichever way the answer was given: Codex)
-  explorer.update(dt,hero.anim);poseExplorer(attack,false,time+T.total,dt,false);followCut();living.update(dt,hero.body,hero.vx,0,cam);
+  explorer.update(dt,hero.anim);poseExplorer(attack,false,time+T.total,dt,false);followCut();living.update(dt,hero.body,hero.vx,0,PICTURE);
   for(let i=0;i<lampAge.length;i++)lampAge[i]+=dt;
   if(wakeAge>=0)wakeAge+=dt;
   if(T.to){
@@ -659,8 +670,8 @@ function drawTruth(r,t){
   if(T.called>=0&&!T.lightsOn){
     // the light the keeper raises: from the blade to the heart of the rose window in .9 s, a bright head and a tail of
     // gold grains behind it (Gemini: a small ring of dashes read as a spinner)
-    const k=Math.min(1,(q-T.called)/.9),e=k*k*(3-2*k),cx=Math.floor(r.camera.x),cy=Math.floor(r.camera.y);
-    const x0=hero.body.x+13,y0=hero.body.y-8,x1=500+cx-Math.floor(cx*.72),y1=137+cy-Math.floor(cy*.72),x=Math.round(x0+(x1-x0)*e),y=Math.round(y0+(y1-y0)*e);
+    const k=Math.min(1,(q-T.called)/.9),e=k*k*(3-2*k),
+      x0=hero.body.x+13,y0=hero.body.y-8,x1=500+drift(r.camera.x,.72),y1=137+drift(r.camera.y,.72),x=Math.round(x0+(x1-x0)*e),y=Math.round(y0+(y1-y0)*e);
     r.fx.style(FX_RING);r.fx.rect(x-1,y-1,3,3,0xfffbe8,1);r.fx.rect(x-2,y,5,1,0xffe6ad,.9);r.fx.rect(x,y-2,1,5,0xffe6ad,.9);
     for(let j=1;j<8;j++){const p=Math.max(0,e-j*.035),w=j<3?2:1;r.fx.rect(Math.round(x0+(x1-x0)*p)+(j%2?1:-1),Math.round(y0+(y1-y0)*p)+(j%3-1),w,w,j%2?0xffe6ad:0xfff4c2,.85-j*.09);}
   }
@@ -886,7 +897,7 @@ function leaveMeet(parried,quiet=false){
 function runFinale(dt){
   const f=finale;f.t+=dt;ticks++;
   IDLE.update();world.update(dt);hero.update(dt,IDLE);
-  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,cam);
+  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,PICTURE);
   for(let i=0;i<lampAge.length;i++)lampAge[i]+=dt;
   if(wakeAge>=0)wakeAge+=dt;
   while(f.next<LAMP_TOTAL&&f.t>=f.next*.12){const a=f.next*2.4;f.sparks.push({x:f.x+Math.cos(a)*170,y:f.y+Math.sin(a)*110-10,n:f.next});f.next++;}
@@ -1151,7 +1162,7 @@ function loadRoom(id,from=null,position=null){
   hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.facing=hero.facing;hero.anim.grounded=hero.body.onGround;
   resetExplorer(hero.body.x+5,hero.body.y+18,hero.facing);
   viewLock=null;cam=makeCamera();cam.snap(hero.body);
-  game.camera=LENS;
+  game.camera=PICTURE;
   // The long night: the room is as dark as its lanterns leave it. The bronze and the wall sconces are baked burning,
   // and a switch on their px puts each one out or lights it again without baking the room twice.
   // The far road: home is in its morning; a far garden is dark until its lighthouse burns again.
@@ -1443,7 +1454,7 @@ const DUSK={wake:2.2,step:.55,end:6.4};                              // s: how l
 function runDusk(dt){
   const f=finale;f.t+=dt;ticks++;
   IDLE.update();world.update(dt);hero.update(dt,IDLE);
-  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,cam);
+  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,PICTURE);
   if(wakeAge>=0)wakeAge+=dt;for(let i=0;i<lampAge.length;i++)if(lampLit[i])lampAge[i]+=dt;
   const step=f.t<DUSK.wake?0:Math.min(6,1+Math.floor((f.t-DUSK.wake)/DUSK.step));
   if(step!==f.step){
@@ -1604,7 +1615,7 @@ function simulate(dt,input){
     for(const d of room.doors)if(lingers(d)&&(d.side==='up'?Math.abs(d.x-bx)<72&&by-d.y<150:Math.abs(d.x-bx)<150&&by>FLOOR-60)){drawnBack.add(d.to);audio.play('dark-hold');}
     living.gate(free,true);
   }
-  living.update(dt,hero.body,hero.vx,hero.vy,cam);
+  living.update(dt,hero.body,hero.vx,hero.vy,PICTURE);
   for(let i=0;i<lampAge.length;i++)if(!night||lampLit[i])lampAge[i]+=dt;
   // A grounded point becomes a near-bank rescue only when the entire body is on a broad ledge.
   if(hero.grounded&&hurt<=0){
@@ -1982,6 +1993,7 @@ function seedTick(dt){
 function render(r){
   fitScale();
   if(!hero)return;
+  const out=r;roomPx();r=lens(r);                                       // (what follows is laid out in units, and lands on the px of the picture)
   const t=r.time,b=r.batch;
   if(night)for(let i=0;i<art.lamps.length;i++){
     if(lampBase){const L=art.lamps[i],B=lampBase[i];L.radius=lampK<1?Math.max(26,B[0]*lampK):B[0];L.intensity=B[1]*lampK;}   // (the duel: the art bot's 92 to 26 px)
@@ -2032,7 +2044,7 @@ function render(r){
     const sh=shades[i];if(vision&&vision.m===sh.m)continue;
     const cast=sh.def.cast,ph=(t+i*1.3)%4;
     for(let j=0;j<cast.length;j++){
-      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',gone=!walk?0:ph<1.6?ph*WALK:ph<2?1.6*WALK:ph<3.6?(3.6-ph)*WALK:0,back=walk&&ph>=1.8&&ph<3.8,x=c[1]+Math.floor(gone);   // (there, a breath, and back: it turns round first)
+      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',gone=!walk?0:ph<1.6?ph*WALK:ph<2?1.6*WALK:ph<3.6?(3.6-ph)*WALK:0,back=walk&&ph>=1.8&&ph<3.8,x=c[1]+Math.floor(gone*S)/S;   // (there, a breath, and back: it turns round first)
       drawShade(r,c[0],x,c[2],t,far?.14:.2*shadeVis(x,c[2]-14),walk?back:x>sh.m.x,c[3]==='raise'?armUp(ph,0,1.6):0,far,false,walk&&(ph<1.6||ph>=2&&ph<3.6)?(back?1.6*WALK*2-gone:gone):null);
     }
   }
@@ -2040,7 +2052,7 @@ function render(r){
     // the vision itself: it comes in .4 s and goes in .6; a raised arm goes up at half a second and is held; a walker takes its few steps
     const v=vision,q=v.t,k=q<VISION_IN?q/VISION_IN:q>VISION_SECONDS-VISION_OUT?Math.max(0,(VISION_SECONDS-q)/VISION_OUT):1,cast=v.def.cast,hx=hero.body.x+5;
     for(let j=0;j<cast.length;j++){
-      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',x=c[1]+(walk?Math.floor(Math.max(0,q-.2)*WALK):0);
+      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',x=c[1]+(walk?Math.floor(Math.max(0,q-.2)*WALK*S)/S:0);
       drawShade(r,c[0],x,c[2],t,(far?.38:.72)*k*(!far&&Math.abs(x-hx)<14?.6:1),!walk&&x>v.m.x,c[3]==='raise'?armUp(q,.4,2.7):0,far,v.ember,walk&&q>=.2?x-c[1]:null);
     }
     const far0=cast[0][4]==='far';
@@ -2102,11 +2114,11 @@ function render(r){
   living.draw(r,1);living.sync(r);
   if(scrap&&scrap.room===currentRoom&&asleep&&!save.ended)drawScrap(r,scrap,t);   // (until the dawn; after the front grass: the art bot)
   if(far&&story.choice==='open'&&darkTarget>0)drawColdDrift(r,t);
-  drawFx(r,LENS.x,LENS.y,inSolid);
+  drawFx(out,PICTURE.x,PICTURE.y,inSolid);
   const moteColor=room.theme==='depths'?COLORS.spore:0x9cc7a0;
   for(const m of motes){
-    const x=Math.round((m.x+t*m.speed*.35)%room.width)+LENS.x-Math.floor(LENS.x*m.parallax);
-    const y=Math.round(m.y+Math.sin(t*.6+m.phase)*5)+LENS.y-Math.floor(LENS.y*m.parallax);
+    const x=(m.x+t*m.speed*.35)%room.width+drift(LENS.x,m.parallax);
+    const y=m.y+Math.sin(t*.6+m.phase)*5+drift(LENS.y,m.parallax);
     r.fx.style(MOTE_FX[m.tier]);r.fx.rect(x,y,2,2,moteColor,.08+Math.max(0,Math.sin(t+m.phase))*.25);
   }
   r.fx.style(FX_WATER);
@@ -2116,7 +2128,7 @@ function render(r){
   }
   if(chase)drawDark(r,chase,hero.body.x+5,hero.body.y+7,t,LENS.y);
   r.fx.style(FX_TOP);
-  for(const p of particles)r.fx.rect(Math.round(p.x),Math.round(p.y),p.size,p.size,p.color,Math.min(1,p.life*2));
+  for(const p of particles)r.fx.rect(p.x,p.y,p.size,p.size,p.color,Math.min(1,p.life*2));
 }
 /** How he stands now (the art bot): kneeling by the beacon as the cloak falls, rising, then by the answer. */
 let ianTest=null;                                                    // (tests: how he stands, set from outside)
@@ -2129,7 +2141,7 @@ function ianPose(){
 }
 function drawUi(ui){
   if(hero&&room.gateHint&&!can(save,'dash')&&hero.body.x>170&&hero.body.x<344){
-    font.draw(ui,'A WINDLESS CROSSING',VIEW.w>>1,Math.min(241,VIEW.h-8),{font:FONT_TINY,color:0xc8c9a2,align:'center',shadow:0x0a2225});
+    font.draw(ui,'A WINDLESS CROSSING',Math.round(VIEW.w*S/2),Math.round(Math.min(241,VIEW.h-8)*S),{font:FONT_TINY,color:0xc8c9a2,align:'center',shadow:0x0a2225});
   }
 }
 const garden=(sceneApp)=>{
@@ -2728,7 +2740,7 @@ function syncSound(){
 }
 
 try{
-  app=await createApp({canvas:$('view'),width:480,height:270,seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal'],extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
+  app=await createApp({canvas:$('view'),width:PX[0],height:PX[1],seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal'],extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
   // Analytic lighting carries this game's look; the compact tier avoids compiling
   // unused radiance-cascade variants during room transitions on Windows ANGLE.
   app.input.setKeys(engineKeys(binds));syncKeyText();

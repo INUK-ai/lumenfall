@@ -6,12 +6,8 @@ import { CREATURES, betweenMap, mapRuns, narrowRuns } from '../sprites.js';
 import { RAMPS, drawEnemy, drawIan, drawShade, shadeHeight } from '../art.js';
 import { drawBellFight } from '../bell-art.js';
 import { BELL, createBell, ringingShard, stepBell, stompBeside, stompOn } from '../bell.js';
+import { S, pen } from './pen.mjs';                                  // (v5.2: rects in px of the picture, four thirds to a unit)
 
-/** A renderer that only writes down the rects it is given. */
-function pen(){
-  const rects=[],none=()=>{},take=(x,y,w,h,c)=>{for(const v of [x,y,w,h])assert.ok(Number.isInteger(v),`off the grid: ${[x,y,w,h]}`);if(w>0&&h>0)rects.push([x,y,w,h,c]);};
-  return {rects,batch:{style:none,rect:take},fx:{style:none,rect:none,star:none,ring:none,ellipse:none},addLight:none,camera:{x:0,y:0}};
-}
 const rows=runs=>{const m=new Map();for(let k=0;k<runs.length;k+=4){const y=runs[k+1];if(!m.has(y))m.set(y,new Set());for(let i=0;i<runs[k+2];i++)m.get(y).add(runs[k]+i);}return m;};
 
 test('every figure of mist stands, walks and raises a hand on the ground, in the tones of the mist',()=>{
@@ -36,15 +32,15 @@ test('a figure that walks keeps the foot that is down where it is',()=>{
   }
 });
 test('drawn in a room: a vision, one that lingers, one of that night, one far off',()=>{
-  for(const [flip,lift,far,ember,walked] of [[false,0,false,false,null],[true,1,false,false,null],[false,.5,true,false,null],[true,0,false,true,null],[false,0,false,false,7.6]]){const r=pen();const n=[];r.fx.rect=(...a)=>{for(const v of a.slice(0,4))assert.ok(Number.isInteger(v));n.push(a);};drawShade(r,'mir',200.4,254,3.3,.7,flip,lift,far,ember,walked);assert.ok(n.length>40);}
-  assert.equal(shadeHeight('sera'),heightOf('sera'));
+  for(const [flip,lift,far,ember,walked] of [[false,0,false,false,null],[true,1,false,false,null],[false,.5,true,false,null],[true,0,false,true,null],[false,0,false,false,7.6]]){const r=pen();drawShade(r,'mir',200.4,254,3.3,.7,flip,lift,far,ember,walked);assert.ok(r.marks.length>40);}
+  assert.equal(shadeHeight('sera')*S,heightOf('sera'));
 });
 const foe=(kind,more)=>({kind,x:300,y:272,hp:3,face:1,state:'walk',timer:0,phase:0,flash:0,vx:0,vy:0,fly:kind==='moth',...more});
 test('a beetle walks by the ground it covers',()=>{
   for(const kind of ['ground','shell'])for(const face of [1,-1]){
     const e=foe(kind,{face});let last=null;
     for(let k=0;k<40;k++){
-      const r=pen();drawEnemy(r,e,5+k/60);const feet=new Set();for(const [x,y,w,h] of r.rects)if(y+h===272&&y===271)for(let i=0;i<w;i++)feet.add(x+i);
+      const r=pen();drawEnemy(r,e,5+k/60);const feet=new Set();for(const [x,y,w,h] of r.rects)if(y+h===363&&y===362)for(let i=0;i<w;i++)feet.add(x+i);
       assert.ok(feet.size>=2,'it stands on something');if(last)assert.ok([...feet].some(v=>last.has(v)),`${kind} slid at step ${k}`);last=feet;e.x+=face;
     }
   }
@@ -60,10 +56,10 @@ test('what turns round passes through a narrow drawing',()=>{
   const full=width(1);e.face=-1;assert.ok(width(1+1/60)<full*.75);assert.ok(width(1+4/60)<full*.75);assert.ok(width(1.2)>=full*.9);
 });
 test('he is thrown in one tick and is seen to go there in ten',()=>{
-  const d={x:300,y:150,layer:0,leg:'charge',phase:'fight',move:'m1',face:1,flash:0,timer:.2,R:{fold:.5,m2:[.4,.4]}},mid=t=>{const r=pen();drawIan(r,d,t,{});return r.rects.find(q=>q[4]===0xffe6ad&&q[2]===1&&q[3]===2)[0]+1;};   // (his eye: it is that the rules move)
+  const d={x:300,y:150,layer:0,leg:'charge',phase:'fight',move:'m1',face:1,flash:0,timer:.2,R:{fold:.5,m2:[.4,.4]}},mid=t=>{const r=pen();drawIan(r,d,t,{});return r.rects.find(q=>q[4]===0xffe6ad&&q[2]===2&&q[3]===3)[0]+2;};   // (his eye: it is that the rules move)
   let was=mid(4);d.x+=36;d.y-=8;d.flash=.12;let most=0;
   for(let k=1;k<14;k++){const x=mid(4+k/60);most=Math.max(most,Math.abs(x-was));was=x;d.flash=Math.max(0,d.flash-1/60);}
-  assert.ok(most<=13,`${most} px in one tick`);assert.equal(Math.round(was),336);
+  assert.ok(most<=13*S,`${most} px in one tick`);assert.equal(Math.round(was),336*S);
 });
 test('the bell comes from each pose to the next, on whole px, and the fight is not told',()=>{
   const far={x:470,y:272,facing:1,cut:-1,dodge:true,safe:true},modes=new Set(),BRONZE=RAMPS.TOLL;let drawn=0;
@@ -73,8 +69,8 @@ test('the bell comes from each pose to the next, on whole px, and the fight is n
       act(d);stepBell(d,1/60,far);modes.add(d.mode);
       const keep=JSON.stringify({...d,rng:0}),r=pen();drawBellFight(r,d,k/60,{});assert.equal(JSON.stringify({...d,rng:0}),keep,'drawing changes nothing of the fight');
       // the body: everything as bronze as it is (the roots, marks and shards are of other colours)
-      const B=r.rects.filter(q=>BRONZE.includes(q[4])&&q[3]<=2&&Math.abs(q[0]-d.x)<60&&q[1]>150);if(!B.length)continue;drawn++;
-      const y0=Math.min(...B.map(q=>q[1]));if(was!==null&&!d.rings.length)assert.ok(Math.abs(y0-was)<=9,`${mode} to ${d.mode}: its top moved ${y0-was} px in one tick`);was=d.rings.length?null:y0;mode=d.mode;
+      const B=r.rects.filter(q=>BRONZE.includes(q[4])&&q[3]<=2&&Math.abs(q[0]-d.x*S)<60*S&&q[1]>150*S);if(!B.length)continue;drawn++;
+      const y0=Math.min(...B.map(q=>q[1]));if(was!==null&&!d.rings.length)assert.ok(Math.abs(y0-was)<=9*S,`${mode} to ${d.mode}: its top moved ${y0-was} px in one tick`);was=d.rings.length?null:y0;mode=d.mode;
     }
   };
   run(createBell({seed:3}),d=>{const s=ringingShard(d);if(s&&d.mode==='rest')stompBeside(d,s.x);if(d.mode==='open'&&d.timer<BELL.open-1)stompOn(d,d.x+d.side*BELL.lean,150,260);if(d.stage>0)d.mode='won';});

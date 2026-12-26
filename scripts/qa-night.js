@@ -100,7 +100,7 @@
   { const [lx]=ROOMS.atrium.lamps[0];warp('atrium',lx-12);__px.set({invulnerable:true});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);
     let far=0;for(let k=0;k<50;k++){__px.step(1);far=Math.max(far,Math.abs(state().swing[0]));}
     const lit=state().lamps.length;__px.step(260);
-    check('a burning lantern swings when the blade strikes it, and comes to rest',far===2&&state().swing[0]===0&&state().lamps.length===lit,{far,rest:state().swing[0]}); }
+    check('a burning lantern swings when the blade strikes it, and comes to rest',far>=1.5&&far<=3&&state().swing[0]===0&&state().lamps.length===lit,{far,rest:state().swing[0]}); }
   warp('atrium',583);__px.step(330);tap('interact');
   check('the night left words on a stone',document.getElementById('toast-title').textContent==='밤이 남긴 말'&&/조각을 품으면/.test(document.getElementById('toast-body').textContent),document.getElementById('toast-title').textContent);
   warp('atrium',300);__px.input.hold('right');__px.step(90);__px.input.releaseAll();

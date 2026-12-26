@@ -13,19 +13,19 @@ export const F={
   begin(){__px.pause(true);for(const k of Object.keys(localStorage))if(k.startsWith('lumenfall.qa.'))localStorage.removeItem(k);__lumen.forgetStory();$('confirm-restart').click();__px.step(3);return 1;},
   /** The frame, the canvas, the words and the buttons at this window size. */
   size(){
-    const w=innerWidth,h=innerHeight,a=w/h,f=frame(),v=V(),name=`${w}x${h}`,c=$('view'),dpr=devicePixelRatio;
+    const w=innerWidth,h=innerHeight,a=w/h,f=frame(),v=V(),name=`${w}x${h}`,c=$('view'),dpr=devicePixelRatio,U=v.scale*4/3;   // (v5.2: screen px to a unit of the room; v.scale: to an art px, 640 of them across)
     const full=a>=1.6&&a<=480/216+.001;
     check(`${name}: ${full?'the picture covers the whole window':'one side of the window is filled, the rest is two even bars or the room of the thumbs'}`,
       full?Math.abs(f.width-w)<1&&Math.abs(f.height-h)<1&&f.x<1&&f.y<1:(Math.abs(f.width-w)<1||Math.abs(f.height-h)<1)&&f.x>=0&&f.y>=0&&f.right<=w+1&&f.bottom<=h+1,{f:[f.x,f.y,f.width,f.height].map(n=>+n.toFixed(1))});
-    check(`${name}: what is seen is 426 to 480 by 216 to 270, and the canvas is drawn at its scale`,v.w>=426&&v.w<=480&&v.h>=216&&v.h<=270&&Math.abs(c.width/480-v.scale)<.01&&Math.abs(v.w*v.scale/dpr-f.width)<=v.scale/dpr+1&&Math.abs(v.h*v.scale/dpr-f.height)<=v.scale/dpr+1,{v,canvas:[c.width,c.height]});
-    if([[1280,720],[1920,945],[1920,1080],[2560,1305],[2560,1440]].some(([p,q])=>p===w&&q===h))check(`${name}: (v4.0.1) every art px is a whole number of screen px`,Number.isInteger(v.scale)&&c.width===480*v.scale,{scale:v.scale,canvas:c.width});
+    check(`${name}: what is seen is 420 to 480 by 216 to 270, and the canvas is drawn at its scale`,v.w>=420&&v.w<=480&&v.h>=216&&v.h<=270&&Math.abs(c.width/640-v.scale)<.01&&Math.abs(v.w*U/dpr-f.width)<=U/dpr+1&&Math.abs(v.h*U/dpr-f.height)<=U/dpr+1,{v,canvas:[c.width,c.height]});
+    if([[1280,720],[1920,945],[1920,1080],[2560,1305],[2560,1440]].some(([p,q])=>p===w&&q===h))check(`${name}: (v4.0.1) every art px is a whole number of screen px`,Number.isInteger(v.scale)&&c.width===640*v.scale,{scale:v.scale,canvas:c.width});
     check(`${name}: the page does not scroll`,document.documentElement.scrollHeight<=h&&document.documentElement.scrollWidth<=w,[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
     quiet();warp('atrium',390);quiet();
     const hit=id=>{const r=rect($(id)),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&$(id).contains(e);};
     const ids=['sound','fullscreen','pause-button','map-button','journal-button'];
     check(`${name}: sound, full screen, rest, map and chronicle can each be pressed`,ids.every(hit),ids.filter(i=>!hit(i)));
     const p=rect($('prompt')),feet=at(S().x,272)[1],fr=frame();
-    check(`${name}: the prompt is up, inside the frame, and under the keeper's face`,!$('prompt').hidden&&p.left>=fr.left&&p.right<=fr.right+1&&p.bottom<=fr.bottom+1&&p.top>=feet-9*v.scale/dpr,{prompt:[p.top,p.bottom].map(Math.round),feet:Math.round(feet),bottom:Math.round(fr.bottom)});
+    check(`${name}: the prompt is up, inside the frame, and under the keeper's face`,!$('prompt').hidden&&p.left>=fr.left&&p.right<=fr.right+1&&p.bottom<=fr.bottom+1&&p.top>=feet-9*U/dpr,{prompt:[p.top,p.bottom].map(Math.round),feet:Math.round(feet),bottom:Math.round(fr.bottom)});
     const hud=rect(document.querySelector('.hud-right')),tools=rect($('frame-tools')),hearts=rect($('hearts'));
     check(`${name}: the icons are under the hearts and nothing of the HUD leaves the frame`,tools.top>=hearts.bottom-2&&tools.left>=fr.left&&tools.right<hud.left&&hud.right<=fr.right+1,{tools:[tools.left,tools.top,tools.right],hearts:hearts.bottom,hud:[hud.left,hud.right]});
     $('pause-button').click();__px.step(2);

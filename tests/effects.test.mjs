@@ -4,6 +4,7 @@ import { createFrame, clearFrame, createFx } from '../pixelfx/core/index.js';
 import * as heal from '../pixelfx/fx/holy/heal.js';
 import { makeFx, KEEPER } from '../effects.js';
 import { POSES } from '../keeper-art.js';
+import { S } from '../grow.js';
 
 // Opaque px an effect paints at t seconds over the upper body (14 to 36 px above the feet, across 24 px), where pixelfx's
 // own 24 x 38 stand-in would stand and above the petals that bloom round the feet.
@@ -38,13 +39,13 @@ test('every effect that wraps a character is given the keeper',()=>{
 test('no cut paints its blade of light past what a cut can reach, and each begins with a shape of its own',async()=>{
   const cuts=await import('../cuts.js'),shapes=[];
   for(const kind of ['down','rise','thrust','air']){
-    const f=createFrame(140,120),fx=createFx(cuts[kind],{...cuts[kind].meta.options,x:50,y:80,flip:false,seed:3});let ahead=0,behind=0,up=0,most=0;const seen=new Set();
+    const W=190,H=160,f=createFrame(W,H),fx=createFx(cuts[kind],{...cuts[kind].meta.options,x:70,y:110,flip:false,seed:3});let ahead=0,behind=0,up=0,most=0;const seen=new Set();
     for(let i=0;i<9;i++){                                              // up to .15 s: later there are only shavings and sparks in flight
       fx.update(1/60);clearFrame(f);fx.draw(f,'front');let n=0;
-      for(let y=0;y<120;y++)for(let x=0;x<140;x++)if((f.color[y*140+x]>>>24)>200){n++;if(i<7){ahead=Math.max(ahead,x-50);behind=Math.max(behind,50-x);up=Math.max(up,80-9-y);}if(i<4)seen.add((x>>3)+','+(y>>3));}
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((f.color[y*W+x]>>>24)>200){n++;if(i<7){ahead=Math.max(ahead,(x-70)/S);behind=Math.max(behind,(70-x)/S);up=Math.max(up,(110-y)/S-9);}if(i<4)seen.add((x>>3)+','+(y>>3));}
       most=Math.max(most,n);
     }
-    assert.ok(ahead>=28&&ahead<=42&&behind<=13&&up<=36,`${kind} reaches ${ahead} px, ${behind} behind, ${up} up`);assert.ok(most>40,`${kind}: ${most} px`);shapes.push(seen);
+    assert.ok(ahead>=28&&ahead<=42&&behind<=13&&up<=28,`${kind} reaches ${ahead} units, ${behind} behind, ${up} up`);assert.ok(most>40,`${kind}: ${most} px`);shapes.push(seen);
     for(let i=0;i<60;i++)fx.update(1/60);assert.ok(fx.done(),kind+' ends');
   }
   for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const both=[...shapes[a]].filter(k=>shapes[b].has(k)).length,all=new Set([...shapes[a],...shapes[b]]).size;assert.ok(both/all<.75,`cuts ${a} and ${b} look alike: ${both}/${all}`);}

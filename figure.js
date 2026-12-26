@@ -1,9 +1,12 @@
 // What the people of the garden are drawn with (v4.3, out of keeper.js): a little frame of ink numbers, blocks of two px and
 // more laid into it over a rig's joints, and the frame laid down row by row. No outline anywhere: see docs/decisions/0032.
-/** @param {number} W @param {number} H the frame's size @param {number} OX @param {number} OY where the root (the feet) is in it */
-export function createFigure(W,H,OX,OY){
+import { RX, RY } from './grow.js';
+/** @param {number} W @param {number} H the frame's size @param {number} OX @param {number} OY where the root (the feet) is in it @param {number} k px of the picture to one of the numbers the figure is laid out in (v5.2) */
+export function createFigure(W,H,OX,OY,k=1){
+  W=Math.round(W*k);H=Math.round(H*k);OX=Math.round(OX*k);OY=Math.round(OY*k);
   const G=new Uint8Array(W*H),BOX=new Float64Array(4);
-  const put=(x,y,w,h,c)=>{const x1=Math.min(W,x+OX+w),y1=Math.min(H,y+OY+h);for(let j=Math.max(0,y+OY);j<y1;j++)for(let i=Math.max(0,x+OX);i<x1;i++)G[j*W+i]=c;};
+  const fill=(x,y,w,h,c)=>{const x1=Math.min(W,x+OX+w),y1=Math.min(H,y+OY+h);for(let j=Math.max(0,y+OY);j<y1;j++)for(let i=Math.max(0,x+OX);i<x1;i++)G[j*W+i]=c;};
+  const put=(x,y,w,h,c)=>{const a=Math.round(x*k),b=Math.round(y*k);fill(a,b,Math.max(1,Math.round((x+w)*k)-a),Math.max(1,Math.round((y+h)*k)-b),c);};
   /** A limb `th` px thick from (x0, y0) to (x1, y1). */
   function limb(x0,y0,x1,y1,c,th=2){
     const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));
@@ -20,7 +23,7 @@ export function createFigure(W,H,OX,OY){
   }
   /** Lay the frame down with its root at (x, y). `ink`: a colour for each number; `own`: the number drawn in style `glow` instead. */
   function emit(b,style,x,y,ink,own=-1,glow=null){
-    const X=x-OX,Y=y-OY;let x0=W,y0=H,x1=0,y1=0;b.style(style);
+    b=b.raw||b;const X=RX(x)-OX,Y=RY(y)-OY;let x0=W,y0=H,x1=0,y1=0;b.style(style);
     for(let j=0;j<H;j++)for(let i=0;i<W;){
       const c=G[j*W+i];let n=1;while(i+n<W&&G[j*W+i+n]===c)n++;
       if(c&&c!==own)b.rect(X+i,Y+j,n,1,ink[c]);
@@ -30,5 +33,5 @@ export function createFigure(W,H,OX,OY){
     if(glow){b.style(glow);for(let i=0;i<G.length;i++)if(G[i]===own)b.rect(X+i%W,Y+(i/W|0),1,1,ink[own]);}
     BOX[0]=X+x0;BOX[1]=Y+y0;BOX[2]=x1-x0;BOX[3]=y1-y0;
   }
-  return {G,BOX,put,limb,arm,emit,clear:()=>G.fill(0)};
+  return {G,BOX,W,H,OX,OY,fill,put,limb,arm,emit,clear:()=>G.fill(0)};
 }
