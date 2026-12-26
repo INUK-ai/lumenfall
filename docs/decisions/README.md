@@ -72,6 +72,7 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D24 | 달리기와 대시에 무게를 싣는다(v4.9) | [0040](0040-weight-in-the-run-and-the-dash.md) |
 | D25 | 여정은 하나다: 낮, 밤, 아침, 귀향(v5.0) | [0041](0041-one-journey.md) |
 | D26 | 작은 것들도 모두 같은 알갱이로 그린다(v5.0) | [0042](0042-small-things-in-the-same-grain.md) |
+| D27 | 인물은 원화를 그대로 도트로 바꾼다(v5.1) | [0043](0043-people-out-of-the-concept-art.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 

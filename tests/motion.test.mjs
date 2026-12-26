@@ -14,19 +14,20 @@ function pen(){
 }
 const rows=runs=>{const m=new Map();for(let k=0;k<runs.length;k+=4){const y=runs[k+1];if(!m.has(y))m.set(y,new Set());for(let i=0;i<runs[k+2];i++)m.get(y).add(runs[k]+i);}return m;};
 
-test('every figure of mist stands, walks and raises a hand on the ground, in the four tones of the mist',()=>{
+test('every figure of mist stands, walks and raises a hand on the ground, in the tones of the mist',()=>{
   assert.equal(FOLK.length,10);
   for(const who of FOLK){
-    const F=folk(who);assert.equal(F.walk.length,F.steps);assert.equal(F.lift.length,LIFTS+1);
+    const F=folk(who);assert.equal(F.walk.length,F.steps||1);assert.equal(F.lift.length,LIFTS+1);
     for(const f of [...F.stand,...F.walk,...F.lift]){
-      const m=rows(f),ys=[...m.keys()];assert.equal(Math.max(...ys),-1,`${who}: its feet are on the ground`);
+      const m=rows(f),ys=[...m.keys()];assert.ok(Math.max(...ys)>=-2&&Math.max(...ys)<=-1,`${who}: its feet are on the ground`);
       assert.ok(Math.min(...ys)<=-F.H+3&&Math.min(...ys)>=-F.H-12,`${who}: ${Math.min(...ys)} for ${F.H}`);
       for(let k=3;k<f.length;k+=4)assert.ok(MIST.includes(f[k]));
     }
+    if(!F.hand)continue;                                              // (who never raises one in the memories)
     const first=rows(F.lift[0]),up=rows(F.lift[LIFTS]);assert.ok(up.get(F.hand[1])?.has(F.hand[0])||up.get(F.hand[1])?.has(F.hand[0]-1)||up.get(F.hand[1]+1)?.has(F.hand[0]),`${who}: the hand is where it is said to be`);
-    assert.ok(F.hand[1]<-F.H*.8,'over its shoulder');assert.ok(first.size>0);
+    assert.ok(F.hand[1]<-F.H*.75,'over its shoulder');assert.ok(first.size>0);
   }
-  assert.ok(heightOf('child')<heightOf('elder'));for(const who of ['sera','mir','orin','taren'])assert.ok(heightOf(who)>26,'the keepers are taller than the one who plays');
+  assert.ok(heightOf('child')<heightOf('elder'));for(const who of ['sera','mir','orin','taren'])assert.ok(heightOf(who)>=42,'the keepers are no smaller than the one who plays');
 });
 test('a figure that walks keeps the foot that is down where it is',()=>{
   for(const who of ['mir','worker','child','orin'])for(let x=0;x<40;x++){

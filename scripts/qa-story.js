@@ -79,7 +79,7 @@
   const book=[...document.querySelectorAll('#journal-list .journal-entry')];book[0].focus();const page0=$('journal-page').textContent;
   const seraEntry=book.find(b=>b.textContent==='세라');seraEntry.focus();
   const face=document.querySelector('#journal-page .portrait canvas'),page1=$('journal-page').textContent;
-  check('the chronicle keeps what the echo said under the memory, gives the keeper a face and her words, and counts the echoes at rest',page0.includes(ST.REMARKS['atrium:a'])&&!!face&&face.width===24&&face.height===20&&page1.includes(ST.CLOSING.atrium)&&page1.includes(ST.REMARKS['atrium:b'])&&!document.querySelector('#journal-page .portrait.gold')&&/쉬게 된 잔상 1 \/ 7/.test($('journal-foot').textContent),{page0,face:!!face,page1,foot:$('journal-foot').textContent});
+  check('the chronicle keeps what the echo said under the memory, gives the keeper a face and her words, and counts the echoes at rest',page0.includes(ST.REMARKS['atrium:a'])&&!!face&&face.width===56&&face.height===56&&page1.includes(ST.CLOSING.atrium)&&page1.includes(ST.REMARKS['atrium:b'])&&!document.querySelector('#journal-page .portrait.gold')&&/쉬게 된 잔상 1 \/ 7/.test($('journal-foot').textContent),{page0,face:!!face,page1,foot:$('journal-foot').textContent});
   tap('journal');
   __lumen.setStory({memories:['atrium:a','atrium:b'],heard:['atrium:a','atrium:b'],met:['sera']});__px.step(2);
 

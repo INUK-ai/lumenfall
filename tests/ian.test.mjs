@@ -20,10 +20,11 @@ test('Ian comes out of the cloak on one knee and rises, whatever he did there be
   assert.ok(again.every((h,i)=>Math.abs(h-first[i])<=1),`${again} / ${first}`);   // (1 px: his breath)
   assert.ok(first.at(-1)-first[0]>=4,`rises: ${first[0]} -> ${first.at(-1)}`);
 });
-test('Ian: no pose jumps to the next, and he is seen anew already as he is',()=>{
-  const s=stub();let last=null;
-  for(const pose of [{k:'stand'},{k:'sit'},{k:'stand'},{k:'shield',spark:true},{k:'shield'},{k:'stand'},{k:'sit'}])for(const b of hold(s,476,pose,60)){
-    if(last)assert.ok(Math.max(...[0,1].map(i=>Math.abs(b[i]-last[i])),Math.abs(b[0]+b[2]-last[0]-last[2]))<=4,`${pose.k}: ${last} -> ${b}`);last=b;}
+test('Ian: from one way of standing to another in a few drawings, each held, always on his feet, and seen anew already as he is',()=>{
+  const s=stub();let last=null,held=99;
+  for(const pose of [{k:'stand'},{k:'sit'},{k:'stand'},{k:'shield',spark:true},{k:'shield'},{k:'stand'},{k:'look'}])for(const b of hold(s,476,pose,60)){
+    assert.equal(b[1]+b[3],272,`${pose.k}: on the floor`);assert.ok(b[2]<=42&&b[3]>=28&&b[3]<=44,`${pose.k}: ${b}`);
+    if(last&&Math.abs(b[3]-last[3])>1){assert.ok(held>=3,`${pose.k}: a drawing of ${held} ticks`);held=0;}held++;last=b;}
   for(const k of ['sit','look','stand']){T+=5;const h=hold(s,476,{k},40).map(b=>b[3]);assert.ok(Math.max(...h)-Math.min(...h)<=1,`${k}: ${h}`);}
 });
 test('Ian: the firelit edge of the cloak goes with the spark',()=>{

@@ -25,7 +25,7 @@ const git = (a, cwd = root) => execFileSync('git', a, { cwd, encoding: 'utf8', s
 const DENY = [/^scripts\/archive\.mjs$/, /^scripts\/retired-/, /^shots\//, /^\.archive\//, /^dist\//, /^\.publish-private\.txt$/, /^\.t0$/, /\.log$/];
 /** What may be exported: the pages and what they load, the notices, the docs and tests, and the scripts by name. */
 const ALLOW = [...PAGES, ...SITE_FILES, ...RUNTIME, 'package.json', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'VERSIONS.md', 'server.mjs', '.gitignore',
-  'docs', 'tests', 'scripts/build.mjs', 'scripts/publish.mjs', 'scripts/privacy-scan.mjs', 'scripts/fonts.py', 'scripts/cap-duel.js', 'scripts/measure-duel.mjs', 'scripts/preview-maps.mjs'];
+  'docs', 'tests', 'scripts/build.mjs', 'scripts/publish.mjs', 'scripts/privacy-scan.mjs', 'scripts/fonts.py', 'scripts/art', 'scripts/cap-duel.js', 'scripts/measure-duel.mjs', 'scripts/preview-maps.mjs'];
 const ALLOW_SHAPES = [/^scripts\/[a-z0-9-]+\.json$/, /^scripts\/qa-[a-z0-9-]+\.js$/];
 const allowed = f => ALLOW.some(a => f === a || f.startsWith(a + '/')) || ALLOW_SHAPES.some(r => r.test(f));
 /** Files whose public copy drops what only matters on this machine. */

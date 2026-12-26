@@ -2,8 +2,9 @@
 // the renderer; nothing here paints light. The second art pass follows the Gemini critique of the first screenshots:
 // flat far silhouettes, roots shaded along their own curve, heaped foliage, tufted grass, one setpiece per room.
 import { MIST, folk, heightOf, poseOf } from './folk.js';
+import { echoPose, echoMote, ECHO_NECK } from './people.js';
 import {
-  bakeScene, OCC_CAST, rampFrom, buildPalette, registerPalette, hexToLinear, mixRamps,
+  bakeScene, OCC_CAST, rampFrom, buildPalette, registerPalette, hexToLinear, hexToOklab, mixRamps, Z,
   shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeCurve, shapeProfile,
   formFlat, formPlane, formRound, formBevel, formRelief, patternOf, patternSum, paintSurface,
   massRecipe, stampSet, createHero, FACE_MIN_H, bladeFan, markMass, frameLeaves,
@@ -13,7 +14,8 @@ import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.j
 import { PROPS, CREATURES, stampMap, mapRuns, drawRuns, betweenMap, narrowRuns } from './sprites.js';
 import { BREATH, FOE } from './foes.js';
 import { STAR_ROOMS } from './story.js';
-import { KEEPER_RAMP, tickKeeper, resetKeeper, drawKeeper, hoodTip } from './keeper.js';
+import { KEEPER_INK } from './keeper-art.js';
+import { tickKeeper, resetKeeper, drawKeeper, hoodTip, lampAt, handAt } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
 import { IAN_LIT, IAN_RAMP, drawIanFigure } from './ian.js';
 import { drawMothFigure } from './moth.js';
@@ -44,15 +46,20 @@ const TOLL=[0x1a1413,0x2e241d,0x47372b,0x65503b];                  // (v4.4) the
 const COVERS=[[0x16282a,0x2f423c,0x55604e,0x7d8464,0xa9a67e],[0x1d3f48,0x35626a,0x64918f,0x9ab8ae,0xdde9e0]],LICHEN=rampFrom(COVERS[0],11),RIME=rampFrom(COVERS[1],11);   // (v4.4) what grows where moss does not
 const LAMP=hexToLinear(0xffc782),COOL=hexToLinear(0xbcdcd6),KEEPER=hexToLinear(0xffcf86);
 const MIX=mixRamps([STONE.slice(3,14)],[LAMP.map(v=>v*.8),COOL.map(v=>v*.65)],{fill:[.14,.18,.17],steps:10});
-// (v4.2) the keeper's own cloth, and the same cloth in the dark, by a lamp and in full light: without them the snap speckles it
-const CLOTH=(k,g,b)=>KEEPER_RAMP.map(c=>{const m=(v,q)=>Math.min(255,Math.round(v*q));return m(c>>16,k*1.04)<<16|m(c>>8&255,k*g)<<8|m(c&255,k*b);});
-registerPalette('garden',buildPalette({ramps:[KEEPER_RAMP,IAN_RAMP,IAN_LIT,[0x6c7060,0x8c8d78,0xa6a58f,0xb9b69f,0xc9bf9c],CLOTH(.55,.98,.9),CLOTH(.8,.98,.85),CLOTH(1.1,1,.88),CLOTH(.62,.92,.78),CLOTH(.95,.94,.8),STONE,MOSS,...COVERS,TOLL,[0x22383a,0x2f4f4a,0x3f655a],[0x6b543c,0x7f6446,0x957752],WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]}));
+const GARDEN=buildPalette({ramps:[[0x203c45,0x2f5558,0x426f68,0x55655e,0x808b79,0xadb099],IAN_RAMP,IAN_LIT,[0x6c7060,0x8c8d78,0xa6a58f,0xb9b69f,0xc9bf9c],[0x254243,0x375747,0x2b3f32,0x4c7a65,0x41634f,0x5a8d80,0x929975,0xab9d74,0x635f4c,0x908a68,0x373a2d,0x534f3b,0x6a6d52,0xc6c294,0x7e7c5c,0x545a47,0x2e4c43,0x474f40,0x70644a,0x365e55,0x31362f,0x616f5b,0x494b3c,0x122022,0x1e302b,0x27433c,0x152221,0x1b2f2f,0x263c33],STONE,MOSS,...COVERS,TOLL,[0x22383a,0x2f4f4a,0x3f655a],[0x6b543c,0x7f6446,0x957752],WOOD,GOLD,WATER,HAZE,BRONZE,VERDIGRIS,RUST,TUNIC,IVORY,VOID,BOOT,LEGS,BLADE,KBRONZE,BRIAR,[0x3b4b4e,0x6d7f80,0x9ba9a8,0xc8d4cf,0xeef6f2,0x1e3c4c,0x3f6f86,0x5b8ea0,0x8ec6d6,0xe4f8ff],...MIX]});
+// (v5.1) the keeper's own ink as the day, the lamps and the dark leave it: what the garden's palette has no near colour for yet
+for(const c of [0xda7a1c,0xc46a18])GARDEN.push(c);                     // the ribbon in the open and in the shade
+{const lab=GARDEN.map(hexToOklab),far=(c,d)=>lab.every(q=>Math.hypot(q[0]-c[0],q[1]-c[1],q[2]-c[2])>d);
+for(const k of [[.8,.83,.81],[1,1,1],[.62,.64,.63]])for(const c of KEEPER_INK){const R=c>>16,G=c>>8&255,B=c&255;if((G>=R&&G>B*1.05)||(R>240&&R-B>90))continue;   // (its moss is the garden's own: a new green here turned the grass)
+  const v=(Math.round(R*k[0])<<16)|(Math.round(G*k[1])<<8)|Math.round(B*k[2]),o=hexToOklab(v);if(GARDEN.length<256&&far(o,.024)){GARDEN.push(v);lab.push(o);}}}
+registerPalette('garden',GARDEN);
 /** The ramps a pixel map may name (sprites.js). */
 // the mist an echo and a memory are made of (v2.8, the art bot): never the gold of a shard
 const ECHO=[0x3b6664,0x6ea692,0xa5d7bd,0xe6fff0];
 export const RAMPS={STONE,MOSS,WOOD,BRONZE,RUST,WATER,GOLD,HAZE,VERDIGRIS,BLADE,ECHO,FROST,BRIAR,TOLL};
 
 export const styles={
+  keeper:makeStyle({z:Z.HERO,occ:0,emis:0,emisGI:null,outline:null,shade:'flat',receive:.4}),   // (v5.1) a lamp colours the keeper by less than half: the cloth keeps its own colours beside one
   dark:makeStyle({z:.315,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),
   glow:makeStyle({z:.30,occ:0,emis:115,emisGI:40,outline:null,shade:'round'}),
   prop:makeStyle({z:.455,occ:0,emis:0,emisGI:null,outline:null,shade:'bevel'}),
@@ -142,7 +149,7 @@ export const explorer=createHero({
 });
 // ---- what the hands and the trunk do on top of the rig's own states. Numbers are rest-space px for a 30 px figure
 // (u ahead of the body axis, v up from the feet). Every change is eased over a few ticks: nothing snaps.
-const WAS=new Float64Array(2),HANGS={dash:false,glide:false,hurt:false,cut:false};
+const WAS=new Float64Array(2),HANGS={dash:false,dashT:0,glide:false,hurt:false,dive:false,falling:false,swim:false,rest:false,brake:0,swing:-1,kind:'down'};
 const HAND=new Float64Array(2),LANTERN={x:NaN,d:0,v:0},LIGHT_OBJ={x:0,y:0,color:LAMP,intensity:.55,radius:40,kind:'spark',gi:0,name:'explorer'};
 const AIR={rise:[6,6.5,-3,-1],apex:[5.5,5.5,-3.5,2],fall:[3,3,-2.5,1]},STEP=new Float64Array([2.5,0,-2.5,0]);   // (v4.5) the feet in the air: one knee leads, the other leg is left behind, both reach for the ground
 const EASE=new Float64Array(5),FEET=new Float64Array(4);                 // (v4.9) where the feet were drawn last, where they were when the pose changed hands, and how much of that is left
@@ -170,7 +177,7 @@ export function resetExplorer(x,y,facing){
 let restT=-1;
 /** (v4.5) At a lantern the keeper bows to it for a moment: down in seven ticks, held, up again. */
 export function restPose(){restT=0;}
-export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,glide=false,vx=0){
+export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,glide=false,vx=0,swim=false){
   const R=explorer.R,P=R.pose,J=R.J,s=R.H/30,state=explorer.states.state;
   W.glide=toward(W.glide,glide?1:0,dt/(glide?.16:.12));W.dashT=dashing?W.dashT+dt:W.dash>0?W.dashT:0;
   W.dive=toward(W.dive,dive?1:0,dt/(dive?.05:.09));W.dash=toward(W.dash,dashing?1:0,dt/(dashing?.05:.067));W.hurt=toward(W.hurt,hurt?1:0,dt/(hurt?.05:.067));
@@ -204,7 +211,9 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
     if(A){
       const a=A.a0+A.dir*(A.span*e+.14*smooth((T-CUT_TO)/.07)),r=A.R-2;tx=A.cx+Math.cos(a)*r;ty=-A.cy-Math.sin(a)*r*A.sy;
       const px=cutKind==='rise'?2+5*e:2,py=17,d=Math.hypot(tx-px,ty-py)||1,q=Math.min(10.5,d*.5);hx=px+(tx-px)/d*q;hy=py+(ty-py)/d*q;
-    }else{tx=mix(16,33,e);ty=15;hx=mix(-3.5,14,e);hy=15;}
+    }else{tx=mix(24,38,e);ty=24;hx=mix(-3.5,14,e);hy=15;}
+    // (v5.1) the fist goes ahead of the point on the way up: the blade still looks forward when the arm is over the head
+    if(cutKind==='rise'){const a=A.a0-Math.max(0,A.span*e-.9);tx=A.cx+Math.cos(a)*(A.R-2);ty=-A.cy-Math.sin(a)*(A.R-2)*A.sy;}
     SWING.x=tx;SWING.y=ty;SWING.k=smooth((T-.025)/.03)*(1-smooth((T-.17)/.07));
     // (v4.5) a cut begun while the last one is being put away goes on from where the body is
     const g=T<.05?1-smooth(T/.05):0;
@@ -246,7 +255,7 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
   if(nw>0)reachFor(R,0,nu*s,nv*s);else{P.hands[0]=NaN;P.hands[1]=NaN;}
   reachFor(R,1,fu*s,fv*s);
   R.build();
-  {const vx=(explorer.x-WAS[0])/dt,vy=(explorer.y-WAS[1])/dt;WAS[0]=explorer.x;WAS[1]=explorer.y;W.vx=Math.abs(vx)>600?0:vx;HANGS.dash=dashing;HANGS.glide=glide;HANGS.hurt=hurt;HANGS.cut=SWING.t>=0&&SWING.t<.24;tickKeeper(explorer,dt,Math.abs(vx)>600?0:vx,Math.abs(vy)>600?0:vy,HANGS);}
+  {const vx=(explorer.x-WAS[0])/dt,vy=(explorer.y-WAS[1])/dt;WAS[0]=explorer.x;WAS[1]=explorer.y;W.vx=Math.abs(vx)>600?0:vx;HANGS.dash=dashing;HANGS.glide=glide;HANGS.hurt=hurt;HANGS.dashT=W.dashT;HANGS.dive=dive;HANGS.falling=vy>60;HANGS.swim=swim;HANGS.rest=restT>=0;HANGS.brake=W.brake;HANGS.swing=SWING.t;HANGS.kind=cutKind;tickKeeper(explorer,dt,Math.abs(vx)>600?0:vx,Math.abs(vy)>600?0:vy,HANGS);}
   // the lantern is a pendulum on the hand: it lags the hand's travel, overshoots on a stop and settles (Codex)
   R.at(J.handU[1],J.handV[1],HAND);
   const hx=explorer.x+HAND[0];
@@ -259,7 +268,7 @@ export function poseExplorer(attackLeft,dashing,t,dt=1/60,hurt=false,dive=false,
  *  rim and a bronze stem, bent up at its tips by the air; borne by a column of wind it has a rim of frost. `k` 0..1 open. */
 export function drawLeaf(r,t,facing,borne){
   const k=smooth(W.glide);if(k<=.05)return;
-  const b=r.batch,x0=Math.round(explorer.x)+facing,top=Math.round(explorer.y)-41+Math.round((1-k)*7),half=Math.max(3,Math.round(13*k)),fl=Math.sin(t*(borne?13:7));
+  const b=r.batch,x0=handAt[0]+facing,top=handAt[1]-13+Math.round((1-k)*7),half=Math.max(3,Math.round(13*k)),fl=Math.sin(t*(borne?13:7));
   b.style(styles.leafTop);
   for(let i=-half;i<=half;i++){
     const q=Math.abs(i)/half,arc=Math.round(q*q*(borne?2:5)+(q>.7?fl*(q-.7)*3:0)-i*facing/half*(borne?1:2)),th=Math.max(1,Math.round((1-q*q)*6*k)),X=x0+i,y=top+arc;
@@ -1300,7 +1309,7 @@ export function easeDark(env,target,k=.07){
 // ---- per frame
 const FX_ADD={blend:'add',lit:false,z:0},FX_AIR={blend:'add',lit:false,z:.5};
 /** The keeper, over the rig's pose (keeper.js). */
-export const drawExplorer=(r,night)=>drawKeeper(r,explorer,styles.bud,night);
+export const drawExplorer=(r,night)=>drawKeeper(r,explorer,styles.keeper,styles.bud,styles.glow,night);
 /** The bud at the top of the hood, seen once it opens. `bloom`: how far
  *  the bud has opened (0 a bud, 1 swelling, 2 half open, 3 and more a flower): after the last story it stays a flower.
  *  Where it hangs, in world px, is `budAt` (for the light round it as it opens). */
@@ -1326,8 +1335,8 @@ export function drawBud(r,t,bloom=0){
 /** The blade of light: rigid in the free hand, aimed by the angle of the cut (raised behind, then through, then low ahead). */
 export function drawBlade(r){
   if(SWING.k<=0)return;
-  const R=explorer.R;R.at(R.J.handU[0],R.J.handV[0],HAND);
-  const face=R.pose.turn<0?-1:1,hx=Math.round(explorer.x+HAND[0]),hy=Math.round(explorer.y+HAND[1]);
+  const face=explorer.R.pose.turn<0?-1:1,hx=handAt[0],hy=handAt[1];
+  if(!SWING.down&&(hx-explorer.x)*face<0)return;                        // (v5.1) the fist is still behind the hood: only the light goes over it
   let x0=hx,y0=hy,dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),L=12;
   if(!SWING.down){dx=Math.round(explorer.x)+face*SWING.x-x0;dy=Math.round(explorer.y)-SWING.y-y0;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;L=Math.min(d-2,17)*SWING.k;if(L<2)return;x0=Math.round(hx+dx*2);y0=Math.round(hy+dy*2);}   // (out of the fist, not over it)
   // (v4.1) drawn up from below, the point runs along the floor and not through it
@@ -1337,12 +1346,9 @@ export function drawBlade(r){
   r.batch.line(Math.round(x0+dx*B),at(B),Math.round(x0+dx*L),at(L),1,0xf4ffe8);
 }
 /** The lantern hangs from the explorer's far hand (the rig's own joint): a real light, weak on the one who carries it. */
-export function drawLantern(r,sight=0,show=true){
-  const R=explorer.R,b=r.batch;
-  R.at(R.J.handU[1],R.J.handV[1],HAND);
-  const hx=Math.round(explorer.x+HAND[0]),ly=Math.round(explorer.y+HAND[1])+1,sway=Math.round(LANTERN.d),lx=hx+sway;
-  if(show){b.style(styles.dark);b.rect(hx,ly,1,1,0x5a4b30);b.rect(hx+(sway>>1),ly+1,1,1,0x5a4b30);b.rect(lx-1,ly+2,3,1,0x5a4b30);b.rect(lx-1,ly+7,3,1,0x5a4b30);
-  b.style(styles.glow);b.rect(lx-1,ly+3,3,4,0xf0a85a);b.rect(lx,ly+4,1,2,0xfff4c2);}
+export function drawLantern(r,sight=0,on=true){
+  if(!on&&!sight)return;                                              // (the keeper blinks after a hit: no light left alone in the air)
+  const lx=lampAt[0],ly=lampAt[1]-4;                                  // (v5.1) it is part of the drawing
   LAN[0]=lx;LAN[1]=ly;
   if(sight>0){
     // The night's light is the room's light. While the keeper jumps up through a ledge or drops beside a bank the
@@ -1357,8 +1363,8 @@ export function drawLantern(r,sight=0,show=true){
     // light' (no core, a flat pool) lies on the ground below the flame, wider and fainter the higher it is. (A volume
     // drawn in the air round the flame was tried first: over a wall the night has made near black it could only be a
     // flat disc of one colour.)
-    const gy=groundProbe?groundProbe(lx,ly+4):NaN,h=gy-(ly+4);
-    if(h>10&&h<150){
+    const gy=groundProbe?groundProbe(lx,ly+4):NaN,h=gy-Math.round(explorer.y)+8;   // (v5.1) from the feet: the lantern hangs higher in some drawings than in others
+    if(h>11&&h<150){
       const k=1-h/150;
       GROUND_OBJ.x=lx;GROUND_OBJ.y=gy-5;GROUND_OBJ.radius=sight*(1+h/120);GROUND_OBJ.intensity=1.1*k*k;r.addLight(GROUND_OBJ);
     }
@@ -2104,33 +2110,34 @@ export function drawPickup(r,x,y,t,kind){
 
 // ---- the story (v2.8). The look is the art bot's: mist, never gold; nothing here casts a light of its own.
 const FX_ECHO={blend:'add',lit:false,z:.36};
-const ECHO_SPR={sera:SPR.ECHO_SERA,mir:SPR.ECHO_MIR,orin:SPR.ECHO_ORIN,taren:SPR.ECHO_TAREN,naru:SPR.ECHO_NARU,seola:SPR.ECHO_SEOLA,choa:SPR.ECHO_CHOA};
 /**
- * An echo: the faint shape of one who kept the garden, seated where they were last. It is drawn as light added to the
- * room, so the wall shows through it: 60 % of itself, 95 % while the keeper is near (`glow` 0..1). (The art bot asked
- * for 38 % and 62 %; through the palette snap that read as a small stone, so it is brighter.) The upper body rises
- * and settles 1 px (3.6 s a breath), the last three rows thin out like smoke, and every 2.4 s a mote leaves each
- * shoulder in turn (a thread of mist over the head was tried and read as a pole). `vis` (0..1) is how much of it the
- * dark lets through.
+ * An echo: the faint shape of one who kept the garden, seated where they were last and still at what they did there
+ * (people.js, v5.1). It is drawn as light added to the room, so the wall shows through it: half of itself, more while
+ * the keeper is near (`glow` 0..1), when it leaves its work and looks up. The upper body rises and settles 1 px (3.6 s
+ * a breath), the last three rows thin out like smoke, and every 2.4 s a mote leaves each shoulder in turn. `vis`
+ * (0..1) is how much of it the dark lets through.
  */
 export function drawEcho(r,who,x,footY,t,glow,face,vis,rest=false,call=false){
-  const s=ECHO_SPR[who];
-  if(vis<=.02||x+s.w<r.camera.x||x-s.w>r.camera.x+480)return;       // (out of sight: nothing is drawn)
-  const R=s.runs,fx=r.fx,flip=face<0,left=Math.round(x-s.w/2),top=Math.round(footY)-s.h;
+  if(vis<=.02||x+20<r.camera.x||x-20>r.camera.x+480)return;       // (out of sight: nothing is drawn)
+  const s=echoPose(who,t,glow>.5),neck=ECHO_NECK[who],R=s.runs,fx=r.fx,flip=face<0,left=Math.round(x-s.w/2),top=Math.round(footY)-s.h;
   // An echo at rest (v2.9, the art bot: every memory of its room is found and its last word said) holds its head 1 px
-  // higher, breathes slower (4.8 s), shows more of itself (78 %), and what was palest in it (the face, the hands, what
-  // it carries) has turned to gold over a thin rim of light on the floor.
-  const a=((rest?.78:.6)+(rest?.17:.35)*glow)*vis,bob=Math.floor(t/(rest?2.4:1.8))%2;
+  // higher, breathes slower (4.8 s), shows more of itself, and what was palest in it (the face, the hands, what it
+  // carries) has turned to gold over a thin rim of light on the floor.
+  const a=((rest?.6:.52)+(rest?.2:.26)*glow)*vis,bob=Math.floor(t/(rest?2.4:1.8))%2;
+  const put=(px,y,n,h,c,k)=>fx.rect(flip?left+s.w-px-n:left+px,y,n,h,c,k);
   fx.style(FX_ECHO);
-  if(rest)fx.rect(Math.round(x)-8,Math.round(footY)-1,16,2,0xffe6ad,.25*vis);
-  for(let k=0;k<R.length;k+=5){
-    const row=R[k+1],fade=row>=s.h-3?(s.h-row)/4:1,c=R[k+3];
-    fx.rect(flip?left+s.w-R[k]-R[k+2]:left+R[k],top+row-(row<s.h-7?bob:0)-(rest&&row<8?1:0),R[k+2],1,rest&&c===0xa5d7bd?0xf0b860:rest&&c===0xe6fff0?0xffe0a0:c,a*fade*(rest&&c!==0x6ea692&&c!==0x3b6664?1.25:1));
+  if(rest)fx.rect(Math.round(x)-10,Math.round(footY)-1,20,2,0xffe6ad,.25*vis);
+  for(let k=0;k<R.length;k+=4){
+    const row=R[k+1],c=R[k+3],pale=rest&&c===0xe6fff0;
+    // (the row at the waist and at the neck is drawn twice when what is over it has gone up, or a slit shows the wall)
+    const up=(row<s.h-9?bob:0)+(rest&&row<neck?1:0),tall=1+(row===s.h-10?bob:0)+(rest&&row===neck-1?1:0);
+    put(R[k],top+row-up,R[k+2],tall,pale?0xffe0a0:c,a*(row>=s.h-3?(s.h-row)/4:1)*(pale?1.15:1));
   }
-  const every=rest?1.8:2.4,p=(t%every)/every,side=Math.floor(t/every)%2?4:-5;
-  if(p<.5)fx.rect(Math.round(x)+(flip?-side:side),top+8-Math.round(p*12),2,2,rest?0xfff4c2:0xe6fff0,vis*(1-p*2));
+  const m=echoMote(who,t);if(m)put(m[0],top+m[1],2,2,rest||who==='sera'?0xfff4c2:0xe6fff0,m[2]*vis);
+  const every=rest?1.8:2.4,p=(t%every)/every;
+  if(p<.5)put(Math.round(s.w/2)+(Math.floor(t/every)%2?5:-6),top+12-Math.round(p*12),2,2,rest?0xfff4c2:0xe6fff0,vis*(1-p*2)*.8);
   // it has something to say that was not heard yet: the same dew as over an unread stone
-  if(call)drawDew(r,x,top-2,t,vis,4);
+  if(call)drawDew(r,x,top-4,t,vis,4);
 }
 // ---- the crest of the seven rooms, in pieces (v2.9; where each piece is set is the art bot's). A small bronze plate
 // on each room's setpiece (the basin's column, the lintel of the niches, the first pier east of the gap, the bell's
@@ -2181,10 +2188,10 @@ export function drawShade(r,who,x,footY,t,a,flip,lift=0,far=false,ember=false,wa
   fx.style(far?FX_SHADE_FAR:FX_SHADE);
   for(let k=0;k<R.length;k+=4){
     const y=R[k+1],n=R[k+2],c=R[k+3];
-    fx.rect(flip?X-R[k]-n:X+R[k],Y+y,n,1,ember?(c===MIST[3]?MIST[1]:MIST[0]):c,y>=-1?k0*.55:y===-2?k0*.8:k0);   // (the feet go into the floor's own light)
+    fx.rect(flip?X-R[k]-n:X+R[k],Y+y,n,1,ember?(c===MIST[4]?MIST[2]:MIST[1]):c,y>=-1?k0*.55:y===-2?k0*.8:k0);   // (the feet go into the floor's own light)
   }
   if(ember)fx.rect(X-1,Y-Math.round(shadeHeight(who)*.66),2,2,0xffe6ad,Math.min(1,a*2.2));
-  if(lift>=.99){const h=folk(who).hand;fx.rect(flip?X-h[0]-1:X+h[0],Y+h[1],1,1,ember?0xffe6ad:MIST[3],Math.min(1,a*1.6));}
+  if(lift>=.99){const h=folk(who).hand;if(h)fx.rect(flip?X-h[0]-1:X+h[0],Y+h[1],1,1,ember?0xffe6ad:MIST[4],Math.min(1,a*1.6));}
 }
 /**
  * What else a vision shows (the world bot names them for each memory, the art bot gives their numbers), `q` seconds
@@ -2431,7 +2438,7 @@ const FX_HEAVY={blend:'alpha',lit:false,z:.37},FX_BLADE={blend:'alpha',lit:false
  *  left). It lights up, a star at its point, as it is light again (glint: seconds left), and a last few grains fall until
  *  the misses are forgotten (settle: 1..0). Light, there is nothing to see: the blade is there only in the stroke, as everywhere. */
 export function drawBladeHand(r,t,heavy,glint,tug=0,settle=0){
-  const fx=r.fx,face=explorer.R.pose.turn<0?-1:1,x=Math.round(explorer.x)-face*2,y=Math.round(explorer.y)-11,floor=Math.round(explorer.y)-1;
+  const fx=r.fx,face=explorer.R.pose.turn<0?-1:1,x=Math.round(explorer.x)-face*12,y=Math.round(explorer.y)-11,floor=Math.round(explorer.y)-1;
   if(heavy){
     const m=SINK[heavy],L=Math.round(15/Math.hypot(1,m)),lift=tug>0?2*Math.sin(Math.PI*tug/.16):0;
     const at=i=>Math.min(floor,y+Math.round(i*m))-Math.round(lift*i/L);
@@ -2499,7 +2506,7 @@ export function drawIanPerson(r,x,footY,t,pose,night=false){
   // and never behind his back like a wing (Gemini); both round the last spark (v3.9)
   P.hands[0]=4.2+3.3*w;P.hands[1]=13.5-2.5*s-2*w;P.hands[2]=4+2.5*q+3.5*s;P.hands[3]=12.5-3*q-4*s;
   ianFigure.R.build();
-  drawIanFigure(r,ianFigure.R,x,footY,pose.k==='look',IAN_AT,t,night,!!pose.spark);
+  drawIanFigure(r,ianFigure.R,x,footY,pose.k==='look',IAN_AT,t,night,!!pose.spark,styles.keeper);
   if(pose.k==='shield'&&pose.spark)drawSpark(r,x,footY,face,t);
 }
 /** (v3.9, the art bot) In the hollow of his cloak, the last of the home fire. */

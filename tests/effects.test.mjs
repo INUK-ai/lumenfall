@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createFrame, clearFrame, createFx } from '../pixelfx/core/index.js';
 import * as heal from '../pixelfx/fx/holy/heal.js';
 import { makeFx, KEEPER } from '../effects.js';
+import { POSES } from '../keeper-art.js';
 
 // Opaque px an effect paints at t seconds over the upper body (14 to 36 px above the feet, across 24 px), where pixelfx's
 // own 24 x 38 stand-in would stand and above the petals that bloom round the feet.
@@ -23,7 +24,7 @@ test('the rest at a lantern lights round the keeper and never paints a stand-in 
     assert.ok(ours<80,`t=${t}: ${ours} opaque px over the keeper`);
   }
   assert.equal(KEEPER.pixels,null);
-  assert.equal(KEEPER.h,33,'the outline is as tall as the keeper is drawn (keeper.js)');
+  assert.equal(KEEPER.h,POSES.idle[0].rows.length,'the outline is as tall as the keeper is drawn (keeper-art.js)');
 });
 
 test('every effect that wraps a character is given the keeper',()=>{
@@ -33,7 +34,7 @@ test('every effect that wraps a character is given the keeper',()=>{
   }
 });
 
-// (v4.1) The four cuts have one rule (39 px ahead, 26 up and down), so none of them may look longer than another or than it.
+// (v4.1) The four cuts have one rule (39 px ahead, 34 up and 26 down), so none of them may look longer than another or than it.
 test('no cut paints its blade of light past what a cut can reach, and each begins with a shape of its own',async()=>{
   const cuts=await import('../cuts.js'),shapes=[];
   for(const kind of ['down','rise','thrust','air']){
@@ -43,7 +44,7 @@ test('no cut paints its blade of light past what a cut can reach, and each begin
       for(let y=0;y<120;y++)for(let x=0;x<140;x++)if((f.color[y*140+x]>>>24)>200){n++;if(i<7){ahead=Math.max(ahead,x-50);behind=Math.max(behind,50-x);up=Math.max(up,80-9-y);}if(i<4)seen.add((x>>3)+','+(y>>3));}
       most=Math.max(most,n);
     }
-    assert.ok(ahead>=28&&ahead<=42&&behind<=13&&up<=30,`${kind} reaches ${ahead} px, ${behind} behind, ${up} up`);assert.ok(most>40,`${kind}: ${most} px`);shapes.push(seen);
+    assert.ok(ahead>=28&&ahead<=42&&behind<=13&&up<=36,`${kind} reaches ${ahead} px, ${behind} behind, ${up} up`);assert.ok(most>40,`${kind}: ${most} px`);shapes.push(seen);
     for(let i=0;i<60;i++)fx.update(1/60);assert.ok(fx.done(),kind+' ends');
   }
   for(let a=0;a<4;a++)for(let b=a+1;b<4;b++){const both=[...shapes[a]].filter(k=>shapes[b].has(k)).length,all=new Set([...shapes[a],...shapes[b]]).size;assert.ok(both/all<.75,`cuts ${a} and ${b} look alike: ${both}/${all}`);}
