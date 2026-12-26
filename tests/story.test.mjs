@@ -364,6 +364,6 @@ test('v3.1: the answer is kept with the last story: none before it, the window l
 test('v5.0: a window left behind by a restart cannot write the old journey back into the new one, and what was remembered stays',async()=>{
   const {joinStories,sanitizeStory}=await import('../story.js');
   const old=sanitizeStory({memories:['atrium:a'],met:['sera'],seen:['nightPrologue'],ended:{day:true,night:true},truth:true,choice:'open'}),fresh=sanitizeStory({memories:['belfry:a'],turn:1});
-  for(const s of [joinStories(old,fresh),joinStories(fresh,old),joinStories(joinStories(old,fresh),old)]){assert.equal(s.turn,1);assert.equal(s.truth,false);assert.equal(s.choice,null);assert.deepEqual(s.ended,{day:false,night:false,far:false});assert.deepEqual(s.seen,[]);assert.deepEqual([...s.memories].sort(),['atrium:a','belfry:a']);assert.deepEqual(s.met,['sera']);}
+  for(const s of [joinStories(old,fresh),joinStories(fresh,old),joinStories(joinStories(old,fresh),old)]){assert.equal(s.turn,1);assert.equal(s.truth,false);assert.equal(s.choice,null);assert.deepEqual(s.ended,{day:false,night:false,far:false});assert.deepEqual(s.seen,['nightPrologue'],'(v5.5) a scene is seen once, not once a journey');assert.deepEqual([...s.memories].sort(),['atrium:a','belfry:a']);assert.deepEqual(s.met,['sera']);}
   const same=joinStories(old,sanitizeStory({memories:['garden:a']}));assert.equal(same.truth,true);assert.equal(same.choice,'open');
 });

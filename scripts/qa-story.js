@@ -178,34 +178,32 @@
   __lumen.leaveToTitle();__lumen.start();__px.step(3);
   check('... and only once',$('ending').hidden&&state().mode==='far',{panel:!$('ending').hidden});
 
-  // ---- the words (off in QA runs: turned on here)
+  // ---- the words (off in QA runs: turned on here). Since v5.5 only the last ones of a journey stand by themselves: the
+  // night and the morning are scenes (qa-scenes.js), with one line each
   __lumen.words(true);
-  __lumen.setStory({memories:S().memories,met:S().met,seen:[],ended:{day:true,night:true}});
-  __lumen.leaveToTitle();__lumen.start('night');__px.step(2);
-  const line0=$('words-line').textContent,em=$('words-line').querySelector('em');
-  check('the first time a journey is opened its words rise, one line at a time, with the key word in gold',S().words===0&&!$('words').hidden&&line0===plain(ST.LINES.nightPrologue[0])&&em&&em.textContent==='작은 불'&&$('words-line').className==='in',{words:S().words,line0,em:em&&em.textContent});
-  $('map-button').click();$('journal-button').click();__px.step(1);
-  check('neither the map nor the chronicle opens over the words (the QA bot)',!state().mapOpen&&!S().journal&&$('map-panel').hidden&&$('journal-panel').hidden&&S().words===0,{map:state().mapOpen,journal:S().journal});
-  const wx=state().x;__px.input.hold('right');__px.step(40);__px.input.releaseAll();
-  check('nothing moves while the words show',state().x===wx&&S().words===0,{wx,x:state().x});
-  tap('interact');
-  check('a press goes on to the next line',S().words===1&&$('words-line').textContent===plain(ST.LINES.nightPrologue[1]),{words:S().words,line:$('words-line').textContent});
-  for(let k=0;k<620&&S().words===1;k++)__px.step(1);
-  check('a line left alone gives way to the next by itself',S().words===2&&$('words-line').textContent===plain(ST.LINES.nightPrologue[2]),{words:S().words});
-  tap('pause');
-  check('ESC goes past the words without pausing, and the chronicle remembers they were shown',S().words===null&&$('words').hidden&&!state().paused&&S().seen.includes('nightPrologue')&&stored().seen.includes('nightPrologue'),{words:S().words,paused:state().paused,seen:S().seen});
-  __lumen.leaveToTitle();__lumen.start('night');__px.step(2);
-  check('they are shown once',S().words===null&&$('words').hidden,S().words);
-  __lumen.setStory({...__lumen.story,seen:[]});__lumen.leaveToTitle();__lumen.start('night');__px.step(20);
-  const onScreen=S().words;$('words-skip').click();__px.step(1);
-  check('a hand with no ESC goes past them with the button on the screen',onScreen===0&&S().words===null&&$('words').hidden&&!state().paused,{onScreen,words:S().words});
-
   // ---- an ending left during its last words is not lost (Codex's review); one panel at a time; the music's wall
   __lumen.setStory({...__lumen.story,seen:['dayPrologue','nightPrologue']});
   // (v5.0) the only ending there is: the fire given back at home, by a warp from the third far lighthouse
   const farHome=()=>{__lumen.setStory({...__lumen.story,truth:true,choice:'answer',ended:{day:true,night:true},seen:['dayPrologue','nightPrologue','farPrologue']});__lumen.leaveToTitle();__lumen.start('far');__px.step(3);
     for(const g of W.FAR_COURTS){const [x,y]=W.FAR[g].lighthouse;warp(g,x-14,y-18);__px.step(4);tap('interact');__px.step(4);}
     __px.set({way:'atrium'});__px.set({teleport:[481,254],ember:90});__px.step(20);tap('interact');__px.step(8);};
+  const lastWords=()=>{__lumen.setStory({...__lumen.story,seen:[],ended:{day:true,night:true}});__lumen.leaveToTitle();__lumen.start('day');__px.step(2);farHome();for(let k=0;k<900&&S().words===null;k++)__px.step(1);__px.step(2);};
+  lastWords();
+  const L=ST.LINES.farEpilogue,line0=$('words-line').textContent,em=$('words-line').querySelector('em');
+  check('the last words of a journey rise one line at a time, with the key word in gold',S().words===0&&!$('words').hidden&&line0===plain(L[0])&&em&&em.textContent==='고향 봉화'&&$('words-line').className==='in',{words:S().words,line0,em:em&&em.textContent});
+  $('map-button').click();$('journal-button').click();__px.step(1);
+  check('neither the map nor the chronicle opens over the words (the QA bot)',!state().mapOpen&&!S().journal&&$('map-panel').hidden&&$('journal-panel').hidden&&S().words===0,{map:state().mapOpen,journal:S().journal});
+  const wx=state().x;__px.input.hold('right');__px.step(40);__px.input.releaseAll();
+  check('nothing moves while the words show',state().x===wx&&S().words===0,{wx,x:state().x});
+  for(let k=0;k<620&&S().words===0;k++)__px.step(1);
+  check('a line left alone gives way to the next by itself',S().words===1&&$('words-line').textContent===plain(L[1]),{words:S().words});
+  tap('pause');
+  check('ESC goes past the words without pausing, to the end of the journey',S().words===null&&$('words').hidden&&!state().paused&&!$('ending').hidden,{words:S().words,paused:state().paused});
+  $('keep-exploring').click();lastWords();__px.step(24);tap('interact');
+  check('a press goes on to the next line',S().words===1&&$('words-line').textContent===plain(L[1]),{words:S().words,line:$('words-line').textContent});
+  $('words-skip').click();__px.step(1);
+  check('a hand with no ESC goes past them with the button on the screen',S().words===null&&$('words').hidden&&!state().paused&&!$('ending').hidden,{words:S().words});
+  $('keep-exploring').click();__lumen.setStory({...__lumen.story,ended:{day:true,night:true}});__lumen.leaveToTitle();__lumen.start('day');__px.step(2);
   farHome();
   const runs=state().records.journey.runs,during={words:S().words,done:state().done,panel:!$('ending').hidden,owed:__lumen.story.owed};
   __lumen.leaveToTitle();__lumen.start();__px.step(2);
@@ -249,8 +247,9 @@
   check('J gives the answer pointed at, and it is kept that moment with the night ended: the keeper raises the small fire, the far lights answer one by one under the last line; E does not answer',eNotAnswer&&raised&&cut&&promptGone&&keptAtOnce&&some>3&&some<12&&up<12&&noPush&&lastLine===plain(ST.TRUTH_END.answer),{eNotAnswer,raised,cut,promptGone,keptAtOnce,some,up,lastLine});
   check('a press winds the far lights on to all twelve, and they do not begin again (Codex)',all12===12&&still12===12,{all12,still12});
   for(let k=0;k<2400&&state().mode==='night';k++)__px.step(1);__px.step(30);
+  const dawnScene=__lumen.play&&__lumen.play.id;for(let k=0;k<1200&&__lumen.play;k++)__px.step(1);__px.step(2);   // (v5.5: the morning is a scene)
   const T1=ST.CHOICE.answer.title;
-  check('v3.4: then the morning, in place; the answer is kept: the flower open, all twelve far lights, the title carries its name',state().mode==='far'&&$('ending').hidden&&S().truth&&S().choice==='answer'&&state().truth===null&&state().bloom===4&&S().far===12&&$('intro-chron').textContent.startsWith('✺ '+T1)&&$('words').hidden&&!$('words').classList.contains('caption'),{copy:$('ending-copy').textContent,chron:$('intro-chron').textContent,far:S().far});
+  check('v3.4: then the morning, in place; the answer is kept: the flower open, all twelve far lights, the title carries its name',state().mode==='far'&&$('ending').hidden&&S().truth&&dawnScene==='farPrologue'&&!__lumen.play&&S().choice==='answer'&&state().truth===null&&state().bloom===4&&S().far===12&&$('intro-chron').textContent.startsWith('✺ '+T1)&&$('words').hidden&&!$('words').classList.contains('caption'),{copy:$('ending-copy').textContent,chron:$('intro-chron').textContent,far:S().far});
   check('the scene leaves the room as it found it: its light to the last digit, the view back on the keeper, and the journey\'s clock did not run',state().lightAll===lightBefore&&Math.abs(state().cam.y-50)<1&&clockThen===clock0&&!state().paused,{light:state().lightAll,lightBefore,cam:state().cam,clockThen,clock0});
   __px.step(600);tap('journal');
   check('v3.4: the chronicle\'s last chapter holds the duel as it was said, the question, the answer and the twelve gardens that answered',S().journal&&$('journal-page').textContent.includes(T1)&&$('journal-page').textContent.includes(plain(ST.DUEL.start))&&ST.DUEL.layers.every(l=>$('journal-page').textContent.includes(l.accuse))&&$('journal-page').textContent.includes(plain(ST.DUEL.question))&&$('journal-page').textContent.includes(plain(ST.TRUTH_END.answer))&&$('journal-page').textContent.includes(ST.FAR_GARDENS[11][0]),{page:$('journal-page').textContent.slice(0,300)});

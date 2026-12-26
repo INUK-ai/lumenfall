@@ -4,9 +4,10 @@ import {
 } from './engine/pixelcore.js';
 import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, DEEP, HIGH, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
-import { spriteOf, drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
+import { drawFlock, spriteOf, drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
 import { drawBellFight, drawBell, warmBell } from './bell-art.js';
 import { keeperBox, FIRST, stand, lampAt as keeperLamp } from './keeper.js';
+import { PLAYS, LOOK, WINGS, wingAt, shadowAt, raisedAt } from './scenes.js';
 import { OPENING, paneFirst, lightAt, lampAtTime, sparkAt, sleepingLight, wakingLight } from './opening.js';
 import { toUnit } from './grow.js';
 import { folk } from './folk.js';
@@ -433,6 +434,9 @@ function syncWhere(dt){
  *  keeper who comes near. It is only the picture: the way is free from the first moment. */
 const drawnBack=new Set(),lingers=d=>!!d.dawn&&far&&!save.visited.includes(d.to)&&!drawnBack.has(d.to),free=d=>canEnter(d,save)&&!lingers(d);
 /** The room's name goes at once, not in its fade. */
+/** The name over the picture: the place's, or (v5.5) of the one who is met. */
+function titleOf(name=nameOf(currentRoom,room.name),english=room.english,epithet=EPITHETS[currentRoom]){$('area-name').textContent=name;$('area-english').textContent=english;$('area-epithet').textContent=epithet;}
+function showName(...who){titleOf(...who);$('scene-heading').classList.remove('subtle');headingTime=5;}
 function hideHeading(){const h=$('scene-heading');h.style.transition='none';h.classList.add('subtle');void h.offsetWidth;h.style.transition='';headingTime=0;}
 function syncGems(){const here=gemsIn(save,currentRoom);gemIds=here.map(g=>g.id);gemAt=here.map(g=>g.at);gemTaken=gemIds.map(id=>save.gems.includes(id));}
 /** What of the story is in this room now: the memories that can be found (that depends on the journey, on the light
@@ -754,7 +758,7 @@ function nextWord(){
   const w=words,el=$('words-line');w.i++;w.t=0;w.out=false;
   if(w.i>=w.lines.length){
     words=null;$('words').hidden=true;$('words').classList.remove('deep');el.className='';
-    if(!endingOpen&&w.name){$('scene-heading').classList.remove('subtle');headingTime=5;}
+    if(!endingOpen&&w.name){showName();}
     w.then&&w.then();return;
   }
   const line=w.lines[w.i];el.replaceChildren();
@@ -795,17 +799,21 @@ function startDuel(){
   if(!save.stopped)save.stopped=Math.max(1,Math.round(time));
   time=save.stopped;persist();
   const first=!(save.duelSeen&1);
-  if(first&&wordsOn)playWords(LINES.nightEpilogue,()=>beginDuel(true));else beginDuel(first);
+  if(!first||!unseen('duel')){beginDuel(first);return;}
+  if(!flock)flock={t:99,gone:-1};
+  startPlay('duel',{words:LINES.nightEpilogue[1],him:{d:createDuel({x:500,y:137}),fade:0},to:[190,13]});
+  lockView(260,740,{blend:play.still?0:1});                          // (no higher: the whole window is in it, and the line lay on the keeper)
 }
-function beginDuel(first){
-  const d=createDuel({rules:duelRules(),beacon:DUEL_ANCHOR,arena:DUEL_X,top:120,floor:266,x:690,y:150,intro:first?1.6:1.2,firstRest:1.4,seed:((ticks*7919)^(save.duelLost*104729))>>>0||1});
+/** Where he begins, and the view of it. */
+function beginDuel(first,met=false){
+  const d=createDuel({rules:duelRules(),beacon:DUEL_ANCHOR,arena:DUEL_X,top:120,floor:266,x:690,y:150,intro:met?.6:first?1.6:1.2,firstRest:1.4,seed:((ticks*7919)^(save.duelLost*104729))>>>0||1});
   duel={d,t:0,dim:0,step:-1,cap:null,capT:0,capAge:0,queue:[],wonAt:-1,done:false,lastHearts:5};rlog.duelStart(time);
   app.input.reset();touchActions.clear();near=null;$('prompt').hidden=true;lastPrompt='';hintOver();
   hero.vx=0;attack=0;dash=0;health=5;lastHearts=-1;hurt=.6;swingHit=true;swingAt=-9;misses=0;bladeGlint=0;bladeHeavy=false;bladeTug=0;syncHud();
   hideHeading();   // (the room's name does not sit over his words: gone at once, not in its 1.6 s fade: the art bot)
   enemies=[];                                                        // he comes alone: no moth and no flyer of the room (Codex)
   lockView(260,740,{blend:1.2});
-  audio.mood('duel');audio.play('duel-dim');
+  audio.mood('duel');if(!met)audio.play('duel-dim');
   living.impact(500,217,380,180);
   for(let i=0;i<room.doors.length;i++){const dd=room.doors[i];if(dd.side==='down')continue;for(let k=0;k<6;k++)particles.push({x:dd.x+(k-3)*2,y:(dd.side==='up'?192:dd.y)-6-k*5,vx:(dd.x<500?1:-1)*(18+k*4),vy:-4,life:1.1,max:1,color:k%2?0x3b6664:0x67563c,size:1,g:-2});}
   if(first)duelSay([['ian',DUEL.start],['tell',DUEL.dim],['ian',DUEL.lunge]],1);
@@ -1170,7 +1178,7 @@ function chooseSpawn(id,from){
   return d?[d.land[0]-5,d.land[1]-18]:target.spawn;
 }
 function loadRoom(id,from=null,position=null){
-  closeOpening();
+  closeOpening();dropPlay();flock=null;farLook=0;
   $('prompt').hidden=true;lastPrompt='';signAt=null;flying.length=0;refused=0;
   if(truth)finishTruth();                                            // (Codex: a blend left running finished in the next room)
   if(duel){duel=null;finale=null;$('words').hidden=true;$('words').classList.remove('caption','duel','told');}   // (a duel left by a reload or a warp is fought again from the beacon)
@@ -1265,11 +1273,12 @@ function loadRoom(id,from=null,position=null){
   safe=[...spawn];activeCheckpoint=null;safeTicks=0;ghosts=[];particles=[];released.length=0;near=null;clearFx();
   const named=nameNext||!save.visited.includes(id)||!!works&&!!room.flowing&&works.flow&&!save.works.includes('aqueduct:0');if(!save.visited.includes(id))save.visited.push(id);
   save.room=id;save.checkpoint=[...spawn];                          // (where they will stand, not where they are still falling)
-  $('area-name').textContent=nameOf(id,room.name);$('area-english').textContent=room.english;$('location-label').textContent=nameOf(id,room.name);$('area-epithet').textContent=EPITHETS[id];
+  $('location-label').textContent=nameOf(id,room.name);titleOf();
   // (v4.0.2) a room says its name the first time it is come to, and where a visit begins; in a room already known only
   // the way out names what lies beyond. What is asked is said where a visit begins and when it changes.
-  entered=0;if(named){$('scene-heading').classList.remove('subtle');headingTime=5;}else hideHeading();
+  entered=0;if(named){showName();}else hideHeading();
   nameNext=false;
+  if(from!==null&&!position&&LOOK[id]&&far===!!FAR[id]&&unseen(id)&&!lowMotion()){startPlay(id);showName();lockView(LOOK[id]-240,LOOK[id]+240,{blend:0});farLook=darkTarget>0?1:0;}   // (v5.5: the land first, and then who came to it)
   syncPlace();syncHud();persist();
   if(relit){
     relit=false;hurt=1.2;audio.play('ember-back');
@@ -1499,6 +1508,7 @@ function nightfall(){
   if(sconceSwitch)sconceSwitch.setAll(()=>1);
   wakeAge=0;living.wake();app.input.script.releaseAll();touchActions.clear();near=null;$('prompt').hidden=true;lastPrompt='';$('toast').hidden=true;toastTime=0;hintOver();
   hero.vx=0;attack=0;dash=0;audio.mood('dawn');audio.play('win');burst(x,y-50,COLORS.gold,40);rings.push({x,y:y-55,r0:8,r1:200,life:.9,max:.9,w:2,a:.7});
+  if(unseen('nightPrologue'))startPlay('nightPrologue',{words:LINES.nightPrologue[1]});
 }
 const DUSK={wake:2.2,step:.55,end:6.4};                              // s: how long the light is whole, between two steps of the dark, until the words
 /** The dark comes in six held steps (the art bot): the window's light cools first, then the lanterns go out from the far
@@ -1515,21 +1525,33 @@ function runDusk(dt){
     if(sconceSwitch)sconceSwitch.setAll(()=>Math.max(0,1-step/5));
     // steps 2 to 5 share the lanterns, the farthest first
     const out=Math.round(f.order.length*Math.max(0,Math.min(1,(step-1)/4)));
-    for(let k=0;k<out;k++){const i=f.order[k];if(!lampLit[i])continue;lampLit[i]=false;lampAge[i]=0;living.glass(i,false);living.strike(i,k%2?-1:1,true);audio.play('ember-out');burst(room.lamps[i][0],room.lamps[i][1]-4,0x7a5632,5);}
+    let put=false;for(let k=0;k<out;k++){const i=f.order[k];if(!lampLit[i])continue;lampLit[i]=false;lampAge[i]=0;living.glass(i,false);living.strike(i,k%2?-1:1,true);if(!put){put=true;audio.play('ember-out');}burst(room.lamps[i][0],room.lamps[i][1]-4,0x7a5632,5);}
     if(step===6)audio.play('duel-beacon-dim');
   }
   sight+=((f.step<1?120:78)-sight)*.05;
   cam.update(dt,hero.body);cam.shakeX=0;cam.shakeY=0;
-  if(f.t>=DUSK.end){finale=null;darkTarget=darkness(0,room.lamps.length);easeDark(env,darkTarget,1);wakeAge=-1;syncMood();syncStory();speak('nightPrologue');}
+  if(f.t>=DUSK.end)duskOver();
+}
+/** The dark is whole (`at once`: whatever of it had not come yet, without a sound). */
+function duskOver(atOnce=false){
+  const f=finale;finale=null;
+  if(atOnce){blendEnv(env,f.from,f.to,1);if(sconceSwitch)sconceSwitch.setAll(()=>0);for(let i=0;i<lampLit.length;i++)if(lampLit[i]){lampLit[i]=false;lampAge[i]=0;living.glass(i,false);}flying.length=0;lastGemCount=-1;syncHud();}
+  darkTarget=darkness(0,room.lamps.length);easeDark(env,darkTarget,1);wakeAge=-1;sight=78;syncMood();syncStory();
 }
 /**
  * The first moments (v5.4, docs/decisions/0046, opening.js): the room and the keeper as they are play it, and nothing of
  * the run moves meanwhile, its clock neither. A key goes on to the next beat, ESC to the end. Once the eyes are open it
  * waits: the first key raises the keeper, and the run has begun while the room's light still comes up round them (`up`).
  */
-let opening=null;
+let opening=null,play=null,flock=null;
+/** How far the wall behind comes out of a dark land's night while the look is on it, 1 to 0: the wall alone, so that nothing
+ *  of the way (the thorns, the ledges, the lanterns) is seen before the keeper's own light comes to it. */
+let farLook=0;
 const SPARK={x:0,y:0,radius:30,intensity:.7,color:hexToLinear(0xffc782),kind:'spark',gi:0,name:'first-spark'};
-const scene_=()=>!!opening&&!opening.up;
+const scene_=()=>!!opening&&!opening.up||!!play;
+const FLOCK_AT=[0,0],FLOCK_REST={t:99,gone:-1};
+/** The wings under the shut window: they come at nightfall and hang there until he comes off it. */
+const hangs=()=>!story.seen.includes('duel')&&asleep&&!save.ended&&!save.duelWon&&!duel&&!finale&&!truth&&room.theme==='atrium'&&story.seen.includes('nightPrologue');
 const nearestLamp=()=>{const x=hero.body.x+5,l=art.lamps.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a);return [l.x,l.y];};
 function startOpening(){
   const day=wakingLight(env);
@@ -1576,7 +1598,7 @@ function rise(){
   $('game-frame').classList.remove('scene');$('words').hidden=true;$('words').classList.remove('caption','opening','waits');$('words-line').className='';
   if(!story.seen.includes('dayPrologue')){story.seen.push('dayPrologue');keepStory();}
   touchActions.clear();syncMood();audio.hush(false,2.2);
-  $('scene-heading').classList.remove('subtle');headingTime=5;idle=0;sight=78;syncHud();
+  showName();idle=0;sight=78;syncHud();
 }
 /** The room as it is in any other run, from wherever the scene stands. */
 function closeOpening(){
@@ -1591,20 +1613,117 @@ function endOpening(){
   app.input.script.releaseAll();app.input.reset();
 }
 /** The three lines an hour begins with, once (the chronicle remembers that they were shown). */
-function speak(opening,then){
-  if(!wordsOn||story.seen.includes(opening)){then&&then();return;}
-  story.seen.push(opening);keepStory();playWords(LINES[opening==='farPrologue'&&story.choice==='open'?'farPrologueOpen':opening],then);
+function airTick(dt){
+  for(const p of particles){p.life-=dt;p.x+=p.vx*dt+(p.sway!==undefined?Math.sin(p.life*7+p.sway)*12*dt:0);p.y+=p.vy*dt;p.vy+=(p.g??110)*dt;if(p.sway!==undefined){p.vx*=.96;if(p.y>FLOOR_Y-1){p.y=FLOOR_Y-1;p.vy=0;p.vx=0;}}}prune(particles);
+  if(flying.length){let left=false;for(const f of flying){left||=f.counted&&f.t<0&&f.t+dt>=0;f.t+=dt;}if(left)syncHud();flying=flying.filter(f=>f.t<f.d+.12);}
+  if(rings.length){for(const g of rings)g.life-=dt;prune(rings);}
+  if(flock&&flock.t<99)flock.t+=dt;                                  // (the keeper may be off already while the last of them settle)
+  if(flock&&flock.gone>=0&&(flock.gone+=dt)>2)flock=null;
+  if(farLook>0){if(!play)farLook=Math.max(0,farLook-dt/.9);env.darkFar=env.dark*.935*(1-.42*Math.ceil(farLook*8)/8);}
 }
+/**
+ * The other scenes (v5.5, docs/decisions/0047, scenes.js): the night, the morning, the two great opponents, a new land. One
+ * hand plays them all: a key goes on to the next beat, ESC and the button to the end, and from `ready` on the first key gives
+ * the keeper back. However one is left, finishPlay is its one end; dropPlay leaves it unseen (the title, a page gone away).
+ */
+const unseen=id=>wordsOn&&!story.seen.includes(id);
+const lowMotion=()=>noShake||!!(globalThis.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+function startPlay(id,more={}){
+  play={id,T:PLAYS[id]||PLAYS.look,t:0,last:-1,wait:0,still:lowMotion(),...more};
+  app.input.script.releaseAll();touchActions.clear();near=null;$('prompt').hidden=true;lastPrompt='';$('toast').hidden=true;toastTime=0;hintOver();
+  hero.vx=0;attack=0;dash=0;if(play.T!==PLAYS.look)hideHeading();
+  $('game-frame').classList.add('scene');$('words-line').className='';$('words-line').replaceChildren();$('words').classList.add('caption','opening','bare');$('words').classList.toggle('waits',play.T===PLAYS.look);$('words').hidden=false;
+}
+function playOver(){
+  play=null;$('game-frame').classList.remove('scene');$('words').hidden=true;$('words').classList.remove('caption','opening','bare','waits');$('words-line').className='';
+  touchActions.clear();app.input.script.releaseAll();
+}
+/** Left in the middle: nothing of it stays, and it will begin again. */
+function dropPlay(){if(!play)return;playOver();flock=null;viewLock=null;cam.clearLock({blend:0});ember=EMBER.full;syncMood();audio.hush(false,.3);}
+function finishPlay(skipped=false){
+  const P=play,id=P.id;
+  if(id==='nightPrologue'){if(finale)duskOver(true);flying.length=0;lastGemCount=-1;syncHud();if(!flock||skipped)flock={t:99,gone:-1};}
+  playOver();if(!story.seen.includes(id)){story.seen.push(id);keepStory();}
+  if(id==='nightPrologue'){syncMood();showName();}
+  else if(id==='farPrologue'){[env.dark,env.darkFar]=P.day;ember=EMBER.full;if(!P.loosened)loosen();syncMood();audio.hush(false,skipped?.3:1.4);freeView({blend:P.still||skipped?.2:.8});showName();syncEmber();}
+  else if(id==='bell'){tollBegins();if(P.t<P.T.ring)tollName();}
+  else if(id==='duel'){if(P.t<P.T.off)audio.play('duel-dim');if(flock&&flock.gone<0)flock.gone=0;audio.hush(false,skipped?.3:.8);beginDuel(true,true);}
+  else{freeView({blend:.9});hurt=Math.max(hurt,1);showName();}     // (a new land: the keeper is in hand while the look comes back to them)
+}
+function runPlay(dt,input){
+  const P=play,T=P.T,fresh=['interact','jump','attack','dash',...T===PLAYS.look?['left','right','up','down']:[]];
+  if(P.t-(P.from||0)>.3&&input.pressed('pause')){finishPlay(true);return;}
+  const press=P.t>T.heed&&(fresh.some(a=>input.pressed(a))||P.touch);P.touch=false;
+  if(P.t>=T.ready){
+    P.wait+=dt;if(T.wait)$('words').classList.add('waits');
+    if(press||P.wait>=T.wait||T.wait&&input.axisX()){finishPlay();return;}
+  }else{
+    if(press){P.t=Math.max(P.t,(T.beats.find(b=>b>P.t+.05)??T.ready)-1/120);P.last=P.t;if($('words-line').className==='in')$('words-line').className='out';}
+    P.t+=dt;
+  }
+  const was=P.last,now=x=>was<x&&P.t>=x;P.last=P.t;
+  if(finale&&finale.dusk){finale.t=Math.max(finale.t,P.t-dt);runDusk(dt);}
+  else{
+    ticks++;IDLE.update();
+    if(T!==PLAYS.look){world.update(dt);hero.update(dt,IDLE);explorer.update(dt,hero.anim);}   // (who comes into a new land stands at its edge until the look has turned to them)
+    poseExplorer(0,false,time+P.t+P.wait,dt,false);living.update(dt,hero.body,0,0,PICTURE);cam.update(dt,hero.body);cam.shakeX=0;cam.shakeY=0;
+  }
+  if(T.line!==undefined&&now(T.line)&&P.t<T.lineOut)caption(P.words);
+  if(T.lineOut!==undefined&&now(T.lineOut)&&$('words-line').className==='in')$('words-line').className='out';
+  if(P.id==='nightPrologue'){if(now(T.wings)){flock={t:0,gone:-1};audio.play('dry-wings');}}
+  else if(P.id==='farPrologue')morningTick(P,T,now);
+  else if(P.id==='bell')meetBell(P,T,now,dt);
+  else if(P.id==='duel')meetIan(P,T,now);
+}
+/** The morning: the three lights that answered first burn low, and a little of the home fire goes with the keeper. */
+function morningTick(P,T,now){
+  if(now(T.low[0]))audio.play('duel-beacon-dim');else if(now(T.low[1])||now(T.low[2]))audio.play('ember-low');
+  // the morning holds its light back a little until the ember has come: the small fires read against it (the art bot)
+  {const k=P.t<T.catch?1:Math.max(0,1-Math.floor((P.t-T.catch)/.18)/4);env.dark=P.day[0]+(.2-P.day[0])*k;env.darkFar=P.day[1]+(.3-P.day[1])*k;}
+  P.sunk=T.low.map(x=>P.t<x?-1:P.t-x);
+  if(now(T.loose)){audio.play('first-spark');if(!P.still)freeView({blend:1.4});}
+  P.to=[toUnit(keeperLamp[0],explorer.x),toUnit(keeperLamp[1],explorer.y)-3];P.spark=sparkAt(P.t,P.at,P.to,T);
+  if(now(T.catch)){audio.play('first-light');rings.push({x:hero.body.x+5,y:hero.body.y+6,r0:4,r1:46,life:.5,max:.5,c:0xffe6ad,a:.9});}
+  ember=P.t<T.catch?0:EMBER.full*Math.min(1,(1+Math.floor((P.t-T.catch)/.12))/4);
+  if(now(T.rumble)){P.loosened=true;loosen();}
+}
+/** The roots let go of the ways out: heard and felt, not shown (where, the player finds). */
+function loosen(){audio.play('works-loose');trauma=1.4;living.impact(hero.body.x,FLOOR,400,120);}
+const tollName=()=>showName('금 간 종의 여운','THE STROKE THAT COULD NOT END','멎지 못한 마지막 울림');
+/** The cracked toll raises itself out of its pieces; what rings out of it dies before it comes to the keeper. */
+function meetBell(P,T,now,dt){
+  curtain=Math.min(1,curtain+dt*2.2);toll.d.timer=BELL.intro-raisedAt(P.t);
+  if(now(T.heed))audio.play('bell-pulse',1);
+  if(now(T.wake)){audio.play('boss-wake');if(!P.still)trauma=1;living.impact(BELL.home,FLOOR,220,200);}
+  if(now(T.ring)){
+    audio.play('boss-ring');audio.mood(TOLL_MOOD[toll.d.stage]);audio.hush(false,.6);tollName();living.impact(BELL.home,FLOOR,90,160);
+    [0x8e4b2c,0xd88c4a,0xf2c680].forEach((c,i)=>rings.push({x:BELL.home,y:FLOOR-30,r0:12,r1:104-i*26,life:.9,max:.9,c,a:1.6,whole:true}));
+  }
+}
+/** He comes off the shut window, out of the wings that have hung there all night. */
+function meetIan(P,T,now){
+  if(now(0)){audio.play('dry-wings');audio.hush(true,.3,-8);}
+  if(now(T.off)){audio.play('duel-dim');if(flock)flock.gone=0;}
+  const at=shadowAt(P.t,P.to,T),m=windowAt(1-at.k);P.him.d.x=m[0]+at.x;P.him.d.y=m[1]+at.y;P.him.d.face=hero.body.x+5<P.him.d.x?-1:1;P.him.fade=Math.max(0,Math.min(1,(P.t-T.off+.5)/.5));P.him.d.t+=1/60;
+}
+/** The middle of the rose window as it is seen now, units of the room. (It lies on the wall behind; `k` 1: there, 0: here.) */
+const windowAt=(k=1)=>[500+drift(LENS.x,.72)*k,137+drift(LENS.y,.72)*k];
 /** The question is answered and the light has come: the three lines, and the roots let go of the ways out. */
 function dawnComes(){
   if(!mayEnd())return;                                               // (another window has gone further meanwhile: Gemini)
-  speak('farPrologue',()=>{if(!mayEnd())return;save.seconds=Math.round(time);openHour(breakDawn(save),[hero.body.x,hero.body.y]);audio.play('works-loose');trauma=1.4;living.impact(hero.body.x,FLOOR,400,120);});
+  save.seconds=Math.round(time);openHour(breakDawn(save),[hero.body.x,hero.body.y]);
+  if(unseen('farPrologue'))playMorning();else loosen();
+}
+function playMorning(){
+  const open=story.choice==='open';
+  startPlay('farPrologue',{words:LINES[open?'farPrologueOpen':'farPrologue'][0],at:[room.beacon[0],room.beacon[1]-55],spark:null,to:null,pale:open,sunk:[-1,-1,-1],day:[env.dark||0,env.darkFar||0]});
+  ember=0;audio.hush(true,.4,-8);if(!play.still)lockView(260,740,{blend:0});
 }
 /** Everything from the beginning (or, in the QA runs, this hour from its beginning). What was remembered stays in the
  *  chronicle, and the records stay; the answer, and which hours have ended, belong to the journey that is given up. */
 function again(hour,whole){
   rlog.pause(time);
-  if(whole){story={...joinStory(readStory(),story),truth:false,choice:null,named:false,spoke:[],seen:story.seen.includes('dayPrologue')?['dayPrologue']:[],owed:[],ended:{day:false,night:false,far:false}};story.turn=(story.turn||0)+1;try{localStorage.setItem(STORY_KEY,JSON.stringify(story));}catch{}storySig=-1;}
+  if(whole){story={...joinStory(readStory(),story),truth:false,choice:null,named:false,spoke:[],seen:[...story.seen],owed:[],ended:{day:false,night:false,far:false}};story.turn=(story.turn||0)+1;try{localStorage.setItem(STORY_KEY,JSON.stringify(story));}catch{}storySig=-1;}
   toHour(hour,true);
 }
 /** An hour's bare beginning, in place of the save in hand. */
@@ -1744,7 +1863,9 @@ function placeSign(){
   const now=`${X.toFixed(1)}/${Y.toFixed(1)}`;
   if(now!==signWas){signWas=now;e.style.setProperty('--sx',X.toFixed(1)+'px');e.style.setProperty('--sy',Y.toFixed(1)+'px');}
   if(toastTime&&!cardAt){const c=$('toast');cardAt=[c.offsetLeft+c.offsetWidth/2,c.offsetWidth/2,c.offsetTop,c.offsetTop+c.offsetHeight];if(getComputedStyle(c).transform!=='none')cardAt[0]=c.offsetLeft;}
-  e.classList.toggle('behind',!!toastTime&&Math.abs(X-cardAt[0])<cardAt[1]+hw&&Y<cardAt[3]+4&&Y+hh>cardAt[2]-4);   // (never two things in one place)
+  // (nor for a thing that is not in the picture: the view is still on its way back to the keeper)
+  const off=x<0||x>w/ui;
+  e.classList.toggle('behind',off||!!toastTime&&Math.abs(X-cardAt[0])<cardAt[1]+hw&&Y<cardAt[3]+4&&Y+hh>cardAt[2]-4);   // (never two things in one place)
 }
 function simulate(dt,input){
   ticks++;if(!(asleep&&save.stopped))time+=dt;persistTimer+=dt;rlog.tick(dt,currentRoom,time);
@@ -2102,11 +2223,16 @@ function startToll(replay=false){
   // who leaves the game in the middle wakes beside it, not in it (the QA bot)
   if(!replay){save.checkpoint=[...at];persist();}
   if(vision)endVision();
-  $('prompt').hidden=true;lastPrompt='';near=null;hideHeading();
-  hurt=Math.max(hurt,.6);lockView(BELL.arena[0]-2,BELL.arena[1]+2,{blend:.8});audio.mood(TOLL_MOOD[toll.d.stage]);audio.play('boss-wake');trauma=2;living.impact(BELL.home,FLOOR,220,200);
-  // (the card is for the first meeting: who comes back from a loss is let in at once, the design bot)
-  if(!tollKept.met)notify('THE STROKE THAT COULD NOT END','금 간 종의 여운',replay?'잠시 깨어난 여운이, 다시 한 번 떨기 시작해요.':'너무 세게 울린 소리가 종 조각과 뿌리에 엉겨 떨고 있어요.',2.8);
-  tollKept.met=true;
+  $('prompt').hidden=true;lastPrompt='';near=null;hideHeading();lockView(BELL.arena[0]-2,BELL.arena[1]+2,{blend:.8});
+  if(!replay&&!tollKept.met&&unseen('bell')){startPlay('bell');audio.hush(true,.25,-14);return;}
+  audio.play('boss-wake');trauma=2;living.impact(BELL.home,FLOOR,220,200);
+  if(!tollKept.met)tollName();
+  tollBegins(false);
+}
+/** From here on it is a fight. (`met`: out of the scene, where it stands already.) */
+function tollBegins(met=true){
+  if(met){toll.d.timer=.3;curtain=1;audio.hush(false,.3);}
+  hurt=Math.max(hurt,.6);audio.mood(TOLL_MOOD[toll.d.stage]);tollKept.met=true;
 }
 const TOLL_MOOD=['boss1','boss2','boss3'],TOLL_TELL={ring:'boss-ring-tell',ring2:'boss-ring2-tell',shards:'boss-shard-tell',root:'boss-root-tell',orb:'boss-orb-tell',roll:'boss-roll-tell'};
 function tollTick(dt){
@@ -2204,6 +2330,12 @@ function seedTick(dt){
     seeds.splice(i,1);
   }
 }
+/** A grain of fire on its way: 2x2 px in a cross of its own light, and two after it (the art bot). */
+function drawSpark(r,O,T,a=1){
+  const q=(O.t-T.loose)/(T.catch-T.loose),[x,y]=O.spark,c=a<1?0xdccfa4:q<.3?0xf2c680:0xffe6ad;SPARK.x=x;SPARK.y=y;SPARK.intensity=.7*a;r.addLight(SPARK);r.fx.style(FX_TOP);
+  inPx(x,y,()=>{const X=Math.round(x)-1,Y=Math.round(y)-1;for(const [i,j] of [[-2,0],[2,0],[0,-2],[0,2]])r.fx.rect(X+i,Y+j,2,2,c,(T.arc?.9:.35)*a);if(T.arc)for(const [i,j] of [[-4,0],[4,0],[0,-4],[0,4]])r.fx.rect(X+i,Y+j,2,2,c,.4*a);r.fx.rect(X,Y,2,2,c,1);});
+  for(let i=1;i<(T.arc?5:3);i++){const p=sparkAt(O.t-.07*i,O.at,O.to,T);if(p)r.fx.rect(p[0]-1,p[1]-1,2,2,c,(T.arc?.7-.15*i:.5-.18*i)*a);}
+}
 function render(r){
   fitScale();
   if(!hero)return;
@@ -2246,8 +2378,9 @@ function render(r){
   }
   for(let i=0;i<gemTaken.length;i++)if(!gemTaken[i]&&!asleepYet)drawShard(r,gemAt[i][0],gemAt[i][1],t,i);
   // the story: the far lighthouses and the crest's stars in the rose window, the room's echo, its memories
-  if(room.theme==='atrium')drawFarLights(r,t,truth?truth.lit:farLit(story),starLit,truth&&truth.lightsOn?SINCE:null,truth?truth.glow:story.choice==='open'?.8:0);   // (an opened window keeps its gold)
+  if(room.theme==='atrium')drawFarLights(r,t,truth?truth.lit:farLit(story),starLit,truth&&truth.lightsOn?SINCE:null,truth?truth.glow:story.choice==='open'?.8:0,play&&play.sunk||(far&&!truth?FAR_COURTS.map(g=>save.lit.includes(g)?-1:9):null));   // (an opened window keeps its gold; v5.5: the three that wait for the keeper burn low until each is lit)
   if(room.theme==='atrium'&&!homeward(save))drawFrost(r,t,story.choice==='open'&&!truth?0:truth&&truth.opened>=0?Math.max(0,1-(truth.t-truth.opened)/1.2):1,frost);   // (v3.4, Q3) the sky above, frozen since the window was shut
+  {const F=flock||(hangs()?FLOCK_REST:null);if(F&&room.theme==='atrium'){const m=windowAt();FLOCK_AT[0]=m[0];FLOCK_AT[1]=m[1];drawFlock(r,FLOCK_AT,F.t,F.gone,t);}}
   if(crestLit)drawCrestLight(r,room.theme,t);                         // this room's point of the crest: all of it is remembered
   // the echo sits where it always sat, except under the rose window once the last story is told: there she stands
   if(echo&&!truth&&!(story.truth&&room.theme==='atrium'))drawEcho(r,echo.who,echo.x,echo.y,t,echoGlow,echoFace,echoVis,echoRest,echoCall);
@@ -2278,15 +2411,14 @@ function render(r){
     const k=Math.min(1,homing.t/.9),ex=echo.x,ey=echo.y-10;r.fx.style(FX_RING);
     for(let i=0;i<homing.from.length;i++){const f=homing.from[i],x=Math.round(f[0]+(ex-f[0])*k),y=Math.round(f[1]+(ey-f[1])*k-Math.sin(k*Math.PI)*14);r.fx.rect(x,y,2,2,0xfff4c2,.95);r.fx.rect(x-1,y-1,4,4,0xffe6ad,.3);}
   }
-  if(opening&&opening.spark){                                         // the ember hidden in the dead lantern, on its way to the keeper's (2x2 px and two after it: the art bot)
-    const q=(opening.t-OPENING.loose)/(OPENING.catch-OPENING.loose),[x,y]=opening.spark,c=q<.3?0xf2c680:0xffe6ad;SPARK.x=x;SPARK.y=y;r.addLight(SPARK);r.fx.style(FX_TOP);inPx(x,y,()=>{const X=Math.round(x)-1,Y=Math.round(y)-1;for(const [i,j] of [[-2,0],[2,0],[0,-2],[0,2]])r.fx.rect(X+i,Y+j,2,2,c,.35);r.fx.rect(X,Y,2,2,c,1);});
-    for(let i=1;i<3;i++){const p=sparkAt(opening.t-.07*i,opening.at,opening.to);if(p)r.fx.rect(p[0]-1,p[1]-1,2,2,c,.5-.18*i);}
-  }
+  if(opening&&opening.spark)drawSpark(r,opening,OPENING);             // the ember hidden in the dead lantern, on its way to the keeper's
+  if(play&&play.spark)drawSpark(r,play,play.T,play.pale?.6:1);        // a little of the home fire (paler where the window was opened: the lore bot)
   if(memFlash){r.fx.style(FX_RING);r.fx.rect(memFlash.x-1,memFlash.y-38,2,40,0xe6fff0,.8*memFlash.life/.45);}
   for(const e of enemies){if(e.gloom)drawGloom(r,e,t);else drawEnemy(r,e,t);}
   for(const q of seeds)drawSeed(r,q,t);
   // him: in the duel by the layer of cloak he still has; in the meeting; at the first lantern; and once the cloak is gone
   if(duel&&!duel.done)drawIan(r,duel.d,t,{cue:cueing(duel.d),debug:DUEL_BOX});
+  if(play&&play.him&&play.him.fade>0)drawIan(r,play.him.d,t,{fade:play.him.fade});
   if(meet)drawIan(r,meet.d,t,{cue:cueing(meet.d),fade:meet.left>=0?Math.max(0,1-meet.left/1.6):Math.min(1,meet.t/.5)});
   if(glimpse)drawIanGlimpse(r,glimpse,t);
   if(room.theme==='atrium'&&!(far&&(homeward(save)||save.way>1&&!truth))&&(ianTest||finale&&duel||truth||asleep&&save.duelWon||story.truth))drawIanPerson(r,ianX,IAN_STAND[1],t,ianPose(),night);
@@ -2309,7 +2441,7 @@ function render(r){
     for(const g of rings){
       const k=Math.min(1,Math.max(0,1-g.life/g.max)),q=Math.floor(k*10)/10;
       const r0=g.r0||12;
-      if(g.c)drawArcs(r,g.x,g.y,r0+(g.r1-r0)*q,g.c,(1-q)*(g.a||.75)*.6,Math.floor(q*6));
+      if(g.c)drawArcs(r,g.x,g.y,r0+(g.r1-r0)*q,g.c,(1-q)*(g.a||.75)*.6,Math.floor(q*6),g.whole);
       else r.fx.ring(g.x,g.y,r0+(g.r1-r0)*q,g.w||2,q<.5?0xffe7a1:0xa5d7bd,(1-q)*(g.a||.75));
     }
   }
@@ -2323,11 +2455,11 @@ function render(r){
   }
   // the explorer blinks for half a second after a hit
   if(truth||!blinked()){
-    drawExplorer(r,night||!!opening&&opening.k<.5);if(windBack)drawWindBack(r,Math.round(hero.anim.x),Math.round(hero.anim.y)-12,t);drawLeaf(r,t,hero.facing,gliding&&!!windNear&&windNear[4]===0);drawBud(r,t,truth?truth.bloom:story.truth?4:0);drawBlade(r);const F=foe();if(F&&attack<=0)drawBladeHand(r,t,bladeHeavy?1+Math.min(2,misses):0,bladeGlint,bladeTug,
+    if(!play||play.T!==PLAYS.look)drawExplorer(r,night||!!opening&&opening.k<.5);if(windBack)drawWindBack(r,Math.round(hero.anim.x),Math.round(hero.anim.y)-12,t);drawLeaf(r,t,hero.facing,gliding&&!!windNear&&windNear[4]===0);drawBud(r,t,truth?truth.bloom:story.truth?4:0);drawBlade(r);const F=foe();if(F&&attack<=0)drawBladeHand(r,t,bladeHeavy?1+Math.min(2,misses):0,bladeGlint,bladeTug,
       // (the balance bot: why the next one is heavy again) light, but a miss now would still add to the last: its ash is not down yet
       !bladeHeavy&&!swingHit&&whiffed&&nextMisses(F,F.t-swingAt,false,misses)?1-(F.t-swingAt-weight(F,misses))/DUEL_HEAVY.calm:0);
   }
-  if(!opening||!FIRST.out)drawLantern(r,night||asleepYet?sight:0,truth||!(started&&hurt>1&&Math.floor(hurt*20)%2===0));   // (Gemini: no lantern left alone in the air while the keeper blinks)
+  if((!opening||!FIRST.out)&&!(play&&play.T===PLAYS.look))drawLantern(r,night||asleepYet?sight:0,truth||!(started&&hurt>1&&Math.floor(hurt*20)%2===0));   // (Gemini: no lantern left alone in the air while the keeper blinks)
   if(far&&(room.lighthouse||homeward(save))&&darkTarget>0)drawEmber(r,ember,t,gustState>0&&!inLee?room.wind||-1:0);   // (the flame leans from the second of warning on: a keeper in the open can see what is coming)
   if(works)drawWater(r,works,t);                                      // (before the keeper and what has gone under, behind the front grass)
   living.draw(r,1);living.sync(r);
@@ -2384,7 +2516,7 @@ const garden=(sceneApp)=>{
       }
       if(scene_()){                                                    // the first moments: only they move
         if(paused){if(input.pressed('pause'))togglePause(false);}
-        else if(started&&!document.hidden){runOpening(dt,input);if(rings.length){for(const g of rings)g.life-=dt;prune(rings);}}
+        else if(started&&!document.hidden){if(play)runPlay(dt,input);else runOpening(dt,input);airTick(dt);}
         return;
       }
       if(input.pressed('journal')&&started&&!endingOpen){toggleJournal();}
@@ -2411,8 +2543,7 @@ const garden=(sceneApp)=>{
       if(!storageWorks&&!toldUnsaved&&!toastTime&&!words&&!duel&&!truth&&!finale){toldUnsaved=true;notify('NOT SAVED','기록을 저장할 수 없어요','이 창을 닫으면 이번 탐험이 사라집니다. 브라우저의 저장 공간 설정을 확인해 주세요.',7);}
       if(hitstop>0){hitstop--;return;}
       if(truth)runTruth(dt,input);else if(finale)(finale.dusk?runDusk:runFinale)(dt);else simulate(dt,input);
-      for(const p of particles){p.life-=dt;p.x+=p.vx*dt+(p.sway!==undefined?Math.sin(p.life*7+p.sway)*12*dt:0);p.y+=p.vy*dt;p.vy+=(p.g??110)*dt;if(p.sway!==undefined){p.vx*=.96;if(p.y>FLOOR_Y-1){p.y=FLOOR_Y-1;p.vy=0;p.vx=0;}}}prune(particles);
-      if(flying.length){let left=false;for(const f of flying){left||=f.counted&&f.t<0&&f.t+dt>=0;f.t+=dt;}if(left)syncHud();flying=flying.filter(f=>f.t<f.d+.12);}
+      airTick(dt);
       if(frost>0)frost=Math.max(0,frost-dt);
       if(scrap&&scrap.fall<1)scrap.fall=Math.min(1,scrap.fall+dt/.7);
       // the first time the keeper stands on it, a line: a bronze thread, as from the bell's rope (the design bot); nothing else
@@ -2420,7 +2551,6 @@ const garden=(sceneApp)=>{
         scrap.read=true;if(save.scrap){save.scrap.read=true;persist();}notify('LEFT BEHIND','망토 조각',ENCOUNTER.scrap,6,1);}
       updateFx(dt);
       for(const g of ghosts)g.life-=dt;prune(ghosts);
-      if(rings.length){for(const g of rings)g.life-=dt;prune(rings);}
       if(memFlash&&(memFlash.life-=dt)<=0)memFlash=null;
       if(homing&&(homing.t+=dt)>=.9){homing=null;rings.push({x:echo.x,y:echo.y-10,r0:4,r1:40,life:.6,max:.6,w:1,a:.7,c:0xffe6ad});}
       if(released.length){for(const g of released)g.life-=dt;prune(released);}
@@ -2439,6 +2569,7 @@ const garden=(sceneApp)=>{
       if(extras.tollKept)tollKept=structuredClone(extras.tollKept);
       if(extras.startDuel&&!duel)startDuel();
       if(extras.works)save.works=extras.works.slice();
+      if(extras.enter)loadRoom(extras.enter.room,extras.enter.from);
       if(extras.warp){const {room:id,x,y}=extras.warp;if(!id||WORLD[id])loadRoom(id||currentRoom,null,[x,y]);}
       if(extras.water&&works){const A=works.water;Object.assign(A,extras.water);if(works.raft){if(extras.raft!==undefined)works.raft.x=extras.raft;works.raft.y=A.s-4;}}
       if(extras.buds&&works)works.buds.forEach((b,i)=>{b.on=!!extras.buds[i];b.open=b.on?1:0;b.age=9;});
@@ -2930,7 +3061,7 @@ function restoreScrap(){scrap=asleep&&save.scrap?{room:save.scrap.room,x:save.sc
 function resetRun(){
   walls.clear();  nameNext=true;whereIdle=0;whereAsked=new Set();
   if(truth)finishTruth(true);
-  closeOpening();duel=null;meet=null;glimpse=null;glimpseIn=-1;lampK=1;restK=1;ianX=IAN_STAND[0];quietVisit=false;hinted.delete('gentleDuel');   // (Codex: offered once a night, not once a page)
+  closeOpening();dropPlay();duel=null;meet=null;glimpse=null;glimpseIn=-1;lampK=1;restK=1;ianX=IAN_STAND[0];quietVisit=false;hinted.delete('gentleDuel');   // (Codex: offered once a night, not once a page)
   $('words').classList.remove('caption','duel','told','high','asking');$('words-line').className='';   // (Codex: a restart in a caption left its classes on the next words)
   restoreScrap();
   if(homeHush){homeHush=false;audio.hush(false,.4);}
@@ -2956,7 +3087,7 @@ function start(hour){walls.clear();
   if(testMode&&hour&&hour!==mode)toHour(hour);                        // (the QA runs open an hour by its name)
   else if(storedRev(SAVE_KEY)>save.rev)takeStored();
   else if(rebuild)loadRoom(currentRoom,null,save.checkpoint);        // (its lanterns, glass, music and light as the save has them)
-  else{nameNext=false;$('scene-heading').classList.remove('subtle');headingTime=5;}
+  else{nameNext=false;showName();}
   rebuild=false;
   if(homeward(save)&&currentRoom==='atrium'&&!homeHush){homeHush=true;audio.hush(true);}   // (back from the title into the last hush)
   started=true;hasSave=true;sinceStart=0;$('intro').hidden=true;$('view').focus({preventScroll:true});audio.set(true);syncSound();
@@ -2972,13 +3103,19 @@ function start(hour){walls.clear();
   }
   if(story.owed.includes(mode)||!shown.has(mode)){shown.add(mode);story.owed=story.owed.filter(k=>k!==mode);keepStory();}
   if(mode==='day'&&currentRoom==='atrium'&&wordsOn&&!story.seen.includes('dayPrologue')&&!save.seconds&&save.visited.length<2){startOpening();return;}   // (v5.4: a scene, where it is the beginning indeed)
-  speak(mode+'Prologue');
+  // (left in the middle of a scene, or an old record whose hour had only words before it: it is played where it belongs)
+  if(mode!=='day'&&unseen(mode+'Prologue')){
+    if(currentRoom!=='atrium'||save.ended||mode==='far'&&homeward(save)){story.seen.push(mode+'Prologue');keepStory();}
+    else if(mode==='night'){startPlay('nightPrologue',{words:LINES.nightPrologue[1],t:PLAYS.nightPrologue.line-.3,from:PLAYS.nightPrologue.line-.3});play.last=play.t;}
+    else playMorning();
+  }
 }
 /** Back to the title. The journey is saved first and goes on from there. */
 function leaveToTitle(){
   if(!started)return;
   if(truth)finishTruth(true);
   if(opening){closeOpening();rebuild=true;}                          // (not seen to its end: it begins again)
+  if(play){dropPlay();rebuild=true;}
   if(toll){dropToll();curtain=0;freeView({blend:0});rebuild=true;}
   if(duel||finale||meet){duel=null;finale=null;meet=null;lampK=1;restK=1;freeView({blend:0});$('words').hidden=true;$('words').classList.remove('caption','duel','told');rebuild=true;}   // (Codex: the room is built again on return)
   if(trialView){trialView=false;freeView({blend:0});rebuild=true;syncMood();}   // (the sound bot: its music stayed on under the title)
@@ -3003,8 +3140,8 @@ try{
   $('loading').hidden=true;$('intro').hidden=started;
   applyJourney();refreshTitle();
   syncHud();
-  if(testMode)globalThis.__lumen={get opening(){return opening&&{t:opening.t,k:opening.k,spark:opening.spark,first:{...FIRST},up:opening.up,wait:opening.wait};},
-    get look(){let h=0;for(const l of art.baked.layers)for(const b of [l.aux,l.albedo])for(let i=0;i<b.length;i+=7)h=(h*31+b[i])|0;return JSON.stringify({h,held:audio.music.held||0,mood:audio.music.state,env,lamps:art.lamps.map(l=>[l.radius,l.intensity]),lampK,restK,echoVis,sight,first:FIRST,view:viewLock,hero:[hero.body.x,hero.body.y,hero.facing],health,time,hud:getComputedStyle($('hud')).pointerEvents,scene:$('game-frame').className.includes('scene'),words:[$('words').hidden,$('words').className],lock:cam.locked});},set everySign(v){everySign=v;},get chart(){return structuredClone(chart);},get map(){return {view:{...mapView},at:mapAt&&[...mapAt],pin:pinKind};},get binds(){return structuredClone(binds);},forgetHint,get view(){return {...VIEW,scale:pixelScale,x:LENS.x,y:LENS.y,locked:cam.locked,weight:cam.lockWeight};},bindsKey:BINDS_KEY,get keysOpen(){return keysOpen;},get keysListen(){return keysListen&&{...keysListen};},get save(){return structuredClone(save);},get app(){return app;},get key(){return SAVE_KEY;},get duel(){return duel&&duel.d;},get told(){return {...told};},get flying(){return flying.length;},get facing(){return hero?hero.facing:1;},get meet(){return meet&&meet.d;},get audio(){return audio;},persist,leaveToTitle,start,
+  if(testMode)globalThis.__lumen={get play(){return play&&{id:play.id,t:play.t,wait:play.wait,spark:play.spark||null,him:play.him?[play.him.d.x,play.him.d.y,play.him.fade]:null};},get flock(){return flock&&{...flock};},get opening(){return opening&&{t:opening.t,k:opening.k,spark:opening.spark,first:{...FIRST},up:opening.up,wait:opening.wait};},
+    get look(){let h=0;for(const l of art.baked.layers)for(const b of [l.aux,l.albedo])for(let i=0;i<b.length;i+=7)h=(h*31+b[i])|0;return JSON.stringify({h,held:audio.music.held||0,ember,mood:audio.music.state,env,lamps:art.lamps.map(l=>[l.radius,l.intensity]),lampK,restK,echoVis,sight,first:FIRST,view:viewLock,hero:[hero.body.x,hero.body.y,hero.facing],health,time,hud:getComputedStyle($('hud')).pointerEvents,scene:$('game-frame').className.includes('scene'),words:[$('words').hidden,$('words').className],lock:cam.locked});},set everySign(v){everySign=v;},get chart(){return structuredClone(chart);},get map(){return {view:{...mapView},at:mapAt&&[...mapAt],pin:pinKind};},get binds(){return structuredClone(binds);},forgetHint,get view(){return {...VIEW,scale:pixelScale,x:LENS.x,y:LENS.y,locked:cam.locked,weight:cam.lockWeight};},bindsKey:BINDS_KEY,get keysOpen(){return keysOpen;},get keysListen(){return keysListen&&{...keysListen};},get save(){return structuredClone(save);},get app(){return app;},get key(){return SAVE_KEY;},get duel(){return duel&&duel.d;},get told(){return {...told};},get flying(){return flying.length;},get facing(){return hero?hero.facing:1;},get meet(){return meet&&meet.d;},get audio(){return audio;},persist,leaveToTitle,start,
     // the chronicle, for the QA runs: read it, put one in its place, forget it, turn the words on
     get story(){return structuredClone(story);},storyKey:STORY_KEY,get storyUnsaved(){return storyUnsaved;},
     setStory(raw){if(truth){truth.kind="replay";truth.named=false;finishTruth();}if(vision)endVision();memFlash=null;homing=null;story=sanitizeStory(raw);try{localStorage.setItem(STORY_KEY,JSON.stringify(story));}catch{}storySig=-1;if(room)syncStory();refreshChron();},
@@ -3211,10 +3348,10 @@ $('journal-list').addEventListener('keydown',e=>{
   const all=[...$('journal-list').querySelectorAll('.journal-entry')],i=all.indexOf(document.activeElement);
   if(i<0)return;e.preventDefault();e.stopPropagation();all[Math.max(0,Math.min(all.length-1,i+(e.code==='ArrowDown'?1:-1)))].focus();
 });
-$('words').addEventListener('pointerdown',()=>{if(scene_()){if(opening.t>OPENING.heed)opening.touch=true;}else if(words&&words.t>.3)nextWord();else if(truth&&!truth.asking)app.input.script.tap('interact',2);});
+$('words').addEventListener('pointerdown',()=>{if(play)play.touch=true;else if(scene_()){if(opening.t>OPENING.heed)opening.touch=true;}else if(words&&words.t>.3)nextWord();else if(truth&&!truth.asking)app.input.script.tap('interact',2);});
 // past all the words at once, for a hand with no ESC (touch)
 $('words-skip').addEventListener('pointerdown',e=>e.stopPropagation());
-$('words-skip').onclick=()=>{if(scene_())endOpening();else if(words){words.i=words.lines.length;nextWord();}else if(truth)truthEscape();};
+$('words-skip').onclick=()=>{if(play)finishPlay(true);else if(scene_())endOpening();else if(words){words.i=words.lines.length;nextWord();}else if(truth)truthEscape();};
 // Another tab wrote the chronicle: what it remembered is known here at once, so nothing is offered or rewarded twice.
 window.addEventListener('storage',e=>{
   if(e.key===RECORD_KEY&&!started)refreshTitle();
