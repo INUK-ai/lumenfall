@@ -110,6 +110,8 @@ export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math
 for(const n of ['MOTH','GLOOM','GLASS'])CREATURES[n+'_M']=betweenMap(CREATURES[n+'_A'],CREATURES[n+'_B'],n+'_M');
 for(const n of ['CRAWLER','SHELL']){const m=CREATURES[n+'_A'];CREATURES[n+'_T']={...m,name:n+'_T',h:m.h-3,rows:m.rows.slice(0,-3)};}
 const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
+/** One built drawing by its name: the page's icons are the game's own things (icons.js). */
+export const spriteOf=name=>SPR[name];
 const BEAT=['_A','_M','_B','_M'];
 /** Which drawing of a wingbeat: up, half, down, half; `rate` drawings a second (20 is one every three ticks). */
 const beatOf=(t,rate,phase=0)=>BEAT[(Math.floor(t*rate+phase)%4+4)%4];

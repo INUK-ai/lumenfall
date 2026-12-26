@@ -25,7 +25,6 @@
 
 /* v2.7 (the UI bot): readable in a dark room, not told by colour alone, larger touch targets, less on a small screen */
 .hud-caption{display:none}
-.heart.empty{background:#4a6259;filter:none}
 .map-button span{font-size:10px;color:#e4ebd2;border-color:#aebfa0cc;padding:3px 6px}
 .lamps,.shards{background:#081315b8;padding:5px 10px;border-radius:4px}
 .lamps small,.shards small{font:10px 'Noto Sans KR',sans-serif;color:#c5d6bd;letter-spacing:0}
@@ -174,11 +173,11 @@
 .ember{display:flex;align-items:center;gap:8px;background:#081315b8;padding:5px 10px;border-radius:4px}
 .ember small{font:10px 'Noto Sans KR',sans-serif;color:#c5d6bd;letter-spacing:0}
 .ember span{display:flex;gap:3px;align-items:flex-end}
-.ember i{display:block;width:7px;height:12px;background:#384d42;border-radius:1px}
-.ember i.on.s5,.ember i.on.s4{background:#ffe6ad}.ember i.on.s3{background:#e8c788}.ember i.on.s2{background:#ebad6d}.ember i.on.s1{background:#b86b42}
-.ember.low i.on{animation:emberLow .5s steps(2,end) infinite}
+#ember-cells i{display:block;width:7px;height:12px;background:#384d42;border-radius:1px}
+#ember-cells i.on.s5,#ember-cells i.on.s4{background:#ffe6ad}#ember-cells i.on.s3{background:#e8c788}#ember-cells i.on.s2{background:#ebad6d}#ember-cells i.on.s1{background:#b86b42}
+#ember-hud.low #ember-cells i.on{animation:emberLow .5s steps(2,end) infinite}
 @keyframes emberLow{50%{background:#6e3a28}}
-.game-frame.compact .ember{padding:3px 7px;gap:6px}.game-frame.compact .ember i{width:5px;height:9px}
+.game-frame.compact .ember{padding:3px 7px;gap:6px}.game-frame.compact #ember-cells i{width:5px;height:9px}
 .journeys{flex-wrap:wrap}
 .nb{white-space:nowrap}
 /* v3.1 the story underneath: the question at the end of the last story, and what an echo kept back in the chronicle */
@@ -212,7 +211,7 @@ body{background:#060c0e}
 .game-frame>:not(#view,.touch-controls){zoom:var(--ui,1)}
 .game-frame.compact #keys-panel{zoom:1}
 .hud{left:max(3.3%,env(safe-area-inset-left));right:max(3.3%,env(safe-area-inset-right))}
-.frame-tools{position:absolute;left:max(3.3%,env(safe-area-inset-left));top:calc(5.7% + 31px);display:flex;gap:2px;z-index:17;margin-left:-6px}
+.frame-tools{position:absolute;left:max(3.3%,env(safe-area-inset-left));top:calc(5.7% + 34px);display:flex;gap:2px;z-index:17;margin-left:-6px}
 .frame-tools .icon-button{width:28px;height:28px;color:#cfdad2;opacity:.8;filter:drop-shadow(0 0 2px #07111a) drop-shadow(0 1px 2px #07111a)}
 .frame-tools svg{width:17px;height:17px}
 .frame-tools .icon-button:hover,.frame-tools .icon-button:focus-visible{opacity:.95;color:#e8d9b5}
@@ -224,7 +223,7 @@ body{background:#060c0e}
 .game-frame.compact:not(.keyed) :is(#keys-open,.title-keys-wrap),.game-frame:not(.keyed) .intro-note{display:none}}
 #intro:not([hidden])~.frame-tools,#pause-panel:not([hidden])~.frame-tools,#ending:not([hidden])~.frame-tools{z-index:21}
 #intro:not([hidden])~.frame-tools #pause-button,#ending:not([hidden])~.frame-tools #pause-button{display:none}
-.game-frame.compact .frame-tools{top:calc(5.7% + 22px);gap:4px}
+.game-frame.compact .frame-tools{top:calc(5.7% + 27px);gap:4px}
 .game-frame.compact .frame-tools .icon-button{width:24px;height:24px}
 .game-frame.compact .frame-tools svg{width:15px;height:15px}
 
@@ -253,8 +252,6 @@ body{background:#060c0e}
 .interaction-prompt:not(.choice,.high){bottom:max(var(--stone)/2,18px);transform:translate(-50%,50%);padding:5px 14px}
 .game-frame.compact .interaction-prompt:not(.choice,.high){padding:2px 10px}
 .hint.low,.game-frame.compact .hint.low{bottom:max(var(--stone)/2,18px);transform:translate(-50%,50%);max-width:92%;padding:5px 12px}
-.interaction-prompt:not([hidden])~.hint.low,.game-frame.compact .interaction-prompt:not([hidden])~.hint.low{bottom:calc(var(--stone) + 6px);transform:translateX(-50%)}
-@media(pointer:coarse){.hint.low,.game-frame.compact .hint.low{max-width:50%}}
 /* a phone held upright: the thumbs have the dark under the picture */
 @media(orientation:portrait){.touch-controls{position:fixed;bottom:max(28px,env(safe-area-inset-bottom))}}
 @media(pointer:coarse){.frame-tools .icon-button,.game-frame.compact .frame-tools .icon-button{width:34px;height:34px}}
@@ -271,7 +268,6 @@ body{background:#060c0e}
 /* (Codex's review) a window lower than a panel: the panel starts at the top and the rest is scrolled to */
 .modal-backdrop{place-items:safe center;overflow-y:auto;overscroll-behavior:contain}
 /* a small phone on its side: what is said at the foot stays between the two hands (106 px and 222 px of buttons) */
-@media(pointer:coarse) and (orientation:landscape){.game-frame.compact .interaction-prompt:not(.choice,.high),.game-frame.compact .hint.low{left:calc(50% - 58px/var(--ui));max-width:calc(100% - 374px/var(--ui));width:max-content;white-space:normal;word-break:keep-all;text-align:center}}
 .interaction-prompt.choice #choice-later{display:inline;font:inherit;color:inherit;background:none;border:0;padding:6px 8px;margin:-6px -4px;opacity:1}
 .interaction-prompt.choice #choice-later:hover{color:#f4ead0}
 @media(pointer:coarse){.interaction-prompt.choice #choice-later{text-decoration:underline;text-underline-offset:4px}}
@@ -343,3 +339,100 @@ body{background:#060c0e}
 .journal-entry.unread:before{content:'';display:inline-block;width:5px;height:5px;margin:0 7px 2px 0;background:#c9ecd6;box-shadow:0 0 6px #8fc6ad;transform:rotate(45deg);animation:dew 3.2s steps(4) infinite alternate}
 @keyframes dew{from{opacity:.45}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.journal-entry.unread:before{animation:none}}
+/* ---- (v5.3, docs/decisions/0045) the garden speaks in pictures: icons.js draws them, --px is one px of the picture ---- */
+.sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.px{display:inline-block;flex:none;width:calc(var(--w)*var(--px));height:calc(var(--h)*var(--px));background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;vertical-align:middle}
+.px.small{transform:scale(.999)}
+/* a panel's frame of whole px, its corners left out: for what lies over the play */
+.chip,.interaction-prompt:not(.choice),.hint,.game-frame.compact .hint{--rim:#3f5a50;background:#0b191ce0;border:0;border-radius:0;box-shadow:0 calc(var(--px)*-1) 0 0 var(--rim),0 var(--px) 0 0 var(--rim),calc(var(--px)*-1) 0 0 0 var(--rim),var(--px) 0 0 0 var(--rim)}
+.game-frame .chip{padding:calc(var(--px)*2) calc(var(--px)*4);display:flex;align-items:center;gap:calc(var(--px)*3);min-height:calc(var(--px)*16)}
+.chip>span,.chip #shard-count,.chip #lamp-count{font:500 15px/1 Georgia,serif;font-variant-numeric:tabular-nums;color:#e6d7a8}
+#lamp-pics{display:flex;gap:calc(var(--px)*2)}
+.game-frame[data-journey=far] #lamp-count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ember #ember-cells{gap:calc(var(--px)*1)}
+.ember #ember-cells i{width:calc(var(--px)*3);height:calc(var(--px)*8);border-radius:0}
+#hearts{display:flex;gap:calc(var(--px)*2)}
+.heart,.game-frame.compact .heart{width:auto;height:auto;background:none;clip-path:none;filter:none;display:block;line-height:0}
+.heart:after{display:none}
+.heart.back{animation:heart-back .32s steps(4) both;animation-delay:calc(var(--n)*.09s)}
+.heart.gone{animation:lack .36s steps(6) 1}
+@keyframes heart-back{0%{opacity:0;transform:translateY(calc(var(--px)*4))}100%{opacity:1;transform:none}}
+.vitality{display:flex;align-items:center;gap:calc(var(--px)*6)}
+.vitality{position:relative;align-self:flex-start}
+.kept{position:absolute;left:calc(100% + var(--px)*6);top:0;display:flex;gap:var(--px);align-items:center;opacity:0}
+.kept.in{animation:kept 2.2s steps(12) both}
+.kept.not.in{animation-duration:4s}
+@keyframes kept{0%{opacity:0}12%{opacity:1}75%{opacity:1}100%{opacity:0}}
+.gain{animation:gain .42s steps(5) 1}
+.lack{animation:lack .36s steps(6) 1;--rim:#c85a44!important}
+@keyframes gain{0%{transform:none}30%{transform:translateY(calc(var(--px)*-3));filter:brightness(1.5)}100%{transform:none}}
+@keyframes lack{0%,100%{translate:0}20%,60%{translate:calc(var(--px)*-2) 0}40%,80%{translate:calc(var(--px)*2) 0}}
+.steady .gain,.steady .lack,.steady .heart.gone{animation:lit-lack .5s steps(3) 1}
+@keyframes lit-lack{0%,100%{filter:none}40%{filter:brightness(1.7)}}
+#seal-hud.whole{--rim:#e8c788}
+.map-button{gap:calc(var(--px)*2);background:#0b191cb8;padding:calc(var(--px)*2) calc(var(--px)*3)}
+.map-button.fresh{box-shadow:0 0 0 var(--px) #c9ecd6}
+.map-button span,.game-frame.compact .map-button span{font-size:9px;padding:1px 4px}
+.game-frame .hud-buttons{gap:calc(var(--px)*4)}
+.frame-tools .icon-button,.game-frame.compact .frame-tools .icon-button{width:auto;min-width:calc(var(--px)*17);height:calc(var(--px)*17);opacity:.9}
+/* the sign over a thing */
+.interaction-prompt:not(.choice),.game-frame.compact .interaction-prompt:not(.choice){left:var(--sx,50%);top:var(--sy,50%);bottom:auto;right:auto;transform:translateX(-50%);width:max-content;max-width:none;display:flex;align-items:center;gap:calc(var(--px)*3);padding:calc(var(--px)*3) calc(var(--px)*4);font-size:11px;white-space:nowrap;pointer-events:auto;cursor:pointer}
+.interaction-prompt:not(.choice) b{font-weight:500}
+.interaction-prompt:not(.choice) b.way{color:#e6cf95}
+.interaction-prompt:not(.choice) .cost{display:inline-flex;align-items:center;gap:calc(var(--px)*2);color:#e6cf95;padding-left:calc(var(--px)*3);border-left:var(--px) solid #3f5a50}
+.interaction-prompt:not(.choice) .cost.none{border:0;padding:0;color:#c9a08e}
+.interaction-prompt:not(.choice) kbd,.strip kbd,.ctl kbd{margin:0;height:auto;min-height:calc(var(--px)*11);min-width:calc(var(--px)*12);padding:calc(var(--px)*1) calc(var(--px)*3);border:0;border-radius:0;background:#e3e2b9;color:#16252a;font:600 10px/1.2 'Noto Sans KR',Arial,sans-serif;box-shadow:0 var(--px) 0 0 #8f9d86}
+/* a strip of pictures: the keeper in small, and the keys */
+.strip{display:flex;align-items:center;justify-content:center;gap:calc(var(--px)*5)}
+.strip .pair{display:inline-flex;align-items:center;gap:calc(var(--px)*2)}
+.strip b{font-weight:500;font-size:11px}
+.then{display:inline-block;width:calc(var(--px)*2);height:calc(var(--px)*2);background:#8fc3a8;box-shadow:calc(var(--px)*2) calc(var(--px)*2) 0 0 #8fc3a8,0 calc(var(--px)*4) 0 0 #8fc3a8;transform:translateY(calc(var(--px)*-2));margin:0 calc(var(--px)*2);flex:none}
+.plus{display:inline-block;flex:none;width:calc(var(--px)*5);height:calc(var(--px)*5);margin:0 calc(var(--px)*2);background:linear-gradient(#8fc3a8,#8fc3a8) 50%/100% 20% no-repeat,linear-gradient(#8fc3a8,#8fc3a8) 50%/20% 100% no-repeat}
+.held{display:inline-flex;flex-direction:column;gap:calc(var(--px)*2);align-items:stretch}
+.held:after{content:'';height:calc(var(--px)*2);background:linear-gradient(#e8c788,#e8c788) 0/0 100% no-repeat #30535b;animation:held 1.6s steps(6) infinite}
+@keyframes held{0%{background-size:0 100%}70%,100%{background-size:100% 100%}}
+.hint.low,.game-frame.compact .hint.low{max-width:none;padding:calc(var(--px)*3) calc(var(--px)*6);line-height:1.3}
+.toast .toast-mark{line-height:0}
+.toast p.strip{margin-top:calc(var(--px)*4);justify-content:flex-start}
+.toast .goal{display:flex;gap:calc(var(--px)*4);margin-bottom:calc(var(--px)*2)}
+.toast p>b{font:500 15px Georgia,serif;color:#e6d7a8;margin-left:calc(var(--px)*3)}
+/* the pause panel */
+.pause-panel h2,.game-frame.compact .pause-panel h2{margin:8px 0 10px}
+.pause-pics{display:flex;justify-content:center;align-items:center;gap:calc(var(--px)*6);min-height:calc(var(--px)*24);margin:0 0 6px}
+.pause-pics b{font:500 20px/1 Georgia,serif;color:#e6d7a8;margin-left:calc(var(--px)*3)}.pause-pics small{font-size:.7em;color:#9aa8a0}
+.pause-panel .primary-button{justify-content:center;gap:10px;min-width:180px;margin:8px auto 14px}
+.pause-panel .primary-button .px{filter:brightness(.28)}
+.pause-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.tile{flex:0 1 auto;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:7px;min-width:74px;min-height:62px;padding:9px 8px 8px;background:#0f2022;border:1px solid #2c423a;color:#c3cfc0;font-size:11px}
+.tile b{font-weight:500}
+.tile:hover,.tile:focus-visible{border-color:var(--gold);color:#f0e6c6;background:#172a2a}
+.tile .lit{position:absolute;right:5px;top:5px;width:calc(var(--px)*3);height:calc(var(--px)*3);background:#30433c}
+.tile.on .lit{background:#ffe6ad;box-shadow:0 0 0 var(--px) #8f744a}
+.tile[aria-pressed=false] .px{opacity:.55}
+.pause-say{min-height:17px;margin:9px 0 0!important;font-size:11px;color:#d7c9a2}
+.pause-panel .controls{align-items:flex-end;gap:10px 16px;margin-top:8px;padding-top:12px}
+.ctl{display:inline-flex;align-items:center;gap:calc(var(--px)*2);line-height:1}
+.intro-note #intro-keys{display:inline-flex;gap:18px;align-items:flex-end}
+.journal-legend{display:flex;gap:18px;align-items:center}.journal-legend>span{display:inline-flex;gap:5px;align-items:center}.journal-legend b{font-weight:500}
+.journal-legend .px{--px:1px}
+/* under the thumbs */
+.touch-controls{--px:var(--thumb-px)}
+.touch-controls button{display:inline-flex;align-items:center;justify-content:center}
+.touch-controls button:active{background:#2c5a50e0;border-color:#e8c788}
+.touch-controls .ready{border-color:#e8c788;background:#1c3a36e0}
+@media(prefers-reduced-motion:reduce){.held:after{background-size:100% 100%}.kept.in{opacity:1}}
+.hint.low{bottom:max(var(--stone)/2,calc(var(--px)*21))}
+.game-frame.compact .hint.low{bottom:auto;top:27%;transform:translateX(-50%)}   /* (where the stone under the floor is thin: over the play, not on the keeper's feet) */
+#prompt.behind{visibility:hidden}
+/* a phone's rest: every tile in one row, and nothing pushed off the glass */
+.game-frame.compact .pause-panel{width:min(600px,96%)}
+.game-frame.compact .pause-tiles{gap:5px;flex-wrap:nowrap}
+.game-frame.compact .tile{flex:1 1 0;min-width:0;min-height:48px;padding:6px 3px 5px;gap:4px;font-size:9px}
+.game-frame.compact .interaction-prompt:not(.choice){padding:calc(var(--px)*2) calc(var(--px)*2);gap:calc(var(--px)*2)}
+.map-button span,.game-frame.compact .map-button span,.frame-tools #pause-button span,.game-frame.compact .frame-tools #pause-button span{border:var(--px) solid #5c7b7d;border-radius:0}
+.interaction-prompt:not(.choice) b.way.yet{color:#9ab1a3}
+/* (Gemini) only what can be pressed looks as if it could */
+.interaction-prompt:not(.choice):not(.press){pointer-events:none;cursor:auto}
+.tile.armed{border-color:var(--gold);color:#f0e6c6;background:#172a2a}
+.hud-right,.vitality,.frame-tools{transition:opacity .15s steps(3)}
+#hud.thin .hud-right,#hud.thin .vitality,.frame-tools.thin{opacity:.35}
