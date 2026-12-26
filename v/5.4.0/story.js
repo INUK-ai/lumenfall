@@ -76,7 +76,7 @@ Object.assign(ECHOES,{
  *  truth is the one new thing it tells: the garden was one of many — the design bot's far lighthouses). */
 export const LINES={
   // (v3.1, the lore bot: the same story on the surface; read again, there is a crack in every one of them)
-  dayPrologue:['땅 밑 깊은 곳에, 위쪽의 아침을 품어 기르던 정원이 있었다.','어느 밤 하늘이 닫혔다고 했고, 뿌리는 오래 빛을 잊었다.','갈라진 수반 곁에서 *작은 봉오리* 하나가 눈을 뜬다.'],
+  dayPrologue:['땅 밑 깊은 곳에, 위쪽의 아침을 품어 기르던 정원이 있었다.','어느 밤 하늘이 닫혔다고 했고, 뿌리는 오래 빛을 잊었다.','갈라진 수반 곁에서 *작은 봉오리* 하나가 움튼다.'],
   // (v5.0, the lore bot) the two seals are home: what wakes the garden is what calls the night down on it
   nightPrologue:['두 인장이 돌아와, 잠들었던 *작은 불*이 마침내 눈을 뜬다.','온기를 맡은 마른 날개가 몰려들고, 모은 빛은 *제자리로* 흩어진다.','흩어진 빛으로 *열다섯 등불*을 켜야, 이 밤의 까닭을 마주한다.'],
   nightEpilogue:['열다섯 *작은 불*이 모두 켜졌고, 이제 장미창만 남았다.','어둠 속 날개들이 닫힌 유리 아래로 모여, 답을 기다린다.'],
