@@ -4,11 +4,11 @@ import {
 } from './engine/pixelcore.js';
 import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, DEEP, HIGH, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
-import { drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, budAt, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
+import { drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
 import { drawBellFight, drawBell, warmBell } from './bell-art.js';
 import { keeperBox } from './keeper.js';
 import { folk } from './folk.js';
-import { CREATURES, mapColor } from './sprites.js';
+import { FACE_SIZE, faceOf } from './people.js';
 import { createFoe, stepFoe, staggerFoe, SEED, shielded, flipFoe, pushFoe, seedOf, stepSeed, returnSeed, breathAt } from './foes.js';
 import { MAP, INK, PIN_KINDS, PIN_ART, drawAtlas, drawPin, sanitizeChart, joinCharts, emptyChart, walk, press, pinAt, roomAt, layoutOf } from './atlas.js';
 import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STAR_ROOMS, defaultStory, sanitizeStory, joinStories, memoriesHere, echoOf, needsAnswer, canName, farLit, chronicle, IAN, ENCOUNTER, DUEL, NAMED_END, NAMED_MORE, FAR_ENDING_OPEN,
@@ -22,16 +22,17 @@ import { createDuel, stepDuel, resetDuel, setRules, cueing, swingReady, nextMiss
 import { spawnFx, followFx, dropCutFx, updateFx, drawFx, clearFx, activeFx } from './effects.js';
 import { ACTIONS, SLOTS, defaultBinds, sanitizeBinds, assignKey, clearKey, emptyActions, sameAsDefault, engineKeys, keyLabel, actionOf, normalCode, usable } from './keys.js';
 import { createLiving } from './living.js';
+import { S, PX, lens, free as roomPx, drift } from './grow.js';
 import { createLog, consentPatch, consentState } from './records-log.js';
 import { versionIn, newerThan } from './version.js';
 const FLOOR_Y=272;                                                    // (world.js FLOOR: the scene's tables are written before the rooms are read)
 
 const $=id=>document.getElementById(id),THUMBS=matchMedia('(pointer:coarse)').matches;
-// The picture fills the window (v3.4.2). It is always drawn as 480 x 270; the window's shape decides how much of that is
+// The picture fills the window (v3.4.2). It is always drawn as 480 x 270 units of the room, 640 x 360 px (v5.2, grow.js); the window's shape decides how much of that is
 // seen, and the camera is told that size, so nothing of the play is ever left outside the glass. A wide window first gives
 // up the stone under the floor (SOIL_CUT of its 48 px), where nothing is played, then a little of the vault. Past
 // VIEW_MIN the window keeps dark bars.
-const VIEW_MAX=[480,270],VIEW_MIN=[432,216],SNAP=[1.126,426,216],SOIL_CUT=26;   // (SNAP: how much nearer it may come to be even, and the least of the room it then shows; 2560 x 1440 is 6 to 1)
+const VIEW_MAX=[480,270],VIEW_MIN=[432,216],SNAP=[1.126,420,216],SOIL_CUT=26;   // (SNAP: how much nearer it may come to be even, and the least of the room it then shows; 2560 x 1440 is 6 to 1)
 let VIEW={w:480,h:270},pixelScale=0;                                // (pixelScale: screen pixels to an art pixel, as the canvas really is)
 const within=(v,a,b)=>Math.max(a,Math.min(b,v));
 function fitGameFrame(){
@@ -39,8 +40,8 @@ function fitGameFrame(){
   if(!W||!H)return;
   let vw=within(VIEW_MAX[1]*W/H,VIEW_MIN[0],VIEW_MAX[0]),vh=within(VIEW_MAX[0]*H/W,VIEW_MIN[1],VIEW_MAX[1]),s=Math.min(W/vw,H/vh);
   // an art pixel close to a whole number of screen pixels is made exactly that (crisp), for a few px less of the room
-  const d=s*dpr,n=Math.ceil(d-.001);
-  if(n>d&&n/d<=SNAP[0]&&W*dpr/n>=SNAP[1]&&H*dpr/n>=SNAP[2]){s=n/dpr;vw=Math.min(VIEW_MAX[0],W/s);vh=Math.min(VIEW_MAX[1],H/s);}
+  const d=s*dpr/S,n=Math.ceil(d-.001);
+  if(n>d&&n/d<=SNAP[0]&&W*dpr/n>=SNAP[1]*S&&H*dpr/n>=SNAP[2]*S){s=n*S/dpr;vw=Math.min(VIEW_MAX[0],W/s);vh=Math.min(VIEW_MAX[1],H/s);}
   const w=Math.min(W,vw*s),h=Math.min(H,vh*s),at=v=>Math.round(v*dpr)/dpr;
   frame.style.width=`${w}px`;frame.style.height=`${h}px`;frame.style.left=`${at((W-w)/2)}px`;frame.style.top=`${at((H-h)*(H>W?.3:.5))}px`;   // (a phone held upright: the picture above, the thumbs under it)
   const view=$('view');view.style.width=`${VIEW_MAX[0]*s}px`;view.style.height=`${VIEW_MAX[1]*s}px`;
@@ -59,7 +60,7 @@ fitGameFrame();
 /** The scale the picture is shown at, read off the canvas itself: the browser, not a sum of ours, says how many screen
  *  pixels it has (it rounds at 125 % and 150 %). Asked before every picture; it changes only with the window. */
 function fitScale(){
-  const k=$('view').width/VIEW_MAX[0],whole=Math.round(k),to=whole&&Math.abs(k-whole)<.01?whole:k;
+  const k=$('view').width/PX[0],whole=Math.round(k),to=whole&&Math.abs(k-whole)<.01?whole:k;
   if(to>0&&to!==pixelScale){pixelScale=to;app.renderer.setScale(to);}
 }
 /** The camera for what the window shows. Its bounds leave out the stone a wide window gives up; and the lower the window,
@@ -76,7 +77,17 @@ const blinked=()=>started&&hurt>1&&Math.floor(hurt*20)%2===0;
 // (v4.2) What the picture is drawn from: the camera, on whole art px. Every plane then lies on one grid (the wall's px used
 // to sit a third of a px off the keeper's), and the keeper, who is on whole px too, no longer trembles against the glass:
 // running, the two were rounded apart and the figure stepped back and forth in 69 of 170 ticks, now in 5.
-const LENS={get x(){return Math.round(cam.x);},get y(){return Math.round(cam.y);},get shakeX(){return cam.shakeX;},get shakeY(){return cam.shakeY;}};
+// (v5.2, docs/decisions/0044) Whole px of the picture now, four thirds to a unit. The camera is counted from the keeper: it
+// stands as many px from them as the rules say, rounded once, so the two cannot be rounded apart. While the camera holds
+// still so does the picture.
+const EYE={x:{c:NaN,v:0},y:{c:NaN,v:0}};
+function eye(axis){
+  const E=EYE[axis],c=cam[axis];if(c===E.c)return E.v;E.c=c;
+  const k=hero&&hero.anim?hero.anim[axis]:NaN,far=(k-c)*S;return E.v=k===k&&Math.abs(far)<700?Math.round(k*S)-Math.round(far):Math.round(c*S);
+}
+/** The camera on whole px of the picture: for the renderer in px, for what is laid out in the room in units. */
+const PICTURE={get x(){return eye('x');},get y(){return eye('y');},get shakeX(){return Math.round(cam.shakeX*S);},get shakeY(){return Math.round(cam.shakeY*S);}};
+const LENS={get x(){return eye('x')/S;},get y(){return eye('y')/S;},get shakeX(){return cam.shakeX;},get shakeY(){return cam.shakeY;}};
 let viewLock=null;                                                    // (the camera's lock, kept so that a window resized in the middle of a scene keeps the scene's view)
 function lockView(x0,x1,o){viewLock=[x0,x1,o];setLock(o);}
 /** A scene's span is written for the whole 270 px. Seen through less, it ends a little lower, so that those who stand in it
@@ -87,7 +98,7 @@ function refit(){
   const was=VIEW;fitGameFrame();if(mapOpen){fitMap();drawMap();}
   if(!app)return;
   if(!cam||!room||!hero||(was.w===VIEW.w&&was.h===VIEW.h))return;
-  cam=makeCamera();game.camera=LENS;
+  cam=makeCamera();game.camera=PICTURE;
   if(viewLock)setLock({...viewLock[2],blend:0});
   cam.snap(hero.body);
 }
@@ -333,10 +344,11 @@ function wall(key,n,html,seconds=5){const at=currentRoom+key,c=(walls.get(at)||0
 /** A message above the play. `weight`: 2 for a memory's title, 1 for most, 0 for a passing note (a fall, a return to
  *  the resting light), which never takes the place of a memory's title (the QA bot: a fall right after one hid it). */
 const noted=new Set();let noteKey='',noteFor=0;                      // (Gemini: said only when it has stood a second, not when another took its place)
-function notify(label,title,text,duration=4.5,weight=1){
+function notify(label,title,text,duration=4.5,weight=1,who=null,rest=false){
   if(weight===0){if(toastTime>0&&toastWeight>1||noted.has(title+text))return;}
   noteKey=weight===0?title+text:'';noteFor=0;   // (v4.0.2: said once a visit; after that the sound, the light and the hearts say it)
   toastWeight=weight;
+  $('toast-face').hidden=!who;if(who)paintFace($('toast-face'),who,rest);   // (v5.1: whoever speaks is seen)
   $('toast-label').textContent=label;$('toast-title').textContent=title;toastRaw=text;$('toast-body').textContent=keyText(text);
   $('toast').classList.toggle('high',!!toll||!!room&&!!room.windchimes&&trialView);$('toast').hidden=false;toastTime=duration;   // (in the fight: up between the hearts and the count, off what is coming down)
 }
@@ -346,6 +358,8 @@ function notify(label,title,text,duration=4.5,weight=1){
 const CHAIN=.6,CUT_SOUND={down:'swing',rise:'swing-rise',thrust:'swing-thrust',air:'swing-air'};
 let cutStep=0,cutAge=9,cutAir=false,dashAge=9,lastCut='';           // (ages in played seconds: the record's clock stands still in the duel: Codex)
 /** The light goes with the blade as it is drawn: turning about, the body takes three ticks longer than the keys (Codex). */
+/** What a cut meets, px from the middle of the body: 39 ahead, 9 behind, 26 up and down (v5.2: the rooms have grown to the keeper, and the reach over them is again what it was). */
+const inCut=(dx,dy)=>Math.abs(dx)<39&&dy>-26&&dy<26&&dx*hero.facing>-9;
 function followCut(){followFx(explorer.x,explorer.y,explorer.R.pose.turn<0);}
 function resetCuts(){dropCutFx();cutStep=0;cutAge=9;dashAge=9;setCut('down');}
 function nextCut(){
@@ -470,18 +484,12 @@ function shadeVis(x,y){
   for(let i=0;i<lampLit.length;i++)if(lampLit[i])vis=Math.max(vis,Math.min(1,(LAMP_SAFE-Math.hypot(room.lamps[i][0]-x,room.lamps[i][1]-y))/24));
   return vis;
 }
-/** A keeper's echo as a small picture for the chronicle (the art bot: the 24 x 20 map at twice its size in a box). */
-function portrait(who,gold){
-  const map=CREATURES['ECHO_'+who.toUpperCase()],box=document.createElement('div'),c=document.createElement('canvas');
-  box.className='portrait'+(gold?' gold':'');c.width=map.w;c.height=map.h;
-  const g=c.getContext('2d');
-  for(let j=0;j<map.h;j++)for(let i=0;i<map.w;i++){
-    let col=mapColor(map,map.rows[j][i],RAMPS);if(col<0)continue;
-    if(gold)col=col===0xa5d7bd?0xf0b860:col===0xe6fff0?0xffe0a0:col;
-    g.fillStyle='#'+col.toString(16).padStart(6,'0');g.fillRect(i,j,1,1);
-  }
-  box.append(c);return box;
+/** (v5.1) The face of one who speaks, painted px by px (people.js) and shown at whole multiples of its size. */
+function paintFace(c,who,rest=false){
+  c.width=c.height=FACE_SIZE;const g=c.getContext('2d');c.classList.toggle('rest',rest);c.dataset.who=who;
+  faceOf(who,rest).forEach((row,y)=>row.forEach((v,x)=>{if(v>=0){g.fillStyle='#'+v.toString(16).padStart(6,'0');g.fillRect(x,y,1,1);}}));
 }
+function portrait(who,gold){const box=document.createElement('div'),c=document.createElement('canvas');box.className='portrait'+(gold?' gold':'');c.className='face';paintFace(c,who,gold);box.append(c);return box;}
 /**
  * The question (v3.4). It is asked under the rose window when the duel is won, or once more from the beacon. The keeper
  * stands where the duel left it and only watches, except once: in answering it raises its blade (J), as it kindled
@@ -519,7 +527,7 @@ function runTruth(dt,input){
   IDLE.update();world.update(dt);hero.update(dt,IDLE);
   attack=Math.max(0,attack-dt);
   if(T.swing){T.swing=false;spawnFx('rise',hero.body.x+5,hero.body.y+18,hero.facing<0);}   // (in the tick the arm begins, whichever way the answer was given: Codex)
-  explorer.update(dt,hero.anim);poseExplorer(attack,false,time+T.total,dt,false);followCut();living.update(dt,hero.body,hero.vx,0,cam);
+  explorer.update(dt,hero.anim);poseExplorer(attack,false,time+T.total,dt,false);followCut();living.update(dt,hero.body,hero.vx,0,PICTURE);
   for(let i=0;i<lampAge.length;i++)lampAge[i]+=dt;
   if(wakeAge>=0)wakeAge+=dt;
   if(T.to){
@@ -628,7 +636,7 @@ function finishTruth(quiet=false){
   IDLE.release('left');IDLE.release('right');hero.vx=0;cam.shakeX=0;cam.shakeY=0;freeView({blend:.7});attack=0;
   $('words').hidden=true;$('words').classList.remove('caption','high');$('words-line').className='';$('prompt').hidden=true;$('prompt').classList.remove('high','choice','has-pick');$('prompt').innerHTML='';lastPrompt='';truthPick=null;$('words').classList.remove('asking');
   $('hud').hidden=false;audio.hush(false);
-  if(T.kind==='replay'){if(T.named&&story.named){syncStory();refreshChron();notify('A NAME REMEMBERED',IAN.named,NAMED_MORE[story.choice||'answer'],7,2);}return;}
+  if(T.kind==='replay'){if(T.named&&story.named){syncStory();refreshChron();notify('A NAME REMEMBERED',IAN.named,NAMED_MORE[story.choice||'answer'],7,2,'ian');}return;}
   // the room keeps the morning that was let in (the same rule as entering the room)
   if(T.choice==='open'&&T.base&&openHere()){env=truthEnvironment(T.base,4);app.renderer.setEnvironment(env);}
   if(!T.choice){
@@ -662,8 +670,8 @@ function drawTruth(r,t){
   if(T.called>=0&&!T.lightsOn){
     // the light the keeper raises: from the blade to the heart of the rose window in .9 s, a bright head and a tail of
     // gold grains behind it (Gemini: a small ring of dashes read as a spinner)
-    const k=Math.min(1,(q-T.called)/.9),e=k*k*(3-2*k),cx=Math.floor(r.camera.x),cy=Math.floor(r.camera.y);
-    const x0=hero.body.x+13,y0=hero.body.y-8,x1=500+cx-Math.floor(cx*.72),y1=137+cy-Math.floor(cy*.72),x=Math.round(x0+(x1-x0)*e),y=Math.round(y0+(y1-y0)*e);
+    const k=Math.min(1,(q-T.called)/.9),e=k*k*(3-2*k),
+      x0=hero.body.x+13,y0=hero.body.y-8,x1=500+drift(r.camera.x,.72),y1=137+drift(r.camera.y,.72),x=Math.round(x0+(x1-x0)*e),y=Math.round(y0+(y1-y0)*e);
     r.fx.style(FX_RING);r.fx.rect(x-1,y-1,3,3,0xfffbe8,1);r.fx.rect(x-2,y,5,1,0xffe6ad,.9);r.fx.rect(x,y-2,1,5,0xffe6ad,.9);
     for(let j=1;j<8;j++){const p=Math.max(0,e-j*.035),w=j<3?2:1;r.fx.rect(Math.round(x0+(x1-x0)*p)+(j%2?1:-1),Math.round(y0+(y1-y0)*p)+(j%3-1),w,w,j%2?0xffe6ad:0xfff4c2,.85-j*.09);}
   }
@@ -855,7 +863,7 @@ function startMeet(spawnX){
 }
 function meetTick(dt){
   const M=meet,d=M.d;M.t+=dt;
-  if(!M.said&&M.t>.5){M.said=true;audio.play('encounter-appear');notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,ENCOUNTER.meet,4.6,2);}
+  if(!M.said&&M.t>.5){M.said=true;audio.play('encounter-appear');notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,ENCOUNTER.meet,4.6,2,'ianveiled');}
   if(M.left>=0){M.left+=dt;d.x+=(M.door-d.x)*Math.min(1,dt*2.2);d.y+=(90-d.y)*Math.min(1,dt*2);if(M.left>1.8)meet=null;return;}
   const k={hx:hero.body.x+5,hy:hero.body.y+9,facing:hero.facing,cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,safe:hurt>0};
   for(const e of stepDuel(d,dt,k)){
@@ -866,7 +874,7 @@ function meetTick(dt){
     else if(e.type==='won'||e.type==='retreat'){leaveMeet(e.type==='won');return;}
   }
   const pushed=keepOut(d);                                           // (D4: the night's light rules hold here, pushed and no more)
-  if(pushed&&!M.lit&&M.t>5.2&&sheltered()){M.lit=true;notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,ENCOUNTER.light,5,2);}   // (the design bot: hiding in the light is an answer; he says so)
+  if(pushed&&!M.lit&&M.t>5.2&&sheltered()){M.lit=true;notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,ENCOUNTER.light,5,2,'ianveiled');}   // (the design bot: hiding in the light is an answer; he says so)
 }
 /** Is the keeper inside a light that holds the gloom off (the resting light, or a lantern lit in this room)? */
 function sheltered(slack=10){
@@ -884,12 +892,12 @@ function leaveMeet(parried,quiet=false){
     scrap={room:currentRoom,x,x0:meet.d.x,y0:meet.d.y+6,fall:0,floor:FLOOR_Y,read:false};
     save.scrap={room:currentRoom,x:Math.round(x),read:false};persist();
   }   // a scrap of his cloak is left where it fell, for the rest of the night (CLOAK_SCRAP)
-  notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,parried||quiet?ENCOUNTER.retreat:ENCOUNTER.teach,6,2);
+  notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,parried||quiet?ENCOUNTER.retreat:ENCOUNTER.teach,6,2,'ianveiled');
 }
 function runFinale(dt){
   const f=finale;f.t+=dt;ticks++;
   IDLE.update();world.update(dt);hero.update(dt,IDLE);
-  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,cam);
+  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,PICTURE);
   for(let i=0;i<lampAge.length;i++)lampAge[i]+=dt;
   if(wakeAge>=0)wakeAge+=dt;
   while(f.next<LAMP_TOTAL&&f.t>=f.next*.12){const a=f.next*2.4;f.sparks.push({x:f.x+Math.cos(a)*170,y:f.y+Math.sin(a)*110-10,n:f.next});f.next++;}
@@ -1079,7 +1087,7 @@ function updateGloom(e,dt){
   if(keepOut(e)&&e.state==='charge'){e.state='orbit';e.cool=rest(G);}
   const ex=e.x-hx,ey=e.y-hy;
   if(e.state==='form')return;
-  if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&Math.abs(ex)<39&&Math.abs(ey)<26&&ex*hero.facing>-9){
+  if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(ex,ey)){
     e.hitSerial=attackSerial;e.hp--;if(far&&e.state==='fold')e.hp=0;e.marked=false;e.flash=.12;hitstop=3;trauma=1.2;audio.play('hit');spawnFx('spark',e.x,e.y+10,hero.facing<0);
     if(e.hp<=0&&far)letGo(e);                                         // let go: it does not gather again
     else if(e.hp<=0){e.state='gone';gloomBreak(e.x,e.y);}   // cut twice: gone until the keeper comes into the room again (v3.3, the user; said once: the design bot)
@@ -1154,7 +1162,7 @@ function loadRoom(id,from=null,position=null){
   hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.facing=hero.facing;hero.anim.grounded=hero.body.onGround;
   resetExplorer(hero.body.x+5,hero.body.y+18,hero.facing);
   viewLock=null;cam=makeCamera();cam.snap(hero.body);
-  game.camera=LENS;
+  game.camera=PICTURE;
   // The long night: the room is as dark as its lanterns leave it. The bronze and the wall sconces are baked burning,
   // and a switch on their px puts each one out or lights it again without baking the room twice.
   // The far road: home is in its morning; a far garden is dark until its lighthouse burns again.
@@ -1379,19 +1387,19 @@ function interactions(input){
     const word=echoWord(currentRoom,story),other=dissentOf(n.data.who,story);
     if(other){
       story.spoke.push(n.data.who);keepStory();syncStory();audio.play('voice-'+n.data.who);
-      notify(story.choice==='open'?'ONE WHO WOULD HAVE KEPT IT SHUT':'ONE WHO WOULD HAVE OPENED IT',n.data.name,other,Math.min(8,3+other.length*.1),2);
+      notify(story.choice==='open'?'ONE WHO WOULD HAVE KEPT IT SHUT':'ONE WHO WOULD HAVE OPENED IT',n.data.name,other,Math.min(8,3+other.length*.1),2,n.data.who,echoRest);
     }else if(word&&word.kind==='remark'){
       story.heard.push(word.id);keepStory();syncStory();audio.play('voice-'+n.data.who);
-      notify('AN ECHO REMEMBERS',n.data.name,word.line,Math.min(7,2.8+word.line.length*.09));
+      notify('AN ECHO REMEMBERS',n.data.name,word.line,Math.min(7,2.8+word.line.length*.09),1,n.data.who,echoRest);
     }else if(word){
       // every memory of this room is found and spoken of: the figures that lingered go home to the echo, and it rests
       homing={t:0,from:shades.flatMap(sh=>sh.def.cast.filter(c=>c[4]!=='far').map(c=>[c[1],c[2]-shadeHeight(c[0])+8]))};
       story.rested.push(currentRoom);keepStory();syncStory();audio.play('rest');
-      notify('AT REST',n.data.name,word.line,7,2);
+      notify('AT REST',n.data.name,word.line,7,2,n.data.who,true);
       $('journal-button').classList.add('fresh');                     // (what it kept back is a new line of the chronicle)
     }else{
       const line=n.data.lines[echoTalk%n.data.lines.length];echoTalk++;
-      audio.play('voice-'+n.data.who);notify(story.truth?'AN OLD NEIGHBOUR':'AN ECHO OF THE GARDEN',n.data.name,line,Math.min(7,2.6+line.length*.09));
+      audio.play('voice-'+n.data.who);notify(story.truth?'AN OLD NEIGHBOUR':'AN ECHO OF THE GARDEN',n.data.name,line,Math.min(7,2.6+line.length*.09),1,n.data.who,echoRest);
     }
   }
   if(n.kind==='shade')startVision(n.data.m,true);
@@ -1446,7 +1454,7 @@ const DUSK={wake:2.2,step:.55,end:6.4};                              // s: how l
 function runDusk(dt){
   const f=finale;f.t+=dt;ticks++;
   IDLE.update();world.update(dt);hero.update(dt,IDLE);
-  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,cam);
+  explorer.update(dt,hero.anim);poseExplorer(0,false,time+f.t,dt,false);living.update(dt,hero.body,0,0,PICTURE);
   if(wakeAge>=0)wakeAge+=dt;for(let i=0;i<lampAge.length;i++)if(lampLit[i])lampAge[i]+=dt;
   const step=f.t<DUSK.wake?0:Math.min(6,1+Math.floor((f.t-DUSK.wake)/DUSK.step));
   if(step!==f.step){
@@ -1600,14 +1608,14 @@ function simulate(dt,input){
     if(x<lo||x>hi){hero.body.place(x<lo?lo:hi,hero.body.y);hero.vx=x<lo?Math.max(0,hero.vx):Math.min(0,hero.vx);if(dash>0)dash=0;}
   }
   explorer.update(dt,hero.anim);
-  poseExplorer(attack,dashing,time,dt,hurt>1.2,stomp>0||stompLag>.05,gliding,hero.vx);followCut();
+  poseExplorer(attack,dashing,time,dt,hurt>1.2,stomp>0||stompLag>.05,gliding,hero.vx,!!hero.swimming);followCut();
   slabTick(dt);if(room.winds||trial)updraftTick(dt);if(room.windchimes)trialTick(dt);
   if(far&&room.doors.some(lingers)){                                   // (v5.0) the first time the keeper comes near, the roots draw back
     const bx=hero.body.x+5,by=hero.body.y+18;
     for(const d of room.doors)if(lingers(d)&&(d.side==='up'?Math.abs(d.x-bx)<72&&by-d.y<150:Math.abs(d.x-bx)<150&&by>FLOOR-60)){drawnBack.add(d.to);audio.play('dark-hold');}
     living.gate(free,true);
   }
-  living.update(dt,hero.body,hero.vx,hero.vy,cam);
+  living.update(dt,hero.body,hero.vx,hero.vy,PICTURE);
   for(let i=0;i<lampAge.length;i++)if(!night||lampLit[i])lampAge[i]+=dt;
   // A grounded point becomes a near-bank rescue only when the entire body is on a broad ledge.
   if(hero.grounded&&hurt<=0){
@@ -1669,10 +1677,10 @@ function simulate(dt,input){
     if(e.kind==='pod'&&said==='lunge'){seeds.push(seedOf(e));audio.play('pod-spit');burst(e.x+e.face*3,e.y-16,0xe6cf95,5);}
     if(said==='stuck'){living.impact(e.x,e.y,22,160);burst(e.x,e.y,0xbcd6d4,6);}
     const dx=e.x-(hero.body.x+5),dy=(e.fly?e.y:e.y-7)-(hero.body.y+9);
-    if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&Math.abs(dx)<39&&Math.abs(dy)<26&&dx*hero.facing>-9&&shielded(e,hero.facing)){
+    if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(dx,dy)&&shielded(e,hero.facing)){
       e.hitSerial=attackSerial;pushFoe(e,hero.facing);hitstop=2;trauma=.8;audio.play('clink');spawnFx('spark',e.x-hero.facing*8,e.y,hero.facing<0);hero.vx=-hero.facing*90;
       if(can(save,'stomp'))wall('shell',5,'공중에서 {stomp}');
-    }else if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&Math.abs(dx)<39&&Math.abs(dy)<26&&dx*hero.facing>-9){
+    }else if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(dx,dy)){
       e.hitSerial=attackSerial;if(e.kind!=='bellow')e.hp--;e.flash=.12;staggerFoe(e,hero.facing);hitstop=3;trauma=1.2;audio.play('hit');living.impact(e.x,e.y-6,26,140);spawnFx('spark',e.x,e.fly?e.y+10:e.y,hero.facing<0);if(e.hp<=0)spawnFx('poof',e.x,e.fly?e.y+24:e.y);
       if(e.hp<=0&&health<heartsOf(save)){health++;syncHud();}
     }else if(e.state==='lunge'&&Math.abs(dx)<17&&Math.abs(dy)<19&&!dashTick&&e.kind!=='pod'&&e.kind!=='bellow'&&!(stomp===2&&Math.abs(dx)<=15))damage(e.x);   // (only the leap hurts, and it is always told: the balance bot)
@@ -1970,7 +1978,7 @@ function seedTick(dt){
   const hx=hero.body.x+5,hy=hero.body.y+9;
   for(let i=seeds.length-1;i>=0;i--){
     const q=seeds[i],said=stepSeed(q,dt,(x,y)=>world.collideRect(x-1,y-1,2,2)&&(q.age>.12));
-    if(!q.back&&attack>=.05&&attack<=.2&&Math.abs(q.x-hx)<38&&Math.abs(q.y-hy)<26&&(q.x-hx)*hero.facing>-9){
+    if(!q.back&&attack>=.05&&attack<=.2&&inCut(q.x-hx,q.y-hy)){
       returnSeed(q);hitstop=2;trauma=.8;audio.play('seed-back');burst(q.x,q.y,0xbbe4ce,6);continue;
     }
     if(said==='home'){
@@ -1985,6 +1993,7 @@ function seedTick(dt){
 function render(r){
   fitScale();
   if(!hero)return;
+  const out=r;roomPx();r=lens(r);                                       // (what follows is laid out in units, and lands on the px of the picture)
   const t=r.time,b=r.batch;
   if(night)for(let i=0;i<art.lamps.length;i++){
     if(lampBase){const L=art.lamps[i],B=lampBase[i];L.radius=lampK<1?Math.max(26,B[0]*lampK):B[0];L.intensity=B[1]*lampK;}   // (the duel: the art bot's 92 to 26 px)
@@ -2035,7 +2044,7 @@ function render(r){
     const sh=shades[i];if(vision&&vision.m===sh.m)continue;
     const cast=sh.def.cast,ph=(t+i*1.3)%4;
     for(let j=0;j<cast.length;j++){
-      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',gone=!walk?0:ph<1.6?ph*WALK:ph<2?1.6*WALK:ph<3.6?(3.6-ph)*WALK:0,back=walk&&ph>=1.8&&ph<3.8,x=c[1]+Math.floor(gone);   // (there, a breath, and back: it turns round first)
+      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',gone=!walk?0:ph<1.6?ph*WALK:ph<2?1.6*WALK:ph<3.6?(3.6-ph)*WALK:0,back=walk&&ph>=1.8&&ph<3.8,x=c[1]+Math.floor(gone*S)/S;   // (there, a breath, and back: it turns round first)
       drawShade(r,c[0],x,c[2],t,far?.14:.2*shadeVis(x,c[2]-14),walk?back:x>sh.m.x,c[3]==='raise'?armUp(ph,0,1.6):0,far,false,walk&&(ph<1.6||ph>=2&&ph<3.6)?(back?1.6*WALK*2-gone:gone):null);
     }
   }
@@ -2043,7 +2052,7 @@ function render(r){
     // the vision itself: it comes in .4 s and goes in .6; a raised arm goes up at half a second and is held; a walker takes its few steps
     const v=vision,q=v.t,k=q<VISION_IN?q/VISION_IN:q>VISION_SECONDS-VISION_OUT?Math.max(0,(VISION_SECONDS-q)/VISION_OUT):1,cast=v.def.cast,hx=hero.body.x+5;
     for(let j=0;j<cast.length;j++){
-      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',x=c[1]+(walk?Math.floor(Math.max(0,q-.2)*WALK):0);
+      const c=cast[j],far=c[4]==='far',walk=c[3]==='walk',x=c[1]+(walk?Math.floor(Math.max(0,q-.2)*WALK*S)/S:0);
       drawShade(r,c[0],x,c[2],t,(far?.38:.72)*k*(!far&&Math.abs(x-hx)<14?.6:1),!walk&&x>v.m.x,c[3]==='raise'?armUp(q,.4,2.7):0,far,v.ember,walk&&q>=.2?x-c[1]:null);
     }
     const far0=cast[0][4]==='far';
@@ -2105,11 +2114,11 @@ function render(r){
   living.draw(r,1);living.sync(r);
   if(scrap&&scrap.room===currentRoom&&asleep&&!save.ended)drawScrap(r,scrap,t);   // (until the dawn; after the front grass: the art bot)
   if(far&&story.choice==='open'&&darkTarget>0)drawColdDrift(r,t);
-  drawFx(r,LENS.x,LENS.y,inSolid);
+  drawFx(out,PICTURE.x,PICTURE.y,inSolid);
   const moteColor=room.theme==='depths'?COLORS.spore:0x9cc7a0;
   for(const m of motes){
-    const x=Math.round((m.x+t*m.speed*.35)%room.width)+LENS.x-Math.floor(LENS.x*m.parallax);
-    const y=Math.round(m.y+Math.sin(t*.6+m.phase)*5)+LENS.y-Math.floor(LENS.y*m.parallax);
+    const x=(m.x+t*m.speed*.35)%room.width+drift(LENS.x,m.parallax);
+    const y=m.y+Math.sin(t*.6+m.phase)*5+drift(LENS.y,m.parallax);
     r.fx.style(MOTE_FX[m.tier]);r.fx.rect(x,y,2,2,moteColor,.08+Math.max(0,Math.sin(t+m.phase))*.25);
   }
   r.fx.style(FX_WATER);
@@ -2119,7 +2128,7 @@ function render(r){
   }
   if(chase)drawDark(r,chase,hero.body.x+5,hero.body.y+7,t,LENS.y);
   r.fx.style(FX_TOP);
-  for(const p of particles)r.fx.rect(Math.round(p.x),Math.round(p.y),p.size,p.size,p.color,Math.min(1,p.life*2));
+  for(const p of particles)r.fx.rect(p.x,p.y,p.size,p.size,p.color,Math.min(1,p.life*2));
 }
 /** How he stands now (the art bot): kneeling by the beacon as the cloak falls, rising, then by the answer. */
 let ianTest=null;                                                    // (tests: how he stands, set from outside)
@@ -2132,7 +2141,7 @@ function ianPose(){
 }
 function drawUi(ui){
   if(hero&&room.gateHint&&!can(save,'dash')&&hero.body.x>170&&hero.body.x<344){
-    font.draw(ui,'A WINDLESS CROSSING',VIEW.w>>1,Math.min(241,VIEW.h-8),{font:FONT_TINY,color:0xc8c9a2,align:'center',shadow:0x0a2225});
+    font.draw(ui,'A WINDLESS CROSSING',Math.round(VIEW.w*S/2),Math.round(Math.min(241,VIEW.h-8)*S),{font:FONT_TINY,color:0xc8c9a2,align:'center',shadow:0x0a2225});
   }
 }
 const garden=(sceneApp)=>{
@@ -2378,10 +2387,10 @@ function drawJournal(){
   heading('마지막 장',story.truth?'✺':'—');
   const n=story.memories.length;
   const ian=story.named?'이안':IAN.veiled.split(' · ')[0],said=l=>l.replaceAll('*','');
-  const last=story.truth?entry(CHOICE[story.choice||'answer'].title.split(' — ')[0],true,()=>page('마지막 이야기',CHOICE[story.choice].title,[
+  const last=story.truth?entry(CHOICE[story.choice||'answer'].title.split(' — ')[0],true,()=>{page('마지막 이야기',CHOICE[story.choice].title,[
       `${ian}: ${said(DUEL.start)}`,...DUEL.layers.flatMap(l=>[`${ian}: ${l.accuse}`,l.who==='sky'?said(l.reply):`${l.who==='taren'?'타렌':'세라'}: ${l.reply}`]),
       ...(story.named?[said(DUEL.callName),`이안: ${said(DUEL.questionNamed)}`]:[`${ian}: ${said(DUEL.question)}`]),
-      said((story.named?NAMED_END:TRUTH_END)[story.choice]),story.named?NAMED_MORE[story.choice]:CHOICE[story.choice].line,'— 답한 등대들 —',...FAR_GARDENS.slice(0,farLit(story)).map(g=>`${g[0]} · ${g[1]}`)]))
+      said((story.named?NAMED_END:TRUTH_END)[story.choice]),story.named?NAMED_MORE[story.choice]:CHOICE[story.choice].line,'— 답한 등대들 —',...FAR_GARDENS.slice(0,farLit(story)).map(g=>`${g[0]} · ${g[1]}`)]);pageEl.prepend(portrait(story.named?'ian':'ianveiled',false));})
     :entry('✺ 닫혀 있는 이야기',false,()=>page('마지막 이야기','아직 닫혀 있는 이야기',story.ended.day?['가장 깊은 밤의 끝에서, 누군가 장미창 아래로 옵니다.',`기억 ${n} / ${MEMORY_TOTAL}`]:['이 장은 아직 쓰이지 않았습니다.'],true));
   const crest=$('journal-crest');crest.replaceChildren();
   for(const id of STAR_ROOMS){const i=document.createElement('i');const full=[0,1,2].every(k=>story.memories.includes(`${id}:${'abc'[k]}`));if(full)i.className='lit';i.title=`${ROOMS[id].name} · ${full?'기억 셋을 모두 찾음':'남은 기억이 있음'}`;crest.append(i);}
@@ -2731,7 +2740,7 @@ function syncSound(){
 }
 
 try{
-  app=await createApp({canvas:$('view'),width:480,height:270,seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal'],extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
+  app=await createApp({canvas:$('view'),width:PX[0],height:PX[1],seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal'],extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
   // Analytic lighting carries this game's look; the compact tier avoids compiling
   // unused radiance-cascade variants during room transitions on Windows ANGLE.
   app.input.setKeys(engineKeys(binds));syncKeyText();

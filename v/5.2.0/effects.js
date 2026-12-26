@@ -1,9 +1,11 @@
 // Game-feel effects from the pixelfx library (MIT, vendored unmodified in ./pixelfx), recoloured to LUMENFALL's
-// teal and amber ramps. Each effect draws into one 480 x 270 frame in view px (a colour buffer and a glow buffer),
+// teal and amber ramps. Each effect draws into one frame the size of the picture, in its px (a colour buffer and a glow buffer),
 // which is handed to the renderer's fx pass as points: the effects share the game's canvas, camera, depth and
 // palette snap, and every capture of the game shows them.
 import { createFrame, clearFrame, createFx } from './pixelfx/core/index.js';
 import * as cuts from './cuts.js';
+import { S, PX, RX, RY } from './grow.js';
+import { POSES } from './keeper-art.js';
 import * as hitSpark from './pixelfx/fx/impacts/hit-spark.js';
 import * as poof from './pixelfx/fx/spawn/poof.js';
 import * as collectBurst from './pixelfx/fx/pickups/collect-burst.js';
@@ -12,7 +14,7 @@ import * as manaBurst from './pixelfx/fx/arcane/mana-burst.js';
 import * as heavyLanding from './pixelfx/fx/impacts/heavy-landing.js';
 import * as healingBloom from './pixelfx/fx/nature/healing-bloom.js';
 
-const W=480,H=270,frame=createFrame(W,H);
+const [W,H]=PX,frame=createFrame(W,H);
 const MINT=['#0d202c','#1d494e','#47847c','#8fc7b0','#c9ecd6','#f4ffe8'];
 const GOLD=['#4a3a22','#8a6a3a','#b7955e','#e8c788','#ffe6ad','#fffbe8'];
 const DUST=['#17313a','#30535b','#5c7b7d','#9ab1a3','#c9d3bd','#e3e2b9'];
@@ -38,12 +40,11 @@ const KINDS={
 // The keeper as the effects see it (v3.1.2). An effect that wraps a character (heal) paints the character it is given,
 // recoloured, over the one on screen; given none, pixelfx stands its own 24 x 38 grey test figure there, and the rest
 // at a lantern showed a suit of armour over the keeper for a second. The keeper is drawn by the rig, so the effects get
-// its outline only (33 px: the hood, the petals, the skirt) and no pixels: they light round it, never over it.
-const KEEPER_HALF=[2,2,4,4,5,5,5,5,4,4,3,4,4,5,5,6,6,6,5,5,4,4,4,4,5,5,5,5,6,6,6,6,6];   // half-widths, hood to feet
+// its outline only (v5.1: that of the drawing in which they stand) and no pixels: they light round it, never over it.
 export const KEEPER=(()=>{
-  const h=KEEPER_HALF.length,w=13,c=6,data=new Uint8Array(w*h);
-  KEEPER_HALF.forEach((r,y)=>{for(let x=c-r;x<=c+r;x++)data[y*w+x]=1;});
-  return {mask:{w,h,data},pixels:null,x:-c,y:-h,w,h,k:2,head:[0,-h],chest:[0,-17]};
+  const {at,rows}=POSES.idle[0],h=rows.length,w=Math.max(...rows.map(r=>r.length)),data=new Uint8Array(w*h);
+  rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]!=='.')data[y*w+x]=1;});
+  return {mask:{w,h,data},pixels:null,x:at[0],y:at[1],w,h,k:2,head:[0,-h],chest:[0,-Math.round(h*.6)]};
 })();
 /** A live effect of a kind, its origin at (x, y); an effect that wraps a character wraps the keeper. */
 export function makeFx(kind,x,y,flip=false,seed=1){
@@ -53,13 +54,14 @@ export function makeFx(kind,x,y,flip=false,seed=1){
 /** @type {{fx:any,kind:any,x:number,y:number,flip:boolean,age:number}[]} */
 const live=[];
 let serial=0;
-const MAX=24000,points=new Float32Array(MAX*6);
+const MAX=42000,points=new Float32Array(MAX*6);
 const STYLE_BACK={blend:'alpha',lit:false,z:.36},STYLE_BACK_GLOW={blend:'add',lit:false,z:.36};
 const STYLE_FRONT={blend:'alpha',lit:false,z:0},STYLE_FRONT_GLOW={blend:'add',lit:false,z:0};
 const LIGHT={x:0,y:0,color:WARM,intensity:1,radius:40,kind:'point',gi:0,name:'effect'};
 
 /** Play an effect with its origin (the feet, or the floor under a floating thing) at world (x, y). */
 export function spawnFx(kind,x,y,flip=false){
+  x=RX(x);y=RY(y);                                                    // (from the units of the room to the px of the picture)
   const k=KINDS[kind];if(!k)return;
   if(live.length>=12)live.shift();
   live.push({fx:makeFx(kind,x,y,flip,(++serial*7)%97+1),kind:k,x:Math.round(x),y:Math.round(y),flip,age:0});
@@ -69,6 +71,7 @@ export function updateFx(dt){
 }
 /** (v4.2) The light of a cut stays with the blade: left where it began, a running keeper ran through it. */
 export function followFx(x,y,flip){
+  x=RX(x);y=RY(y);
   for(const e of live)if(e.kind.follow){const o=e.fx.options;e.x=o.x=Math.round(x);e.y=o.y=Math.round(y);e.flip=o.flip=flip;}
 }
 /** The keeper is put down somewhere else: the light of a cut does not come along. */
@@ -97,7 +100,7 @@ function blit(r,camX,camY,x0,y0,x1,y1,colorStyle,glowStyle){
   }
   if(n){r.fx.style(glowStyle);r.fx.points(points,n);}
 }
-/** Draw every live effect: what belongs behind the explorer first, then what belongs in front; add their lights. */
+/** (camX, camY: the picture's own px; `blocked` asks in units.) Draw every live effect: what belongs behind the explorer first, then what belongs in front; add their lights. */
 export function drawFx(r,camX,camY,blocked=null){
   if(!live.length)return;
   camX=Math.floor(camX);camY=Math.floor(camY);frame.ox=camX;frame.oy=camY;
@@ -107,8 +110,8 @@ export function drawFx(r,camX,camY,blocked=null){
     x0=Math.min(x0,left-2);y0=Math.min(y0,top-2);x1=Math.max(x1,left+w+2);y1=Math.max(y1,top+h+2);
     const l=e.kind.light;
     // (a flash whose place is inside stone lights nothing and only draws a hard core: the soak run found one under a ledge)
-    if(l&&e.age<l[3]&&!(blocked&&blocked(e.x,e.y-18))){
-      LIGHT.x=e.x;LIGHT.y=e.y-18;LIGHT.color=l[0];LIGHT.radius=l[1];
+    if(l&&e.age<l[3]&&!(blocked&&blocked(e.x/S,e.y/S-18))){
+      LIGHT.x=e.x;LIGHT.y=e.y-18*S;LIGHT.color=l[0];LIGHT.radius=l[1]*S;
       LIGHT.intensity=l[2]*(1-Math.floor(e.age/l[3]*4)/4);            // four held steps down, never a smooth fade
       r.addLight(LIGHT);
     }

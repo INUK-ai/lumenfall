@@ -144,10 +144,11 @@
 .ending-next{font-size:10px;color:#d8c58f;margin:6px 0 8px}.ending-next:empty{display:none}
 
 /* v2.9 — the keepers have a face in the chronicle (the art bot: the echo's map at twice its size, 6 px of margin) */
-.portrait{float:right;margin:0 0 8px 14px;padding:6px;border:1px solid #56715f;background:radial-gradient(circle at 50% 62%,#19322d88,#081315 70%)}
-.portrait.gold{border-color:#b79a5e}
-.portrait canvas{display:block;width:48px;height:40px;image-rendering:pixelated}
-.game-frame.compact .portrait{padding:4px;margin:0 0 5px 8px}.game-frame.compact .portrait canvas{width:24px;height:20px}
+.portrait{float:right;margin:6px 8px 10px 16px}
+.face{display:block;flex:none;width:112px;height:112px;image-rendering:pixelated;background:#102022;box-shadow:0 0 0 1px #56715f,0 0 0 4px #081315,0 0 0 5px #263733}
+.face[hidden]{display:none}.face.rest{box-shadow:0 0 0 1px #b79a5e,0 0 0 4px #081315,0 0 0 5px #263733}
+.toast .face{margin:3px 6px 3px 3px}.toast:has(.face:not([hidden])) .toast-mark{display:none}
+.game-frame.compact .face{width:56px;height:56px}.game-frame.compact .portrait{margin:5px 6px 6px 9px}
 
 /* v2.10 — the last story is a scene: its lines sit under the picture (the art bot: a dark fall on the lowest 26 % only) */
 .words.caption{inset:auto 0 0 0;height:26%;background:linear-gradient(to top,#061214ee,#061214b8 45%,#06121400)}
