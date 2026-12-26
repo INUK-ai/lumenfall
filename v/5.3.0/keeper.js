@@ -4,6 +4,7 @@
 // free hand is. A drawing stays for three ticks at least, except where a hit, a cut, a dash or a plunge breaks in.
 import { contactShadow, Z } from './engine/pixelcore.js';
 import * as ART from './keeper-art.js';
+import { S as PER, toUnit } from './grow.js';
 
 const EYE=ART.KEEPER_EYE,GLOW=ART.KEEPER_GLOW;
 const BOX=new Float64Array(4);
@@ -19,7 +20,7 @@ export const POSES=Object.fromEntries(Object.entries(ART.POSES).map(([k,v])=>[k,
 const INK=[0,...ART.KEEPER_INK];
 // at night the lantern is all the light there is and hangs a hand away: the same cloth, deeper, or it washes out
 const NIGHT=INK.map((c,i)=>i===EYE||GLOW.includes(i)?c:[[16,.42],[8,.52],[0,.72]].reduce((a,[q,m])=>a|Math.round((c>>q&255)*m)<<q,0));
-const CYCLE=72;                                                      // px the keeper covers in the eight drawings of the run: the planted foot stays where it is
+const CYCLE=80;                                                      // px the keeper covers in the eight drawings of the run, ten to each: three ticks at a full run (v5.2; the planted foot gives way by one px a drawing)
 const TIP=new Int32Array(2),LAMP=[0,0],HAND=[0,0];
 /** The hood's highest point (where the bud of the last story opens), px from the feet. */
 export const hoodTip=TIP;
@@ -67,7 +68,7 @@ export function tickKeeper(E,dt,vx,vy,o){
   const st=E.states.state,air=st==='rise'||st==='apex'||st==='fall',run=st==='run',f=E.R.pose.turn<0?-1:1;
   S.t+=dt;S.held++;
   if(run&&!S.run&&!S.air&&!o.dash&&!S.dash){S.push=.05;S.phase=5/8;}else S.push=Math.max(0,S.push-dt);
-  if(run)S.phase=(S.phase+Math.abs(vx)*dt/CYCLE)%1;
+  if(run)S.phase=(S.phase+Math.abs(vx)*PER*dt/CYCLE)%1;
   if(!run&&S.run&&!air&&(S.fast>90||o.brake>.3))S.skid=.1;else S.skid=run||air?0:Math.max(0,S.skid-dt);
   if(S.dash&&!o.dash&&!air&&!run)S.skid=.12;
   if(S.air&&!air&&S.vy>120&&!run)S.down=LAND;else S.down=run||air?0:Math.max(0,S.down-dt);
@@ -96,9 +97,9 @@ export function drawKeeper(r,E,cloth,glow,flame,night=false){
     r.batch.rect(x,Y+P[k+1],n,1,ink[eye&&S.blink?ART.KEEPER_SHUT:v]);if(eye)r.batch.style(cloth);
   }
   r.batch.style(flame);for(let k=0;k<F.glass.length;k+=3)r.batch.rect(X+(f>0?F.glass[k]:-1-F.glass[k]),Y+F.glass[k+1],1,1,ink[F.glass[k+2]]);
-  BOX[0]=X+(f>0?bx:-bx-bw);BOX[1]=Y+by;BOX[2]=bw;BOX[3]=bh;
-  const air=E.R.pose.air>0?Math.round(E.R.pose.air):0;
+  BOX[0]=toUnit(X+(f>0?bx:-bx-bw),E.x);BOX[1]=toUnit(Y+by,E.y);BOX[2]=bw/PER;BOX[3]=bh/PER;
+  const air=E.R.pose.air>0?Math.round(E.R.pose.air*PER):0;
   contactShadow(r.fx,X,Y+air,15,Z.HERO+.004,air);
 }
-/** The box drawn last, world px [x, y, w, h]. */
+/** The box drawn last, in the units of the room [x, y, w, h]. */
 export const keeperBox=()=>BOX;

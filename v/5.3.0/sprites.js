@@ -9,6 +9,8 @@
 // (ECHO), never the gold of a shard. The people are not here: people.js draws the echoes and the faces (v5.1), folk.js
 // poses and bakes the standing figures of the visions (v4.0.1).
 
+import { S, X, RX, RY } from './grow.js';
+
 const PROP_TEXT=`
 FERN_A 11x9 main=MOSS accent=WOOD
 .....88....
@@ -267,7 +269,32 @@ export function mapColor(map,ch,ramps){
   return accent[Math.round((ch.charCodeAt(0)-97)*(accent.length-1)/5)];
 }
 /** Stamp a map into a baked layer, standing on `footY` with its left edge at x (mirrored with flip). */
+/** (v5.2, docs/decisions/0044) A map as the picture has it: four px for three, grown by the shapes in it and not by its px. Each
+ *  px is first cut in sixteen, its corners rounded where a line of one colour steps (scale2x, twice), and each px of the
+ *  picture then takes what there is most of under it. An eye counts for more than what lies round it. */
+const GROWN=new WeakMap();
+const twice=G=>{
+  const h=G.length,w=G[0].length,at=(i,j)=>G[Math.max(0,Math.min(h-1,j))][Math.max(0,Math.min(w-1,i))],out=[];
+  for(let j=0;j<h;j++){const a=[],b=[];for(let i=0;i<w;i++){
+    const e=at(i,j),u=at(i,j-1),d=at(i,j+1),l=at(i-1,j),r=at(i+1,j),on=u!==d&&l!==r;
+    a.push(on&&l===u?l:e,on&&u===r?r:e);b.push(on&&l===d?l:e,on&&d===r?r:e);}out.push(a,b);}
+  return out;
+};
+export function grown(map){
+  let g=GROWN.get(map);if(g)return g;
+  const n0=Math.round(map.w*S),w=n0+((n0^map.w)&1),h=Math.ceil(map.h*S-.01),Q=twice(twice(map.rows.map(r=>[...r]))),W=map.w*4,H=map.h*4,rows=[];
+  for(let j=0;j<h;j++){let row='';for(let i=0;i<w;i++){
+    const n=new Map(),x0=i*W/w,x1=(i+1)*W/w,y0=j*H/h,y1=(j+1)*H/h;let best='.',most=0;
+    for(let y=Math.floor(y0);y<y1;y++)for(let x=Math.floor(x0);x<x1;x++){
+      const c=Q[y][x],k=(Math.min(x+1,x1)-Math.max(x,x0))*(Math.min(y+1,y1)-Math.max(y,y0))*(c==='*'?1.35:1),v=(n.get(c)||0)+k;n.set(c,v);if(v>most+1e-6){most=v;best=c;}}
+    row+=best;}rows.push(row);}
+  // (a px left alone among others takes the tone beside it)
+  const c=(i,j)=>rows[j]?.[i]??'.';
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const e=c(i,j);if(e==='.'||e==='*')continue;const N=[c(i-1,j),c(i+1,j),c(i,j-1),c(i,j+1)];if(N.includes(e))continue;const t=N.find(q=>q!=='.'&&q!=='*');if(t)rows[j]=rows[j].slice(0,i)+t+rows[j].slice(i+1);}
+  GROWN.set(map,g={...map,w,h,rows});return g;
+}
 export function stampMap(pb,map,ramps,x,footY,o={}){
+  pb=pb.sheet||pb;x=RX(x);footY=RY(footY);map=grown(map);                // (its place in units, its px the picture's)
   const z=o.z??.46,flip=!!o.flip,glow=o.emis??120;
   for(let pass=0;pass<2;pass++){                                   // lit px, then the glowing ones (one brush change)
     pb.brush({z,occ:0,emis:pass?glow:0,nx:0,ny:0});
@@ -281,6 +308,7 @@ export function stampMap(pb,map,ramps,x,footY,o={}){
 }
 /** Runs of equal px, built once: [dx, dy, length, colour, glows] per run, for a thing drawn every frame. */
 export function mapRuns(map,ramps){
+  map=grown(map);
   const runs=[];
   for(let j=0;j<map.h;j++){
     for(let i=0;i<map.w;){
@@ -320,7 +348,8 @@ export function narrowRuns(sprite){
 }
 /** Draw built runs with their bottom-centre at (x, footY). Nothing is allocated. */
 export function drawRuns(batch,sprite,x,footY,flip,solidStyle,glowStyle){
-  const R=sprite.runs,left=Math.round(x-sprite.w/2),top=Math.round(footY)-sprite.h;
+  batch=batch.raw||batch;
+  const R=sprite.runs,left=Math.round(X(x)-sprite.w/2),top=RY(footY)-sprite.h;
   for(let pass=0;pass<2;pass++){
     batch.style(pass?glowStyle:solidStyle);
     for(let k=0;k<R.length;k+=5){

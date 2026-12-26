@@ -2,6 +2,7 @@
 // two px, no outline, three or four tones of each stuff, lit from the upper left. What the wind can move shows dew
 // (#c9ecd6, #e6fff0); gold stays with the light one carries. works.js has the rules and knows nothing of this.
 import { styles } from './art.js';
+import { S, RX, RY, held } from './grow.js';
 import { RAFT, BUD, TREMOR, RING, along, rested, shut, isDry } from './works.js';
 
 const BRONZE=[0x2b2019,0x523c2a,0x7a5b3e,0x8c735a],PATINA=[0x12302e,0x285850,0x3d7166,0x6ea692],PLANK=[0x3c2f26,0x594536,0x785e49,0x8c735a],CLOTH=[0x55655e,0x808b79,0xa6a58f],STONE=[0x17313a,0x30535b,0x5c7b7d];
@@ -10,10 +11,11 @@ const DEW=0xc9ecd6,PALE=0xe6fff0,FOAM=0x8eaa8a;
 const BED={blend:'alpha',lit:false,z:.36},DEEP=[0x1a4248,0x163a41,0x112f37,0x0b252d],ADD={blend:'add',lit:false,z:0},WATER_FRONT={blend:'alpha',lit:false,z:.27};
 // a wheel of any kind, once for each of its poses: 2 px blocks, each asked what it is; lit from the upper left
 function poses(n,span,r,what){
+  r=2*Math.round(r*S/2);                                              // (v5.2: laid out in units, blocks of two px of the picture)
   return Array.from({length:n},(_,k)=>{
     const a0=k*span/n,out=[];
     for(let y=-r;y<r;y+=2){let run=null;for(let x=-r;x<r;x+=2){
-      const cx=x+1,cy=y+1,c=what(Math.hypot(cx,cy),Math.atan2(cy,cx)-a0,cx,cy);
+      const cx=(x+1)/S,cy=(y+1)/S,c=what(Math.hypot(cx,cy),Math.atan2(cy,cx)-a0,cx,cy);
       if(run&&run[4]===c)run[2]+=2;else{if(run&&run[4]!==null)out.push(run);run=[x,y,2,2,c];}
     }if(run&&run[4]!==null)out.push(run);}
     return out;
@@ -33,7 +35,7 @@ const MILL=poses(6,Math.PI/3,18,(d,a,cx,cy)=>{
   if(d>=14.6&&d<17&&q<.34)return PATINA[1+(cx+cy<0?1:0)];
   return d<12&&m*d<1.6?BRONZE[lit(cx,cy)]:null;
 });
-const put=(b,list,x,y)=>{for(const [dx,dy,w,h,c] of list)b.rect(x+dx,y+dy,w,h,c);};
+const put=(b,list,x,y)=>{x=RX(x);y=RY(y);for(const [dx,dy,w,h,c] of list)b.raw.rect(x+dx,y+dy,w,h,c);};
 /** Which pose, and one breath of it while nothing turns: every 2.4 s the sails stir by one step and fall back. */
 const poseOf=(turn,span,n)=>Math.floor(turnOf(turn,span)/span*n)%n;
 export function drawVane(r,v,t,i,foot){
@@ -94,7 +96,8 @@ export function drawMill(r,v,A,t){
   if(v.left>0)for(let j=0;j<5;j++){const p=((1.1-v.left)*2.2+j*.2)%1;r.fx.rect(v.x-14+j*7,Math.round(v.y+8+p*20),2,2,j%2?FOAM:DEW,.7*(1-p));}
 }
 /** The raft: planks, a post, and a small sail that fills when the wind goes by. */
-export function drawRaft(r,R,A,t,sail){
+export const drawRaft=held(raftAt,R=>[R.x,R.y]);
+function raftAt(r,R,A,t,sail){
   const b=r.batch,x=Math.round(R.x),bob=A&&Math.abs(R.v)<20&&!R.held?Math.round(Math.sin(t*2.1)*.7):0,y=Math.round(R.y)+bob;
   b.style(styles.sprite);
   b.rect(x,y,RAFT.w,2,PLANK[3]);b.rect(x,y+2,RAFT.w,4,PLANK[2]);b.rect(x+2,y+6,RAFT.w-4,2,PLANK[0]);
@@ -188,7 +191,7 @@ export function drawTremor(r,R,q,t){
       const u=(s-l[i-1][2])/(l[i][2]-l[i-1][2]),at=lines[j].at,p=at[Math.min(at.length-1,at.findIndex(a=>a[2]>=i-1+u))];if(!p||p[0]<c0||p[0]>c1)continue;
       const w=2*Math.round((8+4*R.deep-k*1.6)/2),a=(.5+.4*R.deep)*(1-k*.2),jag=(Math.floor(t*20)+k)%2?2:-2;
       fx.rect(p[0]-w/2,p[1]-1+(k%2?jag:0),w,2,HUM[k===0?2:k<3?1:0],a);
-      fx.rect(p[0]-w/2-4,p[1]-1-jag,2,2,HUM[1],a*.6);fx.rect(p[0]+w/2+2,p[1]-1+jag,2,2,HUM[1],a*.6);
+      fx.part(p[0]-w/2-4,p[1]-1-jag,2,2,HUM[1],a*.6);fx.part(p[0]+w/2+2,p[1]-1+jag,2,2,HUM[1],a*.6);
       if(k===0){fx.rect(p[0]-w/2-2,p[1]-3,w+4,6,HUM[0],.22+.14*R.deep);fx.rect(p[0]-w,p[1]-1,w*2,2,HUM[0],.3);}
     }
   });
@@ -243,7 +246,7 @@ export function drawLone(r,x,y,t,q){
   else for(const k of [-1,1]){b.rect(x+k*16-7,y-2,14,2,ROOT[1]);b.rect(x+k*20-3,y-4,6,2,ROOT[2]);}
   if(!on)return;
   const a=.5+.5*Math.sin(t*Math.PI*2/.9);fx.style(ADD);
-  for(const [dx,dy] of [[-2,-14],[0,-12],[-2,-10],[0,-8],[2,-6]])fx.rect(x+dx+s,y+dy,2,2,HUM[hit?2:1],.45+.4*a);
+  for(const [dx,dy] of [[-2,-14],[0,-12],[-2,-10],[0,-8],[2,-6]])fx.part(x+dx+s,y+dy,2,2,HUM[hit?2:1],.45+.4*a);
   fx.rect(x-1,y-26-(hit?2:0),2,4,HUM[2],.35+.4*a);
   for(let j=0;j<2;j++){const g=(t/1.8+j*.5)%1,R=8+g*14;for(let i=-3;i<=3;i++){const h=i/3*.9;fx.rect(Math.round(x+Math.sin(h)*R)-1,Math.round(y-10-Math.cos(h)*R),2,1,HUM[2],.55*(1-g));}}
 }
@@ -277,14 +280,14 @@ export function drawStems(r,W,t){
     // what is left where it went by: beads that go out one after another, and motes that rise from them
     for(const [x,y,s] of stemOf(null,q.way)){
       const d=q.s-s;if(d<0||d>108||x<c0||x>c1)continue;const a=1-d/108,Y=y>272?y-6:y-2;
-      if(d<18)fx.rect(x,Y,2,2,CHIME[0],.9);else if(s%4===0)fx.rect(x,Y,2,2,d<50?CHIME[0]:REST,.6*a);
+      if(d<18)fx.part(x,Y,2,2,CHIME[0],.9);else if(s%4===0)fx.part(x,Y,2,2,d<50?CHIME[0]:REST,.6*a);
       if(s%20===0&&d>14)fx.rect(x+(s>>2)%3,Y-2-Math.round((1-a)*7),2,1,CHIME[1],.55*a);
     }
     const x=2*Math.round(q.x/2),y=q.y>272?q.y-5:q.y,p=along(q.way,q.s-4),dx=Math.sign(Math.round(q.x-p[0])),dy=dx?0:Math.sign(Math.round(q.y-p[1]))||1;
     fx.rect(x-2,y-2,4,4,CHIME[2],1);
     for(const [k,h,a] of [[4,8,.9],[8,12,.45]]){                             // two bows go before it
-      if(dx){fx.rect(x+dx*k-1,y-h/2+2,2,h-4,CHIME[1],a);fx.rect(x+dx*(k-2)-1,y-h/2,2,2,CHIME[1],a*.8);fx.rect(x+dx*(k-2)-1,y+h/2-2,2,2,CHIME[1],a*.8);}
-      else{fx.rect(x-h/2+2,y+dy*k-1,h-4,2,CHIME[1],a);fx.rect(x-h/2,y+dy*(k-2)-1,2,2,CHIME[1],a*.8);fx.rect(x+h/2-2,y+dy*(k-2)-1,2,2,CHIME[1],a*.8);}
+      if(dx){fx.part(x+dx*k-1,y-h/2+2,2,h-4,CHIME[1],a);fx.part(x+dx*(k-2)-1,y-h/2,2,2,CHIME[1],a*.8);fx.part(x+dx*(k-2)-1,y+h/2-2,2,2,CHIME[1],a*.8);}
+      else{fx.part(x-h/2+2,y+dy*k-1,h-4,2,CHIME[1],a);fx.part(x-h/2,y+dy*(k-2)-1,2,2,CHIME[1],a*.8);fx.part(x+h/2-2,y+dy*(k-2)-1,2,2,CHIME[1],a*.8);}
     }
     fx.rect(x-10,y-6,20,12,CHIME[0],.16);
   }
@@ -334,7 +337,7 @@ export function drawHush(r,x,y,q){
 /** Petals of the greenhouse, open for good, come down the shaft of the beacon. */
 export function drawPetals(r,t){
   const fx=r.fx;fx.style({blend:'alpha',lit:false,z:0});
-  for(let j=0;j<7;j++){const q=(t*.075+j*.143)%1,y=Math.round(4+q*262),x=2*Math.round((452+j*13%72+Math.sin(t*.9+j*2.1)*9)/2),f=Math.floor(t*3+j)%2;fx.rect(x,y,f?4:2,2,PETAL[1+j%2],q>.93?(1-q)/.07*.9:.9);if(f)fx.rect(x+2,y+2,2,2,PETAL[0],.7);}
+  for(let j=0;j<7;j++){const q=(t*.075+j*.143)%1,y=Math.round(4+q*262),x=2*Math.round((452+j*13%72+Math.sin(t*.9+j*2.1)*9)/2),f=Math.floor(t*3+j)%2;fx.part(x,y,f?4:2,2,PETAL[1+j%2],q>.93?(1-q)/.07*.9:.9);if(f)fx.part(x+2,y+2,2,2,PETAL[0],.7);}
 }
 /** Everything that stands behind the keeper. */
 export function drawWorks(r,W,t){
