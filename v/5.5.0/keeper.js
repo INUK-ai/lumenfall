@@ -27,9 +27,15 @@ export const hoodTip=TIP;
 /** Where the lantern of the present drawing hangs, and the free hand where the drawing shows one, world px. */
 export const lampAt=LAMP,handAt=HAND;
 
+/** (v5.4) Before the first light: kneeling, eyes shut, the glass of the lantern dark. */
+export const FIRST={kneel:false,shut:false,out:false};
+const COLD=INK.map((c,i)=>i===EYE?c:[[16,.34],[8,.48],[0,.68]].reduce((a,[q,m])=>a|Math.round((c>>q&255)*m)<<q,0));
+
 const S={t:0,f:1,phase:0,name:'idle',i:0,held:9,push:0,air:false,vy:0,down:0,flap:0,slam:0,still:0,skid:0,shown:POSES.idle[0]};
 // what breaks into any drawing at once
 const SHARP=new Set(['hurt','down0','down1','rise0','rise1','thrust0','thrust1','air0','air1','dash0','dash1','stomp','slam','wing0','wing1','glide']);
+/** Up from the knee, by the drawing a landing ends with. */
+export function stand(){S.down=.1;S.held=9;}
 const loop=(name,fps)=>[name,Math.floor(S.t*fps)%POSES[name].length];
 const LAND=.17;
 /** Which drawing now. o: what art.js knows of the moment. */
@@ -58,7 +64,7 @@ function choose(E,vx,vy,o){
   }
   if(S.down>0)return [S.down>LAND-.075?'land':'up',0];
   if(S.skid>0)return ['skid',0];
-  if(o.rest)return loop('kneel',2.5);
+  if(o.rest||FIRST.kneel)return loop('kneel',FIRST.shut?1.2:2.5);
   if(Math.abs(turn)<.4)return ['front',0];
   const q=S.still%11;if(q>7.5&&q<10)return loop('look',1.4);          // left alone, the keeper looks up now and then
   return loop('idle',2.5);
@@ -75,7 +81,7 @@ export function tickKeeper(E,dt,vx,vy,o){
   if(air&&S.air&&vy<S.vy-150&&!o.dash)S.flap=.2;else S.flap=air?Math.max(0,S.flap-dt):0;   // (v4.5) wings beaten in the air
   if(o.dive&&!air)S.slam=.14;else S.slam=run||air?0:Math.max(0,S.slam-dt);
   S.still=st==='idle'&&!o.rest&&!(o.swing>=0)&&!o.hurt?S.still+dt:0;
-  S.run=run;S.air=air;S.vy=vy;S.fast=Math.abs(vx);S.dash=o.dash;S.blink=!!E.R.pose.blink;
+  S.run=run;S.air=air;S.vy=vy;S.fast=Math.abs(vx);S.dash=o.dash;S.blink=FIRST.shut||!!E.R.pose.blink;
   const [name,i]=choose(E,vx,vy,o),same=name===S.name;
   if(same||S.held>=3||SHARP.has(name)||f!==S.f){if(!same)S.held=0;S.name=name;S.i=i;}
   S.f=f;S.shown=POSES[S.name][S.i]||POSES[S.name][0];place(E);
@@ -90,13 +96,13 @@ export function resetKeeper(facing){Object.assign(S,{f:facing,phase:0,name:'idle
 export const poseNow=()=>[S.name,S.i,S.f];
 /** Draw the keeper at the rig's drawn root. @param {any} cloth its own style @param {any} glow the style of the eye @param {any} flame the style of the lantern's glass @param {boolean} night by lantern light only */
 export function drawKeeper(r,E,cloth,glow,flame,night=false){
-  const F=S.shown,f=S.f,ink=night?NIGHT:INK,X=Math.round(E.x),Y=Math.round(E.y),P=F.px,[bx,by,bw,bh]=F.box;place(E);
+  const F=S.shown,f=S.f,ink=FIRST.out?COLD:night?NIGHT:INK,X=Math.round(E.x),Y=Math.round(E.y),P=F.px,[bx,by,bw,bh]=F.box;place(E);
   r.batch.style(cloth);
   for(let k=0;k<P.length;k+=4){
     const n=P[k+3],v=P[k+2],eye=v===EYE,x=X+(f>0?P[k]:-P[k]-n);if(eye&&!S.blink)r.batch.style(glow);
     r.batch.rect(x,Y+P[k+1],n,1,ink[eye&&S.blink?ART.KEEPER_SHUT:v]);if(eye)r.batch.style(cloth);
   }
-  r.batch.style(flame);for(let k=0;k<F.glass.length;k+=3)r.batch.rect(X+(f>0?F.glass[k]:-1-F.glass[k]),Y+F.glass[k+1],1,1,ink[F.glass[k+2]]);
+  if(!FIRST.out)r.batch.style(flame);for(let k=0;k<F.glass.length;k+=3)r.batch.rect(X+(f>0?F.glass[k]:-1-F.glass[k]),Y+F.glass[k+1],1,1,ink[F.glass[k+2]]);
   BOX[0]=toUnit(X+(f>0?bx:-bx-bw),E.x);BOX[1]=toUnit(Y+by,E.y);BOX[2]=bw/PER;BOX[3]=bh/PER;
   const air=E.R.pose.air>0?Math.round(E.R.pose.air*PER):0;
   contactShadow(r.fx,X,Y+air,15,Z.HERO+.004,air);

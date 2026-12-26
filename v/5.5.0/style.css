@@ -436,3 +436,18 @@ body{background:#060c0e}
 .tile.armed{border-color:var(--gold);color:#f0e6c6;background:#172a2a}
 .hud-right,.vitality,.frame-tools{transition:opacity .15s steps(3)}
 #hud.thin .hud-right,#hud.thin .vitality,.frame-tools.thin{opacity:.35}
+/* (v5.4) the first moments: the picture alone, one line low in it, and a touch anywhere goes to its end */
+.words.caption.opening{inset:0;height:auto;background:linear-gradient(to top,#061214cc,#06121400 26%)}
+.words.caption.opening p{bottom:7%}
+
+.words.caption.opening .by-key,.words.caption.opening .by-touch{display:none}
+.words.caption.opening small{bottom:2.5%}
+.words.caption.opening.waits small{visibility:hidden}
+.game-frame.compact .words.caption.opening p{bottom:2.5%}
+.game-frame.compact .words.caption.opening small{bottom:auto;top:5%}
+.hud,.frame-tools,.touch-controls{transition:opacity .6s}
+.game-frame.scene :is(.hud,.frame-tools,.touch-controls){opacity:0;pointer-events:none}
+.game-frame.scene :is(.hud,.frame-tools,.touch-controls) *{pointer-events:none}
+.words.caption.opening.bare:before{display:none}
+.words.caption.opening:not(.bare):before{content:'';position:absolute;inset:0;background:#050d10;pointer-events:none;animation:first-dark .9s ease-out both}
+@keyframes first-dark{from{opacity:1}to{opacity:0}}
