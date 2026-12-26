@@ -7,6 +7,7 @@
   const box=id=>$(id).getBoundingClientRect(),inside=()=>{const f=box('game-frame'),p=box('prompt');return p.left>=f.left-1&&p.right<=f.right+1&&p.top>=f.top-1&&p.bottom<=f.bottom+1;};
   __px.pause(true);$('confirm-restart').click();step(2);
 
+  __lumen.everySign=true;                                            // (v5.3.1: what is known shows no sign; here every sign is looked at)
   if(globalThis.__signs==='thumbs'){
   // ---- a phone: the pictures of the buttons instead of keys, and a rule of the record is read before it is chosen (Gemini)
   const keys=e=>[...e.querySelectorAll('kbd')].filter(k=>k.getClientRects().length).length;
@@ -44,6 +45,25 @@
   const first=$('shard-count').textContent,seen=[];for(let k=0;k<420&&S().mode==='night';k++){step(1);const c=$('shard-count').textContent;if(seen[seen.length-1]!==c)seen.push(c);}
   check('at nightfall the count goes down with each light that leaves, and not before the first',+before>=5&&first===before&&seen.map(Number).join()===Array.from({length:+before+1},(_,i)=>+before-i).join(),{before,first,seen,mode:S().mode});
 
+  // ---- (v5.3.1) used once, it is understood
+  {await breathe();__lumen.everySign=false;for(let k=0;k<1500&&$('hud').hidden;k++)step(1);step(300);
+  const up=()=>!$('prompt').hidden,rest=W=>W.ROOMS.atrium.checkpoint;const W=await import('/world.js'),[rx,ry]=rest(W),aside=()=>warp('atrium',rx-60);
+  __lumen.forgetHint('use:checkpoint');warp('atrium',rx-5);const new1=up();I.tap('interact',2);step(6);const gone=!up();aside();for(let k=0;k<400&&!$('toast').hidden;k++)step(1);
+  warp('atrium',rx-5);const again=up(),heard=$('beside').textContent,ready=$('touch-controls').querySelector('[data-action=interact]').classList.contains('ready'),n0=__lumen.told.n;I.tap('interact',2);step(6);
+  check('a lantern that has been rested at shows no sign again; it still works, its button still shows it, and it is still named to whoever only hears the page',new1&&gone&&!again&&/쉬기/.test(heard)&&ready&&__lumen.told.n===n0+1&&JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/settings/.test(k)))).told.includes('use:checkpoint'),{new1,gone,again,heard,ready});
+  // a lantern of the night: its sign goes with the first one kindled, and what is lacking comes back for a moment when the blade is refused
+  __lumen.forgetHint('use:lamp');__px.set({gems:['atrium:0']});warp('atrium',262);const cost=pics($('prompt'));
+  const leap=()=>{I.hold('jump');step(14);I.tap('attack',2);step(24);I.releaseAll();step(30);};for(let k=0;k<4&&!S().lamps.length;k++)leap();const lit=S().lamps.length;
+  warp('atrium',W.ROOMS.atrium.lamps[2][0]-8);const quiet=!up();
+  let refusedPics='';for(let k=0;k<4&&!refusedPics;k++){I.hold('jump');step(14);I.tap('attack',2);for(let j=0;j<40;j++){step(1);if(up()&&!refusedPics)refusedPics=pics($('prompt'));}I.releaseAll();step(20);}step(90);
+  check('once one lantern is lit the next shows nothing, until the blade is refused: then the shard it lacks, with a cross, for a moment',cost==='shard'&&lit===1&&quiet&&refusedPics==='shard-,lost'&&!up(),{cost,lit,quiet,refusedPics,after:up()});
+  // a way: named until its far side was seen
+  __px.set({journey:'day'});step(3);$('confirm-restart').click();step(3);warp('atrium',W.ROOMS.atrium.width-40);const named=up()&&$('prompt').textContent,to=W.ROOMS.atrium.doors.find(d=>d.side==='right').to;warp(to,60);warp('atrium',W.ROOMS.atrium.width-40);
+  check('a way is named until its far side has been seen',!!named&&!up(),{named,to});
+  __px.set({seals:[]});warp('depths',900);step(140);const shutFirst=up();warp('depths',600);warp('depths',900);const shutAgain=up();I.hold('right');let bump='';for(let k=0;k<300&&!bump;k++){step(1);if(up())bump=pics($('prompt'));}I.releaseAll();
+  check('a shut way is signed once, and again only when it refuses',shutFirst&&!shutAgain&&bump.startsWith('tide-')&&bump.includes('lost'),{shutFirst,shutAgain,bump});
+  __lumen.everySign=true;__px.set({journey:'night'});step(3);$('confirm-restart').click();}
+
   // ---- the lantern without a shard
   for(let k=0;k<1500&&$('hud').hidden;k++)step(1);step(300);warp('atrium',262);const dark=pics($('prompt')),out=$('touch-controls').querySelector('[data-action=interact]').querySelector('.px').dataset.icon;
   check('under a dark lantern the shard it costs is an outline, and the button of the thumb does not offer what cannot be touched',dark==='shard-'&&out==='see',{dark,out});
@@ -57,9 +77,9 @@
   }else{
   // ---- every sign of every room of home, by day and by night, is inside the frame and names itself to whoever hears it
   const out2=[];let seen2=0;const W=await import('/world.js');
-  for(const j of ['day','night']){__px.set({journey:j});step(3);$('confirm-restart').click();step(3);__px.set({abilities:['dash','double','glide','stomp']});
+  {const j=globalThis.__signs==='rooms-night'?'night':'day';__px.set({journey:j});step(3);$('confirm-restart').click();step(3);__px.set({abilities:['dash','double','glide','stomp']});
     for(const [id,r] of Object.entries(W.ROOMS)){for(let x=14;x<r.width-20;x+=62){__px.set({warp:{room:id,x,y:254}});step(5);if($('prompt').hidden)continue;seen2++;if(!inside()&&!$('prompt').classList.contains('behind')||!$('prompt').textContent.trim())out2.push([j,id,x,$('prompt').textContent]);}await breathe();}}
-  check('all signs of home are inside the frame and have words behind them',seen2>60&&!out2.length,{seen:seen2,out:out2.slice(0,6)});
+  check('all signs of home are inside the frame and have words behind them',seen2>30&&!out2.length,{seen:seen2,out:out2.slice(0,6)});
   }
   return {pass:results.every(r=>r.pass),results};
 })()

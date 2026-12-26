@@ -59,12 +59,12 @@
   const sigA=state().lightAll;tap('interact');__px.step(60);const sigMid=state().lightAll,midway=state().vision;__px.step(125);
   check('a vision lasts three seconds and gives the room its whole light back (sun, sky, fill, shafts), with no room rebuilt in between',midway&&midway.again&&sigMid!==sigA&&state().vision===null&&state().lightAll===sigA&&sigA===lightAll0,{sigA,sigMid,after:state().lightAll,lightAll0});
   __lumen.setStory({...__lumen.story,memories:['atrium:a','atrium:b','atrium:c']});warp('atrium',511,174);__px.step(8);
-  const onGate=$('prompt').textContent;warp('atrium',601);__px.step(8);const byStone=$('prompt').textContent;
+  __lumen.everySign=true;__px.step(5);const onGate=$('prompt').textContent;warp('atrium',601);__px.step(8);const byStone=$('prompt').textContent;
   check('the place of a memory is its own: on the gate it is offered beside the door, on the floor beside the stone of words',/기억을 다시 떠올리기/.test(onGate)&&/기억을 다시 떠올리기/.test(byStone),{onGate,byStone});
   tap('interact');__px.step(20);const firstSeen=state().vision&&state().vision.id;__lumen.setStory({memories:['atrium:a','atrium:b'],heard:[],met:['sera']});
   check('a chronicle put in the place of this one ends the vision that belonged to the old one',firstSeen==='atrium:c'&&state().vision===null&&state().lightAll===lightAll0,{firstSeen,vision:state().vision});
   warp('atrium',327);__px.step(8);
-  const ask=$('prompt').textContent;tap('interact');const again=state().vision,toastThen=S().toast;
+  const ask=$('prompt').textContent;__lumen.everySign=false;tap('interact');const again=state().vision,toastThen=S().toast;
   const xa=state().x;__px.input.hold('right');__px.step(30);__px.input.releaseAll();const moved=state().x-xa,gone=S().echo.vis;
   check('where a memory was found its vision can be seen again, with no title and no pause, and the keeper walks on through it',/기억을 다시 떠올리기/.test(ask)&&again&&again.id==='atrium:b'&&again.again&&toastThen===''&&moved>40,{ask,again,toastThen,moved});
   check('the echo steps into a vision it is in, and sits again when it is over',gone<.3&&(__px.step(220),S().echo.vis)>.95&&state().vision===null,{gone,after:S().echo.vis});

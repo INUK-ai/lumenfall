@@ -271,6 +271,9 @@ function keepHint(key){
   const told=settingsNow().told,list=Array.isArray(told)?told:[];
   if(key&&!HINT_AGAIN.has(key)&&!list.includes(key))keepSettings({told:[...list,key]});
 }
+/** (v5.3.1, the user: used once, it is understood) What a thing's sign taught is known from its first use on, and kept like a
+ *  line of help: the sign does not stand over that kind of thing again. */
+function learn(use){if(!use||hinted.has(use))return;hinted.add(use);keepHint(use);}
 function forgetHint(key){hinted.delete(key);const told=settingsNow().told;if(Array.isArray(told)&&told.includes(key))keepSettings({told:told.filter(k=>k!==key)});}
 let gemTaken=[],gemIds=[],gemAt=[],wakeAge=-1,dashTick=false,finale=null,lampHit=[],lastRec=null;
 // the story (v2.8): the memories that can be found in this room now, its echo (what it says next, how near the keeper
@@ -997,7 +1000,7 @@ function kindle(i){
       if(lampDenied!==attackSerial){lampDenied=attackSerial;audio.play('deny');refuse('불씨가 모자랍니다',room.way?'등불 하나를 켜는 데 불씨 한 칸이 들어요. 지금은 그대로 달리세요.':'등불 하나를 켜는 데 불씨 한 칸이 듭니다. 화로나 켜진 등불 곁에서 불씨를 되살리세요.','ember-hud');}
       return;
     }
-    ember-=EMBER.lampCost;save.lamps.push(`${currentRoom}:${i}`);rlog.mark('lamp',time,save.lamps.length-homeLamps(save));lampLit[i]=true;
+    learn('use:lamp-far');ember-=EMBER.lampCost;save.lamps.push(`${currentRoom}:${i}`);rlog.mark('lamp',time,save.lamps.length-homeLamps(save));lampLit[i]=true;
     const [x,y]=room.lamps[i],lit=litIn(save,currentRoom),first=save.lamps.length-homeLamps(save)===1;
     save.checkpoint=farSpawn(save,currentRoom);
     living.kindle(i);if(sconceSwitch)sconceSwitch.setAll(()=>lit/room.lamps.length*.6);
@@ -1013,7 +1016,7 @@ function kindle(i){
     if(lampDenied!==attackSerial){lampDenied=attackSerial;audio.play('deny');refuse('빛 조각이 필요합니다','등불 하나를 깨우는 데 빛 조각 하나가 듭니다.','shard-hud');}
     return;
   }
-  const first=!save.lamps.length;
+  learn('use:lamp');const first=!save.lamps.length;
   save.lamps.push(`${currentRoom}:${i}`);rlog.mark('lamp',time,save.lamps.length);lampLit[i]=true;
   if(first)glimpseIn=3.2;                                            // (v3.4) after the lantern's own message has been read
   if(save.lamps.length===1)syncGentle();                             // (the harsh night can no longer be chosen, only left)
@@ -1328,7 +1331,7 @@ function stones(){
 }
 function shutWay(d){
   if(canEnter(d,save))return;                                         // (an open side one is only held back from for a moment says nothing: Gemini)
-  if(wayTold)return;wayTold=240;audio.play('deny');
+  if(wayTold)return;wayTold=240;audio.play('deny');waySeen=WAY_READ;
   if(rooted(d,save))refuse('뿌리가 막은 길','오래된 뿌리가 너머의 길을 굳게 얽어 두고 있어요.');
   else if(d.shortcut==='leaf')refuse('닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있지만, 두 번의 도약보다 높아요.':'얼어붙은 창틀에 잎 모양 자국이 비어 있어요.');
   else refuse('잠긴 수문','녹슨 문 한가운데 물결 모양 자국이 비어 있어요.');
@@ -1404,7 +1407,7 @@ function interactions(input){
   if(!vision)for(let i=0;i<shades.length;i++){const sh=shades[i];if(shadeVis(sh.spot[0],sh.spot[1]-14)>.4)candidate('shade',sh,sh.spot[0],sh.spot[1],'기억을 다시 떠올리기');}
   const onto=near&&(near.kind==='upgrade'||near.kind==='seal')&&near.distance<16&&hero.grounded;
   if(!(input.pressed('interact')||onto)||!near)return;
-  const n=near;
+  const n=near;learn(useOf(n));
   if(n.kind==='checkpoint'){
     activeCheckpoint=n.data;save.checkpoint=[n.x-5,n.y-18];safe=[...save.checkpoint];health=heartsOf(save);hurt=.8;audio.play('save');restPose();spawnFx('heal',hero.body.x+5,hero.body.y+18);persist();lastHearts=-1;syncHud();showKept();tell('작은 등불, 안전한 쉼터',storageWorks&&!staleTab?'체력을 채우고 진행을 저장했습니다.':'체력을 채웠습니다. 진행은 저장하지 못했습니다.');
   }
@@ -1535,7 +1538,7 @@ function again(hour,whole){
 }
 /** An hour's bare beginning, in place of the save in hand. */
 function toHour(hour,fresh=false){
-  const rev=Math.max(save.rev,storedRev(SAVE_KEY));save=sanitizeSave(defaultSave(hour));save.rev=rev;hasSave=true;takeHour();chart=sanitizeChart({v:1},save.visited);
+  const rev=Math.max(save.rev,storedRev(SAVE_KEY));save=sanitizeSave(defaultSave(hour));save.rev=rev;hasSave=true;waysRead.clear();takeHour();chart=sanitizeChart({v:1},save.visited);
   resetRun();applyJourney();loadRoom('atrium',null,save.checkpoint);persist();if(fresh)logBegin(true);refreshChron();
 }
 const NIGHT_MARK={harsh:'거센 밤',wick:'✹ 꺼지지 않은 심지',nine:'★ 별 아홉',early:'☼ 이른 새벽'};
@@ -1582,15 +1585,37 @@ function signOf(n){
   }
   return t(onThumbs()?icon('see'):'');                                // (a relic is its own picture; a thumb is shown its button)
 }
+/** What is learned by using it, or nothing where the sign says what is about to happen (its words stay). */
+function useOf(n){
+  const k=n.kind;
+  if(k==='upgrade'||k==='seal')return 'use:find';
+  if(k==='lighthouse')return homeward(save)?'use:homeward':save.lit.includes(currentRoom)?'use:lighthouse':'use:carry';
+  if(k==='beacon'){
+    if(far)return homeward(save)||canName(story)?'':save.ended?'use:again':'use:beacon-far';
+    if(night)return save.lamps.length>=LAMP_TOTAL?'':'use:beacon-night';
+    return save.seals.length===2?'':'use:beacon';
+  }
+  return 'use:'+k;
+}
+/** A way is named until its far side has been seen; one that is shut, until its sign has been read once (2 s, or a try). */
+const WAY_READ=24,waysRead=new Set();let wayAt='',waySeen=0,everySign=false,lastUse='';
+function wayLeft(next=''){if(next===wayAt)return;if(waySeen>=WAY_READ)waysRead.add(wayAt);wayAt=next;waySeen=0;}
+function wayKnown(d,free,lack){
+  if(free)return !(homeward(save)&&room.lighthouse)&&save.visited.includes(leadsTo(d));   // (on the way home a lighthouse's door leads elsewhere)
+  const key=`${currentRoom}>${d.to}:${lack||'high'}`;
+  wayLeft(key);
+  if(waysRead.has(key))return true;
+  waySeen++;return false;                                            // (it does not go while it is being read: only the next time)
+}
 const courtsLit=()=>FAR_COURTS.map(g=>save.lit.includes(g));
 /** Where a sign stands, units: over the thing (its height by kind), under a hanging lantern, by the keeper for a way. */
 const SIGN_UP={checkpoint:44,lore:36,echo:44,neighbour:44,shade:44,toll:74,shortcut:46,lighthouse:84,beacon:84,upgrade:58,seal:60,asleep:58,cage:64};
 let signAt=null,signRoom=[0,0],hudAt=null;
 function updatePrompt(){
-  let text='',at=null;
+  let text='',at=null,known=false;if(!wayNear)wayLeft();
   // (v5.3: a card holds back only the sign of what it speaks of; the lanterns and the ways keep theirs)
   if(near&&!(toastTime&&cardOf===near.kind+near.x)){
-    text=signOf(near);at=[near.x,near.y-(SIGN_UP[near.kind]||48),0];
+    text=signOf(near);known=hinted.has(useOf(near));at=[near.x,near.y-(SIGN_UP[near.kind]||48),0];
     if(near.kind==='beacon'&&!night&&!buds){buds=true;syncHud();}
   }else if(night&&!near){
     // a lantern that is out, overhead: a leap and the blade kindle it, and it costs a shard, or a cell of the fire
@@ -1599,7 +1624,7 @@ function updatePrompt(){
     if(L){
       const can=far?ember>EMBER.lampCost:shardsHeld(save)>0,cost=icon(far?'fire':'shard',{empty:!can});
       const say=far?can?`뛰어올라 칼날로 등불 켜기 · 불씨 한 칸${room.way?' · 어둠이 멎어요':''}`:'꺼진 등불 · 켜려면 불씨가 한 칸 넘게 남아야 해요':can?'뛰어올라 칼날로 등불 깨우기 · 조각 1':'꺼진 등불 · 깨우려면 빛 조각이 필요해요';
-      text=`${can?`${signKeys.key('jump')}<i class="then" aria-hidden="true"></i>${signKeys.key('attack')}`:''}<span class="cost${can?'':' none'}">${cost}<b>${far&&!can?'2':'1'}</b></span>${sr(say)}`;at=[L[0],L[1]+12,1];
+      text=`${can?`${signKeys.key('jump')}<i class="then" aria-hidden="true"></i>${signKeys.key('attack')}`:''}<span class="cost${can?'':' none'}">${cost}<b>${far&&!can?'2':'1'}</b></span>${sr(say)}`;at=[L[0],L[1]+12,1];known=hinted.has(far?'use:lamp-far':'use:lamp');
     }
   }
   if(!text&&wayNear&&!near&&!duel&&!drowned(wayNear)){                             // a way out: its name and which way, no key
@@ -1610,15 +1635,23 @@ function updatePrompt(){
     const body=lack==='root'?icon('root')+sr(n):lack?icon(lack,{empty:true})+sr(n):`<b class="way${free?'':' yet'}">${n}</b>`;
     text=d.side==='right'?body+arrow:arrow+body;at=[hero.body.x+5,Math.min(hero.body.y-26,FLOOR_Y-62),0];
     if(d.side!=='up')at[1]=FLOOR_Y-62;
+    known=wayKnown(d,free,lack);
   }
+  // (v5.3.1) what is known is not shown again, unless it has just been refused: then what is lacking is, for a moment.
+  // Whoever only hears the page is still told what is here, and the button of the thumb still shows what it does
+  const hush=known&&!refused&&!everySign,use=(near&&text?near.kind:'')+(hush?'~':'')+text;
+  if(use!==lastUse){
+    lastUse=use;const e=document.createElement('i');e.innerHTML=text;$('beside').textContent=hush?e.querySelector('.sr')?.textContent||e.textContent:'';
+    // (from the same distance as the sign and no farther: the design bot)
+    const b=document.querySelector('#touch-controls [data-action=interact]'),on=!!(near&&text);b.innerHTML=on?near.kind==='beacon'?icon('beacon'):e.querySelector('.px')?.outerHTML||icon('see'):icon('see');b.classList.toggle('ready',on);
+  }
+  if(hush){text='';at=null;}
   if(refused&&text)text+=icon('lost',{cls:'small'});                 // (a mark, and not only a shake and a colour: motion may be off, and red is not seen by all)
   signAt=at;
   if(text!==lastPrompt){
     $('prompt').innerHTML=text;$('prompt').hidden=!text;$('prompt').classList.toggle('press',!!(near&&text));if(!refused)$('prompt').classList.remove('lack');lastPrompt=text;
     signRoom=text?[$('prompt').offsetWidth/2,$('prompt').offsetHeight]:[0,0];
     if(text)measureHud();
-    // (the button under the thumb shows the same thing, from the same distance and no farther: the design bot)
-    const b=document.querySelector('#touch-controls [data-action=interact]');b.innerHTML=near&&text?near.kind==='beacon'?icon('beacon'):$('prompt').querySelector('.px')?.outerHTML||icon('see'):icon('see');b.classList.toggle('ready',!!(near&&text));
   }
 }
 function measureHud(){const f=$('game-frame').getBoundingClientRect(),box=e=>{const r=e.getBoundingClientRect();return [(r.left-f.left)/PLACE.ui,(r.right-f.left)/PLACE.ui,(r.bottom-f.top)/PLACE.ui];};hudAt=[box($('frame-tools')),box(document.querySelector('.hud-right'))];}
@@ -2886,7 +2919,7 @@ try{
   $('loading').hidden=true;$('intro').hidden=started;
   applyJourney();refreshTitle();
   syncHud();
-  if(testMode)globalThis.__lumen={get chart(){return structuredClone(chart);},get map(){return {view:{...mapView},at:mapAt&&[...mapAt],pin:pinKind};},get binds(){return structuredClone(binds);},forgetHint,get view(){return {...VIEW,scale:pixelScale,x:LENS.x,y:LENS.y,locked:cam.locked,weight:cam.lockWeight};},bindsKey:BINDS_KEY,get keysOpen(){return keysOpen;},get keysListen(){return keysListen&&{...keysListen};},get save(){return structuredClone(save);},get app(){return app;},get key(){return SAVE_KEY;},get duel(){return duel&&duel.d;},get told(){return {...told};},get flying(){return flying.length;},get facing(){return hero?hero.facing:1;},get meet(){return meet&&meet.d;},get audio(){return audio;},persist,leaveToTitle,start,
+  if(testMode)globalThis.__lumen={set everySign(v){everySign=v;},get chart(){return structuredClone(chart);},get map(){return {view:{...mapView},at:mapAt&&[...mapAt],pin:pinKind};},get binds(){return structuredClone(binds);},forgetHint,get view(){return {...VIEW,scale:pixelScale,x:LENS.x,y:LENS.y,locked:cam.locked,weight:cam.lockWeight};},bindsKey:BINDS_KEY,get keysOpen(){return keysOpen;},get keysListen(){return keysListen&&{...keysListen};},get save(){return structuredClone(save);},get app(){return app;},get key(){return SAVE_KEY;},get duel(){return duel&&duel.d;},get told(){return {...told};},get flying(){return flying.length;},get facing(){return hero?hero.facing:1;},get meet(){return meet&&meet.d;},get audio(){return audio;},persist,leaveToTitle,start,
     // the chronicle, for the QA runs: read it, put one in its place, forget it, turn the words on
     get story(){return structuredClone(story);},storyKey:STORY_KEY,get storyUnsaved(){return storyUnsaved;},
     setStory(raw){if(truth){truth.kind="replay";truth.named=false;finishTruth();}if(vision)endVision();memFlash=null;homing=null;story=sanitizeStory(raw);try{localStorage.setItem(STORY_KEY,JSON.stringify(story));}catch{}storySig=-1;if(room)syncStory();refreshChron();},

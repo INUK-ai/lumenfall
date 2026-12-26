@@ -41,6 +41,8 @@
 
   // ---- the hints follow: the prompt, the words, a line of an ability, and the key last pressed
   warp('atrium',373);quiet();
+  __lumen.everySign=true;                                            // (v5.3.1: a lantern once used shows no sign)
+  __px.step(5);
   const promptE=$('prompt').innerHTML;
   rest();$('keys-open').click();give('interact',0,'KeyF');key('Escape');$('resume').click();quiet();
   const promptF=$('prompt').innerHTML,words=$('words-keys').textContent;

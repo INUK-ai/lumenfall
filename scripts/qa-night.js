@@ -103,8 +103,8 @@
     check('a burning lantern swings when the blade strikes it, and comes to rest',far>=1.5&&far<=3&&state().swing[0]===0&&state().lamps.length===lit,{far,rest:state().swing[0]}); }
   warp('atrium',583);__px.step(330);tap('interact');
   check('the night left words on a stone',document.getElementById('toast-title').textContent==='밤이 남긴 말'&&/조각을 품으면/.test(document.getElementById('toast-body').textContent),document.getElementById('toast-title').textContent);
-  { const sign=document.getElementById('prompt'),own=(__px.step(5),sign.hidden);warp('atrium',14);__px.step(6);
-    check('(v5.3) the card holds back the sign of its own stone only: a way beside it is still named',own&&!document.getElementById('toast').hidden&&!sign.hidden&&/이끼 묘상/.test(sign.textContent),{own,card:!document.getElementById('toast').hidden,sign:sign.textContent}); }
+  { __lumen.everySign=true;const sign=document.getElementById('prompt'),own=(__px.step(5),sign.hidden);warp('atrium',14);__px.step(6);
+    check('(v5.3) the card holds back the sign of its own stone only: a way beside it is still named',own&&!document.getElementById('toast').hidden&&!sign.hidden&&/이끼 묘상/.test(sign.textContent),{own,card:!document.getElementById('toast').hidden,sign:sign.textContent});__lumen.everySign=false; }
   warp('atrium',300);__px.input.hold('right');__px.step(90);__px.input.releaseAll();
   check('the garden answers the keeper: kits are alive and some gave way',state().life.active>=6&&state().life.reactive>0&&state().life.reacted>0,state().life);
   warp('garden',860);warp('atrium',300);__px.step(5);
