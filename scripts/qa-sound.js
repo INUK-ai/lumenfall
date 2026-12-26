@@ -11,6 +11,8 @@
   const SOUNDS=[['foe-notice',.17,[392,622],.15],['foe-windup',.28,[146,2200],.15],['foe-lunge',.16,[78,1100],.15],['jump',.13,[260,520],.15],['double',.34,[440,880],.15],['dash',.2,[65,2600],.15],['swing',.13,[50,1800],.15],['whiff',.12,[60,880],.2],['whiff:1',.15,[58,740],.2],['whiff:2',.19,[54,620],.2],['heft',.07,[82,420],.2],['hit',.15,[35,2400],.15],
     ['hurt',.32,[50,1200],.15],['gem',.35,[880,1320],.8],['save',.84,[330,660],1.2],['upgrade',1.9,[294,1174],1.3],['land',.08,[35,420],.15],
     ['kindle',.78,[392,784],1.3],['wake',1.96,[196,784],1.4],['deny',.2,[90,140],.15],['gloom',.4,[180,1400],.15],['bell',3.2,[98,541],1.4],['clink',.23,[940,6000],.15],
+    // v5.4 (the sound bot): the opening's two, close and small on purpose
+    ['first-spark',1.5,[587,880],1.6,.006],['first-light',1.85,[293,2600],1.6,.006],
     ['memory',1.2,[587,1174],1.4],                                                 // v2.8: a memory comes back (the echo's breath of v2.8 gave way to the keepers' own phrases)
     // v2.9 (the sound bot): four keepers' phrases, three beds under a vision, the close of a remembered room
     ['voice-sera',1.73,[293,440],1.5],['voice-mir',1.68,[293,587],1.5],['voice-orin',1.39,[110,520],1.4],['voice-taren',1.8,[329,659],1.6],['rest',1.79,[293,587],1.6],

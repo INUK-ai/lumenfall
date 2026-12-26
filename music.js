@@ -205,6 +205,7 @@ export class Music{
   /** A moment that must be heard (a blow, a lantern catching, the bell): the music steps back by `db` and returns. */
   /** Go to a level and stay there (v2.10: a scene holds the score back for as long as it lasts; duck() comes back by itself). */
   hold(db=0,seconds=.4){
+    this.held=db;
     const ctx=this.ctx;if(!ctx)return;const g=this.ducked.gain,t=ctx.currentTime;
     g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(Math.pow(10,db/20),t+seconds);
   }

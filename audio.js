@@ -222,7 +222,7 @@ export class GardenAudio {
   /** The game is paused: the music goes behind a wall. */
   pause(on){this.music.muffle(on);}
   /** The score steps back for a scene and stays back (`on`), then returns over `seconds`. */
-  hush(on,seconds=1.8,db=-8){this.music.hold(on?db:0,on?.4:seconds);}
+  hush(on,seconds=on?.4:1.8,db=-8){this.music.hold(on?db:0,seconds);}
   /** Play a sound by its name. `stage` (whiff only): 0, 1, 2, how much heavier the miss was: each a little lower. */
   play(id,stage=0){
     if(!this.enabled||!this.ctx)return;
@@ -286,6 +286,9 @@ export class GardenAudio {
     if(id==='land'){this.tone(65,.08,'triangle',.09,0,35);this.noise(.07,.11,0,{type:'lowpass',f:420});}
     // the story (v2.8): a memory comes back (a fifth and its octave, in the score's key, softer and longer than a shard);
     // an echo speaks (a low breath that falls a little)
+    // (v5.4, the sound bot) the opening: one spark on its way down, and the wick that takes it. Close and small; the music is not touched
+    if(id==='first-spark'){this.tone(880,1.5,'sine',.04,0,587.33,{...T,room:.8,echo:.4});return;}
+    if(id==='first-light'){this.tone(293.66,1.6,'sine',.05,0,293.66,{...T,room:.5});this.tone(440,1.8,'sine',.036,.05,440,{...T,room:.6,echo:.2});for(let k=0;k<4;k++)this.noise(.02,.028,.02+k*.06,{type:'highpass',f:2600});return;}
     if(id==='memory')for(const c of [0,5]){this.tone(587,.5,'sine',c?.05:.1,0,587,{...T,cents:c,echo:.5,room:.4});this.tone(880,.8,'sine',c?.04:.085,.14,880,{...T,cents:c,echo:.5,room:.4});this.tone(1174,.9,'sine',c?.02:.045,.3,1174,{...T,cents:c,echo:.5,room:.5});}
     if(id==='memory')this.lastMemory=this.ctx.currentTime;
     // v2.9 (the sound bot's numbers): each keeper has a few notes of their own, a vision has a bed under the play, and
