@@ -4,6 +4,7 @@
 // palette snap, and every capture of the game shows them.
 import { createFrame, clearFrame, createFx } from './pixelfx/core/index.js';
 import * as cuts from './cuts.js';
+import { POSES } from './keeper-art.js';
 import * as hitSpark from './pixelfx/fx/impacts/hit-spark.js';
 import * as poof from './pixelfx/fx/spawn/poof.js';
 import * as collectBurst from './pixelfx/fx/pickups/collect-burst.js';
@@ -38,12 +39,11 @@ const KINDS={
 // The keeper as the effects see it (v3.1.2). An effect that wraps a character (heal) paints the character it is given,
 // recoloured, over the one on screen; given none, pixelfx stands its own 24 x 38 grey test figure there, and the rest
 // at a lantern showed a suit of armour over the keeper for a second. The keeper is drawn by the rig, so the effects get
-// its outline only (33 px: the hood, the petals, the skirt) and no pixels: they light round it, never over it.
-const KEEPER_HALF=[2,2,4,4,5,5,5,5,4,4,3,4,4,5,5,6,6,6,5,5,4,4,4,4,5,5,5,5,6,6,6,6,6];   // half-widths, hood to feet
+// its outline only (v5.1: that of the drawing in which they stand) and no pixels: they light round it, never over it.
 export const KEEPER=(()=>{
-  const h=KEEPER_HALF.length,w=13,c=6,data=new Uint8Array(w*h);
-  KEEPER_HALF.forEach((r,y)=>{for(let x=c-r;x<=c+r;x++)data[y*w+x]=1;});
-  return {mask:{w,h,data},pixels:null,x:-c,y:-h,w,h,k:2,head:[0,-h],chest:[0,-17]};
+  const {at,rows}=POSES.idle[0],h=rows.length,w=Math.max(...rows.map(r=>r.length)),data=new Uint8Array(w*h);
+  rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]!=='.')data[y*w+x]=1;});
+  return {mask:{w,h,data},pixels:null,x:at[0],y:at[1],w,h,k:2,head:[0,-h],chest:[0,-Math.round(h*.6)]};
 })();
 /** A live effect of a kind, its origin at (x, y); an effect that wraps a character wraps the keeper. */
 export function makeFx(kind,x,y,flip=false,seed=1){

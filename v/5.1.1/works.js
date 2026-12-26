@@ -44,7 +44,7 @@ export function swept(px,x,y,cx,cy,r){
 }
 /** The works of a room as they stand when the keeper comes in. `done`: what the journey has opened for good. */
 export function createWorks(id,room,save){
-  const w=room.works;if(!w||save.mode==='night'||save.mode==='far')return null;
+  const w=room.works;if(!w)return null;
   const done=save.works||[],flow=done.includes('flow');
   const W={id,flow,t:0,drains:0,events:[],
     vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],left:0,turn:0,dir:1,nudge:0})),

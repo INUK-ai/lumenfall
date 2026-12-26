@@ -1,7 +1,7 @@
 // The keeper's cuts as light left in the air (v4.1): one mark for each motion, drawn along the way the blade really goes and
 // at the moment it goes there. The hand, the blade and the light take their place from the same `sweep` and the same ARCS
 // (v4.2: the light used to hang 15 px off a short blade), and the light goes along with the keeper (effects.js). The rule of a cut is one
-// (main.js: 39 px ahead, 9 behind, 26 up and down of the middle of the body) and no mark is brighter anywhere past it: the
+// (main.js: 39 px ahead, 9 behind, 34 up and 26 down of the middle of the body) and no mark is brighter anywhere past it: the
 // shape differs, what it can hit does not.
 // The crescent and its dotted trace are pixelfx's (./pixelfx, MIT), whose recipe is adapted from Sprite Fusion's open-source
 // slash (https://www.spritefusion.com/pixel-art-vfx/slash), MIT License, Copyright (c) 2026 Hugo Duprez; written out here for
@@ -13,9 +13,9 @@ export const CUT_FROM=.033,CUT_TO=.133;
 export const sweep=T=>{const q=clamp((T-CUT_FROM)/(CUT_TO-CUT_FROM));return 1-(1-q)*(1-q);};
 /** The level circles the point of the blade goes along: middle, radius, squash, first angle, direction, how far round. px from the feet, y down. */
 export const ARCS={
-  down:{cx:4,cy:-15,R:31,sy:.69,a0:-1.98,dir:1,span:2.72},
-  rise:{cx:4,cy:-15,R:31,sy:.69,a0:.74,dir:-1,span:2.24},
-  air:{cx:3,cy:-13,R:28,sy:.84,a0:-2,dir:1,span:3.95,W:5},
+  down:{cx:5,cy:-19,R:31,sy:.74,a0:-1.98,dir:1,span:2.76},
+  rise:{cx:6,cy:-18,R:31,sy:.78,a0:.74,dir:-1,span:2.1},
+  air:{cx:4,cy:-16,R:28,sy:.88,a0:-2,dir:1,span:3.95,W:5},
 };
 const PALETTE=['#0d202c','#1d494e','#47847c','#8fc7b0','#c9ecd6','#f4ffe8'],SPARKS=['#4a3a22','#8a6a3a','#b7955e','#e8c788','#ffe6ad','#fffbe8'];
 const meta=(name,duration=.55)=>({name,desc:name,size:[104,84],origin:[46,58],duration,loop:false,fps:30,options:{palette:PALETTE,sparks:SPARKS,seed:2}});
@@ -54,7 +54,7 @@ export const rise={meta:meta('Rising cut'),create:o=>arc(o,ARCS.rise)};
 export const air={meta:meta('Air cut'),create:o=>arc(o,ARCS.air)};
 /** Straight ahead: a bundle of light from the hand to a point. */
 export const thrust={meta:meta('Thrust'),create(o){
-  const C=fit(o.palette,7),G=new Rng(o.seed),ps=new Particles({rng:G,ground:()=>0,sparks:o.sparks}),HX=6,HY=-15,TX=34,HOLD=.02,PULL=.09;
+  const C=fit(o.palette,7),G=new Rng(o.seed),ps=new Particles({rng:G,ground:()=>0,sparks:o.sparks}),HX=20,HY=-24,TX=38,HOLD=.02,PULL=.09;
   const lines=[-2,-1,0,1,2].map(off=>({off,x0:HX+Math.abs(off)*3,lag:Math.abs(off)*4}));let t=0,done=false;
   return {
     update(dt){t+=dt;if(!done&&t>=CUT_TO){done=true;

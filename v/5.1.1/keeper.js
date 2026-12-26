@@ -1,0 +1,104 @@
+// The keeper of the garden's light as it is drawn (v5.1): the pilgrim of the concept art itself, turned into px, one
+// drawing for each part of a motion (keeper-art.js, made by a script from the pose sheets, never by hand). The rig (art.js
+// `explorer`) says what the keeper is doing; this file says which drawing shows it, where its lantern hangs and where its
+// free hand is. A drawing stays for three ticks at least, except where a hit, a cut, a dash or a plunge breaks in.
+import { contactShadow, Z } from './engine/pixelcore.js';
+import * as ART from './keeper-art.js';
+
+const EYE=ART.KEEPER_EYE,GLOW=ART.KEEPER_GLOW;
+const BOX=new Float64Array(4);
+/** One drawing: px [column, row, ink, how many] from the feet, and the px of the lantern's glass. */
+const runs=f=>{
+  const out=[],glass=[];
+  f.rows.forEach((s,j)=>{for(let i=0;i<s.length;){const c=s.charCodeAt(i);let n=1;while(s.charCodeAt(i+n)===c)n++;if(c!==46){const v=c>96?c-70:c-64;out.push(f.at[0]+i,f.at[1]+j,v,n);if(GLOW.includes(v))for(let k=0;k<n;k++)glass.push(f.at[0]+i+k,f.at[1]+j,v);}i+=n;}});
+  const x0=f.at[0],w=Math.max(...f.rows.map(s=>s.length));
+  return {box:[x0,f.at[1],w,f.rows.length],lamp:f.lamp,hand:f.hand||null,tip:f.tip,px:Int16Array.from(out),glass:Int16Array.from(glass)};
+};
+/** Every drawing by the name of its motion. */
+export const POSES=Object.fromEntries(Object.entries(ART.POSES).map(([k,v])=>[k,v.map(runs)]));
+const INK=[0,...ART.KEEPER_INK];
+// at night the lantern is all the light there is and hangs a hand away: the same cloth, deeper, or it washes out
+const NIGHT=INK.map((c,i)=>i===EYE||GLOW.includes(i)?c:[[16,.42],[8,.52],[0,.72]].reduce((a,[q,m])=>a|Math.round((c>>q&255)*m)<<q,0));
+const CYCLE=72;                                                      // px the keeper covers in the eight drawings of the run: the planted foot stays where it is
+const TIP=new Int32Array(2),LAMP=[0,0],HAND=[0,0];
+/** The hood's highest point (where the bud of the last story opens), px from the feet. */
+export const hoodTip=TIP;
+/** Where the lantern of the present drawing hangs, and the free hand where the drawing shows one, world px. */
+export const lampAt=LAMP,handAt=HAND;
+
+const S={t:0,f:1,phase:0,name:'idle',i:0,held:9,push:0,air:false,vy:0,down:0,flap:0,slam:0,still:0,skid:0,shown:POSES.idle[0]};
+// what breaks into any drawing at once
+const SHARP=new Set(['hurt','down0','down1','rise0','rise1','thrust0','thrust1','air0','air1','dash0','dash1','stomp','slam','wing0','wing1','glide']);
+const loop=(name,fps)=>[name,Math.floor(S.t*fps)%POSES[name].length];
+const LAND=.17;
+/** Which drawing now. o: what art.js knows of the moment. */
+function choose(E,vx,vy,o){
+  const st=E.states.state,air=st==='rise'||st==='apex'||st==='fall',turn=E.R.pose.turn,fast=Math.abs(vx);
+  if(o.hurt)return ['hurt',0];
+  if(o.dive&&air)return ['stomp',0];
+  if(S.slam>0)return ['slam',0];
+  if(o.swing>=0&&o.swing<.3){
+    const k=o.kind==='down'||o.kind==='rise'||o.kind==='thrust'?o.kind:'air';
+    if(o.swing<.24)return [k+(o.swing<(k==='down'?.07:.045)?'0':'1'),0];        // (from over the hood the fist comes down once the light is ahead of it)
+    if(!air&&fast<40&&!(S.down>0))return ['thrust0',0];                            // the blade is put away, the lantern still behind
+  }
+  if(o.dash)return o.dashT<.05?['dash0',0]:loop('dash1',14);
+  if(o.swim)return ['swim',Math.floor(S.t*(fast>20?4.5:2.4))%4];
+  if(o.glide)return loop('glide',7);
+  if(S.flap>0)return [S.flap>.11?'wing0':'wing1',0];
+  if(air){
+    if(vy<-140)return ['rise',0];if(vy<-50)return ['rise2',0];if(vy<60)return ['apex',0];if(vy<190)return ['fall',0];return loop('drop',11);
+  }
+  if(st==='anticipate')return ['gather',0];
+  if(st==='run'){
+    if(vx*S.f<-15)return ['skid',0];                                  // turned about at speed: the heels first
+    if(S.push>0)return ['gather',0];
+    return ['run',Math.floor(S.phase*8)%8];
+  }
+  if(S.down>0)return [S.down>LAND-.075?'land':'up',0];
+  if(S.skid>0)return ['skid',0];
+  if(o.rest)return loop('kneel',2.5);
+  if(Math.abs(turn)<.4)return ['front',0];
+  const q=S.still%11;if(q>7.5&&q<10)return loop('look',1.4);          // left alone, the keeper looks up now and then
+  return loop('idle',2.5);
+}
+/** Once per tick, after the rig has its pose. */
+export function tickKeeper(E,dt,vx,vy,o){
+  const st=E.states.state,air=st==='rise'||st==='apex'||st==='fall',run=st==='run',f=E.R.pose.turn<0?-1:1;
+  S.t+=dt;S.held++;
+  if(run&&!S.run&&!S.air&&!o.dash&&!S.dash){S.push=.05;S.phase=5/8;}else S.push=Math.max(0,S.push-dt);
+  if(run)S.phase=(S.phase+Math.abs(vx)*dt/CYCLE)%1;
+  if(!run&&S.run&&!air&&(S.fast>90||o.brake>.3))S.skid=.1;else S.skid=run||air?0:Math.max(0,S.skid-dt);
+  if(S.dash&&!o.dash&&!air&&!run)S.skid=.12;
+  if(S.air&&!air&&S.vy>120&&!run)S.down=LAND;else S.down=run||air?0:Math.max(0,S.down-dt);
+  if(air&&S.air&&vy<S.vy-150&&!o.dash)S.flap=.2;else S.flap=air?Math.max(0,S.flap-dt):0;   // (v4.5) wings beaten in the air
+  if(o.dive&&!air)S.slam=.14;else S.slam=run||air?0:Math.max(0,S.slam-dt);
+  S.still=st==='idle'&&!o.rest&&!(o.swing>=0)&&!o.hurt?S.still+dt:0;
+  S.run=run;S.air=air;S.vy=vy;S.fast=Math.abs(vx);S.dash=o.dash;S.blink=!!E.R.pose.blink;
+  const [name,i]=choose(E,vx,vy,o),same=name===S.name;
+  if(same||S.held>=3||SHARP.has(name)||f!==S.f){if(!same)S.held=0;S.name=name;S.i=i;}
+  S.f=f;S.shown=POSES[S.name][S.i]||POSES[S.name][0];place(E);
+}
+function place(E){
+  const F=S.shown,X=Math.round(E.x),Y=Math.round(E.y);
+  LAMP[0]=X+S.f*F.lamp[0];LAMP[1]=Y+F.lamp[1];HAND[0]=X+S.f*(F.hand?F.hand[0]:4);HAND[1]=Y+(F.hand?F.hand[1]:-20);TIP[0]=S.f*F.tip[0];TIP[1]=F.tip[1];
+}
+/** Put down somewhere new: standing. */
+export function resetKeeper(facing){Object.assign(S,{f:facing,phase:0,name:'idle',i:0,held:9,push:0,air:false,run:false,dash:false,vy:0,fast:0,down:0,flap:0,slam:0,still:0,skid:0,shown:POSES.idle[0]});}
+/** The drawing shown now (for the tests and the film): its name and its number. */
+export const poseNow=()=>[S.name,S.i,S.f];
+/** Draw the keeper at the rig's drawn root. @param {any} cloth its own style @param {any} glow the style of the eye @param {any} flame the style of the lantern's glass @param {boolean} night by lantern light only */
+export function drawKeeper(r,E,cloth,glow,flame,night=false){
+  const F=S.shown,f=S.f,ink=night?NIGHT:INK,X=Math.round(E.x),Y=Math.round(E.y),P=F.px,[bx,by,bw,bh]=F.box;place(E);
+  r.batch.style(cloth);
+  for(let k=0;k<P.length;k+=4){
+    const n=P[k+3],v=P[k+2],eye=v===EYE,x=X+(f>0?P[k]:-P[k]-n);if(eye&&!S.blink)r.batch.style(glow);
+    r.batch.rect(x,Y+P[k+1],n,1,ink[eye&&S.blink?ART.KEEPER_SHUT:v]);if(eye)r.batch.style(cloth);
+  }
+  r.batch.style(flame);for(let k=0;k<F.glass.length;k+=3)r.batch.rect(X+(f>0?F.glass[k]:-1-F.glass[k]),Y+F.glass[k+1],1,1,ink[F.glass[k+2]]);
+  BOX[0]=X+(f>0?bx:-bx-bw);BOX[1]=Y+by;BOX[2]=bw;BOX[3]=bh;
+  const air=E.R.pose.air>0?Math.round(E.R.pose.air):0;
+  contactShadow(r.fx,X,Y+air,15,Z.HERO+.004,air);
+}
+/** The box drawn last, world px [x, y, w, h]. */
+export const keeperBox=()=>BOX;
