@@ -1,0 +1,6 @@
+[
+  {"viewport":{"width":844,"height":390,"mobile":true,"touch":true,"deviceScaleFactor":2}},
+  {"goto":"http://localhost:5173/?test=1&mute=1&thumbs=1","timeout":90000},
+  {"waitFor":"window.__px && __px.ready"},
+  {"eval":"(async()=>{globalThis.__signs='thumbs';return JSON.stringify(await (0,eval)(await(await fetch('/scripts/qa-signs.js')).text()))})()","timeout":240000}
+]

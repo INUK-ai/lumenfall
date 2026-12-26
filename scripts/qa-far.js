@@ -47,7 +47,7 @@
 
   // --- a lantern on the way costs fire and becomes the place to stand again
   warp('salt',1450);__px.set({ember:15,roomClock:0});{const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:15,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
-  check('with too little fire a lantern stays dark, and the game says why',far0().length===0&&$('toast-title').textContent==='불씨가 모자랍니다',{lamps:F().lamps,toast:$('toast-title').textContent});
+  check('with too little fire a lantern stays dark, and the game says why',far0().length===0&&__lumen.told.title==='불씨가 모자랍니다',{lamps:F().lamps,told:__lumen.told});
   {const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:90,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
   check('with fire to spare the blade kindles it for one cell',far0().join()==='salt:0'&&near(F().ember,72,5)&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).lamps.filter(l=>W.FAR[l.split(':')[0]]).join()==='salt:0',{lamps:F().lamps,ember:F().ember});
   __px.set({ember:20});__px.step(120);

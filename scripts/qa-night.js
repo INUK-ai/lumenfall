@@ -40,7 +40,7 @@
   warp('depths',760);__px.step(60);tap('jump',20);__px.step(80);
   check('(v5.0) at night roots lie over the way to the deep, and one stands on them',state().room==='depths'&&state().y===254&&state().health===5,{room:state().room,y:state().y,health:state().health});
   warp('archive',40);__px.input.hold('left');__px.step(60);__px.input.releaseAll();
-  check('(v5.0) and the way out to the far gardens is shut by them',state().room==='archive'&&state().x>=26&&document.getElementById('toast-title').textContent==='뿌리가 막은 길',{room:state().room,x:state().x,toast:document.getElementById('toast-title').textContent});
+  check('(v5.0) and the way out to the far gardens is shut by them',state().room==='archive'&&state().x>=26&&__lumen.told.title==='뿌리가 막은 길',{room:state().room,x:state().x,told:__lumen.told});
   __px.step(260);
   warp('atrium',470,174);__px.step(40);tap('jump',26);for(let k=0;k<200&&state().room==='atrium';k++)__px.step(1);__px.step(60);
   check('the high door is open from the start',state().room==='canopy',state().room);
@@ -49,7 +49,7 @@
 
   // --- a lantern costs a shard
   strike('atrium',0);
-  check('a lantern stays dark without a shard, and says why',state().lamps.length===0&&!document.getElementById('toast').hidden&&document.getElementById('toast-title').textContent==='빛 조각이 필요합니다',{lamps:state().lamps,toast:document.getElementById('toast-title').textContent});
+  check('a lantern stays dark without a shard, and says why',state().lamps.length===0&&__lumen.told.title==='빛 조각이 필요합니다',{lamps:state().lamps,told:__lumen.told});
   warp('atrium',262);__px.step(200);                               // under the dark lantern, once the toast has gone
   check('under a dark lantern the keeper is told what it needs',/빛 조각이 필요/.test(document.getElementById('prompt').textContent)&&!document.getElementById('prompt').hidden,document.getElementById('prompt').textContent);
   const h0=state().held;warp('atrium',215,214);__px.step(4);
@@ -103,6 +103,8 @@
     check('a burning lantern swings when the blade strikes it, and comes to rest',far>=1.5&&far<=3&&state().swing[0]===0&&state().lamps.length===lit,{far,rest:state().swing[0]}); }
   warp('atrium',583);__px.step(330);tap('interact');
   check('the night left words on a stone',document.getElementById('toast-title').textContent==='밤이 남긴 말'&&/조각을 품으면/.test(document.getElementById('toast-body').textContent),document.getElementById('toast-title').textContent);
+  { const sign=document.getElementById('prompt'),own=(__px.step(5),sign.hidden);warp('atrium',14);__px.step(6);
+    check('(v5.3) the card holds back the sign of its own stone only: a way beside it is still named',own&&!document.getElementById('toast').hidden&&!sign.hidden&&/이끼 묘상/.test(sign.textContent),{own,card:!document.getElementById('toast').hidden,sign:sign.textContent}); }
   warp('atrium',300);__px.input.hold('right');__px.step(90);__px.input.releaseAll();
   check('the garden answers the keeper: kits are alive and some gave way',state().life.active>=6&&state().life.reactive>0&&state().life.reacted>0,state().life);
   warp('garden',860);warp('atrium',300);__px.step(5);
@@ -114,7 +116,7 @@
   for(const [id,i] of order)strike(id,i);
   check('14 lanterns burn',state().lamps.length===14,state().lamps);
   warp('atrium',495);tap('interact');
-  check('the beacon will not call the dawn while one lantern is dark, and says so',!state().done&&document.getElementById('ending').hidden&&document.getElementById('toast-title').textContent==='아직 밤이 깊습니다',{done:state().done,toast:document.getElementById('toast-title').textContent});
+  check('the beacon will not call the dawn while one lantern is dark, and says so',!state().done&&document.getElementById('ending').hidden&&__lumen.told.title==='아직 밤이 깊습니다',{done:state().done,told:__lumen.told});
   strike(last[0],last[1]);
   check('every lantern in the garden can be kindled',state().lamps.length===15,state().lamps);
   warp('atrium',495);__px.step(200);tap('interact');

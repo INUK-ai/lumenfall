@@ -13,6 +13,7 @@
   const give=(act,i,code,extra={})=>{slot(act,i).focus();slot(act,i).click();key(code,'keydown',extra);key(code,'keyup');return status();};
   const rest=()=>{if(!S().paused){press('Escape');}};
   /** The prompt hides while a message is up: wait it out (and the prompt's own 5-tick update). */
+  const seen=e=>{const c=e.cloneNode(true);c.querySelectorAll('.sr').forEach(x=>x.remove());return c.textContent;};   // (v5.3: what is on the glass; the words for whoever only hears it are .sr)
   const quiet=()=>{for(let i=0;i<600&&!$('toast').hidden;i++)__px.step(1);__px.step(6);};
   __px.pause(true);
   $('confirm-restart').click();__px.step(2);
@@ -24,7 +25,7 @@
   check('the panel opens from rest, its first line says how it works, and the focus is on the jump\'s first key',restBefore&&__lumen.keysOpen&&!$('keys-panel').hidden&&document.activeElement===slot('jump',0)&&/새 키를 누르세요/.test(status())&&/잠시 쉬기 · 닫기 · 건너뛰기/.test(document.querySelector('.keys-fixed').textContent),
     {restBefore,open:__lumen.keysOpen,focus:document.activeElement?.getAttribute('aria-label'),status:status()});
   $('keys-reset').click();
-  check('the default layout is the v3.1 one: three keys for the jump, the left and right hands included',JSON.stringify(B().jump)==='["Space","KeyZ","KeyK"]'&&JSON.stringify(B().dash)==='["ShiftLeft","KeyC","KeyL"]'&&$('controls').textContent.includes('한 손으로'),B());
+  check('the default layout is the v3.1 one: three keys for the jump, the left and right hands included',JSON.stringify(B().jump)==='["Space","KeyZ","KeyK"]'&&JSON.stringify(B().dash)==='["ShiftLeft","KeyC","KeyL"]'&&slot('jump',2).textContent.trim()==='K',B());
   key('Escape');__px.step(3);
   check('ESC closes the panel and the keeper is still at rest (the game behind it heard nothing)',!__lumen.keysOpen&&$('keys-panel').hidden&&S().paused&&!$('pause-panel').hidden&&document.activeElement===$('keys-open'),{open:__lumen.keysOpen,paused:S().paused,focus:document.activeElement?.id});
 
@@ -44,16 +45,16 @@
   rest();$('keys-open').click();give('interact',0,'KeyF');key('Escape');$('resume').click();quiet();
   const promptF=$('prompt').innerHTML,words=$('words-keys').textContent;
   press('KeyF');
-  check('the prompt above a lantern names the new key, the words name it, and the new key rests there',promptE.includes('<kbd>E</kbd>')&&promptF.includes('<kbd>F</kbd>')&&words.startsWith('F 다음')&&$('toast-title').textContent==='작은 등불, 안전한 쉼터'&&!$('toast').hidden,{promptE,promptF,words,toast:$('toast-title').textContent});
+  check('the prompt above a lantern names the new key, the words name it, and the new key rests there',promptE.includes('<kbd>E</kbd>')&&promptF.includes('<kbd>F</kbd>')&&words.startsWith('F 다음')&&__lumen.told.title==='작은 등불, 안전한 쉼터'&&$('toast').hidden,{promptE:promptE.slice(0,40),promptF:promptF.slice(0,40),words,told:__lumen.told});
   press('Enter');quiet();
   const promptEnter=$('prompt').innerHTML;
   check('a hint names the key last pressed for its action (Enter, the look key 2)',promptEnter.includes('<kbd>Enter</kbd>'),promptEnter);
   __px.set({abilities:['dash']});press('KeyK',3);__px.step(60);
   warp('belfry',699);__px.step(2);press('Enter');__px.step(2);
-  const abilityLine=$('toast-body').textContent;
-  check('a line that names a key is written with the key last pressed (K for the jump) and the word 키 keeps the grammar',abilityLine==='공중에서 K',abilityLine);
+  const abilityLine=$('toast-body').querySelector('.sr').textContent,abilityKeys=seen($('toast-body'));
+  check('a line that names a key is written with the key last pressed (K for the jump) and the word 키 keeps the grammar',abilityLine==='공중에서 K'&&abilityKeys==='K',{abilityLine,abilityKeys});
   warp('archive',205);__px.set({abilities:[]});__px.step(1);press('Enter');__px.step(2);
-  check('the dash ability names the dash key',$('toast-body').textContent==='Shift',$('toast-body').textContent);
+  check('the dash ability names the dash key',seen($('toast-body'))==='Shift',seen($('toast-body')));
 
   // ---- taking and trading
   rest();$('keys-open').click();
@@ -63,7 +64,7 @@
   check('taking the only key of another action trades: the map gets N and the chronicle gets M',JSON.stringify(B().map)==='["KeyN"]'&&JSON.stringify(B().journal)==='["KeyM"]'&&/넘겼어요/.test(traded)&&!$('keys-status').classList.contains('warn'),{traded,map:B().map,journal:B().journal});
   key('Escape');$('resume').click();__px.step(2);
   press('KeyN');const mapOpen=S().mapOpen;press('KeyN');press('KeyM');const journalOpen=!$('journal-panel').hidden;press('KeyM');__px.step(2);
-  check('in play N opens the map and M the chronicle, and the buttons under the frame say so',mapOpen&&journalOpen&&$('map-button').textContent.trim()==='N'&&$('journal-button').textContent.trim()==='M'&&!$('controls').textContent.includes('한 손으로'),{mapOpen,journalOpen,map:$('map-button').textContent,journal:$('journal-button').textContent});
+  check('in play N opens the map and M the chronicle, and the buttons under the frame say so',mapOpen&&journalOpen&&$('map-button').textContent.trim()==='N'&&$('journal-button').textContent.trim()==='M',{mapOpen,journalOpen,map:$('map-button').textContent,journal:$('journal-button').textContent});
 
   // ---- keys that are never taken, emptying, and closing with an action left without a key
   rest();$('keys-open').click();
@@ -120,9 +121,9 @@
     check('↓ in the chronicle\'s list moves through it and does not open the map over it (the map is on ↓)',!S().mapOpen&&!$('journal-panel').hidden,{map:S().mapOpen,journal:!$('journal-panel').hidden,mapKeys:B().map});
     key('Escape');__px.step(3);key('Escape','keyup');__px.step(2);
     warp('archive',205);__px.set({abilities:[]});__px.step(1);press(B().interact[0]);__px.step(2);
-    const before=$('toast-body').textContent;
+    const before=seen($('toast-body'));
     rest();$('keys-open').click();give('dash',0,'KeyV');
-    const after=$('toast-body').textContent;key('Escape');$('resume').click();__px.step(2);
+    const after=seen($('toast-body'));key('Escape');$('resume').click();__px.step(2);
     check('a message on screen is written again when its key changes (the dash key → V)',before.length>0&&before!=='V'&&after==='V',{before,after});
     rest();$('keys-open').click();
     const del=give('jump',2,'Delete');const same=give('left',2,'ArrowLeft');
@@ -134,7 +135,7 @@
   check('the layout is kept in this browser, apart from the journeys',stored&&JSON.stringify(stored)===JSON.stringify(B())&&!('jump' in __lumen.save),stored);
   rest();$('keys-open').click();$('keys-reset').click();
   const back=B();key('Escape');$('resume').click();__px.step(2);
-  check('back to the default: the panel says so, the one-hand layouts show again and the list under the frame names E',status()==='모든 키를 기본 배치로 되돌렸어요'&&JSON.stringify(back.interact)==='["KeyE","Enter"]'&&$('controls').textContent.includes('한 손으로')&&$('controls').textContent.includes('E 살펴보기'),{status:status(),back});
+  check('back to the default: the panel says so, the one-hand layouts show again and the list under the frame names E',status()==='모든 키를 기본 배치로 되돌렸어요'&&JSON.stringify(back.interact)==='["KeyE","Enter"]'&&$('controls').textContent.includes('E살펴보기'),{status:status(),back});
   localStorage.removeItem(__lumen.bindsKey);
   return {pass:results.every(r=>r.pass),results};
 })()

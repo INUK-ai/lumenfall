@@ -29,7 +29,7 @@
   check('a hole of the upper rooms is a way down: no heart is lost, and the record holds the ground, not the air',state().room==='depths'&&state().health===hp&&state().grounded&&state().y===254&&falling.room==='depths'&&falling.checkpoint[1]===254,{room:state().room,y:state().y,health:state().health,saved:falling.checkpoint});
   warp('aqueduct',150);__px.step(80);hp=state().health;__px.input.hold('right');for(let k=0;k<90&&state().health===hp;k++)__px.step(1);__px.input.releaseAll();__px.step(20);
   check('the thorns are no way: a heart, and back on the bank',state().room==='aqueduct'&&state().health===hp-1&&state().x<200&&state().y===254,{room:state().room,x:state().x,y:state().y,health:state().health});
-  warp('depths',900);__px.step(40);__px.input.hold('right');__px.step(60);__px.input.releaseAll();const shut=state(),why=document.getElementById('toast-title').textContent;
+  warp('depths',900);__px.step(40);__px.input.hold('right');__px.step(60);__px.input.releaseAll();const shut=state(),why=__lumen.told.title;
   __px.set({seals:['tide']});warp('depths',900);__px.step(40);__px.input.hold('right');for(let k=0;k<90&&state().room==='depths';k++)__px.step(1);__px.input.releaseAll();__px.step(20);
   check('the sluice is shut until the tide seal is found, and says so',shut.room==='depths'&&shut.x<=930&&why==='잠긴 수문'&&state().room==='culvert',{x:shut.x,why,room:state().room});
   // up a stair of the root ways with nothing but the plain jump, and out by the shaft

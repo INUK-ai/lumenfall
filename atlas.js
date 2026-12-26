@@ -208,6 +208,18 @@ function drawGround(rect,chart,save){
     if(room.lighthouse&&(save.lit||[]).includes(id)){const x=b.x+Math.round(room.lighthouse[0]/S),y=b.y+Math.round(room.lighthouse[1]/S);rect(x-1,y-5,2,4,INK.lit,1);rect(x-2,y-4,4,1,INK.lit,.6);}
   }
 }
+/** (v5.3, the design bot) The ways the morning opened, as far as the keeper has stood before them shut: the px of the first
+ *  steps of each, from the end that is known. The sheet lights them while no far garden is awake; it names nothing. */
+export function dawnWays(chart){
+  const out=[];
+  for(const w of waysOf()){
+    if(!w.dawn)continue;
+    const ka=chart.seen[w.a]&&knows(chart,w.a,WORLD[w.a],w.from.wx),kb=w.back&&chart.seen[w.b]&&knows(chart,w.b,WORLD[w.b],w.to.wx);if(!ka&&!kb)continue;
+    const P=wayPath(w),line=[];for(let i=1;i<P.length;i++){let [x,y]=P[i-1];const [xx,yy]=P[i],sx=Math.sign(xx-x),sy=Math.sign(yy-y);while(x!==xx||y!==yy){line.push([x,y]);if(x!==xx)x+=sx;else y+=sy;}}
+    if(!ka)line.reverse();for(let i=0;i<line.length&&i<=12;i+=2)out.push([line[i][0],line[i][1],i]);
+  }
+  return out;
+}
 function drawMarks(rect,L,chart,at,blink,cursor){
   const S=MAP.scale;
   for(const p of chart.pins){const b=L[p.r];if(b)drawPin(rect,p.k,b.x+Math.round(p.x/S)-3,b.y+Math.round(p.y/S)-3,true);}

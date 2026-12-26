@@ -24,13 +24,15 @@ export const F={
     const hit=id=>{const r=rect($(id)),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&$(id).contains(e);};
     const ids=['sound','fullscreen','pause-button','map-button','journal-button'];
     check(`${name}: sound, full screen, rest, map and chronicle can each be pressed`,ids.every(hit),ids.filter(i=>!hit(i)));
-    const p=rect($('prompt')),feet=at(S().x,272)[1],fr=frame();
-    check(`${name}: the prompt is up, inside the frame, and under the keeper's face`,!$('prompt').hidden&&p.left>=fr.left&&p.right<=fr.right+1&&p.bottom<=fr.bottom+1&&p.top>=feet-9*U/dpr,{prompt:[p.top,p.bottom].map(Math.round),feet:Math.round(feet),bottom:Math.round(fr.bottom)});
+    const p=rect($('prompt')),head=at(S().x,272-30)[1],over=at(W.ROOMS.atrium.checkpoints?.[0]?.x??S().x,0)[0],fr=frame();
+    check(`${name}: (v5.3) the sign is up, inside the frame, over the thing and over the keeper's head`,!$('prompt').hidden&&p.left>=fr.left&&p.right<=fr.right+1&&p.bottom<=fr.bottom+1&&p.bottom<=head&&Math.abs((p.left+p.right)/2-over)<30*U/dpr,{sign:[p.left,p.right,p.top,p.bottom].map(Math.round),head:Math.round(head),over:Math.round(over)});
     const hud=rect(document.querySelector('.hud-right')),tools=rect($('frame-tools')),hearts=rect($('hearts'));
     check(`${name}: the icons are under the hearts and nothing of the HUD leaves the frame`,tools.top>=hearts.bottom-2&&tools.left>=fr.left&&tools.right<hud.left&&hud.right<=fr.right+1,{tools:[tools.left,tools.top,tools.right],hearts:hearts.bottom,hud:[hud.left,hud.right]});
     $('pause-button').click();__px.step(2);
     const pp=rect(document.querySelector('.pause-panel'));
     check(`${name}: the pause panel is whole: where, what is asked, and it fits or scrolls`,S().paused&&$('pause-goal').textContent===$('objective').textContent&&$('pause-where').textContent===$('location-label').textContent&&pp.top>=-1&&pp.bottom<=h+1&&pp.left>=0&&pp.right<=w+1,{panel:[pp.top,pp.bottom]});
+    {const tiles=[...document.querySelectorAll('#pause-tiles .tile')].filter(e=>!e.hidden).map(rect);
+     check(`${name}: (v5.3) every tile of the rest can be pressed without scrolling, and none lies on another`,tiles.length>=4&&tiles.every(t=>t.top>=0&&t.bottom<=h&&t.left>=0&&t.right<=w)&&tiles.every((a,i)=>tiles.every((b,j)=>i===j||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),tiles.map(t=>[t.left,t.top,t.right,t.bottom].map(Math.round)));}
     $('resume').click();__px.step(2);return results.length;
   },
   /** On every ledge and at both ends of every room the keeper is inside what is seen, and the floor is not far under it. */
@@ -51,7 +53,7 @@ export const F={
     const name=()=>!$('scene-heading').classList.contains('subtle'),goal=()=>{const e=$('objective');return e.getClientRects().length>0;};
     $('confirm-restart').click();__px.step(2);const named=name();warp('garden',600);__px.step(2);const first=name();__px.step(400);warp('atrium',390);__px.step(2);const back=name();warp('atrium',300);
     let words=0;const lines=new Set();for(let i=0;i<60*150;i++){__px.step(1);if(name()||goal()||!$('hint').hidden){words++;lines.add($('hint').hidden?'-':$('hint').textContent);}}
-    check('a room says its name the first time only, and two and a half minutes of standing about bring up no words (but the one line, once, for a keeper the moth has struck twice)',named&&first&&!back&&words<=305&&[...lines].every(l=>l.startsWith('나방은 켜진 등불')),{named,first,back,words,lines:[...lines]});
+    check('a room says its name the first time only, and two and a half minutes of standing about bring up no words (but the one line, once, for a keeper the moth has struck twice)',named&&first&&!back&&words<=305&&[...lines].every(l=>l.startsWith('나방은 빛 곁에')),{named,first,back,words,lines:[...lines]});
     const u=$('pause-panel').hidden&&$('controls').closest('#pause-panel')&&$('save-state').closest('#pause-panel')&&$('chapter-name').closest('#pause-panel');
     check('the keys, the chapter and the state of the record are in the pause panel',u&&$('controls').textContent.includes('내려가기')&&$('save-state').textContent.length>3);
     return results.length;
@@ -63,7 +65,12 @@ export const F={
         const put=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new Error('full');};
     __lumen.persist();let said2=0;for(let i=0;i<1800&&!said2;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))said2=1;}
     quiet();__lumen.persist();let twice=false;for(let i=0;i<600;i++){__px.step(1);if(!$('toast').hidden&&$('toast-title').textContent.includes('저장할 수 없어요'))twice=true;}
+    // (v5.3, the QA bot) resting says kept or not kept by another picture, not by a colour alone
+    const mark=()=>[...$('kept').querySelectorAll('.px')].map(e=>e.dataset.icon).join();
+    warp('garden',812-5);quiet();__px.step(10);__px.input.tap('interact',2);__px.step(6);const notKept=mark(),saidNot=__lumen.told.text;
     Storage.prototype.setItem=put;__lumen.persist();
+    __px.step(300);quiet();__px.input.tap('interact',2);__px.step(6);const isKept=mark(),saidKept=__lumen.told.text;
+    check('(v5.3) a rest that could not be kept shows another picture than one that was, and says so to whoever only hears it',notKept==='rest,lost'&&isKept==='rest,kept'&&/저장하지 못/.test(saidNot)&&/저장했/.test(saidKept),{notKept,isKept,saidNot,saidKept});
     check('a record that cannot be kept is said in the game, once',said2&&!twice,{told:said2,twice});
     return results.length;
   },

@@ -12,11 +12,11 @@
   await breathe();__px.set({abilities:['dash','double']});warp('depths',763);
   check('a cracked slab is floor to one who has no stomp',state().grounded&&state().y===254&&state().slabs.length===1,{y:state().y,slabs:state().slabs});
   const none=dive();step(20);check('down and a cut without the ability is a plain cut: nothing breaks',!none&&state().room==='depths'&&state().slabs.length===1,{none,room:state().room});
-  check('the thumb has no button for what is not found yet',$('touch-stomp').hidden,1);
+  check('(v5.3) the thumb can go down through a ledge from the start, and nothing there tells of the stomp',!$('touch-stomp').hidden&&$('touch-stomp').getAttribute('aria-label')==='내려가기',$('touch-stomp').outerHTML.slice(0,200));
   // ---- found on the terrace
   await breathe();__px.set({abilities:['dash','double']});warp('bellpit',395);I.tap('jump',26);step(60);check('the terrace is over a plain jump',state().y===254,state().y);
   await breathe();warp('bellpit',150,166);I.hold('right');until(s=>s.abilities.includes('stomp'),80);I.releaseAll();
-  check('the stomp is found on the terrace, by walking onto it',state().abilities.includes('stomp')&&!$('touch-stomp').hidden,state().abilities);
+  check('the stomp is found on the terrace, by walking onto it',state().abilities.includes('stomp')&&$('touch-stomp').getAttribute('aria-label').startsWith('내려찍기'),state().abilities);
   I.releaseAll();warp('bellpit',91,166);const y0=state().y;dive();step(40);
   check('the slab breaks under a stomp and lets the keeper down into the tunnel',state().slabs.length===0&&state().y===254&&__lumen.save.broken.includes('bellpit:0'),{y0,y:state().y,broken:__lumen.save.broken});
   await breathe();warp('bellpit',395);check('what is broken stays broken when the room is entered again',state().slabs.length===0,state().slabs);
