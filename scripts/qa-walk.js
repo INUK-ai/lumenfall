@@ -46,3 +46,5 @@ export function makeLeave(o){
     rel();step(20);land();return out();
   };
 }
+/** (v5.7) A low stone on the floor right before the keeper: anyone hops over it, so the bots do. */
+export const stoneAhead=(room,hx,dir)=>room.platforms.some(p=>p.kind==='mass'&&p.y>=236&&p.y+p.h===272&&(dir>0?p.x-hx:hx-p.x-p.w)>=0&&(dir>0?p.x-hx:hx-p.x-p.w)<16);

@@ -6,7 +6,7 @@
 // closing words are not shown. Its numbers are a route simulation: a floor for the time (read it as 1.8 to 2.5 times
 // longer for a first-time player, as for the night's bot) and a floor for the cost.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),{makeFly}=await import('/scripts/qa-fly.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave,stoneAhead}=await import('/scripts/qa-walk.js'),{makeKnow}=await import('/scripts/qa-toll.js'),{makeFly}=await import('/scripts/qa-fly.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),B=await import('/bell.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0,lastX=0,lastY=0,health=5,roomId=null,lastCut=-99,fallen=S().fallen;
@@ -65,6 +65,7 @@
       if(Math.abs(d)<=tol&&s.grounded){rel();return true;}
       const dir=d>0?1:-1;__px.input.release(dir>0?'left':'right');__px.input.hold(dir>0?'right':'left');
       if(fend(s,dir)&&s.grounded){__px.input.release(dir>0?'right':'left');step();continue;}
+      if(s.grounded&&stoneAhead(ROOMS[id],hx,dir)){tap('jump',14);step(4);continue;}
       if(s.grounded&&s.y===254&&!floorAt(id,hx+dir*9)){              // the floor ends under the next step: how far is the next bank
         let gap=0;while(gap<260&&!floorAt(id,hx+dir*(9+gap)))gap+=4;
         if(gap<260){tap('jump',gap>100?28:24);if(gap>100){step(15);tap('dash');}step(gap>100?40:8);continue;}

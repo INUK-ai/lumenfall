@@ -27,8 +27,8 @@ test('nothing begins to threaten while something else is still on its way: a rin
     });
   }
 });
-test('it hurts only while a move runs: not in a warning, not while it lies open, is stuck, turns, rises or is quiet',()=>{
-  for(let seed=1;seed<=40;seed++)for(let stage=0;stage<3;stage++)run(skip(createBell({seed}),stage),40,d=>{if(['open','close','shift','turn','rise','won','stuck','intro','struck'].includes(d.mode))assert.equal(hurting(d).length,0,d.mode);if(d.mode==='tell')assert.equal(hurting(d).length,0,d.move);});
+test('it hurts only while a move runs: not in a warning, not while it lies open, turns, rises or is quiet; stuck, only the ring the wall gives back',()=>{
+  for(let seed=1;seed<=40;seed++)for(let stage=0;stage<3;stage++)run(skip(createBell({seed}),stage),40,d=>{if(['open','close','shift','turn','rise','won','intro','struck'].includes(d.mode))assert.equal(hurting(d).length,0,d.mode);if(d.mode==='stuck'&&d.echo>0)assert.equal(hurting(d).length,0,'before the wall answers');if(d.mode==='stuck')assert.ok(hurting(d).length<=1);if(d.mode==='tell')assert.equal(hurting(d).length,0,d.move);});
 });
 test('each move is met by the one answer it asks for (the bodies as main.js moves them)',()=>{
   // y of the feet t seconds into a plain jump (300 px/s, 950 px/s²), or a double (the second, 315 px/s, at its top)
@@ -42,7 +42,9 @@ test('each move is met by the one answer it asks for (the bodies as main.js move
     assert.equal(meet(1,'root',()=>at(x)),0,'the roots pass over one who stands');assert.ok(meet(1,'root',(d,t)=>at(x,250))>0,'and strike one in the air');
     assert.ok(meet(0,'shards',()=>at(x))>0,'under the shard');assert.equal(meet(0,'shards',(d,t)=>at(t<0?x:x+(x<800?30:-30))),0,'a step aside');
     assert.ok(meet(2,'roll',()=>at(x))>0,'in the way of the charge');
-    const come=.7+(Math.abs(x-620)+12)/190;assert.equal(meet(2,'roll',(d,t)=>at(x,double(t-come+.55))),0,`the wings over the charge at ${x}`);
+    const come=.7+(Math.abs(x-620)+12)/190;const end=x<620?432:808,back=.7+188/190+BELL.roll.echo+Math.max(0,Math.abs(x-end)-11)/150;   // (v5.7) and the ring that comes back from the wall
+    assert.equal(meet(2,'roll',(d,t)=>at(x,Math.min(double(t-come+.55),jump(t-back+.24)))),0,`the wings over the charge at ${x}, and a jump over what the wall gives back`);
+    if(Math.abs(x-end)>20)assert.ok(meet(2,'roll',(d,t)=>at(x,double(t-come+.55)))>0,`who stands still after the charge is met by its ring at ${x}`);
   }
 });
 test('the way through: a shard, a cry struck home and a turned bell each open it, and a stomp from over it counts, not one from beside or below',()=>{
@@ -91,4 +93,8 @@ test('a save of v3.7 that rests where the bell now stands wakes beside its groun
   const S=(x,broken,seals=[])=>sanitizeSave({room:'echoheart',checkpoint:[x,254],abilities:['dash','double','stomp'],broken,seals},'day').checkpoint;
   assert.deepEqual(S(435,['depths:0','echoheart:c0']),[355,254]);assert.deepEqual(S(700,[]),[883,254]);assert.deepEqual(S(883,[]),[883,254]);assert.deepEqual(S(355,[]),[355,254]);
   assert.deepEqual(S(435,['echoheart:c0','echoheart:c1','echoheart:c2']),[435,254]);assert.deepEqual(S(700,[],['tide']),[700,254]);
+});
+test('v5.7: who is already coming down beside the stuck bell is not struck by the ring the wall gives back; who stands there is',()=>{
+  const at=(diving)=>{const d=createBell({stage:2});d.mode='stuck';d.timer=2;d.echo=.02;let hit=false;for(let k=0;k<20;k++)for(const e of stepBell(d,1/60,{x:d.x-d.dir*40,y:FLOOR_Y,facing:1,cut:-1,dodge:false,diving,safe:false}))if(e.type==='hit')hit=true;return hit;};
+  assert.ok(at(false)&&!at(true));
 });

@@ -49,7 +49,10 @@
     // v4.8 (the sound bot): the clean ring
     ['plate-ring',.8,[73,900],1.6],['plate-tap',.26,[290,1200],1.2],['stone-rise:0',.38,[280,900],1.3],['stone-rise:3',.38,[280,1800],1.3],['stone-sink:0',.18,[100,560],1],['ring-cancel',.5,[290,1600],1.3],['ring-chord',.95,[290,1200],1.8],['ring-miss',.24,[300,960],1],
     // v5.6 (the sound bot): what a region says by itself, under everything else on purpose
-    ['amb-water',.09,[880,1320],1.6,.005,.0004],['amb-root',.2,[90,300],1.2,.005,.0004],['amb-glass',.55,[1170,3300],1.4,.005,.0004],['amb-bell',1.2,[290,297],1.5,.005]];
+    ['amb-water',.09,[880,1320],1.6,.005,.0004],['amb-root',.2,[90,300],1.2,.005,.0004],['amb-glass',.55,[1170,3300],1.4,.005,.0004],['amb-bell',1.2,[290,297],1.5,.005],
+    // v5.7 (the sound bot): the three that came with the regions, the beetle's spring, Ian's held fold
+    ['foe-leap-tell',.24,[220,2400],.3],['skim-tell',.36,[220,1750],1],['skim-slide',.35,[146,1450],1],['skim-bonk',.14,[82,950],1],['hang-tell',.27,[580,3400],1.1],['hang-drop',.3,[65,540],1.1],
+    ['mole-dig',.22,[73,320],.8,.01],['mole-tell',.32,[110,820],.9],['mole-pop',.16,[146,1100],.9],['duel-fold-late',.3,[440,1300],1]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;

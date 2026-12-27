@@ -4,7 +4,7 @@
 // numbers flatter the game (Gemini: read its times as 1.8 to 2.5 times longer for a first-time player); what it
 // proves is that the night can be finished, and where it costs hearts and shards on the way.
 (async()=>{
-  const W=await import('/world.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),ROOMS=W.GARDEN,log=[],results=[];
+  const W=await import('/world.js'),{makeLeave,stoneAhead}=await import('/scripts/qa-walk.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),ROOMS=W.GARDEN,log=[],results=[];
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),save=()=>__lumen.save;
   let ticks=0;
@@ -84,6 +84,7 @@
         if(!e.gloom&&ex>-4&&ex<48&&ey<24)wait=true;               // stand, let it come into the blade
       }
       if(wait&&s.grounded){__px.input.release(dir>0?'right':'left');step();continue;}
+      if(s.grounded&&stoneAhead(ROOMS[id],hx,dir)){tap('jump',14);step(4);continue;}
       if(s.grounded&&!floorAt(id,hx+dir*9)){                           // the floor ends under the next step (from a ledge too): how far is the next bank
         let gap=0;while(gap<260&&!floorAt(id,hx+dir*(9+gap)))gap+=4;
         if(gap<260){

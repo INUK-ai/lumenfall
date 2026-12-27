@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GARDEN, ROOMS, geometry, pitsOf } from '../world.js';
-import { FOE, FOE_REST, FOE_THORNS, createFoe, stepFoe, staggerFoe, quietSpans } from '../foes.js';
+import { FOE, FOE_REST, FOE_THORNS, createFoe, stepFoe, staggerFoe, quietSpans, buried, restful } from '../foes.js';
 const dt=1/60,room=GARDEN.garden,beetle=()=>createFoe(room.enemies[0],0,room);
 const run=(e,hero,s,each)=>{const said=[];for(let i=0;i<Math.round(s*60);i++){const h=typeof hero==='function'?hero(i):hero,v=stepFoe(e,dt,h,i*dt);if(v)said.push([v,+(i*dt).toFixed(2)]);each&&each(e,h,i);}return said;};
 
@@ -120,4 +120,68 @@ test('v3.7: rock on its ground stops a stoneback, and the one behind the rock is
     for(let k=0;k<900;k++){if(stepFoe(e,dt,{x,y:263})==='notice')noticed=true;assert.ok(e.x>=315,`into the rock: ${e.x}`);}
     assert.equal(noticed,seen,`keeper at ${x}`);
   }
+});
+// ---- v5.7, docs/decisions/0050: each creature has a first answer of its own
+const jumpAt=(t,t0)=>t<t0?272:Math.min(272,272-(300*(t-t0)-475*(t-t0)**2));
+/** Play one creature against a keeper: feet(t, e) → [x, y of the feet, vx]. How often it would strike (main.js's boxes). */
+function struck(id,kind,feet,s=6,start={}){
+  const r=GARDEN[id],i=r.enemies.findIndex(e=>kind?e.kind===kind:!e.kind&&!e.fly),e=Object.assign(createFoe(r.enemies[i],i,r),start);let hits=0,was=false;const log=[];
+  for(let k=0;k<s*60;k++){
+    const [x,y,vx=0]=feet(k*dt,e,log),said=stepFoe(e,dt,{x,y:y-9,vx,stands:true},k*dt);if(said)log.push([said,k*dt,e.x]);
+    const dy=(e.kind==='hang'?e.y-12:e.y-7)-(y-9),on=e.state==='lunge'&&Math.abs(e.x-x)<(e.kind==='hang'?13:17)&&Math.abs(dy)<(e.kind==='skim'?14:19);
+    if(on&&!was)hits++;was=on;
+  }
+  return {hits,e,log};
+}
+test('v5.7: the skimmer: stepping back is no answer, a plain jump over it is; at a wall it goes over on its back',()=>{
+  const from={x:830,face:-1};
+  assert.ok(struck('aqueduct','skim',()=>[740,272],4,from).hits>0,'who stands is struck');
+  let x=760;assert.ok(struck('aqueduct','skim',(t,e)=>{if(e.state==='windup'||e.state==='lunge')x=Math.max(650,x-70*dt);return [x,272];},4,from).hits>0,'who backs away is caught');
+  let at=-1;assert.equal(struck('aqueduct','skim',(t,e)=>{if(e.state==='lunge'&&at<0&&Math.abs(e.x-740)<165*.28+4)at=t;return [740,at<0?272:jumpAt(t,at)];},2.6,from).hits,0,'who jumps is not');
+  // and there is such a wall where one lives: behind it one is safe, and it goes over (the design bot, Gemini)
+  let over=0;{const i=GARDEN.aqueduct.enemies.findIndex(e=>e.kind==='skim'),e=createFoe(GARDEN.aqueduct.enemies[i],i,GARDEN.aqueduct);e.face=1;let at=-1;for(let k=0;k<400&&!over;k++){if(e.state==='lunge'&&at<0)at=k;if(stepFoe(e,dt,{x:at<0?830:880,y:263},k*dt)==='bonk')over=e.x;}}assert.equal(over,837);
+  const r={width:600,doors:[],platforms:[{kind:'ground',x:0,y:272,w:600,h:48},{kind:'mass',x:80,y:232,w:16,h:40}],enemies:[]},e=createFoe({x:300,y:272,min:280,max:320,kind:'skim'},0,{...GARDEN.garden,...r,checkpoint:null});e.face=-1;
+  let bonk=false;for(let k=0;k<300&&!bonk;k++)bonk=stepFoe(e,dt,{x:200,y:263},k*dt)==='bonk';
+  assert.ok(bonk&&e.state==='flip'&&e.x===107,'at '+e.x);
+});
+test('v5.7: the hung bell comes down where it hangs: aside is safe, a blade rings off it, and it goes up again',()=>{
+  for(const id of ['belfry','bellroot']){
+    const def=GARDEN[id].enemies.find(e=>e.kind==='hang');
+    assert.ok(struck(id,'hang',()=>[def.x,272],2).hits>0,'who stays under it');
+    assert.equal(struck(id,'hang',(t,e)=>[e.state==='walk'?def.x:def.x+Math.min(30,(FOE.hang.windup-Math.max(0,e.timer))*110),272],2).hits,0,'who steps aside at its sway');
+    assert.ok(struck(id,'hang',t=>[def.x-160+150*t,272,150],2).log.some(l=>l[0]==='windup'),'who runs is seen before they are under it');
+    for(const way of [1,-1]){
+      assert.ok(struck(id,'hang',t=>[def.x-way*(220-150*t),272,150*way],3).hits>0,'who runs on under it');
+      let x=def.x-way*220,seen=0;assert.equal(struck(id,'hang',(t,e)=>{if(e.state==='windup')seen+=dt;const go=seen<.3;if(go)x+=way*150*dt;return [x,272,go?150*way:0];},3).hits,0,'who stops, a third of a second after its sway');
+    }
+    const {e,log}=struck(id,'hang',t=>[t<1?def.x:def.x+90,272],9);assert.equal(e.y,def.hang);assert.ok(log.some(l=>l[0]==='stuck'));
+    assert.ok(shielded(e,1)&&shielded(e,-1)&&!flipFoe(e));
+    // nothing stands in its way down, and it hangs over no resting light and no way in
+    for(const p of geometry(GARDEN[id]))assert.ok(p.y>=def.y||p.y+p.h<=def.hang-30||p.x+p.w<=def.x-12||p.x>=def.x+12,`${id}: ${JSON.stringify(p)}`);
+    assert.ok(!quietSpans(GARDEN[id],def).some(([a,b])=>def.x>a&&def.x<b),id);
+  }
+});
+test('v5.7: the mole: under the ground nothing touches it or is touched; it comes up where it trembled',()=>{
+  assert.ok(struck('cellar','mole',()=>[600,272],5).hits>0,'who stands');
+  let x=600;assert.equal(struck('cellar','mole',(t,e)=>{if(e.state==='windup')x=e.x+Math.max(-26,Math.min(26,(x-e.x||1)+Math.sign(x-e.x||1)*110*dt));return [x,272];},3).hits,0,'who leaves the trembling place');
+  for(const way of [1,-1]){
+    assert.ok(struck('cellar','mole',t=>[600-way*(220-150*t),272,150*way],3).hits>0,'who runs on over it');
+    let at=-1;assert.equal(struck('cellar','mole',(t,e)=>{if(e.state==='windup'&&at<0&&e.timer<.2)at=t;return [600-way*(220-150*t),at<0?272:jumpAt(t,at),150*way];},2,{}).hits,0,'who jumps the trembling mound');
+  }
+  {const r=GARDEN.cellar,e=createFoe(r.enemies[0],0,r),at=e.x;for(let k=0;k<200;k++){assert.equal(stepFoe(e,dt,{x:e.x,y:263,vx:0,busy:true},k*dt),'');assert.equal(e.x,at);}assert.ok(e.still&&buried(e),'while a pinwheel turns it does not stir');
+    let up=false;for(let k=0;k<200;k++)up=stepFoe(e,dt,{x:e.x,y:263,vx:0},k*dt)==='lunge'||up;assert.ok(up,'and then it does');}
+  const r=GARDEN.cellar,e=createFoe(r.enemies[0],0,r);assert.ok(buried(e));for(const s of ['notice','chase','windup','dig'])assert.ok(buried({...e,state:s}),s);
+  assert.ok(!buried({...e,state:'rest'}));e.state='chase';assert.ok(flipFoe(e)&&!buried(e),'a stomp has it out');
+});
+test('v5.7: one who stands on a low ledge over a beetle is sprung at; a step along it, and the next ledge up, are safe; it comes down on its own floor',()=>{
+  const from={x:660,face:1};
+  assert.ok(struck('garden','',()=>[664,232],5,from).hits>0,'who stands over it');
+  let x=664;assert.equal(struck('garden','',(t,e)=>{if(e.rise&&e.state==='windup')x=Math.min(700,x+110*dt);return [x,232];},2.4,from).hits,0,'who steps along the ledge');
+  const high=struck('garden','',()=>[664,200],5,from);assert.equal(high.hits,0);assert.ok(!high.e.rise);
+  const {e,log}=struck('garden','',()=>[664,232],8,from);assert.ok(log.filter(l=>l[0]==='lunge').length>=2);assert.ok(e.y<=272);
+  const cut=createFoe(GARDEN.garden.enemies[0],0,GARDEN.garden);Object.assign(cut,{state:'lunge',rise:true,y:240,vy:-50,timer:9});staggerFoe(cut,1);for(let k=0;k<60;k++)stepFoe(cut,dt,{x:cut.x+300,y:263},k*dt);assert.equal(cut.y,272,'cut in the air, it falls');
+});
+test('v5.7: at a resting light nothing strikes, not even the end of a slide',()=>{
+  const r=GARDEN.aqueduct,i=r.enemies.findIndex(e=>e.kind==='skim'),e=Object.assign(createFoe(r.enemies[i],i,r),{x:632,state:'lunge',timer:1});
+  assert.ok(restful(e,r.checkpoint[0])&&restful(e,617)&&!restful(e,640));
 });

@@ -8,7 +8,7 @@
 //             its path is still cut by it, which is why this keeper gets through, slower and with less fire left)
 //   ?upper    takes the short, open way through the court of first snow instead of the long way over the warm stones
 (async()=>{
-  const W=await import('/world.js'),{runRoad}=await import('/scripts/qa-road.js'),{makeLeave}=await import('/scripts/qa-walk.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),{makeFly}=await import('/scripts/qa-fly.js'),R=W.WORLD,E=W.EMBER,log=[],results=[];
+  const W=await import('/world.js'),{runRoad}=await import('/scripts/qa-road.js'),{makeLeave,stoneAhead}=await import('/scripts/qa-walk.js'),{makeWind,handIn}=await import('/scripts/qa-wind.js'),{makeFly}=await import('/scripts/qa-fly.js'),R=W.WORLD,E=W.EMBER,log=[],results=[];
   const Q=new URLSearchParams(location.search),BLIND=Q.has('blind'),PASSIVE=Q.has('passive'),UPPER=Q.has('upper'),HUMAN=!Q.has('swift');
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});};
   const S=()=>__px.state(),F=()=>S().far;
@@ -57,6 +57,7 @@
       const hx=s.x+5,d=tx-hx;
       if(Math.abs(d)<=tol&&s.grounded){rel();return true;}
       const dir=d>0?1:-1;__px.input.release(dir>0?'left':'right');__px.input.hold(dir>0?'right':'left');
+      if(s.grounded&&stoneAhead(R[id],hx,dir)){tap('jump',14);step(4);continue;}
       if(s.grounded&&s.y===254&&!floorAt(id,hx+dir*9)){
         let gap=0;while(gap<260&&!floorAt(id,hx+dir*(9+gap)))gap+=4;
         if(gap<260){const far=gap>56;tap('jump',far?28:24);if(far){step(15);tap('dash');}step(far?40:8);continue;}

@@ -1,7 +1,7 @@
 // The duel's rules, played by the four bots of docs/decisions/0010 (tests/duel-bots.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDuel, stepDuel, resetDuel, setRules, choose, cueing, hurting, CUT, m3Gate, inRange, swingReady, weight, nextMisses } from '../duel.js';
+import { createDuel, stepDuel, resetDuel, setRules, choose, cueing, hurting, CUT, m3Gate, inRange, swingReady, weight, nextMisses, DUEL_LATE } from '../duel.js';
 import { DUEL_RULES, DUEL_LAYERS, DUEL_HEAVY, DUEL_SWAY } from '../world.js';
 import { BEACON, FLOOR, play, cueBot, turnMash, fixedMash, homeThumb, chaseThumb, learner, dodger } from './duel-bots.mjs';
 
@@ -139,16 +139,17 @@ test('misses in a row grow heavier up to a limit; a parry or a short wait starts
 });
 test('his rests vary by 15% at most either way, and nothing a player answers to does: the folds keep their length',()=>{
   for(const rules of ['gentle','normal','harsh']){
-    const d=createDuel({rules,beacon:BEACON,arena:[272,728],x:640,y:200,seed:3,firstRest:1}),R=d.R,rests=[];d.layer=2;let leg='',fold=0,folds=0;
+    const d=createDuel({rules,beacon:BEACON,arena:[272,728],x:640,y:200,seed:3,firstRest:1}),R=d.R,rests=[];d.layer=2;let leg='',fold=0,folds=0,was=false,lates=0;
     for(let i=0;i<240*60;i++){
       stepDuel(d,1/60,{hx:470,hy:FLOOR,facing:1,cut:-1,dodge:false,safe:true});d.beacon=R.beacon;
       if(d.leg!==leg){
         if(d.leg==='rest'&&d.history.length&&leg!=='')rests.push(d.timer);
-        if(leg==='fold'){folds++;assert.ok(Math.abs(fold/60-R.fold)<=2/60,`${rules}: a fold of ${(fold/60).toFixed(2)} s`);}
-        fold=0;leg=d.leg;
+        if(leg==='fold'){folds++;const late=was?DUEL_LATE:0;lates+=was?1:0;assert.ok(Math.abs(fold/60-R.fold-late)<=2/60,`${rules}: a fold of ${(fold/60).toFixed(2)} s`);}
+        fold=0;leg=d.leg;was=d.late;
       }
       if(d.leg==='fold')fold++;
     }
+    assert.ok(lates>=3&&lates<folds/4,`${rules}: ${lates} held folds of ${folds}`);
     assert.ok(folds>20&&rests.length>20,`${rules}: ${folds} folds, ${rests.length} rests`);
     const lo=Math.min(...rests),hi=Math.max(...rests);
     assert.ok(lo>=R.rest*(1-DUEL_SWAY)-1e-9&&hi<=R.rest*(1+DUEL_SWAY)+1e-9,`${rules}: rests of ${lo.toFixed(2)} to ${hi.toFixed(2)} s`);

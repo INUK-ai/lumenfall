@@ -259,6 +259,17 @@ export class GardenAudio {
     // (v3.6) the garden's creatures: seen (two short notes up), folded (a dry rattle drawn in), thrown (a short rush)
     if(id==='foe-notice'){if(this.ctx&&this.ctx.currentTime-(this.noticed??-1)<.12)return;this.noticed=this.ctx?.currentTime;this.tone(392,.07,'triangle',.09,0,440);this.tone(587.33,.1,'triangle',.095,.07,622);return;}   // (two that see the keeper at once say it once)
     if(id==='foe-windup'){this.noise(.26,.11,0,{f:900,fEnd:2200,q:2.2});this.tone(146.83,.28,'sawtooth',.095,0,220,{lp:650,lpEnd:1300});return;}
+    // v5.7 (the sound bot): the three that came with the regions, and the beetle's spring: clear where the lunge is rough
+    if(id==='duel-fold-late'){for(const [f,at] of [[440,0],[587.33,.08],[440,.16]])this.tone(f,.07,'triangle',.09,at,f,{lp:1600,room:.5});this.noise(.3,.09,0,{f:700,fEnd:1300,q:1.6,room:.5});return;}
+    if(id==='foe-leap-tell'){this.tone(220,.24,'triangle',.095,0,392,{lp:1200});this.noise(.16,.1,0,{f:1100,fEnd:2400,q:2});return;}
+    if(id==='skim-tell'){this.noise(.36,.12,0,{f:650,fEnd:1750,q:1.6,room:.5});this.tone(220,.34,'sine',.09,0,349.23,{room:.5});return;}
+    if(id==='skim-slide'){this.noise(.35,.14,0,{f:1450,fEnd:520,q:1.1,room:.55});this.tone(261.63,.28,'triangle',.09,0,146.83,{lp:1100,room:.5});return;}
+    if(id==='skim-bonk'){this.tone(165,.14,'triangle',.11,0,82,{lp:750,room:.45});this.tone(440,.1,'sine',.06,.02,293.66,{room:.5});this.noise(.08,.12,0,{f:950,fEnd:320,q:1.2});return;}
+    if(id==='hang-tell'){this.noise(.04,.09,0,{type:'highpass',f:3200});this.tone(587.33,.24,'sine',.085,.02,587.33,{fixed:true,cents:-18,room:.6});this.tone(880,.18,'sine',.05,.08,880,{fixed:true,cents:16,room:.6});return;}
+    if(id==='hang-drop'){this.tone(130.81,.3,'triangle',.11,0,65.41,{lp:720,room:.55});this.tone(220,.26,'sine',.055,.01,196,{fixed:true,cents:-14,room:.55});this.noise(.12,.11,0,{f:540,fEnd:220,q:1.2,room:.45});return;}
+    if(id==='mole-dig'){this.noise(.22,.11,0,{f:320,fEnd:180,q:1.3,room:.35});this.tone(98,.18,'triangle',.075,0,73,{lp:320});return;}
+    if(id==='mole-tell'){this.noise(.32,.14,0,{f:280,fEnd:820,q:1.4,room:.4});this.tone(110,.3,'triangle',.095,0,174.61,{lp:520,lpEnd:950});return;}
+    if(id==='mole-pop'){this.tone(146.83,.16,'triangle',.11,0,293.66,{lp:1100});this.noise(.12,.13,0,{f:1100,fEnd:380,q:1,room:.4});return;}
     if(id==='foe-lunge'){this.noise(.16,.12,0,{f:1100,fEnd:320,q:.9});this.tone(165,.16,'triangle',.11,0,78);return;}
     if(BLOOM[id]){for(const v of BLOOM[id])v[0]==='n'?this.noise(...v.slice(1)):this.tone(...v);return;}
     if(id==='bell-pulse'){this.pulse(Math.max(0,Math.min(1,stage||0)));return;}

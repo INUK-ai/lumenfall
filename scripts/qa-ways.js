@@ -45,7 +45,7 @@
   // each in its own time, in the room itself
   warp('garden',590);__px.set({health:5});let told=true;for(let i=0;i<900&&state().health===5;i++){step(1);const e=state().enemies.find(e=>e.x>500);if(state().health<5)told=e.state==='lunge'||e.state==='rest';}
   check('a creature only hurts in its leap, never by being touched',told&&state().health===4,{told,health:state().health});
-  warp('culvert',400);let both=0,struck=0,seen=new Set();for(let k=0;k<1500;k++){__px.set({health:5});step(1);const act=state().enemies.filter(e=>e.state==='windup'||e.state==='lunge');if(act.length>1)both++;if(act.length){struck++;for(const e of act)seen.add(!!e.fly);}if(state().room!=='culvert')break;}
+  warp('culvert',664);let both=0,struck=0,seen=new Set();for(let k=0;k<1500;k++){__px.set({health:5});step(1);const act=state().enemies.filter(e=>e.state==='windup'||e.state==='lunge');if(act.length>1)both++;if(act.length){struck++;for(const e of act)seen.add(!!e.fly);}if(state().room!=='culvert')break;}
   check('beetle and moth both go for the keeper, each in its own time: neither waits for the other',both>0&&struck>50&&seen.size===2,{both,struck,kinds:seen.size});
   // the thumb
   const press=(a,type,id)=>document.querySelector(`[data-action=${a}]`).dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',bubbles:true,cancelable:true}));
