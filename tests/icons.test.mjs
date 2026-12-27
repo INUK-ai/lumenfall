@@ -3,11 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ICONS, THINGS, iconPx, posePx, useSprites, usePoses } from '../icons.js';
 import { STRIPS, SKILL, RELIC } from '../signs.js';
-import { CREATURES, mapRuns } from '../sprites.js';
+import { relic } from '../relic-art.js';
 import { POSES, KEEPER_INK } from '../keeper-art.js';
 import { ABILITIES } from '../world.js';
-const flat=new Proxy({},{get:()=>Array(64).fill(0x808080)});
-useSprites(n=>mapRuns(CREATURES[n],flat));usePoses(POSES,KEEPER_INK);
+useSprites(relic);usePoses(POSES,KEEPER_INK);
 const page=readFileSync(new URL('../index.html',import.meta.url),'utf8'),main=readFileSync(new URL('../main.js',import.meta.url),'utf8');
 
 test('every picture has only inks of the garden and no empty rim',()=>{
