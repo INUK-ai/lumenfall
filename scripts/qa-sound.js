@@ -47,7 +47,9 @@
     // v4.7 (the sound bot): the dawn buds, the stroke that comes down the root, the shard that rings by itself
     ['bud-bloom',.43,[587,2800],1],['bud-quiver',.09,[494,1700],.6],['bud-shut',.16,[349,1300],.7],['sap-flow',.26,[440,1900],1],['shard-lone',1.1,[587,880],1.6,.01],['shard-calm',1.7,[293,888],1.6],['bell-pulse:0.2',.5,[60,600],1.2,.006],['bell-pulse:1',.6,[60,600],1.4],['bellow-in',.55,[196,1100],1],['bellow-out',.75,[110,1300],1.1],
     // v4.8 (the sound bot): the clean ring
-    ['plate-ring',.8,[73,900],1.6],['plate-tap',.26,[290,1200],1.2],['stone-rise:0',.38,[280,900],1.3],['stone-rise:3',.38,[280,1800],1.3],['stone-sink:0',.18,[100,560],1],['ring-cancel',.5,[290,1600],1.3],['ring-chord',.95,[290,1200],1.8],['ring-miss',.24,[300,960],1]];
+    ['plate-ring',.8,[73,900],1.6],['plate-tap',.26,[290,1200],1.2],['stone-rise:0',.38,[280,900],1.3],['stone-rise:3',.38,[280,1800],1.3],['stone-sink:0',.18,[100,560],1],['ring-cancel',.5,[290,1600],1.3],['ring-chord',.95,[290,1200],1.8],['ring-miss',.24,[300,960],1],
+    // v5.6 (the sound bot): what a region says by itself, under everything else on purpose
+    ['amb-water',.09,[880,1320],1.6,.005,.0004],['amb-root',.2,[90,300],1.2,.005,.0004],['amb-glass',.55,[1170,3300],1.4,.005,.0004],['amb-bell',1.2,[290,297],1.5,.005]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
     a.attach(ctx);a.enabled=true;
@@ -67,10 +69,10 @@
   const measure=x=>{let peak=0,sum=0,last=0;for(let i=0;i<x.length;i++){const v=Math.abs(x[i]);if(v>peak)peak=v;sum+=v*v;if(v>.0015)last=i;}return {peak,rms:Math.sqrt(sum/x.length),seconds:last/RATE};};
   // (v4.0) ?part=1..3 runs a third of it in a page of its own: 1 and 2 every other effect, 3 all the rest; without it, everything
   const PART=+new URLSearchParams(location.search).get('part')||0;
-  for(const [id,dur,[lo,hi],tail,floor=CUE] of SOUNDS.filter((_,i)=>!PART||i%2===PART-1)){
+  for(const [id,dur,[lo,hi],tail,floor=CUE,least=.0008] of SOUNDS.filter((_,i)=>!PART||i%2===PART-1)){
     const x=await render(a=>a.play(...id.split(':')),dur+tail+.3),m=measure(x),band=share(x,lo*.8,hi*1.25);
     const evidence={peak:+m.peak.toFixed(3),rms:+m.rms.toFixed(4),seconds:+m.seconds.toFixed(2),expected:dur,inBand:+band.toFixed(2)};
-    check(`sound "${id}" is heard over the score, clean, no longer than written and at its pitch`,m.peak>=floor&&m.peak<.95&&m.rms>.0008&&m.seconds>dur*.2&&m.seconds<dur+tail&&band>.6,evidence);
+    check(`sound "${id}" is heard over the score, clean, no longer than written and at its pitch`,m.peak>=floor&&m.peak<.95&&m.rms>least&&m.seconds>dur*.2&&m.seconds<dur+tail&&band>.6,evidence);
   }
   if(PART===1||PART===2)return {pass:results.every(r=>r.pass),results};
   // the fifteen notes of the dawn rise: each one's energy sits at its own pitch
@@ -117,7 +119,7 @@
   check('the music is a pure function of the bar: a bar is always the same notes, and nothing repeats before 16 bars',STATES.every(st=>same(barNotes(3,st),barNotes(3,st))&&same(barNotes(0,st),barNotes(SCORE.period,st))&&same(barNotes(5,st),barNotes(5+SCORE.period*3,st)))&&!same(barNotes(0,'day'),barNotes(SCORE.bars,'day')),SCORE.period);
   const pcs=st=>new Set(Array.from({length:SCORE.period},(_,b)=>barNotes(b,st)).flat().filter(n=>n.note).map(n=>n.note.replace(/-?\d+$/,'')));
   const within=(set,scale)=>[...set].every(p=>scale.includes(p)),DORIAN=['D','E','F','G','A','B','C'],MAJOR=['D','E','F#','G','A','B','C#'];
-  check('the three states of the night and the day stay in D Dorian; the dawn is the same bars lifted to D major',within(pcs('day'),DORIAN)&&within(pcs('sleep'),DORIAN)&&within(pcs('awake'),DORIAN)&&within(pcs('dawn'),MAJOR)&&pcs('dawn').has('F#')&&pcs('dawn').has('C#'),{day:[...pcs('day')],dawn:[...pcs('dawn')]});
+  check('the three states of the night and the day and the regions of the day stay in D Dorian; the dawn is the same bars lifted to D major',within(pcs('day'),DORIAN)&&within(pcs('sleep'),DORIAN)&&within(pcs('awake'),DORIAN)&&['zone-water','zone-bell','zone-root'].every(z=>within(pcs(z),DORIAN))&&within(pcs('dawn'),MAJOR)&&pcs('dawn').has('F#')&&pcs('dawn').has('C#'),{day:[...pcs('day')],dawn:[...pcs('dawn')]});
   const voices=st=>[...new Set(Array.from({length:SCORE.period},(_,b)=>barNotes(b,st)).flat().map(n=>n.layer))].sort().join();
   const count=(st,layer,b=0)=>barNotes(b,st).filter(n=>n.layer===layer).length;
   check('the dark room is the same piece with the light gone: no melody, no shaker, two notes of the chord, the arpeggio thinned, the pad shut down',!/lead|shaker/.test(voices('sleep'))&&count('sleep','pad')===2&&count('day','pad')===4&&Array.from({length:8},(_,b)=>count('sleep','arp',b)).reduce((a,b)=>a+b,0)<count('day','arp')*8/3&&MIX.sleep.cutoff<MIX.day.cutoff,{sleep:voices('sleep'),day:voices('day')});
