@@ -2530,9 +2530,9 @@ function mothPose(d,t,folded,charging,x,room,layer){
   if(dt<0||dt>.25)MOTHS.set(d,S={t,x,fold:shut,turn:d.face,lean:0,tilt:0,beat:0,face:d.face,flap:0});
   else if(dt>0){
     const v=Math.min(1,Math.abs(x-S.x)/dt/160);S.fold+=Math.max(-dt/.14,Math.min(dt/.1,shut-S.fold));
-    S.turn=Math.max(-1,Math.min(1,S.turn+Math.sign(d.face-S.turn)*dt/.06));S.lean+=((charging?.75:v*.3)-S.lean)*Math.min(1,dt*12);S.beat+=dt*(charging?5:3.1);S.t=t;S.x=x;
+    S.turn=Math.max(-1,Math.min(1,S.turn+Math.sign(d.face-S.turn)*dt/.06));S.lean+=((charging?layer===2?.75:1.05:v*.3)-S.lean)*Math.min(1,dt*12);S.beat+=dt*(charging?5:3.1);S.t=t;S.x=x;
   }
-  S.tilt=Math.max(S.lean,Math.acos(Math.max(.2,Math.min(1,(room-5)/(layer===2?21:17)))));   // (near the floor he lies along it)
+  S.tilt=Math.max(S.lean,Math.acos(Math.max(.2,Math.min(1,(room-5)/(layer===2?21:26)))));   // (near the floor he lies along it)
   S.face=S.turn<0?-1:S.turn>0?1:d.face;const c=Math.cos(S.beat*Math.PI*2);
   S.flap=c>0?c:c*.8;return S;
 }

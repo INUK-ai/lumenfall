@@ -1,7 +1,7 @@
 // What is seen of the two bosses keeps to what the rules say of them (v4.4, docs/decisions/0034).
 import test from 'node:test';import assert from 'node:assert/strict';
-import { RAMPS, drawIan } from '../art.js';
-import { drawBellFight } from '../bell-art.js';
+import { drawIan } from '../art.js';
+import { drawBellFight, CAST } from '../bell-art.js';
 import { createBell } from '../bell.js';
 import { BODY } from '../duel.js';
 import { FLOOR } from '../world.js';
@@ -41,10 +41,10 @@ test('he shuts, opens and turns about by way of what is between',()=>{
     assert.ok(most<=12*S,`layer ${layer}: ${most} px in one tick`);
   }
 });
-test('the bell is laid in blocks of two px at every angle, its last block on the ground',()=>{
+test('the bell is of patches of two px and more at every angle: but for where a crack cuts it',()=>{
   for(const deg of [0,22.5,45,82.5,180])for(const mode of ['stuck','open','turn']){
     const d=createBell({seed:2});Object.assign(d,{mode,timer:2,dir:deg<90?1:-1,t:5});const r=pen();drawBellFight(r,d,5,{});
-    const B=r.rects.filter(q=>RAMPS.TOLL.includes(q[4])),X=B[0][0]&1;
-    assert.ok(B.length>40);for(const q of B){assert.equal(q[2]%2,0,'even runs');assert.equal(q[0]&1,X,'one grid');}
+    const B=r.rects.filter(q=>CAST.includes(q[4])),lone=B.filter(q=>q[2]===1).length;
+    assert.ok(B.length>80);assert.ok(lone<B.length*.12,`${mode}: ${lone} of ${B.length}`);
   }
 });

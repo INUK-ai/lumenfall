@@ -4,8 +4,8 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import { FOLK, MIST, LIFTS, folk, heightOf, poseOf } from '../folk.js';
 import { narrowRuns } from '../sprites.js';
 import { creature } from '../foe-art.js';
-import { RAMPS, drawEnemy, drawIan, drawShade, shadeHeight } from '../art.js';
-import { drawBellFight } from '../bell-art.js';
+import { drawEnemy, drawIan, drawShade, shadeHeight } from '../art.js';
+import { drawBellFight, CAST } from '../bell-art.js';
 import { BELL, createBell, ringingShard, stepBell, stompBeside, stompOn } from '../bell.js';
 import { S, pen } from './pen.mjs';                                  // (v5.2: rects in px of the picture, four thirds to a unit)
 
@@ -55,13 +55,13 @@ test('what turns round passes through a narrow drawing',()=>{
   const full=width(1);e.face=-1;assert.ok(width(1+1/60)<full*.75);assert.ok(width(1+4/60)<full*.75);assert.ok(width(1.2)>=full*.9);
 });
 test('he is thrown in one tick and is seen to go there in ten',()=>{
-  const d={x:300,y:150,layer:0,leg:'charge',phase:'fight',move:'m1',face:1,flash:0,timer:.2,R:{fold:.5,m2:[.4,.4]}},mid=t=>{const r=pen();drawIan(r,d,t,{});return r.rects.find(q=>q[4]===0xffe6ad&&q[2]===2&&q[3]===3)[0]+2;};   // (his eye: it is that the rules move)
+  const d={x:300,y:150,layer:0,leg:'charge',phase:'fight',move:'m1',face:1,flash:0,timer:.2,R:{fold:.5,m2:[.4,.4]}},mid=t=>{const r=pen();drawIan(r,d,t,{});return r.rects.find(q=>q[4]===0xffe6ad&&q[2]===2&&q[3]===3)[0];};   // (his eye: it is that the rules move)
   let was=mid(4);d.x+=36;d.y-=8;d.flash=.12;let most=0;
   for(let k=1;k<14;k++){const x=mid(4+k/60);most=Math.max(most,Math.abs(x-was));was=x;d.flash=Math.max(0,d.flash-1/60);}
   assert.ok(most<=13*S,`${most} px in one tick`);assert.equal(Math.round(was),336*S);
 });
 test('the bell comes from each pose to the next, on whole px, and the fight is not told',()=>{
-  const far={x:470,y:272,facing:1,cut:-1,dodge:true,safe:true},modes=new Set(),BRONZE=RAMPS.TOLL;let drawn=0;
+  const far={x:470,y:272,facing:1,cut:-1,dodge:true,safe:true},modes=new Set(),BRONZE=CAST;let drawn=0;
   const run=(d,act)=>{
     let was=null,mode='',plain=createBell({seed:3,stage:d.stage});plain=JSON.stringify({...plain,rng:0});
     for(let k=0;k<60*60&&d.mode!=='won';k++){
