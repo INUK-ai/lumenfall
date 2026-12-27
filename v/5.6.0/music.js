@@ -65,6 +65,11 @@ export const MIX={
   // the wind the melody is silent, so that the five chimes are the tune
   sky:  {pad:.42,bass:.24,arp:.38,lead:.36,shaker:.06,harmonic:0,cutoff:1450,reverb:.58},
   'sky-trial':{pad:.40,bass:.20,arp:.26,lead:0,shaker:.04,harmonic:0,cutoff:1200,reverb:.64},
+  // v5.6, the day's piece in each region (the sound bot): the water lets the low end go and rings, the bell's country is
+  // bronze and slow, the earth is close and does not sing. The glass keeps the sky's.
+  'zone-water':{pad:.38,bass:.28,arp:.38,lead:.22,shaker:.04,harmonic:0,cutoff:1100,reverb:.74},
+  'zone-bell': {pad:.46,bass:.44,arp:.18,lead:.18,shaker:0,harmonic:0,cutoff:640,reverb:.78},
+  'zone-root': {pad:.34,bass:.42,arp:.14,lead:0,shaker:0,harmonic:0,cutoff:420,reverb:.62},
 };
 const LAYERS=['pad','bass','arp','lead','shaker','harmonic'];
 // The same piece from files (v2.6; rendered by the sound bot from this score): four loops of the 8 bars that start
@@ -86,6 +91,9 @@ export const STEM_MIX={
   'boss-end':{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:.75,dawn:0},
   sky:  {bed_dorian:.55,top_dorian:1,lead_dorian:.95,sleep:0,dawn:0},
   'sky-trial':{bed_dorian:.45,top_dorian:.7,lead_dorian:0,sleep:0,dawn:0},
+  'zone-water':{bed_dorian:.65,top_dorian:.95,lead_dorian:.60,sleep:.25,dawn:0},
+  'zone-bell': {bed_dorian:.90,top_dorian:.40,lead_dorian:.50,sleep:.45,dawn:0},
+  'zone-root': {bed_dorian:.35,top_dorian:.25,lead_dorian:0,sleep:.85,dawn:0},
 };
 export const STEM_LEVEL=.5;
 /** The music's level on the master bus. Measured, not guessed: it puts the loudest state near 0.011 at the output,

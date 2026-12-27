@@ -156,6 +156,13 @@ export class GardenAudio {
       this.tone(291.3,.45,'triangle',.095,.04,293.66,F({lp:1400,room:.65}));this.tone(444.3,.45,'sine',.075,.04,440,F({room:.7}));
       [146.83,293.66,440,587.33].forEach((f,k)=>this.tone(f,2.6-.1*k,'sine',.075-.012*k,.38,f,F({room:.85,echo:.45})));return;}
   }
+  /** What a region says by itself, seldom and under everything else (v5.6, the sound bot): a drop, earth settling, a pane, bronze. */
+  ambient(id){
+    if(id==='amb-water')this.tone(880,.09,'sine',.04,0,1320,{fixed:true,room:.85,echo:.35});
+    else if(id==='amb-root'){this.noise(.45,.055,0,{f:260,fEnd:150,q:1.4,room:.65});this.tone(110,.35,'triangle',.03,0,98,{lp:280,room:.6});}
+    else if(id==='amb-glass'){this.noise(.32,.035,0,{f:2200,fEnd:3200,q:2.6,room:.75});this.tone(1174.66,.55,'sine',.022,0,1174.66,{fixed:true,room:.8});}
+    else if(id==='amb-bell')this.tone(293.66,1.2,'sine',.025,0,293.66,{fixed:true,room:.85});
+  }
   /** Over the greenhouse (v4.0, the sound bot): the leaf opens and shuts; a column of rising wind breathes, quicker the
    *  nearer it is (p: 0..1), one breath at a time; five glass chimes, D F A C D; the glasswing and the bellowbloom. */
   sky(id,p){
@@ -231,6 +238,7 @@ export class GardenAudio {
     if(this.files[id]){this.sample(id);if(id==='hit'||id==='kindle')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
     const T={fixed:true};                                              // tuned: these stay in the music's key
     if(id.startsWith('dark-')){this.road(id,stage);return;}
+    if(id.startsWith('amb-')){this.ambient(id);return;}
     if(/^(sky-|glide-|glass-|bellow-|updraft)/.test(id)){this.sky(id,+stage||0);return;}
     // the home bell, far off and failing: its four lowest partials behind a wall
     if(id==='bell-faint'){for(const [k,v,len] of [[.5,.055,1.8],[1,.03,1.5],[1.2,.018,1.2],[1.5,.014,.9]])this.tone(196*k,len,'sine',v,0,196*k,{...T,lp:700,cents:-10,room:.85});return;}
