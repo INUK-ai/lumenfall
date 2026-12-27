@@ -25,6 +25,7 @@ const ROW=34*12;
 // (v5.0) One sheet for the whole journey: the gardens beyond lie where one walks to them, the way home runs under it all.
 const PLACES={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],belfry:[3840,1],canopy:[1900,0],
   cellar:[-120,2],depths:[828,2],culvert:[2130,2],bellroot:[3930,2],seedroot:[-120,3],echoheart:[900,3],deepdrain:[2080,3],bellpit:[3830,3],
+  outerglass:[1500,-2],riser:[2690,-2],crosspipe:[3880,-2],
   seedloft:[330,-1],glassroof:[1230,-1],mistspan:[2290,-1],windnest:[4120,-1],
   salt:[-1920,1],mint:[4800,1],snow:[354,-2],windway:[-2140,4],frostway:[-760,4],mistway:[620,4]};
 export const placesOf=()=>PLACES;
@@ -115,7 +116,7 @@ function waysOf(){
     if(!L[d.to]||done.has(d.to+'>'+id))continue;done.add(id+'>'+d.to);
     const back=G[d.to].doors.find(e=>e.to===id);
     const from=mouth(id,d),to=back?mouth(d.to,back):L[d.to].y===L[id].y?{x:L[d.to].x,y:L[d.to].y+fy,dx:-1,dy:0,wx:0}:{x:L[d.to].x+L[d.to].w-8,y:L[d.to].y+L[d.to].h,dx:0,dy:1,wx:G[d.to].width-90};   // (a way that cannot be walked back has no mouth of its own there)
-    out.push({a:id,b:d.to,from,to,shut:d.shortcut||null,dawn:!!d.dawn||!!back?.dawn,day:!!d.day||!!back?.day,back:!!back,crack:d.crack!==undefined?`${id}:${d.crack}`:back?.crack!==undefined?`${d.to}:${back.crack}`:null});
+    out.push({a:id,b:d.to,from,to,shut:d.shortcut||null,arrive:!!d.arrive||!!back?.arrive,dawn:!!d.dawn||!!back?.dawn,day:!!d.day||!!back?.day,back:!!back,crack:d.crack!==undefined?`${id}:${d.crack}`:back?.crack!==undefined?`${d.to}:${back.crack}`:null});
   }
   return out;
 }
@@ -233,7 +234,7 @@ function drawGround(rect,chart,save){
 export function dawnWays(chart){
   const out=[];
   for(const w of waysOf()){
-    if(!w.dawn)continue;
+    if(!w.dawn||w.arrive)continue;
     const ka=chart.seen[w.a]&&knows(chart,w.a,WORLD[w.a],w.from.wx),kb=w.back&&chart.seen[w.b]&&knows(chart,w.b,WORLD[w.b],w.to.wx);if(!ka&&!kb)continue;
     const P=wayPath(w),line=[];for(let i=1;i<P.length;i++){let [x,y]=P[i-1];const [xx,yy]=P[i],sx=Math.sign(xx-x),sy=Math.sign(yy-y);while(x!==xx||y!==yy){line.push([x,y]);if(x!==xx)x+=sx;else y+=sy;}}
     if(!ka)line.reverse();for(let i=0;i<line.length&&i<=12;i+=2)out.push([line[i][0],line[i][1],i]);

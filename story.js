@@ -21,7 +21,11 @@ export const CHAPTERS=[
   {id:'bell',name:'제4장 · 금 간 종이 부르는 새벽',rooms:['belfry']},
 ];
 /** What each room is called under its name. */
-export const EPITHETS={windway:'거센 맞바람을 뚫는 길',frostway:'눈보라가 스미는 길',mistway:'고향 문턱 마지막 길',cellar:'저장고 밑 흙움',culvert:'수문 너머 물길',bellroot:'종탑 밑 뿌리굴',bellpit:'종 조각이 묻힌 터',deepdrain:'물길 아래 돌틈길',echoheart:'마지막 울림이 머문 터',seedroot:'뿌리 끝 씨앗의 틈',salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장',glassroof:'바람 오르는 유리 틈',mistspan:'안개 위 높은 아치',windnest:'풍경이 매달린 둥지',seedloft:'서리빛 씨앗의 다락'};
+export const EPITHETS={crosspipe:'끊어 둔 바람길',riser:'되울리는 빈 계단',outerglass:'다시 닿지 못한 유리',windway:'거센 맞바람을 뚫는 길',frostway:'눈보라가 스미는 길',mistway:'고향 문턱 마지막 길',cellar:'저장고 밑 흙움',culvert:'수문 너머 물길',bellroot:'종탑 밑 뿌리굴',bellpit:'종 조각이 묻힌 터',deepdrain:'물길 아래 돌틈길',echoheart:'마지막 울림이 머문 터',seedroot:'뿌리 끝 씨앗의 틈',salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장',glassroof:'바람 오르는 유리 틈',mistspan:'안개 위 높은 아치',windnest:'풍경이 매달린 둥지',seedloft:'서리빛 씨앗의 다락'};
+/** (v6.0) A hand laid on the outer pane, by the answer that was given; and his voice, for one who called him by his name (he
+ *  is at the beacon: it is the print that speaks). */
+export const PANE={answer:'손끝에 차가운 서리가 묻어나요. 유리 너머 깊은 하늘이, 비로소 제 겨울을 고요히 쉬고 있어요.',open:'녹아내린 서리 사이로 눈부신 볕이 손등을 데워요. 따뜻하지만, 어딘가 시린 빛이에요.',
+  named:'거기까지 닿았군. 내가 끝내 닿지 못한 유리야. 네 눈엔 뭐가 보였어.'};
 /** The four who kept the garden. */
 export const PEOPLE={sera:'세라 · 마지막 등대지기',mir:'미르 · 이슬과 기록의 서기관',orin:'오린 · 물길의 장인',taren:'타렌 · 종지기',
   // the keepers of the three far gardens (v3.0, the lore bot)
@@ -188,7 +192,7 @@ export const defaultStory=()=>({choice:null,spoke:[],memories:[],farMem:[],seen:
 export function sanitizeStory(raw){
   const s=raw&&typeof raw==='object'?raw:{},e=s.ended&&typeof s.ended==='object'?s.ended:{};
   const memories=[...new Set(Array.isArray(s.memories)?s.memories.filter(id=>IDS.has(id)):[])];
-  const seen=[...new Set(Array.isArray(s.seen)?s.seen.filter(k=>typeof k==='string'&&(Object.hasOwn(LINES,k)||SCENES.includes(k))):[])];
+  const seen=[...new Set(Array.isArray(s.seen)?s.seen.filter(k=>typeof k==='string'&&(Object.hasOwn(LINES,k)||SCENES.includes(k)||k==='pane')):[])];   // ('pane', v6.0: a hand was laid on the outer glass; its print stays)
   const met=[...new Set(Array.isArray(s.met)?s.met.filter(k=>typeof k==='string'&&Object.hasOwn(PEOPLE,k)):[])];
   // what an echo has said of a memory (only of one that was found), and the rooms whose echo has said its last word
   // (only a room whose three memories are all found and all spoken of: the last word comes after them)

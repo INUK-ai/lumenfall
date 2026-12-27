@@ -85,6 +85,9 @@ export const PLANS={
   glassroof:{air:'glass',color:0x86aca2,marks:[far(480,90,240,120,.75),far(120,100,140,110,.5),far(860,100,140,110,.6),beam(560,268,46,120,.3,.55),near(330,230,140,90,-.6),near(720,230,110,90,-.6),{band:[320,190,-.6],on:ALL}]},
   mistspan:{air:'pale',color:0x76989a,marks:[far(300,84,220,100,.5),far(900,78,280,110,.62),far(1500,84,220,100,.55),beam(1010,268,40,120,.34,.5),near(600,220,170,110,-.65),near(1250,220,150,110,-.65),{band:[320,165,-.75],on:ALL}]},
   windnest:{air:'glass',color:0x97a884,marks:[far(560,95,260,125,.6),far(80,120,150,110,.5),beam(690,268,40,110,-.36,.5),near(250,210,140,120,-.6),near(900,210,160,130,-.7),{band:[320,200,-.5],on:ALL}]},
+  pipeway:{air:'water',color:0x7c9ea2,marks:[far(548,170,120,120,.9),far(120,110,170,90,.4),far(960,110,170,90,.4),beam(800,268,34,110,.3,.5),roof(110,-.8),near(330,210,140,120,-.75),near(980,200,120,130,-.75)]},
+  stair:{air:'glass',color:0x9aa684,marks:[far(250,110,200,110,.62),far(840,160,200,110,.45),beam(700,268,34,120,.3,.5),roof(100,-.75),{band:[320,200,-.7],on:ALL},near(110,200,130,140,-.7),near(560,220,130,120,-.6),near(1010,220,120,120,-.6)]},
+  pane:{air:'pale',color:0xa4a88c,marks:[far(480,150,210,150,.6),far(980,130,150,110,.4),beam(500,268,50,140,.2,.4),near(60,220,110,150,-.7),near(1010,220,130,130,-.6),{band:[320,215,-.5],on:ALL}]},
   seedloft:{air:'water',color:0x6e93aa,marks:[far(560,130,180,120,.85),far(180,140,130,110,.6),beam(96,262,34,80,.24,.5),roof(60,-.7),near(380,210,130,130,-.75),near(740,210,110,130,-.75)]},
   // the far gardens lie open: the light is the sky's own, low over the sea, over the snow, behind the hill
   salt:{air:'pale',color:0xb8ac86,shade:.5,marks:[far(480,150,260,90,.6),far(1330,150,280,90,.6),near(900,220,220,110,-.6),near(200,230,150,90,-.6)]},

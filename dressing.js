@@ -152,7 +152,7 @@ export function carry(p,room,g,seed){
 // Between the eye and the room, almost black: what the picture is seen past. It hangs from the roof or stands under the floor's edge, never where
 // the keeper walks, and not over what is to be found up there: a ledge, a shard, a way.
 export function closeBy(p,room){
-  const reg=regionOf(room);if(room.lighthouse||reg==='salt'||reg==='snow'||reg==='mint')return;
+  const reg=regionOf(room);if(room.lighthouse||room.theme==='stair'||reg==='salt'||reg==='snow'||reg==='mint')return;
   const G=geometry(room),busy=[];const take=(x,y,m=26)=>{if(y<150)busy.push([x-m,x+m]);};
   for(const g of G)if(g.y<142&&g.kind!=='ground'&&(g.kind==='ledge'||g.y>0))busy.push([g.x-14,g.x+g.w+14]);
   for(const d of room.doors)if(d.side==='up')busy.push([(d.at?.[0]??d.x)-20,(d.at?.[1]??d.x)+20]);
@@ -163,8 +163,9 @@ export function closeBy(p,room){
   const r=rng(room.seed*13+77);let last=-1;
   for(let x=70+r()*90;x<room.width-60;x+=230+r()*150){
     let at=null;for(const d of [0,40,-40,80,-80]){const c=x+d;if(!busy.some(([a,b])=>c+44>a&&c-44<b)){at=c;break;}}
-    if(at===null)continue;
-    let k=Math.floor(r()*3);if(k===last)k=(k+1)%3;last=k;(NEAR[reg]||NEAR.court)[k](p,240+1.08*(at-240),room.seed+Math.round(x),r);x=at;
+    if(at===null)continue;bare=!!room.crown;
+    let k=Math.floor(r()*3);if(k===last)k=(k+1)%3;last=k;if(bare&&k===2)k=0;   // (over the glass no leaves hang, only the iron)
+    (NEAR[reg]||NEAR.court)[k](p,240+1.08*(at-240),room.seed+Math.round(x),r);bare=false;x=at;
   }
 }
 const dark=(p,s,z=.13,body=1,ramp=HAZE)=>surface(p,s,plain(ramp,body+3,{detail:.6,vary:.4}),z,formBevel(s,{width:3}));
@@ -203,12 +204,14 @@ const NEAR={
 };
 NEAR.road=NEAR.root;
 /** A heap of dark leaves, their tips two px and more: the outline is what counts. */
+let bare=false;
 function leaves(p,x,y,w,seed){
+  if(bare)return;
   const r=rng(seed*7+3);let s=shapeEllipse(x,y,w*.5,w*.3);for(let k=0;k<4;k++){const a=k/3*2-1;s=or(s,shapeEllipse(x+a*w*.42,y+3+r()*5,w*.24,w*.2));}
   surface(p,shapeEdge(s,{kind:'chip',amp:3,cell:6,seed,share:.8}),plain(MOSS,3,{vary:.6,seed,detail:.7}),.1285,formRound({of:'dome',box:[x-w*.7,y-w*.4,w*1.4,w]}));
   brushAt(p,.128);for(let k=0;k<w/6;k++){const a=r()*2-1,q=Math.sqrt(1-a*a*.9);p.rect(x+a*w*.46,y-w*.27*q+r()*5,4+2*Math.floor(r()*2),2,MOSS[r()<.5?7:6]);}
 }
-function vineDark(p,x,y,n,seed){const r=rng(seed*3+1);brushAt(p,.13);for(let j=0,X=Math.round(x);j<n;j+=2){if(r()<.2)X+=r()<.5?-2:2;p.rect(X,y+j,2,2,MOSS[2]);if(j%6===2)p.rect(X+(j%12===2?2:-4),y+j,4,3,MOSS[j%4?4:3]);}}
+function vineDark(p,x,y,n,seed){if(bare)return;const r=rng(seed*3+1);brushAt(p,.13);for(let j=0,X=Math.round(x);j<n;j+=2){if(r()<.2)X+=r()<.5?-2:2;p.rect(X,y+j,2,2,MOSS[2]);if(j%6===2)p.rect(X+(j%12===2?2:-4),y+j,4,3,MOSS[j%4?4:3]);}}
 
 // ---- what the floor is cut through ------------------------------------------------------------------------------------------------------
 // One course after another, from wall to wall, was all that lay under the feet. Now there is something in it here and there: closed, every one, by

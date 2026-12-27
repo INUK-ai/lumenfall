@@ -2,7 +2,7 @@
 // nobody who drops into one at any point of the first journey is ever shut in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WORLD, FAR_COURTS, WAY_HOME, NIGHT_KIT, rooted, fallNight, breakDawn, DEEP, HIGH, BREAKABLE, slabsOf, sealFree, heartsOf, can, ROOMS, PATHS, GARDEN, FAR, FLOOR, ROOM_HEIGHT, geometry, pitsOf, canEnter, sanitizeSave, defaultSave, lightOf, awake, gloomCount, LAMP_TOTAL, GEM_TOTAL, THORN_TOP, objective } from '../world.js';
+import { WORLD, CROWN, FAR_COURTS, WAY_HOME, NIGHT_KIT, rooted, fallNight, breakDawn, DEEP, HIGH, BREAKABLE, slabsOf, sealFree, heartsOf, can, ROOMS, PATHS, GARDEN, FAR, FLOOR, ROOM_HEIGHT, geometry, pitsOf, canEnter, sanitizeSave, defaultSave, lightOf, awake, gloomCount, LAMP_TOTAL, GEM_TOTAL, THORN_TOP, objective } from '../world.js';
 import { EPITHETS } from '../story.js';
 
 const OPP={left:'right',right:'left',up:'down',down:'up'};
@@ -27,9 +27,9 @@ test('v5.0: one world: from the beacon every room can be walked to, theme by the
   const has={abilities:['dash','double','stomp','glide'],seals:['leaf','tide']},day=sanitizeSave(has),night=fallNight(day),dawn=breakDawn({...night,seconds:9});
   assert.deepEqual(walk(day),Object.keys(GARDEN).sort());
   assert.deepEqual(walk(night),[...Object.keys(ROOMS),...Object.keys(PATHS).filter(id=>!DEEP[id]&&!HIGH[id])].sort());
-  assert.deepEqual(walk(dawn),[...Object.keys(GARDEN),...FAR_COURTS].sort());
+  assert.deepEqual(walk(dawn),[...Object.keys(GARDEN),...FAR_COURTS,...Object.keys(CROWN)].sort());
   for(const id of [...Object.keys(DEEP),...Object.keys(HIGH)])assert.ok(!WORLD[id].lamps.length&&!WORLD[id].gems.length,id+': something to light behind roots');
-  const ways=Object.entries(WORLD).flatMap(([id,r])=>r.doors.filter(d=>d.dawn).map(d=>id+'>'+d.to));assert.deepEqual(ways.sort(),['archive>salt','belfry>mint','seedloft>snow']);
+  const ways=Object.entries(WORLD).flatMap(([id,r])=>r.doors.filter(d=>d.dawn).map(d=>id+'>'+d.to));assert.deepEqual(ways.sort(),['archive>salt','belfry>mint','glassroof>outerglass','seedloft>snow','windnest>crosspipe']);
   for(const r of Object.values(WORLD))for(const d of r.doors){assert.equal(rooted(d,dawn),false);assert.ok(!(d.dawn&&d.day));if(d.dawn){assert.ok(rooted(d,day)&&rooted(d,night));if(d.side!=='up')assert.ok(d.over>18,'open to one who walks, a wall to one high up');}}
   // a night of all four abilities: the deep's holes are lidded, so nobody hangs a slab over the lid
   for(const id of Object.keys(GARDEN))assert.equal(slabsOf(id,night).length,0);
@@ -238,4 +238,15 @@ test('v4.0: in the rooms that were there before it the leaf reaches nothing the 
   assert.deepEqual(reach(['dash','double','glide','stomp']),reach(['dash','double','stomp']));
   // and the one bed of thorns that is a gate stands before the wind's step, which comes long before the leaf
   assert.deepEqual(sanitizeSave({abilities:['glide']}).abilities.includes('dash'),true);
+});
+test('v6.0: the end of the last way is come down by, never gone up by: nothing under it is within a jump of it',()=>{
+  const r=GARDEN.glassroof,d=r.doors.find(d=>d.to==='outerglass'),lift=[...(r.winds||[]),...r.works.vents.map(v=>v.wind)];
+  for(const p of geometry(r))if(p.x<d.at[1]+260&&p.x+p.w>d.at[0]-260&&p.kind!=='mass')assert.ok(p.y-d.top>168,`from ${p.x},${p.y}`);
+  for(const [x0,,top] of lift)assert.ok(x0-d.at[1]>200&&top>d.top,`the wind at ${x0}`);
+});
+test('v6.0: where the still pictures of a room give way to each other the keeper is in both of them',()=>{
+  for(const r of Object.values(CROWN))for(const [i,v] of (r.views||[]).entries()){
+    assert.equal(v[2]-v[1],480);const next=r.views[i+1];if(!next)continue;      // (the seam gives ten units either way)
+    assert.ok(v[0]-10<next[2]-4&&v[0]+10<next[2]+14&&v[0]+10>next[1]+8&&v[0]-10>v[1]+8,`${r.name}: ${v} and ${next}`);
+  }
 });

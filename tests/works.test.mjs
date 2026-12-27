@@ -6,7 +6,7 @@ import { rig } from './keeper.mjs';
 import { makeWind, handOf } from '../scripts/qa-wind.js';
 import { parseGrid, createTilemap, createMoverWorld } from '../engine/pixelcore.js';
 import { GARDEN, ROOMS, PATHS, makeGrid, sanitizeSave, heartsOf, defaultSave } from '../world.js';
-import { createWorks, knock, stepWorks } from '../works.js';
+import { createWorks, mountWorks, unmountWorks, easeWorks, knock, stepWorks } from '../works.js';
 
 const WINGS={abilities:['dash','double']};
 const ANSWERS=[['archiveOut','archive',{at:[205,254]}],['cellarEast','cellar',{at:[451,254]}],['cellarWest','cellar',{at:[451,254]}],['reservoir','depths',{at:[60,254]}],['channel','aqueduct',{at:[60,254],works:['flow']}],
@@ -136,4 +136,28 @@ test('a shutter still on its way down from the wind lets through, and it is for 
   const at=left=>{const o=rig('canopy',{at:[728,102],...WINGS}),v=o.W.vanes[0],s=o.W.shutters[0];o.W.buds[3].on=true;o.hero.body.place(728,102);if(left>0){v.left=left;s.open=1;s.byWind=true;}o.hero.vx=150;for(let i=0;i<50;i++)o.tick({right:1,dash:i===1});return [o.x>764&&o.feet<=121,s.free];};
   let edge=0;for(let l=.02;l<.4;l+=.02){const [past,free]=at(l);assert.equal(past,free,`left ${l}`);if(free)edge++;}
   assert.ok(edge>0);assert.deepEqual(at(0),[false,false]);
+});
+test('taken out of the world, the works leave nothing behind; made anew, they stand as they stood (v6.0)',()=>{
+  for(const [id,opt] of [['canopy',{at:[180,254],...WINGS}],['depths',{at:[60,254]}],['belfry',{at:[640,254],...WINGS}],['deepdrain',{at:[60,254],abilities:['dash','double','stomp']}]]){
+    const o=rig(id,opt),w=o.hero.body.world,bare=()=>[w.solids.length,w.waters.length],full=bare();
+    unmountWorks(o.W,w);const empty=bare();
+    // whatever was open, up or afloat when the keeper fell
+    const W=createWorks(id,GARDEN[id],{works:[],abilities:[],broken:[],seals:['tide']});mountWorks(W,w);
+    for(const b of W.buds)b.solid=w.addSolid(b.x,b.y,8,8,{oneWay:true});for(const s of W.stones)s.solid=w.addSolid(s.x,s.y,8,8,{oneWay:true});for(const s of W.shutters)s.solid=w.addSolid(s.x,s.y,s.w,s.h);
+    unmountWorks(W,w);assert.deepEqual(bare(),empty,id);assert.ok(full[0]>=empty[0]&&empty[1]===0,id);
+  }
+});
+test('where nothing is won for good a shutter gone through is not kept, and falls shut again (v6.0)',()=>{
+  const past=again=>{
+    const room={platforms:[],works:{again,vanes:[[60,200,1]],shutters:[{x:100,y:150,w:16,h:64,by:[0],back:1}]}},W=createWorks('proof',room,{works:again?['proof:0']:[]}),seen=[];
+    if(again)assert.ok(W.shutters[0].free,'a record is a record: none is ever written for such a room');
+    const fresh=createWorks('proof',room,{works:[]});fresh.vanes[0].left=1;
+    const k={y:190,dash:false,start:false,dir:1};for(let x=60,px=60;x<170;px=x,x+=3){stepWorks(fresh,1/60,{...k,x,px});seen.push(...fresh.events.map(e=>e.type));}
+    for(let i=0;i<90;i++)stepWorks(fresh,1/60,{...k,x:300,px:300});
+    return [seen.includes('free'),fresh.shutters[0].free,fresh.shutters[0].open];
+  };
+  assert.deepEqual(past(false),[true,true,1]);assert.deepEqual(past(true),[false,false,0]);
+});
+test('the help for one who is late is the same however it is given (v6.0)',()=>{
+  const W=createWorks('archive',GARDEN.archive,{works:[]}),was=W.vanes.map(v=>v.hold);easeWorks(W);assert.equal(W.slack,1.25);assert.deepEqual(W.vanes.map(v=>v.hold),was.map(h=>W.steady?h:h*1.25));
 });

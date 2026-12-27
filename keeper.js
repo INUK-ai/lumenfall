@@ -17,6 +17,11 @@ const runs=f=>{
 };
 /** Every drawing by the name of its motion. */
 export const POSES=Object.fromEntries(Object.entries(ART.POSES).map(([k,v])=>[k,v.map(runs)]));
+// (v6.0) a hand laid on the glass: the drawing that looks up, and the arm of the one that cuts upwards, set to its shoulder
+const ARM=[[-44,12,'WY'],[-43,12,'WYW'],[-42,10,'WYYY'],[-41,8,'WWY'],[-40,7,'YYY'],[-39,5,'LLWY'],[-38,3,'LQQQY'],[-37,3,'LLL'],[-36,2,'HQQ']];
+POSES.touch=POSES.look.map(f=>({...f,px:Int16Array.from([...f.px,...ARM.flatMap(([y,x,s])=>[...s].flatMap((c,i)=>[x+i,y,c.charCodeAt(0)-64,1]))]),box:[f.box[0],f.box[1],Math.max(f.box[2],16-f.box[0]),f.box[3]]}));
+/** Whether the hand is on the glass. */
+export const TOUCH={on:false};
 const INK=[0,...ART.KEEPER_INK];
 // at night the lantern is all the light there is and hangs a hand away: the same cloth, deeper, or it washes out
 const NIGHT=INK.map((c,i)=>i===EYE||GLOW.includes(i)?c:[[16,.42],[8,.52],[0,.72]].reduce((a,[q,m])=>a|Math.round((c>>q&255)*m)<<q,0));
@@ -65,6 +70,7 @@ function choose(E,vx,vy,o){
   if(S.down>0)return [S.down>LAND-.075?'land':'up',0];
   if(S.skid>0)return ['skid',0];
   if(o.rest||FIRST.kneel)return loop('kneel',FIRST.shut?1.2:2.5);
+  if(TOUCH.on)return loop('touch',1.4);
   if(Math.abs(turn)<.4)return ['front',0];
   const q=S.still%11;if(q>7.5&&q<10)return loop('look',1.4);          // left alone, the keeper looks up now and then
   return loop('idle',2.5);
