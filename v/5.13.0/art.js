@@ -16,13 +16,16 @@ import {
   stampSet, bladeFan, markMass, frameLeaves, bakeOcclusion, bakeReflection, createSprite,
 } from './grow.js';
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
-import { PROPS, CREATURES, stampMap, mapRuns, drawRuns, betweenMap, narrowRuns } from './sprites.js';
-import { BREATH, FOE } from './foes.js';
+import { PROPS, CREATURES, stampMap, stampRuns, mapRuns, drawRuns, narrowRuns } from './sprites.js';
+import { ledgeArt, lampPost, LEDGE_DEEP } from './ledge-art.js';
+import { BREATH, FOE, FOE_FLIP } from './foes.js';
 import { DUEL_LATE } from './duel.js';
 import { STAR_ROOMS } from './story.js';
 import { regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
 import { planOf, layLight } from './backlight.js';
+import { creature, eyeOf } from './foe-art.js';
+import { prop } from './props-art.js';
 import { landmark, clearOf, carry, closeBy, undercroft, loose } from './dressing.js';
 import { KEEPER_INK } from './keeper-art.js';
 import { tickKeeper, resetKeeper, drawKeeper, hoodTip, lampAt, handAt } from './keeper.js';
@@ -99,10 +102,8 @@ export const styles={
 export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
-// (v4.0.1) What is made from the drawings there are: a wingbeat's middle, and a beetle without the legs that are drawn walking.
-for(const n of ['MOTH','GLOOM','GLASS'])CREATURES[n+'_M']=betweenMap(CREATURES[n+'_A'],CREATURES[n+'_B'],n+'_M');
-for(const n of ['CRAWLER','SHELL']){const m=CREATURES[n+'_A'];CREATURES[n+'_T']={...m,name:n+'_T',h:m.h-3,rows:m.rows.slice(0,-3)};}
-const SPR=Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)]));
+// (v5.12: what lives is moulded, foe-art.js, each drawing the first time it is wanted)
+const SPR=new Proxy(Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)])),{get:(m,name)=>m[name]??creature(name)});
 /** One built drawing by its name: the page's icons are the game's own things (icons.js). */
 export const spriteOf=name=>SPR[name];
 const BEAT=['_A','_M','_B','_M'];
@@ -374,35 +375,7 @@ function groundDetail(p,g,seed,C=MOSS){
   if(g.w>200){const rx=g.x+40+Math.floor(r()*(g.w-170));root(p,[[rx,g.y+18],[rx+34,g.y+30],[rx+80,g.y+24],[rx+120,g.y+40]],[4,2],.4175,seed,WOOD,3);}
   brushAt(p,.406);
   for(let sx=g.x+12+Math.floor(r()*30);sx<g.x+g.w-12;sx+=40+Math.floor(r()*80)){
-    for(let k=0,n=1+Math.floor(r()*3);k<n;k++){const w=2+Math.floor(r()*3),px=sx+k*4+Math.floor(r()*2);pb2(p,px,g.y-2,w,2,STONE[7+Math.floor(r()*2)]);pb2(p,px,g.y-1,w,1,STONE[5]);}
-  }
-}
-const pb2=(p,x,y,w,h,c)=>p.rect(x,y,w,h,c);
-// A ledge (v4.4): one slab of cut stone. Its top is a line of light two px high from end to end, where the rules have it;
-// under that long blocks in close tones, a shaded foot, and a stepped bracket at each end. Moss hangs over it in a few
-// lumps and one or two vines from it. Everything is two px and more, as the walls, the keeper and Ian are.
-function ledgeDetail(p,g,seed,C=MOSS,up=0){
-  const r=rng(seed*29+1),{x,y,w}=g;                                   // (all of it px for px: paintSolid)
-  brushAt(p,.415);
-  for(let i=0,k=seed%2;i<w;k++){                                     // the blocks; a joint is a step darker, never a black line
-    const n=Math.min(w-i,14+2*Math.floor(r()*7)),m=w-i-n<10?w-i:n;
-    p.rect(x+i,y+2,m,4,STONE[(k%2?8:9)+up]);p.rect(x+i,y+2,2,4,STONE[(k%2?9:10)+up]);if(i+m<w)p.rect(x+i+m-2,y+2,2,4,STONE[6]);i+=m;
-  }
-  p.rect(x,y+6,w,2,STONE[5+up]);
-  brushAt(p,.4155);p.rect(x+4,y+8,w-8,2,STONE[3]);
-  for(const [n,k,c] of [[12,8,6],[8,10,5],[4,12,4]]){p.rect(x,y+k,n,2,STONE[c]);p.rect(x+w-n,y+k,n,2,STONE[c-1]);}
-  brushAt(p,.4075);p.rect(x,y,w,2,STONE[12+up]);
-  mossCap(p,x+2,y,w-4,seed+9,.407,2,C);
-  if(C)for(let k=0,n=w>70?2:1;k<n;k++)vine(p,x+8+2*Math.floor((k+r()*.8)*(w-20)/n/2),y+8,10+2*Math.floor(r()*7),seed+k,C);
-}
-/** A hanging vine: a stem two px wide that wanders by two, leaves of four by two at its sides, smaller to its end. */
-function vine(p,x,y,len,seed,C=MOSS){return grain(x,y,len,len=>vinePx(p,x,y,len,seed,C));}
-function vinePx(p,x,y,len,seed,C=MOSS){
-  const r=rng(seed*13+7);brushAt(p,.413);
-  for(let j=0,X=x,s=r()<.5?-1:1;j<len;j+=2){
-    if(j&&r()<.22)X+=r()<.5?-2:2;
-    p.rect(X,y+j,2,2,C[j<len*.5?3:2]);
-    if(j>1&&j%4===2){const n=j>len-5?2:4;p.rect(s<0?X-n:X+2,y+j,n,2,C[s<0?5:4]);s=-s;}
+    for(let k=0,n=1+Math.floor(r()*3);k<n;k++){const w=2+Math.floor(r()*3),px=sx+k*4+Math.floor(r()*2);p.rect(px,g.y-2,w,2,STONE[7+Math.floor(r()*2)]);p.rect(px,g.y-1,w,1,STONE[5]);}
   }
 }
 /** (v3.7) Living rock in the middle of a room: a cap to walk on, coursed blocks, a chipped underside with roots. */
@@ -495,21 +468,21 @@ function clutter(p,room,g,seed){
     if(r()<.42){
       const pool=BIG[T].filter(n=>!last.includes(n)&&(seen[n]===undefined||x-seen[n]>=480));
       if(pool.length){
-        const name=pool[Math.floor(r()*pool.length)],m=PROPS[name];
+        const name=pool[Math.floor(r()*pool.length)],m=prop(name,x+seed);
         if(clear(x-2,x+m.w+2)){
           stampMap(p,m,RAMPS,x,g.y,{z:.46,flip:r()<.5});
-          if(name==='SKULL'&&clear(x+10,x+26))stampMap(p,PROPS.BONES,RAMPS,x+11,g.y,{z:.461,flip:r()<.5});
+          if(name==='SKULL'&&clear(x+16,x+40))stampMap(p,prop('BONES',seed+x),RAMPS,x+20,g.y,{z:.461,flip:r()<.5});
           seen[name]=x+m.w;last.push(name);if(last.length>2)last.shift();x+=m.w;continue;
         }
       }
     }
     for(let k=0,n=2+Math.floor(r()*2),fx=x;k<n;k++){                // a group of plants, each a different kind
       const pool=FLORA[T].filter(nm=>!last.includes(nm));if(!pool.length)break;
-      const name=pool[Math.floor(r()*pool.length)],m=PROPS[name];
+      const name=pool[Math.floor(r()*pool.length)],m=prop(name,(fx>>2)+seed);
       if(clear(fx-1,fx+m.w+1))stampMap(p,m,RAMPS,fx,g.y+1,{z:.404+k*.0005,flip:r()<.5,emis:90});
       last.push(name);if(last.length>2)last.shift();fx+=m.w+3+Math.floor(r()*9);
     }
-    if(r()<.5&&clear(x-14,x-2))stampMap(p,PROPS.PEBBLES,RAMPS,x-13,g.y,{z:.4045,flip:r()<.5});
+    if(r()<.5&&clear(x-14,x-2))stampMap(p,prop('PEBBLES',x),RAMPS,x-13,g.y,{z:.4045,flip:r()<.5});
   }
 }
 // ---- far plane: flat gothic silhouettes in two close values (a far thing is a cut-out with one lit edge)
@@ -818,7 +791,7 @@ function beaconBase(p,x,y,seed){
     surface(p,frame,plain(BRONZE,5,{light:{gloss:.5}}),.451,formBevel(frame,{width:1}));
     surface(p,shapePoly([cx,y-48,cx+5,y-42,cx,y-36,cx-5,y-42]),plain(HAZE,1),.4535,formFlat());      // the empty socket
   }
-  stampMap(p,PROPS.IVY_A,RAMPS,x-36,y-2,{z:.4495});stampMap(p,PROPS.IVY_B,RAMPS,x+25,y+1,{z:.4495,flip:true});
+  stampMap(p,prop('IVY_A'),RAMPS,x-36,y-2,{z:.4495});stampMap(p,prop('IVY_B',1),RAMPS,x+25,y+1,{z:.4495,flip:true});
 }
 // ---- the broken span over the gap, on the play plane so that its break stays over the pit
 // ---- the edges of a room (v3.6, docs/decisions/0024): a hole that is a way, a hole full of thorns, a side that is
@@ -1081,15 +1054,20 @@ export const inSolid=(x,y)=>{for(const p of SOLIDS)if(x>=p.x-1&&x<=p.x+p.w&&y>=p
 function paintSolid(p,room,g,seed,C,i=seed-room.seed){
   // (v5.2) a ledge is a slab of ten px in the picture, however it falls on the units: its line of light, its joints and its foot
   // are the same on every one, and there is room for the keeper between two of them
-  if(g.kind==='ledge'&&!g.px){grain(g.x,g.y,g.w,w=>paintSolid(p,room,{...g,w,h:10,px:true},seed,C,i));return;}
+  if(g.kind==='ledge'){grain(g.x,g.y,g.w,w=>{                             // (v5.13) moulded after the region: ledge-art.js
+    const m=ledgeArt(regionOf(room),w,seed);stampRuns(p.sheet||p,m,RX(g.x)+Math.round(w/2)-m.w/2,RY(g.y)+LEDGE_DEEP,{z:.415,occ:g.oneWay?OCC_CAST:255});
+    // paved alike everywhere: two px of light, two of stone with their joints. By that one knows from afar what can be stood on
+    brushAt(p,.4075);p.rect(g.x,g.y,w,2,STONE[15]);p.rect(g.x,g.y+2,w,2,STONE[11]);
+    const r=rng(seed*29+1);for(let q=12+2*Math.floor(r()*8);q<w-8;q+=16+2*Math.floor(r()*9))p.rect(g.x+q,g.y+2,2,2,STONE[7]);
+    if(!BARE.has(room.theme))mossCap(p,g.x+2,g.y,w-4,seed+5,.407,1,C);
+    if(regionOf(room)==='bell'){brushAt(p,.47);for(const q of [g.x+13,g.x+w-15])for(let y=g.y-6,k=0;y>-8;y-=6,k++){p.rect(q,y,2,6,BRONZE[k%2?3:2]);if(k%2)p.rect(q-1,y+2,4,2,BRONZE[3]);}}   // (hung in its chains)
+  });return;}
   const sh=shapeRect(g.x,g.y,g.w,g.h),T=room.theme,kit=KITS[regionOf(room)];   // (v5.6) what it is made of is the region's; that it can be stood on is told the same way everywhere
-  const form=g.kind==='ledge'?formBevel(sh,{width:2}):formRelief({shape:sh,round:4,ledges:8,seed,depth:3});
-  if(!(g.kind==='ground'&&kit.ground))surface(p,sh,{...stone(seed,g.kind==='ledge'?9:room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
+  const form=formRelief({shape:sh,round:4,ledges:8,seed,depth:3});
+  if(!(g.kind==='ground'&&kit.ground))surface(p,sh,{...stone(seed,room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
   // the top is its own surface facing up, so the key and the lamps catch it
   surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
-  if(g.kind==='ledge'&&kit.ledge){kit.ledge(p,g,seed,C);brushAt(p,.4075);p.rect(g.x,g.y,g.w,2,STONE[13]);}
-  else if(g.kind==='ground'&&kit.ground){kit.ground(p,g,seed,room);brushAt(p,.4075);crest(p,g.x,g.y,g.w,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);}
-  else if(g.kind==='ledge')ledgeDetail(p,g,seed,C,room.deep||room.path||T==='depths'?1:0);
+  if(g.kind==='ground'&&kit.ground){kit.ground(p,g,seed,room);brushAt(p,.4075);crest(p,g.x,g.y,g.w,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);}
   else if(g.kind==='mass'){massDetail(p,g,seed,C);if(room.works)builtWall(p,g,room,seed);}
   else groundDetail(p,g,seed,C);
 }
@@ -1153,7 +1131,7 @@ export function bakeRoom(room){
         surface(p,shapeRect(x-6,top,36,8),stone(i+4,8,.6),.643);
         surface(p,shapeRect(x-4,FL+8,32,16),stone(i+9,8,.6),.64);
         around(x,top,()=>columnDetail(p,x,top,FL,room.seed+i));
-        if(i%2===1){stampMap(p,PROPS.SCONCE,RAMPS,x+22,top+70,{z:.636,emis:150});sconces.push({x:RX(x+22),y:RY(top+70)-15,w:11,h:15});}
+        if(i%2===1){const m=prop('SCONCE',i);stampMap(p,m,RAMPS,x+22,top+70,{z:.636,emis:150});sconces.push({x:RX(x+22),y:RY(top+70)-m.px.h,w:m.px.w,h:m.px.h});}
         if(i%3===0)for(let c=0,cn=2+(room.seed+i)%3;c<cn;c++)stampMap(p,PROPS.CHAIN,RAMPS,x+64+(i%2)*9,16+(c+1)*16,{z:.646});
         if(i%2===0&&T!=='snow')foliage(p,x+12,top+13,44,22,.632,room.seed+i,4);
       });
@@ -1162,7 +1140,7 @@ export function bakeRoom(room){
         const x=i*180+24,y=221+Math.round(r()*20),w=70+r()*55;
         if(keepOut&&x+w>keepOut[0]&&x<keepOut[1])continue;
         surface(p,shapeEdge(shapeRect(x,y,w,ROOM_HEIGHT-y),{kind:'chip',amp:6,cell:12,seed:room.seed+i,sides:'top'}),stone(room.seed+i,5,.5),.64);
-        if(T!=='snow')stampMap(p,PROPS[i%2?'IVY_A':'IVY_B'],RAMPS,Math.round(x+8+r()*(w-30)),y+16+(i%2?0:3),{z:.634,flip:i%3===0});
+        if(T!=='snow')stampMap(p,prop(i%2?'IVY_A':'IVY_B',i+room.seed),RAMPS,Math.round(x+8+r()*(w-30)),y+16+(i%2?0:3),{z:.634,flip:i%3===0});
         stampMap(p,PROPS[i%2?'CRACK_B':'CRACK_A'],RAMPS,Math.round(x+w*.55),y+22,{z:.635,flip:i%2===0});
       }
       if(T!=='snow'&&!kit.wall)vines(p,rng(room.seed*5+4),.645,room.seed+50,keepOut,{step:90,reach:38,leaf:[6,3],body:3});
@@ -1196,7 +1174,7 @@ export function bakeRoom(room){
         if(g.kind!=='ground')carry(p,room,g,room.seed+i);
         paintSolid(p,room,g,room.seed+i,C,i);
         if(g.kind==='ground')undercroft(p,room,g,room.seed+i);
-        if(g.kind==='ledge'&&g.w>=56&&(room.seed+i)%3&&!BARE.has(T)&&kit.hang){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}
+        if(g.kind==='ledge'&&g.w>=56&&(room.seed+i)%3&&!BARE.has(T)&&kit.hang){const m=prop(['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3],i);stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}
         if(g.kind!=='ledge'&&g.kind!=='mass')clutter(p,room,g,room.seed+i);
         if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32)&&(g.kind==='ledge'?kit.hang:kit.grass===1||(room.seed+i)%10<kit.grass*10))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
         if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
@@ -1234,11 +1212,14 @@ export function bakeRoom(room){
       }
       // hanging lanterns: every one is a real light
       for(const [i,[x,y]]of room.lamps.entries())around(x,y,()=>{
-        for(let cy=y-12-16;cy>(room.path||room.works&&y<140?24:118);cy-=16)stampMap(p,PROPS.CHAIN,RAMPS,x-2,cy+16,{z:.46});
-        surface(p,shapeRect(x-5,y-12,10,3),plain(BRONZE,3),.452);
-        surface(p,shapeRect(x-4,y-9,8,11),plain(GOLD,5,{emis:130,light:{gloss:.4}}),.45,formRound({of:'cylinder',box:[x-4,y-9,8,11]}));
-        surface(p,shapeRect(x-5,y+2,10,3),plain(BRONZE,3),.449);
-        brushAt(p,.4485);p.rect(x-1,y+5,2,3,BRONZE[4]);p.rect(x-1,y-15,2,3,BRONZE[4]);
+        // (v5.13) its chain goes up to what holds it, darker link by link: the light is the lamp's
+        const cx=RX(x),top=RY(y)-22,held=SOLIDS.filter(q=>q.kind==='mass'&&q.y+q.h<=y-16&&q.x<=x&&q.x+q.w>=x).map(q=>RY(q.y+q.h)),pb=p.sheet||p;
+        const stand=!held.length&&['salt','snow','mint'].includes(regionOf(room))?[14,-14].map(d=>[d,Math.min(...SOLIDS.filter(q=>q.y>=y+6&&q.x<=x+d-3&&q.x+q.w>=x+d+3).map(q=>q.y))]).find(q=>q[1]<ROOM_HEIGHT):null;
+        const end=stand?top-12:Math.min(top-6,Math.max(-8,...held));
+        if(stand)stampRuns(pb,lampPost(RY(stand[1])-top+14),stand[0]<0?cx-lampPost(RY(stand[1])-top+14).w/2-19:cx-lampPost(RY(stand[1])-top+14).w/2+19,RY(stand[1]),{z:.4605,flip:stand[0]<0});   // (under an open sky it hangs from a post)
+        pb.brush({z:.46,occ:0,emis:0,nx:0,ny:0});
+        for(let q=top,k=0;q>end;q-=5,k++){const c=BRONZE[k<2?3:k<9?2:1];for(let n=0;n<5&&q-n>=0;n++){if(k&1){pb.put(cx-1,q-n,c);pb.put(cx,q-n,BRONZE[1]);}else if(n===0||n===4){pb.put(cx-1,q-n,c);pb.put(cx,q-n,c);}else{pb.put(cx-2,q-n,c);pb.put(cx+1,q-n,BRONZE[1]);}}}
+        stampRuns(pb,prop('LAMP',i+room.seed).px,cx-prop('LAMP',i+room.seed).px.w/2,RY(y)+11,{z:.45,emis:130});
         lamps.push({x,y:y-4,color:LAMP,radius:72,intensity:1.7,kind:'point',name:`lantern-${i}`});glass.push({x:RX(x-4),y:RY(y-9),w:RX(x+4)-RX(x-4),h:RY(y+2)-RY(y-9)});
       });
       bakeOcclusion(p,{reach:4,strength:.38});
@@ -1617,12 +1598,12 @@ function drawGloom_(r,e,t){
   const solid=e.flash>0?styles.flash:e.state==='sit'?styles.gloomSit:styles.sprite;
   if(e.state==='form'&&Math.floor(t*10)%2)return;                    // re-forming: it flickers in
   const x=Math.round(e.x),y=Math.round(e.y);
-  drawRuns(r.batch,sprite,x,y+6,E[1],solid,(e.state==='stun'&&Math.floor(t*4)%2)||(e.state==='sit'&&(t*.7+e.phase*.37)%1<.12)?styles.sprite:styles.gloomEye);   // (one that sits only blinks)
+  drawRuns(r.batch,sprite,x,y+10,E[1],solid,(e.state==='stun'&&Math.floor(t*4)%2)||(e.state==='sit'&&(t*.7+e.phase*.37)%1<.12)?styles.sprite:styles.gloomEye);   // (one that sits only blinks)
   // the harsh night: a moth that has struck once carries gold at its wing tips until the blade finds it (its next
   // touch takes two hearts)
   if(e.marked){
-    r.fx.style(FX_ADD);const up=folded?3:sprite===SPR.GLOOM_A?0:sprite===SPR.GLOOM_M?1:3,p=Math.floor(t*6)%3?.95:.6;
-    r.fx.part(x-8,y+up,2,2,0xffe6ad,p);r.fx.part(x+6,y+up,2,2,0xffe6ad,p);r.fx.part(x-8,y+up+2,2,2,0xebad6d,p*.5);r.fx.part(x+6,y+up+2,2,2,0xebad6d,p*.5);
+    r.fx.style(FX_ADD);const up=folded?6:sprite===SPR.GLOOM_A?-9:sprite===SPR.GLOOM_M?-6:0,far=folded?5:12,p=Math.floor(t*6)%3?.95:.6;
+    for(const s of [-far-1,far-1]){r.fx.part(x+s,y+up,2,2,0xffe6ad,p);r.fx.part(x+s,y+up+2,2,2,0xebad6d,p*.5);}
   }
   // what the dark cannot hide: the eye flares while it folds to strike, and the strike leaves a short wake
   if(e.state==='fold'){r.fx.style(FX_ADD);r.fx.star(x-1,y,2+(Math.floor(t*16)%2)*2,0x8af0e0,.9,2);}
@@ -1872,14 +1853,14 @@ export function drawWays(r,room,pits,t,can,dark=0,shut=null){
     }
   }
 }
-/** The legs of a beetle under its body: [from the left edge of its map, colour] (facing right). They step by the ground it
- *  covers: a foot that is down stays on its px while the body goes over it, 4 px, then it is lifted and set down ahead. */
-const HIPS={crawler:[[1,1],[4,2],[8,1],[11,2],[15,1]],shell:[[2,3],[6,3],[12,3],[16,4]]};
+/** The legs of a beetle under its body: [from its middle, px, how light] (facing right). They step by the ground it covers: a
+ *  foot that is down stays on its px while the body goes over it, 4 units, then it is lifted and set down ahead. The knee stands out behind. */
+const HIPS={crawler:[[-13,.18],[-5,.5],[1,.18],[8,.5]],shell:[[-15,.18],[-8,.5],[1,.18],[7,.5]]};
 function drawWalk(r,kind,x,footY,flip,wide,rows,style){
-  const b=r.batch.raw,dir=flip?-1:1,X=RX(x),Y=RY(footY),h=Math.round(rows*PER);b.style(style);
+  const b=r.batch.raw,dir=flip?-1:1,X=RX(x),Y=RY(footY),h=Math.round(rows*PER)+3,ramp=kind==='shell'?STONE:BRONZE,W=kind==='shell'?5:4;b.style(style);
   for(const [i,[hip,c]] of HIPS[kind==='shell'?'shell':'crawler'].entries()){
-    const p=((X*dir/11+i*.5)%1+1)%1,down=p<.625,off=down?3-p*11:(p-.625)/.375*7-4,n=down?h:h-1,x0=X+dir*Math.round((hip-10)*PER*wide);
-    for(let j=0;j<n;j++){const x=x0+dir*Math.round(off*(n>1?j/(n-1):1)),w=3;b.rect(dir<0?x-w+1:x,Y-h+j,w,1,STONE[Math.round(c*(STONE.length-1)/9)]);}
+    const p=((x*dir/11+i*.37)%1+1)%1,down=p<.625,off=(down?3-p*11:(p-.625)/.375*7-4)*PER,lift=down?0:2,x0=X+dir*Math.round(hip*wide),n=h-lift,col=k=>ramp[Math.round((c+k)*(ramp.length-1))];
+    for(let j=0;j<n;j++){const q=n>1?j/(n-1):1,X1=x0+dir*Math.round(off*q-3*Math.sin(q*Math.PI)),w=j<n-2?W-(q>.5?1:0):W+1;b.rect(dir<0?X1-w+1:X1,Y-h+j,w,1,col(j<n-2?0:.14));}
   }
 }
 /** A creature of the garden. The tells (v3.6): it hops under a mark when it has seen the keeper; folded and drawn back,
@@ -1893,11 +1874,11 @@ function drawEnemy_(r,e,t){
   if(e.kind==='skim'){drawSkim(r,e,t,solid);return;}
   if(e.kind==='hang'){drawHang(r,e,t,solid);return;}
   if(e.kind==='mole'){drawMole(r,e,t,solid);return;}
-  const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,glow=S==='rest'?styles.sprite:styles.spriteGlow;let x=e.x,y=e.fly?e.y+7:e.y;
+  const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,glow=S==='rest'?styles.sprite:styles.spriteGlow;let x=e.x,y=e.fly?e.y+9:e.y;
   const body=e.fly?SPR['MOTH'+(low?'_C':beatOf(t,S==='chase'?20:S==='notice'?24:S==='rest'?9:13,e.phase))]:e.kind==='shell'?SPR.SHELL_T:SPR.CRAWLER_T;
   const E=eased(e,t,S,e.fly&&low?'c':'w',body,fwd<0),q=E[2],arc=(n,s)=>-Math.round(n*Math.sin(Math.min(1,q/s)*Math.PI));
   if(S==='flip'){                                                     // thrown over, then on its back, legs going, until the last moment it rocks to get up
-    const up=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,q<.06?SPR.SHELL_C:SPR.SHELL_F,e.x+(up?1:0),e.y-(up?1:0)+arc(7,.2),Math.floor(t*9)%2===0,solid,styles.sprite);return;
+    const up=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,q<.06?SPR.SHELL_C:Math.floor(t*9)%2?SPR.SHELL_G:SPR.SHELL_F,e.x+(up?1:0),e.y-(up?1:0)+arc(7,.2),fwd<0,solid,styles.sprite);return;
   }
   // drawn back as it folds, thrown forward as it goes, and it comes to rest where it is
   x+=S==='windup'?-4*fwd*Math.min(1,q/.1)+(e.timer<.15&&Math.floor(t*30)%2?1:0):S==='lunge'?fwd*(-4+6*Math.min(1,q/.06)):S==='rest'&&E[3]==='lunge'?2*fwd*(1-Math.min(1,q/.1)):0;
@@ -1907,29 +1888,29 @@ function drawEnemy_(r,e,t){
     if(S==='lunge')y+=arc(3,FOE.ground.lungeFor);
     // how far its body is let down on its legs, px: it folds in three drawings, and spent it heaves
     const sink=S==='windup'?q<.04?1:q<.08?2:3:S==='lunge'?3:S==='rest'?(q<.08&&E[3]==='lunge'?2:e.timer<.12?0:1+Math.floor(t*3)%2):S==='chase'&&E[3]==='flip'&&q<.12?2:0;
-    if(sink===3)drawRuns(r.batch,e.kind==='shell'?SPR.SHELL_C:SPR.CRAWLER_C,x,y,fwd<0,solid,glow);
+    if(sink===3)drawRuns(r.batch,SPR[(e.kind==='shell'?'SHELL':'CRAWLER')+(S==='lunge'?'_L':'_C')],x,y,fwd<0,solid,glow);
     else{
       const X=Math.round(x),bob=!sink&&(S==='walk'||S==='chase')&&((X%8)+8)%8>3?1:0;
-      drawWalk(r,e.kind,X,Math.round(y),E[1],E[0].w/body.w,3-sink+bob,solid);drawRuns(r.batch,E[0],X,y-3+sink-bob,E[1],solid,glow);
+      drawWalk(r,e.kind,X,Math.round(y),E[1],E[0].w/body.w,3-sink+bob,solid);drawRuns(r.batch,E[0],X,y+sink-bob,E[1],solid,glow);
     }
   }
   const X=Math.round(x),Y=Math.round(y);
   if(S==='notice'){
-    noticed(r,X,Y-27-(e.timer>.22?3:0));
+    noticed(r,X,Y-(e.fly?34:33)-(e.timer>.22?3:0));
   }
-  if(S==='windup'){r.fx.style(FX_ADD);r.fx.star(X+(e.fly?fwd*3:fwd*9),Y-6,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);if(e.fly){const l=Math.hypot(e.vx,e.vy)||1;for(let k=2;k<5;k++)r.fx.rect(Math.round(X+e.vx/l*k*4),Math.round(Y-6+e.vy/l*k*4),2,2,0xe65c3e,.6);}}
+  if(S==='windup'){r.fx.style(FX_ADD);const at=eyeOf(e.fly?SPR.MOTH_C:e.kind==='shell'?SPR.SHELL_C:SPR.CRAWLER_C);r.fx.star(X+fwd*at[0],Y+at[1],2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);if(e.fly){const l=Math.hypot(e.vx,e.vy)||1;for(let k=2;k<5;k++)r.fx.rect(Math.round(X+e.vx/l*k*4),Math.round(Y-6+e.vy/l*k*4),2,2,0xe65c3e,.6);}}
   if(S==='lunge'){r.fx.style(FX_ADD);const l=Math.hypot(e.vx,e.vy)||1;for(let k=1;k<4;k++)r.fx.rect(Math.round(X-e.vx/l*(6+k*6)),Math.round(Y-5-e.vy/l*(4+k*6)),e.fly?2:6,2,0xebad6d,(e.fly?.75:.6)-k*.14);}
 }
 /** (v5.7, docs/decisions/0050) The water skimmer: low and long, oars for legs; it draws itself flat, and goes. */
 function drawSkim(r,e,t,solid){
   const S=e.state,X=Math.round(e.x),f=e.face,fx=r.fx,fold=S==='windup'||S==='lunge',step=Math.floor((S==='walk'?e.x/5:t*7))&1;
-  if(S==='flip'){const rock=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,SPR.SKIM_F,X+(rock?1:0),e.y-(e.timer>1.25?4:0),Math.floor(t*8)%2===0,solid,styles.sprite);return;}
+  if(S==='flip'){const rock=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,Math.floor(t*8)%2?SPR.SKIM_G:SPR.SKIM_F,X+(rock?1:0),e.y-(e.timer>FOE_FLIP-.08?4:0),f<0,solid,styles.sprite);return;}
   const back=S==='windup'?-Math.min(5,Math.round((.6-e.timer)*20))*f+(e.timer<.15&&Math.floor(t*30)%2?1:0):0;
-  drawRuns(r.batch,fold||S==='rest'&&e.timer>.7?SPR.SKIM_C:step?SPR.SKIM_B:SPR.SKIM_A,X+back,e.y,f<0,solid,S==='rest'?styles.sprite:styles.spriteGlow);
-  if(S==='notice')noticed(r,X,e.y-24);
+  drawRuns(r.batch,S==='lunge'?SPR.SKIM_L:fold||S==='rest'&&e.timer>.7?SPR.SKIM_C:step?SPR.SKIM_B:SPR.SKIM_A,X+back,e.y,f<0,solid,S==='rest'?styles.sprite:styles.spriteGlow);
+  if(S==='notice')noticed(r,X,e.y-29);
   fx.style(FX_ADD);
   if(S==='walk'||S==='notice')fx.rect(X-f*(2+Math.floor(t*3+e.phase)%4*2)-4,e.y-11,8,2,0xa5d7bd,.4);   // water on its back: the floor of the ways is as dark as it is
-  if(S==='windup'){fx.star(X+f*13+back,e.y-7,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);for(let k=0;k<3;k++)fx.rect(X-f*(12+k*5)+back,e.y-3-((Math.floor(t*14)+k)%3)*2,2,2,0xa5d7bd,.5);}   // water shaken off as it draws back
+  if(S==='windup'){fx.star(X+f*eyeOf(SPR.SKIM_C)[0]+back,e.y+eyeOf(SPR.SKIM_C)[1],2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);for(let k=0;k<3;k++)fx.rect(X-f*(12+k*5)+back,e.y-3-((Math.floor(t*14)+k)%3)*2,2,2,0xa5d7bd,.5);}   // water shaken off as it draws back
   if(S==='lunge')for(let k=0;k<5;k++)fx.rect(X-f*(16+k*7),e.y-2-(Math.floor(t*20)+k*2)%3*2,4,2,k%2?0x8eaa8a:0xa5d7bd,.6-k*.1);
 }
 /** The hung bell: something asleep in a bell on a chain. Awake it sways, and there is a light in its mouth. */
@@ -1948,7 +1929,7 @@ function drawHang(r,e,t,solid){
 /** The mole: a mound that moves; then what was under it. */
 function drawMole(r,e,t,solid){
   const S=e.state,X=Math.round(e.x),fx=r.fx,f=e.face,moving=!e.still&&(S==='walk'||S==='chase');
-  if(S==='flip'){const rock=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,SPR.MOLE_F,X+(rock?1:0),e.y,Math.floor(t*8)%2===0,solid,styles.sprite);return;}
+  if(S==='flip'){const rock=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,Math.floor(t*8)%2?SPR.MOLE_G:SPR.MOLE_F,X+(rock?1:0),e.y,f<0,solid,styles.sprite);return;}
   if(S==='lunge'||S==='rest'){
     const q=S==='lunge'?1-e.timer/FOE.mole.lungeFor:1,up=S==='lunge'?Math.round(7*Math.sin(Math.min(1,q)*Math.PI*.8)):Math.floor(t*3)%2;
     drawRuns(r.batch,SPR.MOLE_A,X,e.y-(S==='lunge'?up:-up),f<0,solid,styles.spriteGlow);
@@ -1956,7 +1937,7 @@ function drawMole(r,e,t,solid){
     return;
   }
   const shake=S==='windup'?(Math.floor(t*26)%2?2:0):0,low=S==='dig'?Math.round(4*(e.timer/FOE.mole.dig)):0;
-  if(S==='dig'&&e.timer>.18)drawRuns(r.batch,SPR.MOLE_F,X,e.y+0,f<0,solid,styles.sprite);
+  if(S==='dig'&&e.timer>.1)drawRuns(r.batch,SPR.MOLE_D,X,e.y+1,f<0,solid,styles.sprite);
   else drawRuns(r.batch,moving&&Math.floor(t*(S==='chase'?12:5))%2?SPR.MOLE_N:SPR.MOLE_M,X+shake,e.y+1-low,f<0,solid,styles.sprite);
   const b=r.batch;b.style(styles.leaf);
   if(moving||S==='windup')for(let k=0;k<(S==='walk'?2:4);k++){const p=(t*(S==='walk'?2:5)+k*.27)%1,s=S==='windup'?(k%2?1:-1):-f;b.rect(Math.round(X+s*(10+p*9+k*2)),Math.round(e.y-2-Math.sin(p*Math.PI)*(4+k*2)),2,2,k%2?0x957752:0x785e49);}   // crumbs of earth
@@ -1974,9 +1955,9 @@ function drawPod(r,e,t,solid){
   const S=e.state,X=Math.round(e.x),flip=e.face<0,swell=S==='windup'&&e.timer<.42,shake=S==='windup'&&e.timer<.2&&Math.floor(t*30)%2?1:0;
   const spr=S==='flip'||S==='rest'&&e.timer>.75?SPR.POD_C:swell?SPR.POD_B:SPR.POD_A,sway=S==='walk'&&Math.floor(t*1.6+e.phase)%2?1:0;
   drawRuns(r.batch,spr,X+shake+sway,e.y+1,flip,e.flash>0?solid:styles.pod,styles.spriteGlow);
-  if(S==='notice')noticed(r,X,e.y-33);
+  if(S==='notice')noticed(r,X,e.y-36);
   if(S==='windup'){
-    const fx=r.fx;fx.style(FX_ADD);fx.star(X+e.face*4,e.y-12,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);
+    const fx=r.fx;fx.style(FX_ADD);fx.star(X+e.face*eyeOf(SPR.POD_B)[0],e.y+1+eyeOf(SPR.POD_B)[1],2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);
     if(e.aim)for(let k=-2;k<3;k++)if(k)fx.rect(Math.round(e.aim[0])+k*6-2,Math.round(e.aim[1])+4,4,2,0xe65c3e,.35+.35*(1-e.timer/.6));   // where it will come down
   }
 }
@@ -2009,9 +1990,9 @@ function drawBellow(r,e,t,solid){
 function drawDart(r,e,t,solid){
   const S=e.state,X=Math.round(e.x),Y=Math.round(e.y),fx=r.fx,b=r.batch,right=S==='windup'||S==='lunge'||S==='stuck'?e.vx>=0:e.face>0,dive=S==='lunge'||S==='stuck'||S==='windup'&&e.timer<.3;
   const beat=beatOf(t,S==='lift'?20:14,e.phase),pull=S==='windup'?Math.round(3*Math.min(1,(.6-e.timer)*4)):0,l=Math.hypot(e.vx,e.vy)||1,quake=S==='stuck'&&(e.timer>1.05||e.timer<.3)&&Math.floor(t*30)%2?1:0;
-  const E=eased(e,t,S,dive?'c':'w',dive?SPR.GLASS_C:SPR['GLASS'+beat],!right),sp=E[0],x=X-Math.round(e.vx/l*pull)*(S==='windup'?1:0)+quake,y=Y+Math.ceil(sp.h/PER/2)-(S==='windup'?Math.round(e.vy/l*pull):0)-(S==='stuck'?3:0);
+  const E=eased(e,t,S,dive?'c':'w',dive?SPR.GLASS_C:SPR['GLASS'+beat],!right),sp=E[0],x=X-Math.round(e.vx/l*pull)*(S==='windup'?1:0)+quake,y=Y+9-(S==='windup'?Math.round(e.vy/l*pull):0)-(S==='stuck'?3:0);
   drawRuns(b,sp,x,y,E[1],solid===styles.flash?solid:styles.pod,styles.spriteGlow);
-  if(S==='notice')noticed(r,X,Y-22);
+  if(S==='notice')noticed(r,X,Y-27);
   fx.style(FX_ADD);
   if(S==='windup'&&e.aim){                                            // the line it will take, to the place where it ends
     const L=Math.hypot(e.aim[0]-e.x,e.aim[1]-e.y),n=Math.floor(L/5),k=e.locked?1:.12+.3*(1-(e.timer-.2)/.4);
