@@ -2,7 +2,8 @@
 // one tick, and every rect lies on whole px. The rules (foes.js, bell.js, duel.js) know nothing of any of it.
 import test from 'node:test';import assert from 'node:assert/strict';
 import { FOLK, MIST, LIFTS, folk, heightOf, poseOf } from '../folk.js';
-import { CREATURES, betweenMap, mapRuns, narrowRuns } from '../sprites.js';
+import { narrowRuns } from '../sprites.js';
+import { creature } from '../foe-art.js';
 import { RAMPS, drawEnemy, drawIan, drawShade, shadeHeight } from '../art.js';
 import { drawBellFight } from '../bell-art.js';
 import { BELL, createBell, ringingShard, stepBell, stompBeside, stompOn } from '../bell.js';
@@ -47,9 +48,7 @@ test('a beetle walks by the ground it covers',()=>{
 });
 test('the wings beat in three drawings, and go on while it looks and while it rests',()=>{
   for(const state of ['walk','notice','chase','rest']){const e=foe('moth',{state,y:150,timer:.2}),seen=new Set();for(let k=0;k<60;k++){const r=pen();drawEnemy(r,e,9+k/60);seen.add(r.rects.map(q=>q.slice(0,4).join()).join('|'));}assert.ok(seen.size>=3,`${state}: ${seen.size}`);}
-  for(const n of ['MOTH','GLOOM']){const m=CREATURES[n+'_M'];assert.equal(m.rows.length,m.h);for(const row of m.rows)assert.equal(row.length,m.w);assert.ok(m.rows.join('').includes('*'),`${n}: its eye`);}
-  assert.throws(()=>betweenMap(CREATURES.MOTH_A,CREATURES.GLOOM_A,'X'),/not of one size/);
-  const s=mapRuns(CREATURES.MOTH_A,new Proxy({},{get:()=>[1,2]})),n=narrowRuns(s);assert.ok(n.w<s.w&&n.h===s.h&&(s.w-n.w)%2===0);assert.equal(narrowRuns(s),n);
+  const s=creature('MOTH_A'),n=narrowRuns(s);assert.ok(n.w<s.w&&n.h===s.h&&(s.w-n.w)%2===0);assert.equal(narrowRuns(s),n);
 });
 test('what turns round passes through a narrow drawing',()=>{
   const e=foe('dart',{y:150});const width=t=>{const r=pen();drawEnemy(r,e,t);return Math.max(...r.rects.map(q=>q[0]+q[2]))-Math.min(...r.rects.map(q=>q[0]));};

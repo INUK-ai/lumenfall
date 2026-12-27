@@ -85,6 +85,7 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D37 | 하늘 방은 활공으로 묻는다(v5.10) | [0053](0053-the-sky-rooms-ask-for-the-wings.md) |
 | D38 | 방마다 빛의 이야기가 있다(v5.10) | [0054](0054-every-room-has-a-story-of-its-light.md) |
 | D39 | 방에는 큰 것이 하나 있고, 공중에 뜬 것은 없다(v5.11) | [0055](0055-every-room-has-one-great-thing-and-nothing-hangs-in-the-air.md) |
+| D40 | 적과 소품은 빚어서 빛을 비춘다(v5.12) | [0056](0056-creatures-and-things-are-moulded-and-lit.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 
