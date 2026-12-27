@@ -340,14 +340,45 @@ export function drawPetals(r,t){
   for(let j=0;j<7;j++){const q=(t*.075+j*.143)%1,y=Math.round(4+q*262),x=2*Math.round((452+j*13%72+Math.sin(t*.9+j*2.1)*9)/2),f=Math.floor(t*3+j)%2;fx.part(x,y,f?4:2,2,PETAL[1+j%2],q>.93?(1-q)/.07*.9:.9);if(f)fx.part(x+2,y+2,2,2,PETAL[0],.7);}
 }
 /** Everything that stands behind the keeper. */
+/** (v5.9) The great flower of the mint hill, shut round what it keeps: a drop as tall as a keeper, that breathes a pale
+ *  light at its tip as the moths' own do. A moth in it, it lies open for good. */
+function drawBloom(r,f,t){
+  const b=r.batch,fx=r.fx,x=f.x,y=f.y,k=f.open;
+  b.style(styles.slab);
+  b.rect(x-2,y-10,4,10,CUP[0]);b.rect(x-2,y-10,2,10,CUP[1]);
+  for(const s of [-1,1]){b.rect(x+s*10-6,y-4,12,2,CUP[1]);b.rect(x+s*14-4,y-6,8,2,PETAL[0]);b.rect(x+s*6-4,y-2,8,2,CUP[0]);}
+  if(k<.35){
+    // petals laid over one another: the middle one lit from the left, its neighbours half behind it
+    const lift=k>0?2:0,rows=[2,4,6,8,10,12,14,14,16,16,16,14,12,8];
+    rows.forEach((w,i)=>{const Y=y-38+i*2-lift;b.rect(x-w,Y,w,2,i<2?PETAL[2]:i<4?PETAL[1]:PETAL[0]);b.rect(x,Y,w,2,i<2?PETAL[1]:i<4?PETAL[0]:CUP[1]);if(i>3&&i<13)b.rect(x-Math.round(w/4)*2,Y,Math.max(2,Math.round(w/4)*2),2,i<6?PETAL[1]:PETAL[0]);if(i>4&&i<13)b.rect(x,Y,2,2,CUP[0]);if(i>5){b.rect(x-w,Y,2,2,CUP[1]);b.rect(x+w-4,Y,4,2,CUP[0]);}});
+    b.rect(x-10,y-12,20,2,CUP[1]);b.rect(x-6,y-10,12,2,CUP[0]);
+    const q=.5+.5*Math.sin(t*Math.PI*2/3.2);fx.style(ADD);fx.rect(x-2,y-40-lift,4,4,PALE,.35+.45*q);fx.rect(x-2,y-34,2,14,DEW,.12+.2*q);
+    for(let i=0;i<3;i++){const u=(t*.22+i*.33)%1;fx.rect(x-6+i*6+Math.round(Math.sin(u*6+i)*4),Math.round(y-42-u*26),2,2,DEW,.5*(1-u));}
+  }else{
+    // open: pointed petals in three rows round the hollow it kept its gift in, the light on them from the left
+    const g=k<.75?.6:1,S=[.6,.9,1,1,.9,.7,.45,.2];
+    const petal=(dx,h,w,lean,a,c)=>{for(let q=0;q<h;q+=2){const u=q/h,W=Math.max(1,Math.round(w*S[Math.floor(u*8)])),X=x+Math.round((dx+lean*u*u)*g),Y=y-10-q;
+      if(q>=h-2){b.rect(X-W,Y,2*W,2,dx>0?PETAL[1]:PETAL[2]);continue;}
+      b.rect(X-W,Y,2*W,2,c);b.rect(X-W,Y,W,2,a);if(W>3)b.rect(X+W-2,Y,2,2,CUP[0]);}};
+    petal(-8,24,6,-5,PETAL[0],CUP[1]);petal(8,24,6,5,CUP[1],CUP[0]);
+    petal(-10,16,6,-16,PETAL[1],PETAL[0]);petal(10,16,6,16,PETAL[0],CUP[1]);
+    petal(-9,12,7,-4,PETAL[0],CUP[1]);petal(9,12,7,4,CUP[1],CUP[1]);petal(0,14,7,0,PETAL[1],PETAL[0]);
+    for(const d of [-1,1])for(let q=2;q<12;q+=2)b.rect(x+d*Math.round((q<8?8:6)*g)-1,y-10-q,2,2,CUP[0]);
+    b.rect(x-8,y-10,16,2,CUP[1]);b.rect(x-4,y-8,8,2,CUP[0]);
+    fx.style(ADD);for(let i=0;i<5;i++){const u=(t*.3+i*.2)%1;fx.rect(x-16+i*8,Math.round(y-24-u*30),2,2,i%2?PALE:DEW,.65*(1-u));}
+    BLOOM_LIGHT.x=x;BLOOM_LIGHT.y=y-58;BLOOM_LIGHT.intensity=.3*Math.min(1,Math.max(0,(f.age??9)-.4));r.addLight(BLOOM_LIGHT);
+  }
+}
+const BLOOM_LIGHT={x:0,y:0,color:[.5,.85,.72],radius:80,intensity:.3,kind:'point',name:'bloom'};
 export function drawWorks(r,W,t){
   // over drowned thorns the stream is thick: nothing in it is to be feared any more
   if(W.water&&W.water.drift){r.fx.style(BED);r.fx.rect(W.water.x0,Math.round(W.water.s)+2,W.water.x1-W.water.x0,60,0x12363c,.78);}
-  if(W.plates.length){drawStems(r,W,t);W.stones.forEach((s,i)=>drawStone(r,s,i,t,W.stays));for(const P of W.plates)drawPlate(r,P);}
+  if(W.plates.length){drawStems(r,W,t);W.stones.forEach((s,i)=>drawStone(r,s,i,t,W.stays));for(const P of W.plates)if(P.warm<0)drawPlate(r,P);}
   for(const s of W.shutters){drawShutter(r,s,W.vanes,t,isDry(W,s));for(const i of s.free||isDry(W,s)?[]:s.by||[])drawThread(r,W.vanes[i],s);}
   for(let i=0;i<W.vanes.length;i++)drawVane(r,W.vanes[i],t,i,W.vanes[i].y>240?272:0);
   for(const v of W.wheels)drawMill(r,v,W.water,t);
   if(W.buds.length)drawBuds(r,W,t);
   if(W.raft)drawRaft(r,W.raft,W.water,t,Math.abs(W.raft.v)>90?1:0);
+  if(W.flower)drawBloom(r,W.flower,t);
 }
 export { shut };

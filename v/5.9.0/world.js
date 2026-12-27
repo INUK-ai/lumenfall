@@ -209,10 +209,13 @@ export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
 /** (v5.0, the design bot) Where the light went when the night fell: the shards that lay by a hole of the floor, and the
  *  one the water had, are found under it at night. {shard: [room, [x, y]]} */
 export const FALLEN={'archive:2':['cellar',[246,238]],'archive:3':['cellar',[600,97]],'aqueduct:0':['culvert',[424,217]],'belfry:0':['bellroot',[72,232]],'belfry:1':['bellroot',[704,236]]};
+/** (v5.8, docs/decisions/0051) And by day three of them lie behind what their rooms ask. Their names stay, and with them every
+ *  record there is; at night they are where they always were at night. */
+export const KEPT={'garden:1':['garden',[904,184]],'canopy:0':['culvert',[1356,290]],'belfry:1':['bellroot',[40,130]]};
 /** The shards that lie in a room at this hour: [{id, at: [x, y]}]. */
 export function gemsIn(save,id){
-  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at}));if(save.mode!=='night')return own;
-  return [...own.filter(g=>!FALLEN[g.id]),...Object.entries(FALLEN).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
+  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at})),moved=save.mode==='night'?FALLEN:KEPT;
+  return [...own.filter(g=>!moved[g.id]),...Object.entries(moved).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
 }
 // The night's words: one stone per room (v2.1; the lines are Gemini's). Each names one rule or one room.
 const NIGHT_LORE={
@@ -233,6 +236,16 @@ const shutter=(x,by,more={})=>({x,y:232,w:16,h:40,by,...more});
 /** What there is to be found in a room for good: its relic, and in the belfry a second thing. */
 export const findsOf=room=>[room.upgrade,room.second].filter(Boolean);
 export const DAY={
+  // (v5.8, docs/decisions/0051) the first room of all shows its question long before it can be answered: a pinwheel over the
+  // hole, and a gate up in the east. (Its floor is stone: no wings come up through it)
+  garden:{platforms:[floor(0,440),floor(496,464),ledge(168,232,80),ledge(312,200,64),ledge(640,232,64),ledge(760,200,88),mass(848,0,16,160),mass(848,200,112,16)],
+    works:{vanes:[[468,232,4]],shutters:[{x:848,y:160,w:16,h:40,by:[0],back:1}]}},
+  // the thorns of the east hold a shard in plain sight. The wheel beyond them gives that one bed its water back, for good
+  culvert:{works:{wheels:[[1544,250,'fill']],water:{x0:1280,x1:1432,low:330,high:276,up:40,down:40,drift:-96,own:'culvert:flood'}}},
+  // the one that hangs here comes down on bronze, and bronze rings, whoever strikes it. (The wall goes so far down that no
+  // wind under it and no beat of the wings behind it come up to the ledge: the map bot, Gemini)
+  bellroot:{platforms:[...PATHS.bellroot.platforms,mass(128,0,16,200),mass(0,0,128,16),ledge(16,148,56)],
+    works:{plates:[{x:160,y:272,line:[[160,282],[104,282],[16,282]]}],stones:[[104,184]],stand:2.4}},
   // the relic lies behind a wall one gets over and does not get back over: the wind it gives is the way out
   archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(424,240,104),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],
     doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
@@ -335,6 +348,15 @@ export const FAR={
     doors:[east('atrium','고요한 등대')],checkpoint:[56,272],lamps:[[672,214]],
     breaks:[[0,120],[272,344],[432,536],[632,760],[1008,1120],[1208,1280]],stems:[[504,208],[736,272],[1088,272]],answers:[320,820,1170],gems:[],enemies:[],lore:[],gloom:0},
 };
+// (v5.9, docs/decisions/0052) Each far garden asks one thing beside its way, and in each what one has been running from is
+// the answer: the gust turns what no hand can reach, a warm stone gives its warmth away, a moth is brought and not cut.
+//   nook   [x, y, w, h] where neither wind nor snow comes in       gift  what its keeper left there
+const beside=(id,platforms,more)=>Object.assign(FAR[id],{platforms:[...FAR[id].platforms,...platforms]},more);
+beside('salt',[ledge(736,192,48),mass(1040,72,96,16),mass(1120,88,16,48),mass(1040,136,96,16)],{nook:[1056,88,64,48],gift:{x:1094,y:136},
+  works:{vanes:[[1012,74,.5,'gust']],shutters:[{x:1040,y:88,w:16,h:48,by:[0],back:1}]}});
+beside('snow',[mass(744,104,80,8),mass(808,112,16,48),mass(744,160,80,16)],{nook:[760,112,48,48],gift:{x:786,y:160},
+  works:{plates:[{x:720,y:272,warm:3,line:[[720,282],[688,282],[688,294],[752,294],[752,176]]}],stones:[[688,232]],stand:3,shutters:[{x:744,y:112,w:16,h:48,rung:[0],keep:3,back:1}]}});
+beside('mint',[ledge(816,192,48)],{gift:{x:896,y:272,by:'mint:bloom'},lure:[616,246],works:{flower:{x:896,y:272,own:'mint:bloom'}}});
 for(const r of Object.values(FAR))settle(r);
 /** (v5.0, docs/decisions/0041) Every place there is, in one world: the home garden and what lies round it. */
 export const WORLD={...GARDEN,...FAR};
@@ -353,6 +375,14 @@ export const EMBER={full:100,relight:60,lampCost:20,lampGain:15,restGain:60,hit:
 /** (v3.4, docs/decisions/0008) where the window under the rose was opened again, the far gardens are darker and the
  *  fire cools faster: the cold of the sky above seeps down the root road, and nine lights withdrew. The balance bot's. */
 export const EMBER_OPEN={...EMBER,gustDrain:48,snowDrain:17,mothHit:25};   // (snow 20 left the stone-to-stone way no fire to spare, 18 left 4: the far bot; 17, the balance bot, v3.4)
+/** (v5.9) What its keeper left in each far garden. It is the finder's once it has been brought to a fire that burns. */
+export const GIFTS={
+  salt:{name:'소금 갈대 피리',text:'나루가 깎은 피리의 짝이에요. 바람이 지나면 낮게 울려요.'},
+  snow:{name:'봄 이슬병',text:'미르가 보낸 봄 이슬이에요. 쥐고 있으면 손끝이 녹아요.'},
+  mint:{name:'박하 씨앗 꾸러미',text:'초아가 아껴 둔 씨앗이에요. 심을 봄을 기다리고 있어요.'},
+};
+/** Is (x, feet) in the nook of this room, where neither wind nor snow comes in? */
+export const inNook=(room,x,feet)=>!!room.nook&&x>=room.nook[0]&&x<room.nook[0]+room.nook[2]&&feet>room.nook[1]&&feet<=room.nook[1]+room.nook[3]+2;
 export const FAR_DARK={answer:.92,open:.95};
 export const emberFor=choice=>choice==='open'?EMBER_OPEN:EMBER;
 /** (v3.4, docs/decisions/0010) the duel under the rose window, one row per night (the balance bot's numbers, the moves
@@ -410,7 +440,7 @@ export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].
 /** Everything the first journey can carry. */
 export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(GARDEN).flatMap(([id,r])=>(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]))]);
+export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own].filter(Boolean)])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
@@ -484,7 +514,7 @@ function farPart(source,visited){
   // the hill's moths let go, by the curtain each sat by (v3.3); a record from before kept only how many: the lowest seats
   const S0=FAR.mint.stems.length-FAR.mint.moths,seat=v=>realId(v,'stems',FAR)&&v.startsWith('mint:')&&Number(v.slice(5))>=S0;
   const freedAt=Array.isArray(source.freedAt)?unique(source.freedAt,seat):Array.from({length:count(source.freed,FAR.mint.moths)},(_,k)=>'mint:'+(S0+k));
-  return {laid:2,lit,lamps:[...HOME_LAMPS,...fires],cut,outs,way,freed:freedAt.length,freedAt,fire:way===1?count(source.fire,100):0,
+  return {laid:2,lit,gifts:unique(source.gifts,v=>FAR_COURTS.includes(v)&&visited.includes(v)),lamps:[...HOME_LAMPS,...fires],cut,outs,way,freed:freedAt.length,freedAt,fire:way===1?count(source.fire,100):0,
     answered:way===1?unique(source.answered,v=>realId(v,'answers',FAR)):[],   // (the balance bot: each far light gives its fire once, whatever the page does)
     wayOuts:Object.fromEntries(WAY_HOME.map(w=>[w,way===1?count(source.wayOuts?.[w],3):0])),   // (Codex: how often the fire went out in each room of the road: it slows the dark there)
     ended:lit.length===FAR_COURTS.length&&way!==1};
@@ -512,7 +542,7 @@ export function sanitizeSave(raw,hour){
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=unique(source.works,v=>WORKS.has(v)&&abilities.includes(v==='canopy:0'?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
+  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='canopy:0'?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
   if(!day&&!works.includes('archive:0'))works.push('archive:0');      // (v5.0: nobody has the wind's step without having been through that gate)
   if(!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them
