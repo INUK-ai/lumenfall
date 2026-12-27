@@ -141,7 +141,8 @@ export function carry(p,room,g,seed){
     const to=Math.min(la,lb),n=Math.max(1,Math.round((to-foot)/54)),h=(to-foot)/n;for(let k=0;k<n;k++){const y=foot+k*h;k%2?strut(p,a,y+2,b-5,y+h-2,4,T,1,seed+k):strut(p,b-5,y+2,a,y+h-2,4,T,1,seed+k);surface(p,shapeRect(a-2,y+h-3,b-a+4,4),plain(T,2),DARK-.001,formFlat());}return;
   }
   if(room.lighthouse||reg==='salt'||reg==='mint'){                          // under an open sky nothing can hang: one mast, and a brace to either end
-    const to=under(G,mid,foot);if(to>=ROOM_HEIGHT)return;post(p,mid-3,foot-2,to,7,TIMBER,2,seed);const e=Math.min(34,g.w/2-6);strut(p,mid-e,foot,mid-2,foot+e*.7,4,TIMBER,2,seed);strut(p,mid+e-4,foot,mid-1,foot+e*.7,4,TIMBER,1,seed+1);return;
+    const at=[mid,g.x+g.w*.25,g.x+g.w*.75,g.x+8,g.x+g.w-8].find(x=>under(G,x,foot)<ROOM_HEIGHT);if(at===undefined)return;const to=under(G,at,foot),l=Math.min(34,at-g.x-6),q=Math.min(34,g.x+g.w-at-6);   // (over a hole the mast stands at its rim)
+    post(p,at-3,foot-2,to,7,TIMBER,2,seed);if(l>8)strut(p,at-l,foot,at-2,foot+l*.7,4,TIMBER,2,seed);if(q>8)strut(p,at+q-4,foot,at-1,foot+q*.7,4,TIMBER,1,seed+1);return;
   }
   if(reg==='root'||reg==='road'){hung(p,G,g,a,b,seed);return;}
   const R=reg==='glass'||reg==='water'?VERDIGRIS:BRONZE;for(const x of [a-1,b-1])rod(p,x,over(G,x,g.y),g.y,R,reg!=='glass');

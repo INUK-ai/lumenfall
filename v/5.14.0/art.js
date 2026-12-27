@@ -16,7 +16,9 @@ import {
   stampSet, bladeFan, markMass, frameLeaves, bakeOcclusion, bakeReflection, createSprite,
 } from './grow.js';
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
-import { PROPS, CREATURES, stampMap, mapRuns, drawRuns, narrowRuns } from './sprites.js';
+import { relic } from './relic-art.js';
+import { PROPS, CREATURES, stampMap, stampRuns, mapRuns, drawRuns, narrowRuns } from './sprites.js';
+import { ledgeArt, lampPost, LEDGE_DEEP } from './ledge-art.js';
 import { BREATH, FOE, FOE_FLIP } from './foes.js';
 import { DUEL_LATE } from './duel.js';
 import { STAR_ROOMS } from './story.js';
@@ -69,8 +71,8 @@ export const styles={
   leafBud:makeStyle({z:.351,occ:0,emis:95,emisGI:null,outline:null,shade:'flat'}),
   spriteGlow:makeStyle({z:.344,occ:0,emis:135,emisGI:40,outline:null,shade:'flat'}),
   flash:makeStyle({z:.345,occ:0,emis:230,emisGI:null,outline:null,shade:'flat'}),
-  relic:makeStyle({z:.31,occ:0,emis:55,emisGI:null,outline:null,shade:'flat'}),
-  relicGlow:makeStyle({z:.309,occ:0,emis:150,emisGI:40,outline:null,shade:'flat'}),
+  relic:makeStyle({z:.31,occ:0,emis:40,emisGI:null,outline:null,shade:'flat'}),
+  relicGlow:makeStyle({z:.309,occ:0,emis:56,emisGI:40,outline:null,shade:'flat'}),
   pod:makeStyle({z:.345,occ:0,emis:34,emisGI:null,outline:null,shade:'flat'}),            // (v3.7) the seed pod: a little of its own light, or it is one more fern
   leafTop:makeStyle({z:.306,occ:0,emis:26,emisGI:null,outline:null,shade:'flat'}),        // (v4.0) the keeper's open leaf
   chime:makeStyle({z:.35,occ:0,emis:30,emisGI:null,outline:null,shade:'flat'}),
@@ -95,14 +97,14 @@ export const styles={
   bloom:makeStyle({z:.403,occ:0,emis:70,emisGI:null,outline:null,shade:'flat'}),
   stele:makeStyle({z:.418,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),steleInk:makeStyle({z:.385,occ:0,emis:80,emisGI:null,outline:null,shade:'flat'}),
   flower:makeStyle({z:.299,occ:0,emis:60,emisGI:null,outline:null,shade:'flat'}),
-  memory:makeStyle({z:.312,occ:0,emis:95,emisGI:null,outline:null,shade:'flat'}),
-  memoryGlow:makeStyle({z:.311,occ:0,emis:190,emisGI:40,outline:null,shade:'flat'}),
+  memory:makeStyle({z:.312,occ:0,emis:34,emisGI:null,outline:null,shade:'flat'}),
+  memoryGlow:makeStyle({z:.311,occ:0,emis:90,emisGI:40,outline:null,shade:'flat'}),
 };
 export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
 // (v5.12: what lives is moulded, foe-art.js, each drawing the first time it is wanted)
-const SPR=new Proxy(Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)])),{get:(m,name)=>m[name]??creature(name)});
+const SPR=new Proxy(Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)])),{get:(m,name)=>m[name]??relic(name)??creature(name)});
 /** One built drawing by its name: the page's icons are the game's own things (icons.js). */
 export const spriteOf=name=>SPR[name];
 const BEAT=['_A','_M','_B','_M'];
@@ -374,35 +376,7 @@ function groundDetail(p,g,seed,C=MOSS){
   if(g.w>200){const rx=g.x+40+Math.floor(r()*(g.w-170));root(p,[[rx,g.y+18],[rx+34,g.y+30],[rx+80,g.y+24],[rx+120,g.y+40]],[4,2],.4175,seed,WOOD,3);}
   brushAt(p,.406);
   for(let sx=g.x+12+Math.floor(r()*30);sx<g.x+g.w-12;sx+=40+Math.floor(r()*80)){
-    for(let k=0,n=1+Math.floor(r()*3);k<n;k++){const w=2+Math.floor(r()*3),px=sx+k*4+Math.floor(r()*2);pb2(p,px,g.y-2,w,2,STONE[7+Math.floor(r()*2)]);pb2(p,px,g.y-1,w,1,STONE[5]);}
-  }
-}
-const pb2=(p,x,y,w,h,c)=>p.rect(x,y,w,h,c);
-// A ledge (v4.4): one slab of cut stone. Its top is a line of light two px high from end to end, where the rules have it;
-// under that long blocks in close tones, a shaded foot, and a stepped bracket at each end. Moss hangs over it in a few
-// lumps and one or two vines from it. Everything is two px and more, as the walls, the keeper and Ian are.
-function ledgeDetail(p,g,seed,C=MOSS,up=0){
-  const r=rng(seed*29+1),{x,y,w}=g;                                   // (all of it px for px: paintSolid)
-  brushAt(p,.415);
-  for(let i=0,k=seed%2;i<w;k++){                                     // the blocks; a joint is a step darker, never a black line
-    const n=Math.min(w-i,14+2*Math.floor(r()*7)),m=w-i-n<10?w-i:n;
-    p.rect(x+i,y+2,m,4,STONE[(k%2?8:9)+up]);p.rect(x+i,y+2,2,4,STONE[(k%2?9:10)+up]);if(i+m<w)p.rect(x+i+m-2,y+2,2,4,STONE[6]);i+=m;
-  }
-  p.rect(x,y+6,w,2,STONE[5+up]);
-  brushAt(p,.4155);p.rect(x+4,y+8,w-8,2,STONE[3]);
-  for(const [n,k,c] of [[12,8,6],[8,10,5],[4,12,4]]){p.rect(x,y+k,n,2,STONE[c]);p.rect(x+w-n,y+k,n,2,STONE[c-1]);}
-  brushAt(p,.4075);p.rect(x,y,w,2,STONE[12+up]);
-  mossCap(p,x+2,y,w-4,seed+9,.407,2,C);
-  if(C)for(let k=0,n=w>70?2:1;k<n;k++)vine(p,x+8+2*Math.floor((k+r()*.8)*(w-20)/n/2),y+8,10+2*Math.floor(r()*7),seed+k,C);
-}
-/** A hanging vine: a stem two px wide that wanders by two, leaves of four by two at its sides, smaller to its end. */
-function vine(p,x,y,len,seed,C=MOSS){return grain(x,y,len,len=>vinePx(p,x,y,len,seed,C));}
-function vinePx(p,x,y,len,seed,C=MOSS){
-  const r=rng(seed*13+7);brushAt(p,.413);
-  for(let j=0,X=x,s=r()<.5?-1:1;j<len;j+=2){
-    if(j&&r()<.22)X+=r()<.5?-2:2;
-    p.rect(X,y+j,2,2,C[j<len*.5?3:2]);
-    if(j>1&&j%4===2){const n=j>len-5?2:4;p.rect(s<0?X-n:X+2,y+j,n,2,C[s<0?5:4]);s=-s;}
+    for(let k=0,n=1+Math.floor(r()*3);k<n;k++){const w=2+Math.floor(r()*3),px=sx+k*4+Math.floor(r()*2);p.rect(px,g.y-2,w,2,STONE[7+Math.floor(r()*2)]);p.rect(px,g.y-1,w,1,STONE[5]);}
   }
 }
 /** (v3.7) Living rock in the middle of a room: a cap to walk on, coursed blocks, a chipped underside with roots. */
@@ -1081,15 +1055,20 @@ export const inSolid=(x,y)=>{for(const p of SOLIDS)if(x>=p.x-1&&x<=p.x+p.w&&y>=p
 function paintSolid(p,room,g,seed,C,i=seed-room.seed){
   // (v5.2) a ledge is a slab of ten px in the picture, however it falls on the units: its line of light, its joints and its foot
   // are the same on every one, and there is room for the keeper between two of them
-  if(g.kind==='ledge'&&!g.px){grain(g.x,g.y,g.w,w=>paintSolid(p,room,{...g,w,h:10,px:true},seed,C,i));return;}
+  if(g.kind==='ledge'){grain(g.x,g.y,g.w,w=>{                             // (v5.13) moulded after the region: ledge-art.js
+    const m=ledgeArt(regionOf(room),w,seed);stampRuns(p.sheet||p,m,RX(g.x)+Math.round(w/2)-m.w/2,RY(g.y)+LEDGE_DEEP,{z:.415,occ:g.oneWay?OCC_CAST:255});
+    // paved alike everywhere: two px of light, two of stone with their joints. By that one knows from afar what can be stood on
+    brushAt(p,.4075);p.rect(g.x,g.y,w,2,STONE[15]);p.rect(g.x,g.y+2,w,2,STONE[11]);
+    const r=rng(seed*29+1);for(let q=12+2*Math.floor(r()*8);q<w-8;q+=16+2*Math.floor(r()*9))p.rect(g.x+q,g.y+2,2,2,STONE[7]);
+    if(!BARE.has(room.theme))mossCap(p,g.x+2,g.y,w-4,seed+5,.407,1,C);
+    if(regionOf(room)==='bell'){brushAt(p,.47);for(const q of [g.x+13,g.x+w-15])for(let y=g.y-6,k=0;y>-8;y-=6,k++){p.rect(q,y,2,6,BRONZE[k%2?3:2]);if(k%2)p.rect(q-1,y+2,4,2,BRONZE[3]);}}   // (hung in its chains)
+  });return;}
   const sh=shapeRect(g.x,g.y,g.w,g.h),T=room.theme,kit=KITS[regionOf(room)];   // (v5.6) what it is made of is the region's; that it can be stood on is told the same way everywhere
-  const form=g.kind==='ledge'?formBevel(sh,{width:2}):formRelief({shape:sh,round:4,ledges:8,seed,depth:3});
-  if(!(g.kind==='ground'&&kit.ground))surface(p,sh,{...stone(seed,g.kind==='ledge'?9:room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
+  const form=formRelief({shape:sh,round:4,ledges:8,seed,depth:3});
+  if(!(g.kind==='ground'&&kit.ground))surface(p,sh,{...stone(seed,room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
   // the top is its own surface facing up, so the key and the lamps catch it
   surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
-  if(g.kind==='ledge'&&kit.ledge){kit.ledge(p,g,seed,C);brushAt(p,.4075);p.rect(g.x,g.y,g.w,2,STONE[13]);}
-  else if(g.kind==='ground'&&kit.ground){kit.ground(p,g,seed,room);brushAt(p,.4075);crest(p,g.x,g.y,g.w,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);}
-  else if(g.kind==='ledge')ledgeDetail(p,g,seed,C,room.deep||room.path||T==='depths'?1:0);
+  if(g.kind==='ground'&&kit.ground){kit.ground(p,g,seed,room);brushAt(p,.4075);crest(p,g.x,g.y,g.w,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);}
   else if(g.kind==='mass'){massDetail(p,g,seed,C);if(room.works)builtWall(p,g,room,seed);}
   else groundDetail(p,g,seed,C);
 }
@@ -1221,7 +1200,7 @@ export function bakeRoom(room){
         mossCap(p,item.x-25,item.y-7,18,item.x,.3955);});
       }
       if(room.beacon)around(...room.beacon,()=>beaconBase(p,room.beacon[0],room.beacon[1],room.seed));
-      if(room.checkpoint){stampMap(p,CREATURES.REST_LANTERN,RAMPS,room.checkpoint[0]-8,room.checkpoint[1],{z:.455,emis:45});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545,1,C);}
+      if(room.checkpoint){const L=relic('REST_LANTERN');stampRuns(p.sheet||p,L,RX(room.checkpoint[0])-L.w/2,RY(room.checkpoint[1]),{z:.455,emis:130});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545,1,C);}
       if(T==='aqueduct'){brokenSpan(p,room,room.seed);crestPlate(p,T);}
       if(T==='belfry')for(const [sx,sw,sh] of [[596,9,5],[612,6,4],[583,5,3]]){                // shards of the bell
         const shard=shapePoly([sx,FLOOR,sx+2,FLOOR-sh,sx+sw-1,FLOOR-sh+1,sx+sw,FLOOR]);
@@ -1234,11 +1213,14 @@ export function bakeRoom(room){
       }
       // hanging lanterns: every one is a real light
       for(const [i,[x,y]]of room.lamps.entries())around(x,y,()=>{
-        for(let cy=y-12-16;cy>(room.path||room.works&&y<140?24:118);cy-=16)stampMap(p,PROPS.CHAIN,RAMPS,x-2,cy+16,{z:.46});
-        surface(p,shapeRect(x-5,y-12,10,3),plain(BRONZE,3),.452);
-        surface(p,shapeRect(x-4,y-9,8,11),plain(GOLD,5,{emis:130,light:{gloss:.4}}),.45,formRound({of:'cylinder',box:[x-4,y-9,8,11]}));
-        surface(p,shapeRect(x-5,y+2,10,3),plain(BRONZE,3),.449);
-        brushAt(p,.4485);p.rect(x-1,y+5,2,3,BRONZE[4]);p.rect(x-1,y-15,2,3,BRONZE[4]);
+        // (v5.13) its chain goes up to what holds it, darker link by link: the light is the lamp's
+        const cx=RX(x),top=RY(y)-22,held=SOLIDS.filter(q=>q.kind==='mass'&&q.y+q.h<=y-16&&q.x<=x&&q.x+q.w>=x).map(q=>RY(q.y+q.h)),pb=p.sheet||p;
+        const stand=!held.length&&['salt','snow','mint'].includes(regionOf(room))?[14,-14].map(d=>[d,Math.min(...SOLIDS.filter(q=>q.y>=y+6&&q.x<=x+d-3&&q.x+q.w>=x+d+3).map(q=>q.y))]).find(q=>q[1]<ROOM_HEIGHT):null;
+        const end=stand?top-12:Math.min(top-6,Math.max(-8,...held));
+        if(stand)stampRuns(pb,lampPost(RY(stand[1])-top+14),stand[0]<0?cx-lampPost(RY(stand[1])-top+14).w/2-19:cx-lampPost(RY(stand[1])-top+14).w/2+19,RY(stand[1]),{z:.4605,flip:stand[0]<0});   // (under an open sky it hangs from a post)
+        pb.brush({z:.46,occ:0,emis:0,nx:0,ny:0});
+        for(let q=top,k=0;q>end;q-=5,k++){const c=BRONZE[k<2?3:k<9?2:1];for(let n=0;n<5&&q-n>=0;n++){if(k&1){pb.put(cx-1,q-n,c);pb.put(cx,q-n,BRONZE[1]);}else if(n===0||n===4){pb.put(cx-1,q-n,c);pb.put(cx,q-n,c);}else{pb.put(cx-2,q-n,c);pb.put(cx+1,q-n,BRONZE[1]);}}}
+        stampRuns(pb,prop('LAMP',i+room.seed).px,cx-prop('LAMP',i+room.seed).px.w/2,RY(y)+11,{z:.45,emis:130});
         lamps.push({x,y:y-4,color:LAMP,radius:72,intensity:1.7,kind:'point',name:`lantern-${i}`});glass.push({x:RX(x-4),y:RY(y-9),w:RX(x+4)-RX(x-4),h:RY(y+2)-RY(y-9)});
       });
       bakeOcclusion(p,{reach:4,strength:.38});
@@ -2235,7 +2217,7 @@ const RELIC_SPRITE={salt:'GIFT_REED',snow:'GIFT_DEW',mint:'GIFT_SEEDS',glide:'RE
 function drawPickup_(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/PER/2),false,styles.relic,styles.relicGlow);
-  r.addLight({x,y:yy,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:65,intensity:1.5,kind:'point',name:'relic'});
+  r.addLight({x,y:y-8,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:56,intensity:.5,kind:'point',name:'relic'});
   r.fx.style(FX_ADD);r.fx.star(x+15,yy-9,2+Math.floor(t*3)%2*2,0xd6dec0,.8,2);
 }
 /** (v5.9) A far keeper's thing in the finder's hands: at their shoulder, on the side they came from. */
