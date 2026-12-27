@@ -6,16 +6,19 @@
 import { styles, RAMPS, SPRITES_CHIME } from './art.js';
 import { BELL, lyingAt } from './bell.js';
 import { drawRuns } from './sprites.js';
+import { coarse } from './mould.js';
 import { S, RX, RY, held } from './grow.js';
 
 const FL=272,ADD={blend:'add',lit:false,z:0},VEIL={blend:'alpha',lit:false,z:.40};
-const BR=RAMPS.TOLL,VG=[0x22383a,0x2f4f4a,0x3f655a],ROOT=[0x111c1c,0x1c2d2a,0x2f473f,0x4b6a5c];
+const BR=RAMPS.TOLL,VG=[0x172a2b,0x213b37,0x2f5046],ROOT=[0x111c1c,0x1c2d2a,0x2f473f,0x4b6a5c];
 // (v4.4, docs/decisions/0034) no outline, blocks of two px at whatever angle it lies, four tones of a duller bronze: with
 // a dark line round it and an orange of its own it was a thing from another game among these walls
 const SEAM=0x17110f;
+// (v5.16) six tones to the cast body, so that its relief can stand out of it, and none as bright as a lantern's
+export const CAST=[0x0c0a0b,0x130f0f,0x1d1715,0x29201b,0x392d23,0x54432f],HELD=[0x0c1413,0x14211c,0x1f3128,0x2f4a3b];
 /** Half the bell's width at row y (0 the crown, 56 the lip). */
 function halfAt(y){
-  if(y<7)return y<2?3:5;
+  if(y<7)return y<2?4.4:6;
   if(y<17)return 7+9*Math.sqrt((y-7)/10);
   if(y<44)return 16+2*(y-17)/27;
   return 18+6*Math.min(1,(y-44)/11)**1.4;
@@ -23,7 +26,10 @@ function halfAt(y){
 const H=56,CX=24,CY=28,RIDGE=[18,44,52];
 // the splinters: each px belongs to the nearest of these, each a little lighter or darker than the next
 const SPLIT=[[14,13],[33,14],[12,33],[27,29],[38,36],[17,50],[36,52]],TONE=[.1,-.45,.45,.05,-.4,-.35,.35];
-const CRACKS=[[[13,15],[16,22],[12,28],[16,36],[13,45]],[[25,11],[23,20],[27,27],[24,35],[28,43],[26,51]],[[35,17],[33,24],[37,31],[34,39],[38,48]]];
+// each crack as it ran: the main one from the shoulder down, and where it forked (three even waves side by side read as sound, not as breaks: Gemini)
+const CRACKS=[[[[15,9],[12,16],[17,21],[14,26],[16,31],[10,38],[13,46]],[[17,21],[21,25]],[[10,38],[7,42]]],
+  [[[26,8],[23,15],[27,18],[24,27],[28,32],[25,37],[29,43],[27,52]],[[24,27],[20,33]],[[28,32],[32,34]]],
+  [[[36,19],[34,27],[38,32],[35,38],[39,44],[40,50]],[[35,38],[32,43]]]];
 /** What the bronze is at a place of the upright bell, kept for every half px: its shape and its make do not change with
  *  how it lies, only the light does. @returns null outside it, else [across, slope, tone, 0 bronze 2 verdigris] */
 const MADE=new Map();
@@ -33,18 +39,29 @@ function madeAt(u,v){
 function make(u,v){
   if(v<0||v>=H)return null;
   const h=halfAt(v),n=(u-CX)/h;if(Math.abs(n)>=1)return null;
-  if(v>1.5&&v<5.5&&Math.abs(u-CX)<2)return null;                     // the eye of the crown
-  let slope=v<7?0:(halfAt(Math.min(55,v+1))-halfAt(Math.max(7,v-1)))/2;
+  if(v>1.8&&v<5.6&&Math.abs(Math.abs(u-CX)-2.7)<1.35)return null;     // the two eyes of the crown
+  if(NOTCH.some(([a,w,d])=>v>H-d*(1-Math.abs(u-a)/w)))return null;   // what the fall broke out of its lip
+  let slope=v<7?0:(halfAt(Math.min(55,v+1))-halfAt(Math.max(7,v-1)))/2,tone=0;
   for(const k of RIDGE)slope+=v>=k-1&&v<k+1?1.3:v>=k+1&&v<k+3?-1.3:0;   // a ridge: one side of it to the light, one away
+  // what was cast on it goes round it: two lines under the shoulder, studs over the lip
+  const round=Math.asin(n)/Math.PI*22+.5,k=Math.floor(round);
+  if(v>=23&&v<24.6||v>=27.4&&v<29)tone+=.9;
+  if(v>=47.4&&v<50.6)tone+=((k%2)+2)%2?.9:-.7;
+  if(v>=53.5)tone-=1;
   const near=SPLIT.map(([a,b],i)=>[Math.hypot(u-a,(v-b)*.9),i]).sort((p,q)=>p[0]-q[0]);
   const spot=Math.sin(u*.3+v*.17+1)+Math.sin(u*.14-v*.26+2)+(v>19&&v<26||v>45&&v<51?.7:0)+n*.35;   // verdigris gathers under the ridges, on the side the light leaves (darker than the cry it throws: the design bot)
-  return [n,slope,TONE[near[0][1]],spot>1.7?2:0];
+  // the roots that hold the splinters together lie over them: up from the lip on the one side, across to the shoulder on the other
+  for(const [f,w] of HOLD){const e=v-f(u);if(Math.abs(e)<w&&v>9&&v<54)return [n,slope-e/w*1.1,0,3];}
+  return [n,slope,TONE[near[0][1]]*.7+tone,spot>2.05&&v>18?2:0];
 }
+const NOTCH=[[37,4.4,7]],HOLD=[[u=>50-(u-4)*.86+Math.sin(u*.3)*2.2,2]];
 /** Its colour there, the light coming from (lx, ly) of the bell's own frame; 0 outside it. */
 function bronze(u,v,lx,ly){
   if(v<0||v>=H||u<0||u>=CX*2)return 0;const m=madeAt(u,v);if(!m)return 0;
-  const [n,slope,tone,kind]=m,lit=(n*lx-slope*ly+Math.sqrt(1-n*n)*.66)/Math.sqrt(1+slope*slope),c=Math.max(0,Math.min(3,Math.round(-.35+3.5*Math.max(0,lit)+tone)));
-  return kind===2?VG[Math.min(2,c)]:BR[c];
+  const [n,slope,tone,kind]=m,lit=Math.max(0,(n*lx-slope*ly+Math.sqrt(1-n*n)*.66)/Math.sqrt(1+slope*slope));
+  if(kind===3)return HELD[Math.max(0,Math.min(3,Math.round(-.2+3.3*lit)))];
+  const c=Math.max(0,Math.min(5,Math.round(-.3+4.9*lit+tone)));
+  return kind===2?VG[Math.min(2,c>>1)]:CAST[c];
 }
 /** The body turned by `deg` about its middle, its mouth seen `mouth` px wide: runs of [x, y, length, colour, crack] two px
  *  high from the middle (crack: 1..3, 9 the last of the sound in the mouth), edge: the blocks at its rim, low: its lowest row. */
@@ -52,22 +69,25 @@ const TURNED=new Map(),STEP=7.5;
 function turned(deg,mouth=0){
   deg=((Math.round(deg/STEP)*STEP)%360+360)%360;const key=deg*10+mouth;
   let T=TURNED.get(key);if(T)return T;
-  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=28,N=R*2,px=new Int32Array(N*N),ck=new Uint8Array(N*N);   // (R and N in blocks)
+  const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=56,N=R*2,px=new Int32Array(N*N),ck=new Uint8Array(N*N);
   const lx=-.5*c-.56*s,ly=.5*s-.56*c;                                // the room's light, as the turned bell sees it
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-    const dx=((x-R)*2+1)/S,dy=((y-R)*2+1)/S,u=dx*c+dy*s+CX,v=-dx*s+dy*c+CY,i=y*N+x;
-    if(mouth){const e=((u-CX)/21)**2+((v-H+1)/mouth)**2;if(e<1){px[i]=0x0f0b0b;if(((u-CX)/10)**2+((v-H+1)/(mouth*.5))**2<1)ck[i]=9;continue;}}
+    const dx=(x-R+.5)/S,dy=(y-R+.5)/S,u=dx*c+dy*s+CX,v=-dx*s+dy*c+CY,i=y*N+x;
+    if(mouth){const e=((u-CX)/21)**2+((v-H+1)/mouth)**2;if(e<1){px[i]=e>.74?(-s*(v-H+1)+(u-CX)*c<0?CAST[4]:CAST[2]):0x0f0b0b;if(((u-CX)/10)**2+((v-H+1)/(mouth*.5))**2<1)ck[i]=9;continue;}}
     px[i]=bronze(u,v,lx,ly);
   }
-  // the cracks are drawn at this angle, not turned with the blocks: one block across everywhere, and whole
-  CRACKS.forEach((L,q)=>{for(let k=1;k<L.length;k++){
-    const P=[L[k-1],L[k]].map(([u,v])=>[((u-CX)*c-(v-CY)*s)*S/2+R,((u-CX)*s+(v-CY)*c)*S/2+R]),dx=P[1][0]-P[0][0],dy=P[1][1]-P[0][1],n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)));
-    for(let j=0;j<=n;j++){const i=Math.floor(P[0][1]+dy*j/n)*N+Math.floor(P[0][0]+dx*j/n);if(px[i]&&!ck[i])ck[i]=q+1;}
+  // its tones lie in patches of two px and more, as in all that is small in the garden, at any place (v5.14)
+  const raw=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(px[y*N+x])raw.push(x,y,1,px[y*N+x],ck[y*N+x]===9?1:0);
+  px.fill(0);ck.fill(0);{const g=coarse({w:N,h:N,runs:raw}).runs;for(let k=0;k<g.length;k+=5)for(let i=0;i<g[k+2];i++){const p=g[k+1]*N+g[k]+i;px[p]=g[k+3];if(g[k+4])ck[p]=9;}}
+  // the cracks are drawn at this angle, not turned with the rest: two px across everywhere, and whole
+  CRACKS.forEach((F,q)=>{for(const L of F)for(let k=1;k<L.length;k++){
+    const P=[L[k-1],L[k]].map(([u,v])=>[((u-CX)*c-(v-CY)*s)*S+R,((u-CX)*s+(v-CY)*c)*S+R]),dx=P[1][0]-P[0][0],dy=P[1][1]-P[0][1],n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)));
+    for(let j=0;j<=n;j++)for(const [a,b] of [[0,0],[1,0],[0,1],[1,1]]){const i=(Math.floor(P[0][1]+dy*j/n)+b)*N+Math.floor(P[0][0]+dx*j/n)+a;if(px[i]&&!ck[i])ck[i]=q+1;}
   }});
   const runs=[],edge=[],at=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&px[y*N+x]!==0;let low=0;
   for(let y=0;y<N;y++){
-    for(let x=0;x<N;){if(!at(x,y)){x++;continue;}let n=1;while(x+n<N&&px[y*N+x+n]===px[y*N+x]&&ck[y*N+x+n]===ck[y*N+x])n++;runs.push([(x-R)*2,(y-R)*2,n*2,px[y*N+x],ck[y*N+x]]);low=(y-R)*2+1;x+=n;}
-    for(let x=0;x<N;x++)if(at(x,y)&&!ck[y*N+x]&&(!at(x-1,y)||!at(x+1,y)))edge.push([(x-R)*2,(y-R)*2,at(x+1,y)?-1:1]);   // (-1 on its left, 1 on its right)
+    for(let x=0;x<N;){if(!at(x,y)){x++;continue;}let n=1;while(x+n<N&&px[y*N+x+n]===px[y*N+x]&&ck[y*N+x+n]===ck[y*N+x])n++;runs.push([x-R,y-R,n,px[y*N+x],ck[y*N+x]]);low=y-R;x+=n;}
+    for(let x=0;x<N;x++)if(at(x,y)&&!ck[y*N+x]&&(!at(x-1,y)||!at(x+1,y)))edge.push([at(x+1,y)?x-R:x-R-1,y-R,at(x+1,y)?-1:1]);   // (-1 on its left, 1 on its right)
   }
   T={runs,edge,low};TURNED.set(key,T);return T;
 }
@@ -78,7 +98,7 @@ const LIGHT={x:0,y:0,color:0xf7c078,radius:70,intensity:1,kind:'point',name:'tol
  *  glow: 0..1.5 how bright the rest are; cut: nothing is drawn under this line (what lies sunk in the ground). */
 function body(r,x,foot,deg,{dark=0,half=false,glow=1,cut=1e9,rim=0,mouth=0,front=0}={}){
   const b=r.batch.raw,T=turned(deg,mouth),X=RX(x),Y=RY(foot)-1-T.low;cut=cut<1e8?RY(cut):cut;   // (v5.2: px of the picture)
-  const block=(dx,dy,n,c)=>{const y=Y+dy;if(y<cut)b.rect(X+dx,y,n,Math.min(2,cut-y),c);};
+  const block=(dx,dy,n,c)=>{const y=Y+dy;if(y<cut)b.rect(X+dx,y,n,1,c);};
   b.style(styles.sprite);
   for(const [dx,dy,n,c,k] of T.runs)if(!k||k<=dark)block(dx,dy,n,k?SEAM:c);
   b.style(styles.spriteGlow);

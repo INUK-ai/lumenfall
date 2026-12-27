@@ -35,3 +35,26 @@ export function mould(parts){
 export const lathe=(cx,top,foot,r,tilt=0)=>{let R=0;for(let q=0;q<=1;q+=.02)R=Math.max(R,r(q));const m=Math.abs(tilt)*(foot-top);return {b:[cx-R-1-m,top,cx+R+1+m,foot],at(x,y){const q=(y-top)/(foot-top);if(q<0||q>1)return null;const c=cx-tilt*(foot-y),w=r(q),u=(x-c)/w;if(Math.abs(u)>=1||w<=0)return null;const s=(r(Math.min(1,q+.03))-r(Math.max(0,q-.03)))/(.06*(foot-top)),n=Math.hypot(1,s);return [u/n,-s/n,Math.sqrt(1-u*u)/n,u,q];}};};
 export const courses=(cw,ch,s=0)=>(nx,ny,nz,u,v,x,y)=>{const r=Math.floor((y+400)/ch),k=Math.floor((x+400+(r&1)*cw/2)/cw);return ((y+400)%ch<1.01||(x+400+(r&1)*cw/2)%cw<1.01)?-3:(hash(k,r,s)<.3?1:0);};
 export const moss=(s,lim=-.35)=>(nx,ny,nz,u,v,x,y)=>ny<lim+hash(Math.floor((x+99)/3),1,s)*.35?(hash(Math.floor(x/2),Math.floor(y/2),s)<.3?1:0):null;
+/** The grain of the garden: every tone lies in patches of two px by two and more, at any place. What is finer takes the tone beside it;
+ *  what sticks out by a single px is cut (three reviews saw a finer picture than the stone under it). */
+export function coarse({w,h,runs:R}){
+  // a rim of nothing round it, so that no neighbour has to be asked whether it is there
+  const W=w+4,N=W*(h+4);let G=new Float64Array(N).fill(-1),T=new Float64Array(N);
+  for(let k=0;k<R.length;k+=5){const p=(R[k+1]+2)*W+R[k]+2;G.fill(R[k+3]*2+R[k+4],p,p+R[k+2]);}
+  const firm=(p,v)=>{                                                  // one of the four patches of two by two it lies in is all of its tone
+    const l=G[p-1]===v,r=G[p+1]===v;if(!l&&!r)return false;
+    if(G[p-W]===v&&(l&&G[p-W-1]===v||r&&G[p-W+1]===v))return true;
+    return G[p+W]===v&&(l&&G[p+W-1]===v||r&&G[p+W+1]===v);};
+  const there=p=>{const l=G[p-1]>=0,r=G[p+1]>=0;return G[p-W]>=0&&(l&&G[p-W-1]>=0||r&&G[p-W+1]>=0)||G[p+W]>=0&&(l&&G[p+W-1]>=0||r&&G[p+W+1]>=0);};
+  const each=f=>{T.fill(-1);for(let y=2;y<h+2;y++)for(let p=y*W+2,e=p+w;p<e;p++)if(G[p]>=0)T[p]=f(p);[G,T]=[T,G];};
+  for(let n=0;n<2;n++)each(p=>there(p)?G[p]:-1);
+  const near=[-W-1,-W,-W+1,-1,1,W-1,W,W+1],side=[1,2,1,2,2,1,2,1],V=new Float64Array(8),C=new Int32Array(8);
+  for(let n=0;n<4;n++)each(p=>{
+    const c=G[p];if(firm(p,c))return c;let m=0;
+    for(let i=0;i<8;i++){const q=p+near[i],v=G[q];if(v<0)continue;const k=side[i]*(firm(q,v)?2:1);let j=0;while(j<m&&V[j]!==v)j++;if(j===m){V[m]=v;C[m++]=0;}C[j]+=k;}
+    let best=-1,most=0;for(let j=0;j<m;j++)if(C[j]>most||C[j]===most&&V[j]<best){most=C[j];best=V[j];}
+    return m?best:c;
+  });
+  const runs=[];for(let y=0;y<h;y++)for(let x=0;x<w;){const p=(y+2)*W+2+x,c=G[p];if(c<0){x++;continue;}let n=1;while(x+n<w&&G[p+n]===c)n++;runs.push(x,y,n,Math.floor(c/2),c%2);x+=n;}
+  return {w,h,runs};
+}
