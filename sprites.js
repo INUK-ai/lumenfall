@@ -116,10 +116,10 @@ export function stampMap(pb,map,ramps,x,footY,o={}){
 export function stampRuns(pb,m,x,footY,o={}){
   const z=o.z??.46,R=m.runs;
   for(let pass=0;pass<2;pass++){
-    pb.brush({z,occ:0,emis:pass?o.emis??120:0,nx:0,ny:0});
+    pb.brush({z,occ:o.occ??0,emis:pass?o.emis??120:0,nx:0,ny:0});
     for(let k=0;k<R.length;k+=5)if(R[k+4]===pass)for(let i=0;i<R[k+2];i++)pb.put(x+(o.flip?m.w-1-R[k]-i:R[k]+i),footY-m.h+R[k+1],R[k+3]);
   }
-  pb.brush({emis:0});
+  pb.brush({emis:0,occ:0});
 }
 /** Runs of equal px, built once: [dx, dy, length, colour, glows] per run, for a thing drawn every frame. */
 export function mapRuns(map,ramps){

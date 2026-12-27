@@ -68,6 +68,11 @@ const DRAW={
   },
   PEBBLES(r,s){return [bed(r,7),...[...Array(4).keys()].map(i=>{const w=r(1.8,4),x=-8+i*5+r(-1.5,1.5);return [ell(x,-w*.5,w,w*.72),STONE,.14,.62,{steps:3}];})];},
   SCONCE(r,s){return [[poly([-4,-15,4,-15,2.6,-4,0,0,-2.6,-4],[-.2,-.2,.9]),BRONZE,.12,.5],[ell(0,-12,2,2),VERDIGRIS,.3,.7],[limb([[0,-6],[0,-4],[0,-9]],1.2),BRONZE,.3,.6],[lathe(0,-19,-14,q=>5.4-q*3),BRONZE,.12,.66],[ell(0,-20.6,2.4,2.8),GOLD,.6,1,{glow:1,steps:2}],[ell(.2,-23,1.1,1.6),GOLD,.9,1,{glow:1}]];},
+  /** (v5.13) A lamp on its chain: the glass lies 8 to 23 px over its foot, 10 px wide, where art.js puts the flame and the light. */
+  LAMP(r,s){return [[cutBy(ell(0,-34,2.8,3),ell(0,-34,1.3,1.5)),BRONZE,.2,.72],[cap(0,-31,0,-28,1.5),BRONZE,.2,.6],
+    [{b:[-5,-23,5,-8],at:(x,y)=>Math.abs(x)<5&&y>-23&&y<-8?[0,0,1,x/5,(y+15.5)/7.5]:null},GOLD,.5,.5,{glow:1,flat:1,tex:(nx,ny,nz,u,v)=>{const q=Math.hypot(u,v*.8);return q<.45?3:q<.8?1.6:0;}}],
+    [[cap(-5.6,-23,-5.6,-7,1.1),cap(5.6,-23,5.6,-7,1.1)],BRONZE,.12,.7],[lathe(0,-30,-22,q=>q>.86?8.6:1.8+q*6.4),BRONZE,.06,.74,{steps:5,tex:(nx,ny,nz,u,q)=>q>.86?1:Math.abs(u)<.12||Math.abs(Math.abs(u)-.62)<.09?-1:0}],
+    [lathe(0,-9,-4,q=>7.6-q*4),BRONZE,.08,.78],[ell(0,-3.4,2.4,2.2),BRONZE,.2,.8],[ell(0,-1,1,1.2),BRONZE,.3,.6]];},
   FERN_A(r,s){return fern(r,s,7,r(17,21),1);},
   FERN_B(r,s){return fern(r,s,5,r(12,15),1);},
   TUFT(r,s){return [bed(r,6),...blades(r,11,r(10,14),9,1.25,MOSS,.12,.66)];},

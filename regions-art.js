@@ -89,15 +89,6 @@ const water={
       p.rect(gx+8,gy-54,24,3,BRONZE[4]);p.rect(gx+8,gy-57,3,9,BRONZE[4]);p.rect(gx+29,gy-57,3,9,BRONZE[4]);
     });
   },
-  /** The lip of a trough: a slab with slots, green bronze under it, and it drips. */
-  ledge(p,g,seed){
-    const r=rng(seed*29+1),{x,y,w}=g;
-    brushAt(p,.415);p.rect(x,y+2,w,4,STONE[8]);p.rect(x,y+6,w,2,VERDIGRIS[2]);
-    for(let i=8;i<w-10;i+=8){p.rect(x+i,y+2,4,4,STONE[3]);p.rect(x+i+4,y+2,2,4,STONE[10]);}
-    brushAt(p,.4155);p.rect(x+4,y+8,w-8,2,VERDIGRIS[0]);
-    for(const s of [x,x+w-10]){p.rect(s,y+2,10,8,VERDIGRIS[3]);p.rect(s+2,y+4,2,2,BRONZE[6]);p.rect(s+6,y+4,2,2,BRONZE[4]);p.rect(s+2,y+10,6,3,VERDIGRIS[1]);}
-    brushAt(p,.413);for(let i=14+Math.floor(r()*8);i<w-14;i+=12+2*Math.floor(r()*12)){const n=4+2*Math.floor(r()*7);p.rect(x+i,y+8,2,n,WATER[4]);p.rect(x+i,y+8+n,2,2,WATER[7]);}
-  },
   /** Narrow brick, and in it a gutter with a little water lying. */
   ground(p,g,seed,room){
     const r=rng(seed*17+3);
@@ -155,15 +146,6 @@ const bell={
       if(i%2)hungBell(p,x+104,66+Math.floor(r()*22),9,.645,BRONZE,3,TIMBER[3]);
     });
   },
-  /** A plank in two iron-bound ends, hung up by its chains. */
-  ledge(p,g,seed){
-    const r=rng(seed*29+1),{x,y,w}=g;
-    brushAt(p,.415);p.rect(x,y+2,w,6,TIMBER[4]);
-    for(let i=0,k=seed%2;i<w;k++){const n=Math.min(w-i,20+2*Math.floor(r()*10));p.rect(x+i,y+2,n,2,TIMBER[k%2?6:7]);p.rect(x+i,y+6,n,2,TIMBER[3]);if(i+n<w)p.rect(x+i+n-2,y+2,2,6,TIMBER[2]);if(r()<.6&&n>14)p.rect(x+i+6,y+4,6,2,TIMBER[k%2?5:3]);i+=n;}
-    brushAt(p,.4155);p.rect(x+6,y+8,w-12,2,TIMBER[1]);
-    for(const s of [x+4,x+w-12]){p.rect(s,y,8,10,BRONZE[4]);p.rect(s,y+2,2,8,BRONZE[6]);p.rect(s+6,y+2,2,8,BRONZE[2]);p.rect(s+2,y+4,2,2,BRONZE[8]);p.rect(s,y+10,8,2,BRONZE[1]);}
-    brushAt(p,.47);for(const s of [x+7,x+w-9])for(let q=y-6,k=0;q>-8;q-=6,k++){p.rect(s,q,2,6,k%2?BRONZE[3]:BRONZE[2]);if(k%2)p.rect(s-1,q+2,4,2,BRONZE[3]);}
-  },
   /** Sleepers under the stone, and rings of bronze let into it. */
   ground(p,g,seed){
     const r=rng(seed*17+3);
@@ -215,14 +197,6 @@ const earthen={
       for(let k=0;k<4;k++){const y=78+k*36+Math.floor(r()*14),s=k%2?1:-1,w=5+Math.floor(r()*3),cx=x+6+s*(8+k%2*3),cap=shapeOp(shapeEllipse(cx,y,w,5),shapeRect(cx-w-1,y,w*2+2,8),'sub');surface(p,cap,plain(MOSS,5,{emis:18}),.6425,formRound({of:'dome',box:[cx-w,y-5,w*2,10]}));brushAt(p,.6424);p.rect(cx-w+2,y,w*2-4,2,MOSS[3]);}
     });
     each(20,p.w,38,x=>{const n=14+Math.floor(r()*r()*60);root(p,[[x,-6],[x+(r()-.5)*10,n*.5],[x+(r()-.5)*14,n]],[3,1],.6445,seed+x,TIMBER,4+x%2);});   // hair of roots under the roof
-  },
-  /** A root that grew across: its top worn flat, its belly round. */
-  ledge(p,g,seed){
-    const r=rng(seed*29+1),{x,y,w}=g;brushAt(p,.415);
-    for(let i=0,d=4;i<w;i+=4){const n=Math.min(4,w-i),e=Math.min(i,w-i);d=Math.max(2,Math.min(8,d+2*(Math.floor(r()*3)-1)));const h=e<8?2:e<16?Math.min(4,d):d;
-      p.rect(x+i,y+2,n,2,TIMBER[7]);p.rect(x+i,y+4,n,2,TIMBER[r()<.3?4:5]);if(h>2)p.rect(x+i,y+6,n,2,TIMBER[3]);if(h>4)p.rect(x+i,y+8,n,h-4,TIMBER[2]);}
-    brushAt(p,.413);for(let i=10+Math.floor(r()*12);i<w-10;i+=18+2*Math.floor(r()*14)){const n=6+2*Math.floor(r()*7);let q=x+i;for(let j=0;j<n;j+=2){p.rect(q,y+8+j,2,2,TIMBER[j<n/2?4:3]);if(r()<.4)q+=r()<.5?-2:2;}}
-    if(w>50){const q=x+16+2*Math.floor(r()*(w-40)/2);brushAt(p,.4125,70);p.rect(q,y+8,8,2,MOSS[7]);p.rect(q+2,y+10,4,2,MOSS[5]);}
   },
   /** Earth, stones in it, and roots through it. */
   ground(p,g,seed){
@@ -281,12 +255,6 @@ const book={
     },.16);
     vines(p,rng(seed*5+4),.6405,seed+50,keepOut,{step:170,reach:34,leaf:[6,3],body:3});
   },
-  ledge(p,g,seed){                                                     // a board of the stacks on two brackets
-    const r=rng(seed*29+1),{x,y,w}=g;brushAt(p,.415);
-    p.rect(x,y+2,w,2,TIMBER[7]);p.rect(x,y+4,w,2,TIMBER[5]);p.rect(x,y+6,w,2,TIMBER[3]);for(let i=14+Math.floor(r()*12);i<w-8;i+=22+2*Math.floor(r()*12))p.rect(x+i,y+2,2,6,TIMBER[2]);
-    brushAt(p,.4155);p.rect(x+4,y+8,w-8,2,TIMBER[1]);for(const [n,k,c] of [[12,8,5],[8,10,4],[4,12,3]]){p.rect(x+2,y+k,n,2,TIMBER[c]);p.rect(x+w-n-2,y+k,n,2,TIMBER[c-1]);}
-    brushAt(p,.414);p.rect(x+w/2-7,y+8,14,2,BRONZE[4]);p.rect(x+w/2-7,y+8,2,2,BRONZE[7]);
-  },
 };
 
 // ---- the greenhouse: the high rooms have had all of this since v4.0; the house under them is of the same iron now -------------
@@ -305,12 +273,6 @@ const glass={
       for(let k=0;k<3;k++){const q=tx-18+k*17,pot=shapePoly([q-6,FL-36,q+6,FL-36,q+4,FL-26,q-4,FL-26]);foliage(p,q,FL-54+k%2*4,24,18,.6415,seed+q,5+k%2);surface(p,pot,plain(RAMPS.RUST,2),.6435,formBevel(pot,{width:1}));}
     });
     vines(p,r,.6405,seed+50,keepOut,{step:120,reach:40,leaf:[6,3],body:5});
-  },
-  ledge(p,g,seed,C){                                                   // a frame of iron with the panes still in it
-    const {x,y,w}=g,n=Math.max(2,Math.round((w-8)/18));brushAt(p,.415);p.rect(x,y+2,w,8,HAZE[2]);
-    for(let i=0;i<n;i++){const a=x+4+2*Math.round(i*(w-8)/n/2),b=x+4+2*Math.round((i+1)*(w-8)/n/2)-2;brushAt(p,.4148,14);p.rect(a,y+4,b-a,4,RAMPS.FROST[(seed+i)%3===0?3:2]);p.rect(a,y+4,Math.min(4,b-a),2,RAMPS.FROST[5]);}
-    brushAt(p,.4145);p.rect(x,y+2,w,2,VERDIGRIS[2]);p.rect(x,y+8,w,2,VERDIGRIS[0]);for(const q of [x,x+w-4]){p.rect(q,y+2,4,8,VERDIGRIS[3]);p.rect(q,y+10,4,3,VERDIGRIS[1]);}
-    mossCap(p,x+4,y,w-8,seed+9,.407,2,C);
   },
   ground(p,g,seed){                                                    // pale tiles over a sill of iron
     const r=rng(seed*17+3);
