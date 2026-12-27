@@ -141,7 +141,9 @@ for(const r of Object.values(DEEP)){r.path=true;r.deep=true;r.lamps=[];r.gloom=0
 export const HIGH={
   glassroof:{name:'유리 속지붕',english:'THE SHATTERED EAVES',width:960,seed:223,theme:'glassroof',map:[2,-1],spawn:[395,254],
     // (the leaf lies on the west side, whole in the picture of one who comes up; the wall in the east is 168 px, and nothing but the wind goes over it)
-    platforms:[floor(0,440),floor(520,440),ledge(136,232,88),mass(776,104,24,168),ledge(704,104,72)],
+    platforms:[floor(0,440),floor(520,440),ledge(136,232,88),mass(776,104,24,168),ledge(704,104,72),mass(208,0,96,48),mass(208,48,16,64),mass(208,112,96,16)],
+    // (v5.10, docs/decisions/0053) a cell under the eaves: its grille and the grate under it are held by one pinwheel. The places are the map bot's
+    works:{vanes:[[424,216,3.4]],vents:[{wind:[312,352,72,272],by:[0]}],shutters:[{x:288,y:48,w:16,h:64,by:[0],back:-1}]},
     doors:[west('seedloft','별씨 다락'),east('mistspan','안개 구름다리'),down([440,520],'canopy','유리 온실',[400,272])],
     winds:[[624,672,80,272],[856,904,80,272]],
     checkpoint:[568,272],upgrade:{id:'glide',x:180,y:232,name:'잎새 활공',label:'ABILITY DISCOVERED',text:'공중에서 {jump} 누르고 있기'},gems:[],enemies:[],
@@ -149,7 +151,10 @@ export const HIGH={
   mistspan:{name:'안개 구름다리',english:'THE HIGH MISTBRIDGE',width:1760,seed:227,theme:'mistspan',map:[3,-1],spawn:[27,254],
     // three gaps, one thing each (the design bot): the first is where the leaf is tried (a long chain of dash and wings also makes it: the map bot; left as a shortcut); over the second the bellowbloom's breath and a
     // step help, and are not needed; behind the third stands a wall of 120 px, and only the wind goes over it (steps on its far side)
-    platforms:[floor(0,216),floor(536,344),floor(1240,136),mass(1592,152,24,120),floor(1592,168),ledge(976,192,72),ledge(1616,208,56)],
+    platforms:[floor(0,216),floor(536,344),floor(1240,136),mass(1592,152,24,120),floor(1592,168),ledge(976,192,72),ledge(1616,208,56),mass(680,0,96,48),mass(760,48,16,64),mass(680,112,96,16)],
+    // (v5.10) its pinwheel turns in a barred niche of the wall: no hand and no step gets at it, only the bellowbloom's breath, which goes to where
+    // the keeper is. Niche and grate lie on either side of the flower: whoever only crosses, from the west, opens nothing (the design bot, Gemini)
+    works:{vanes:[[856,236,4.6,'breath']],vents:[{wind:[628,664,72,272],by:[0]}],shutters:[{x:680,y:48,w:16,h:64,by:[0],back:1}],niches:[[838,218,36,36]]},
     doors:[west('glassroof','유리 속지붕'),east('windnest','바람 둥지')],
     winds:[[352,400,112,300],[1096,1144,120,300],[1468,1516,88,300]],
     checkpoint:[1308,272],gems:[],enemies:[{x:800,y:272,min:800,max:800,kind:'bellow'},{x:1020,y:92,min:980,max:1060,fly:true,kind:'dart'},{x:1540,y:84,min:1524,max:1556,fly:true,kind:'dart'}],
@@ -162,10 +167,12 @@ export const HIGH={
     // the five in an arch round the seal, all of them in one picture (Gemini); each act crosses it. The
     // last is the tightest: up from the lowest to the highest, into a wind that does not reach the ground (the design bot)
     windchimes:[[384,160],[624,112],[472,112],[736,160],[560,72]],columns:[[360,408,182,272],[600,648,134,272],[448,496,134,272],[712,760,182,272],[536,584,94,248]],arena:[320,800],
-    checkpoint:[232,272],seal:{id:'leaf',x:560,y:272,name:'잎의 인장',text:'바람이 잦아들고, 잎의 인장이 깨어납니다. 가까이에서 창 하나가 열리는 소리가 났어요.'},shortcut:[640,272,'atrium','leaf'],gems:[],enemies:[],
+    checkpoint:[232,272],seal:{id:'leaf',x:560,y:272,name:'잎의 인장',text:'바람이 잦아들고, 잎의 인장이 깨어납니다. 가까이에서 창 하나가 열리는 소리가 났어요.'},encore:{at:[560,44],own:'windnest:encore'},shortcut:[640,272,'atrium','leaf'],gems:[],enemies:[],
     lore:[{x:140,y:272,text:'발이 땅에 닿기 전에 다섯 풍경이 모두 울면, 바람은 쥐고 있던 것을 내려놓았대요.'}]},
   seedloft:{name:'별씨 다락',english:'THE STARSEED LOFT',width:800,seed:233,theme:'seedloft',map:[1,-1],spawn:[763,254],
-    platforms:[floor(0,160),floor(576,224),ledge(40,144,96),ledge(352,200,64)],
+    platforms:[floor(0,160),floor(576,224),ledge(40,144,96),ledge(352,200,64),ledge(488,192,88)],
+    // (v5.10) a bell of glass that no blade opens: only what throws itself at whoever stood before it (there is no standing behind it: the glass would take the blow for them)
+    works:{jar:{x:550,y:168,w:24,h:24,own:'seedloft:jar'}},
     doors:[east('glassroof','유리 속지붕'),up([48,128],72,'snow','첫눈의 마당',[88,144],{requires:'double',dawn:true})],
     winds:[[440,484,136,300],[272,316,64,300]],
     checkpoint:[688,272],upgrade:{id:'seedheart',needs:'glide',asleep:['잠든 별씨 살펴보기','NOT YET AWAKE','별씨는 아직 잠들어 있어요','바람에 몸을 맡겨 본 적 없는 손에는 깨어나지 않아요.'],x:88,y:144,name:'별씨의 온기',label:'A HEART STILL WARM',text:'말려 둔 별씨 하나가 아직 따뜻해요.'},gems:[],
@@ -211,7 +218,9 @@ export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
 export const FALLEN={'archive:2':['cellar',[246,238]],'archive:3':['cellar',[600,97]],'aqueduct:0':['culvert',[424,217]],'belfry:0':['bellroot',[72,232]],'belfry:1':['bellroot',[704,236]]};
 /** (v5.8, docs/decisions/0051) And by day three of them lie behind what their rooms ask. Their names stay, and with them every
  *  record there is; at night they are where they always were at night. */
-export const KEPT={'garden:1':['garden',[904,184]],'canopy:0':['culvert',[1356,290]],'belfry:1':['bellroot',[40,130]]};
+export const KEPT={'garden:1':['garden',[904,184]],'canopy:0':['culvert',[1356,290]],'belfry:1':['bellroot',[40,130]],
+  // (v5.10, docs/decisions/0053) and four over the greenhouse
+  'canopy:6':['glassroof',[256,96]],'belfry:5':['mistspan',[728,96]],'archive:5':['seedloft',[562,182]],'canopy:4':['windnest',[560,44]]};
 /** The shards that lie in a room at this hour: [{id, at: [x, y]}]. */
 export function gemsIn(save,id){
   const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at})),moved=save.mode==='night'?FALLEN:KEPT;
@@ -440,7 +449,7 @@ export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].
 /** Everything the first journey can carry. */
 export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own].filter(Boolean)])]);
+export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own].filter(Boolean)])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
@@ -542,7 +551,7 @@ export function sanitizeSave(raw,hour){
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='canopy:0'?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
+  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
   if(!day&&!works.includes('archive:0'))works.push('archive:0');      // (v5.0: nobody has the wind's step without having been through that gate)
   if(!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them

@@ -27,6 +27,7 @@ uniform vec3 u_ptT,u_ptV;
 uniform vec4 u_ptOpt,u_ptQ;
 uniform vec2 u_ptN;
 uniform float u_giRange;
+uniform vec4 u_back;
 out vec4 o;
 float visibility(vec2 p,vec2 lamp,bool solid){
   vec2 d=lamp-p;float dist=length(d);int steps=int(clamp(ceil(dist/6.0),1.0,24.0));
@@ -102,6 +103,7 @@ void main(){
   float fog=0.0;if(behind){float d=clamp((z-u_fog.y)/max(.001,1.0-u_fog.y),0.0,1.0);fog=1.0-exp(-2.0*u_fog.x*d*d);}
   vec3 mist=mix(u_fogNear,u_fogFar,clamp((z-u_fog.y)/max(.001,1.0-u_fog.y),0.0,1.0));
   vec3 result=mix(lit,mist,fog)+(behind?air:vec3(0.0));
+  if(behind){float b=floor(a.a*255.0+.5),lay=step(127.5,b)*(b-128.0)/127.0,sh=(1.0-step(127.5,b))*b/127.0;result=result*(1.0-u_back.w*sh)+(albedo*.4+mix(.02,.06,smoothstep(.65,.9,z)))*u_back.rgb*u_sunColorF*max(0.0,lay);}
   o=vec4(u_mode==1?vec3(fog):u_mode==2?light:u_mode==3?air:result,0.0);
 }
 `;

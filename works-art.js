@@ -82,6 +82,40 @@ export function drawShutter(r,s,vanes,t,dry=false){
     if(!s.free&&(u>0&&(u>.5||Math.floor(u/.1)%2===0)||s.latched>0)){b.style(styles.spriteGlow);b.rect(X,Y,4,4,CHIME[1]);b.rect(X+1,Y+1,2,2,CHIME[2]);r.fx.style(ADD);r.fx.rect(X-2,Y-2,8,8,CHIME[1],.24);r.fx.rect(X-1,Y-4,6,12,CHIME[0],.16);}
   }
 }
+/** (v5.10) A niche in the wall with bars before it: the wind goes in, and nobody's hand. Its back first, the bars over the wheel. */
+function drawNiche(r,[x,y,w,h],bars){
+  const b=r.batch;b.style(styles.niche);
+  if(!bars){b.rect(x,y,w,h,0x0b161a);b.rect(x+2,y+2,w-4,4,0x101c22);b.rect(x-2,y-4,w+4,4,BRONZE[2]);b.rect(x-2,y-4,w+4,2,BRONZE[3]);b.rect(x-2,y,2,h,BRONZE[2]);b.rect(x+w,y,2,h,BRONZE[0]);b.rect(x-4,y+h,w+8,2,BRONZE[3]);b.rect(x-4,y+h+2,w+8,2,BRONZE[0]);return;}
+  b.style(styles.nicheBars);for(let X=x+5;X<x+w-2;X+=8)b.rect(X,y,2,h,PATINA[1]);b.rect(x,y+h/2-1,w,2,PATINA[0]);
+}
+/** (v5.10) The bell of old greenhouse glass over a shard: one sees into it. Struck, its upper half is gone, and its foot stays. */
+const GLASS=[0x3a5a62,0x5b8ea0,0xbcd6d4,0xe6fff0];
+function drawJar(r,j,t){
+  const b=r.batch,fx=r.fx,{y,w,h}=j,x=j.x+(!j.broken&&j.age<.4?Math.round(Math.sin(j.age*60)*2*(1-j.age/.4)):0);   // (struck too weakly it trembles)
+  b.style(styles.slab);b.rect(x-2,y+h-2,w+4,2,BRONZE[2]);b.rect(x-2,y+h-4,w+4,2,BRONZE[1]);
+  if(j.broken){                                                       // a jagged rim
+    [6,4,8,2,4,6].forEach((q,k)=>{if(k===0||k===5||q<5)b.rect(x+k*4,y+h-4-q,k===0||k===5?2:4,q,GLASS[k<3?1:0]);b.rect(x+k*4,y+h-4-q,2,2,GLASS[2]);});
+    return;
+  }
+  b.rect(x,y+6,2,h-10,GLASS[1]);b.rect(x+w-2,y+6,2,h-10,GLASS[1]);b.rect(x+2,y+2,2,4,GLASS[2]);b.rect(x+w-4,y+2,2,4,GLASS[1]);
+  b.rect(x+4,y,w-8,2,GLASS[1]);b.rect(x+4,y,6,2,GLASS[2]);b.rect(x+w/2-2,y-4,4,4,BRONZE[2]);b.rect(x+w/2-2,y-4,4,2,BRONZE[3]);
+  fx.style({blend:'alpha',lit:false,z:.27});fx.rect(x+2,y+6,w-4,h-10,GLASS[2],.14);fx.rect(x+4,y+2,w-8,4,GLASS[2],.14);
+  fx.style(ADD);for(const [X,Y] of [[4,6],[6,4],[8,2]])fx.rect(x+X,y+Y,2,2,GLASS[3],.45);fx.rect(x+4,y+8,2,6,GLASS[3],.4);const q=(t*.22)%1;if(q<.12)fx.rect(x+4+Math.round(q*110),y+4,2,h-10,GLASS[3],.3);
+}
+/** (v5.10) A grate set in the ground over a shaft, of the stuff the shutters are of. Shut, its slats lie flat; while its pinwheels
+ *  turn they stand on edge, and one sees the dark they were over and the pale air coming up. A stud at its rim for each. */
+function drawVent(r,v,vanes,t){
+  const b=r.batch,[x0,x1,,foot]=v.wind,y=Math.min(272,foot),w=x1-x0,open=v.open>=.5;
+  b.style(styles.slab);
+  b.rect(x0-4,y-2,w+8,2,BRONZE[3]);b.rect(x0-4,y,w+8,8,BRONZE[1]);b.rect(x0-4,y+8,w+8,2,BRONZE[0]);b.rect(x0-4,y-2,2,10,BRONZE[2]);
+  b.rect(x0,y,w,8,open?0x0b161a:PATINA[0]);
+  for(let x=x0;x<x1-1;x+=6){
+    if(open){b.rect(x+2,y,2,8,PATINA[1]);b.rect(x+2,y,2,2,PATINA[2]);}
+    else{b.rect(x,y,5,4,PATINA[2]);b.rect(x,y,5,2,PATINA[3]);b.rect(x,y+4,5,2,PATINA[1]);}
+  }
+  v.by.forEach((i,k)=>{const V=vanes[i],X=x0-4+4+k*6,on=V.left>0&&(V.left>.8||Math.floor(V.left/.13)%2===0);b.style(on?styles.spriteGlow:styles.slab);b.rect(X-2,y+2,4,4,on?DEW:PATINA[1]);b.rect(X-1,y+3,2,2,on?PALE:PATINA[0]);});
+  if(!open){const q=(t*.35)%1;r.fx.style(ADD);r.fx.rect(x0+4+(Math.floor(t*.35)*11)%Math.max(1,w-8),Math.round(y-4-q*10),2,2,DEW,.3*(1-q));}   // (a breath gets through: there is air under it)
+}
 /** A wheel for water. Its hub breathes dew while the wind can still reach it; under water it is out. */
 export function drawMill(r,v,A,t){
   const b=r.batch,under=A&&A.s<v.y-4,q=.5+.5*Math.sin(t*Math.PI*2/3.2),post=v.kind==='fill'?22:v.kind==='drain'?20:20;
@@ -374,11 +408,15 @@ export function drawWorks(r,W,t){
   // over drowned thorns the stream is thick: nothing in it is to be feared any more
   if(W.water&&W.water.drift){r.fx.style(BED);r.fx.rect(W.water.x0,Math.round(W.water.s)+2,W.water.x1-W.water.x0,60,0x12363c,.78);}
   if(W.plates.length){drawStems(r,W,t);W.stones.forEach((s,i)=>drawStone(r,s,i,t,W.stays));for(const P of W.plates)if(P.warm<0)drawPlate(r,P);}
+  for(const v of W.vents){drawVent(r,v,W.vanes,t);for(const i of v.by)drawThread(r,W.vanes[i],{x:(v.wind[0]+v.wind[1])/2-8,w:16,y:Math.min(272,v.wind[3])});}
   for(const s of W.shutters){drawShutter(r,s,W.vanes,t,isDry(W,s));for(const i of s.free||isDry(W,s)?[]:s.by||[])drawThread(r,W.vanes[i],s);}
+  for(const n of W.niches)drawNiche(r,n,false);
   for(let i=0;i<W.vanes.length;i++)drawVane(r,W.vanes[i],t,i,W.vanes[i].y>240?272:0);
+  for(const n of W.niches)drawNiche(r,n,true);
   for(const v of W.wheels)drawMill(r,v,W.water,t);
   if(W.buds.length)drawBuds(r,W,t);
   if(W.raft)drawRaft(r,W.raft,W.water,t,Math.abs(W.raft.v)>90?1:0);
+  if(W.jar)drawJar(r,W.jar,t);
   if(W.flower)drawBloom(r,W.flower,t);
 }
 export { shut };
