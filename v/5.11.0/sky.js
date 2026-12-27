@@ -44,6 +44,18 @@ export function strikeChime(T,i,grounded){
   if(T.act>=TRIAL.acts.length){T.done=true;return 'done';}
   return 'act';
 }
+/** (v5.10, docs/decisions/0053) Once the seal is won the nest is still. A chime struck out of the air then calls up the wind
+ *  under itself, higher than the trial's, for `hold` s: which comes after which is the keeper's to find. `tops`: by height,
+ *  the two low ones, the two in the middle, the highest. Coming down ends it, and nothing else. */
+export const ENCORE={hold:3,tops:[96,64,64,96,48]};
+export const createEncore=columns=>({columns:columns.map((c,i)=>[c[0],c[1],ENCORE.tops[i],c[3]]),left:columns.map(()=>0),winds:[]});
+const blowing=E=>{E.winds=E.columns.filter((_,i)=>E.left[i]>0);};
+export function strikeEncore(E,i,grounded){if(grounded)return false;E.left[i]=ENCORE.hold;blowing(E);return true;}
+export function stepEncore(E,dt,grounded){
+  if(!E.winds.length)return;
+  for(let i=0;i<E.left.length;i++)E.left[i]=grounded?0:Math.max(0,E.left[i]-dt);
+  if(E.left.filter(v=>v>0).length!==E.winds.length)blowing(E);
+}
 /** One tick. @returns 'drop' when the keeper came down in the middle of an act: it begins again, and nothing is lost */
 export function stepTrial(T,dt,grounded){
   T.oldFor=Math.max(0,T.oldFor-dt);

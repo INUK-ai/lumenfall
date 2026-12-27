@@ -36,6 +36,9 @@ export const LONE_REACH=24;
 /** How a body floats: the current it feels is the water's, whole. */
 export const SWIM={SWIM:1,SWIM_DEPTH:9,SWIM_RUN_MAX:78,SWIM_JUMP:240,SWIM_RISE:90,SWIM_SINK:70,SWIM_ACCEL:1700};
 
+const NO_AIR=[];
+/** How far a grate has to stand open before the wind comes through, and how long it takes to turn its slats. */
+export const VENT={up:.18,down:.35,blows:.5};
 const hits=(ax,ay,aw,ah,bx,by,bw,bh)=>ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;
 /** Did a body 10 px wide, 18 high, that went from px to x at y, pass through sails round (cx, cy)? */
 export function swept(px,x,y,cx,cy,r){
@@ -47,10 +50,12 @@ export function createWorks(id,room,save){
   const w=room.works;if(!w)return null;
   const done=save.works||[],flow=done.includes('flow');
   const W={id,flow,t:0,drains:0,events:[],
-    vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],gust:v[3]==='gust',left:0,turn:0,dir:1,nudge:0})),
+    niches:w.niches||[],vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],gust:v[3]==='gust',breath:v[3]==='breath',left:0,turn:0,dir:1,nudge:0})),
     plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,warm:p.warm??-1,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
     stones:(w.stones||[]).map(s=>({x:s[0],top:s[1],by:s[2]||0,left:0,open:0,y:FOOT})),stand:w.stand||1.6,stays:!!w.stays&&done.includes(w.stays),staysBy:w.stays||null,
     shutters:(w.shutters||[]).map((s,i)=>({...s,studs:(s.rung||[]).map(()=>0),latched:0,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow),side:0})),
+    // (v5.10) a grate over a shaft: while its pinwheels turn it stands open, and a column of wind [x0, x1, top, bottom] rises out of it
+    jar:w.jar?{...w.jar,broken:done.includes(w.jar.own),age:9}:null,vents:(w.vents||[]).map(v=>({wind:v.wind,by:v.by,open:0,age:9})),air:NO_AIR,
     wheels:(w.wheels||[]).map(v=>({x:v[0],y:v[1],kind:v[2],left:0,turn:0,dir:1,nudge:0})),
     blocks:room.platforms.filter(p=>!p.oneWay),water:null,raft:null,flower:w.flower?{...w.flower,on:done.includes(w.flower.own),open:done.includes(w.flower.own)?1:0,age:9}:null,
     buds:(w.buds||[]).map(b=>({x:b[0],y:b[1],vine:b[2]??-1,on:false,open:0,shy:0,lean:0,ready:false,dir:1,age:9})),beat:-1,still:true,sap:null,period:w.tremor?.period||TREMOR.period,eased:w.tremor?.eased||TREMOR.eased,shuts:0,fullBy:w.full||null,steady:!!w.steady};
@@ -93,14 +98,20 @@ export function stepWorks(W,dt,k){
   for(let i=0;i<W.vanes.length;i++){
     const v=W.vanes[i],was=v.left;nudged(v,dt);
     // (v5.9) one hangs too high for any hand: the land's own wind turns it, for as long as it blows
-    if(v.gust){if(k.gust){if(v.left<=0)E.push({type:'vane',i,first:true});v.dir=k.gust;v.left=v.hold;}else v.left=Math.max(0,v.left-dt);}
-    else if(dashing&&swept(k.px,k.x,k.y,v.x,v.y,VANE_R)){if(v.left<v.hold-.25){E.push({type:'vane',i,first:v.left<=0});if(v.left<=0&&W.shutters.some(s=>isDry(W,s)&&s.by.includes(i)))E.push({type:'dry',i});v.dir=k.dir;}v.left=v.hold;}
+    const blown=v.gust?k.gust:v.breath&&k.breath?Math.sign(k.breath(v.x,v.y)):0;
+    if(v.gust||blown){if(blown){if(v.left<=0)E.push({type:'vane',i,first:true,blown:true});v.dir=blown;v.left=v.hold;}else v.left=Math.max(0,v.left-dt);}
+    else if(dashing&&!v.breath&&swept(k.px,k.x,k.y,v.x,v.y,VANE_R)){if(v.left<v.hold-.25){E.push({type:'vane',i,first:v.left<=0});if(v.left<=0&&W.shutters.some(s=>isDry(W,s)&&s.by.includes(i)))E.push({type:'dry',i});v.dir=k.dir;}v.left=v.hold;}
     else v.left=Math.max(0,v.left-dt);
     // it slows as it runs out: a turn and a half a second at first, a third at the end
     v.turn+=v.dir*dt*(v.left>0?3+9*Math.min(1,v.left/v.hold):0);
     if(was>0&&v.left<=0)E.push({type:'vane-stop',i});
     else if(v.left>0&&v.left<1.2&&Math.floor(v.left/.2)!==Math.floor(was/.2))E.push({type:'vane-tick',i,k:v.left/1.2});
   }
+  if(W.vents.length){let turned=false;for(let i=0;i<W.vents.length;i++){
+    const v=W.vents[i],was=v.open,want=v.by.every(j=>W.vanes[j].left>0);v.age+=dt;
+    v.open=want?Math.min(1,was+dt/VENT.up):Math.max(0,was-dt/VENT.down);
+    if((was>=VENT.blows)!==(v.open>=VENT.blows)){turned=true;v.age=0;E.push({type:v.open>=VENT.blows?'vent-open':'vent-shut',i});}
+  }if(turned)W.air=W.vents.filter(v=>v.open>=VENT.blows).map(v=>v.wind);}
   for(const s of W.shutters){
     const mid=k.x+5,cx=s.x+s.w/2,in_=mid>s.x-9&&mid<s.x+s.w+9&&k.y+18>s.y&&k.y<s.y+s.h,side=Math.sign(mid-cx)||1,at=k.y+18>s.y-2&&k.y<s.y+s.h;
     if(!s.free&&s.flow&&W.flow){s.free=true;E.push({type:'free',id:s.id});}
@@ -117,6 +128,7 @@ export function stepWorks(W,dt,k){
     if(want&&was<=0)E.push({type:'open',id:s.id});else if(!want&&was>0&&s.open<=0)E.push({type:'close',id:s.id,wind:s.byWind});
   }
   if(W.plates.length)stepRings(W,dt,k,w=>E.push(w));
+  if(W.jar)W.jar.age+=dt;
   if(W.flower){const f=W.flower;f.age+=dt;if(f.on)f.open=Math.min(1,f.open+dt/BLOOM.open);}
   if(W.buds.length)stepBuds(W,dt,k,w=>E.push(w));
   const A=W.water;
@@ -174,6 +186,9 @@ function stepBuds(W,dt,k,say){
 /** How near a moth has to come to the shut flower (to either side, and over the ground) to leave the keeper's fire for it. */
 export const BLOOM={reach:34,high:64,open:.9};
 /** Does a moth at (x, y) go over to the flower now? */
+/** (v5.10) The bell of glass: does it stand whole at (x, y)? Struck by a glasswing it is broken for good: true, once. */
+export const inJar=(W,x,y)=>!!W&&!!W.jar&&!W.jar.broken&&x>=W.jar.x&&x<=W.jar.x+W.jar.w&&y>=W.jar.y&&y<=W.jar.y+W.jar.h;
+export function breakJar(W){const j=W.jar;if(j.broken)return false;j.broken=true;j.age=0;return true;}
 export const drawnTo=(W,x,y)=>!!W&&!!W.flower&&!W.flower.on&&Math.abs(x-W.flower.x)<=BLOOM.reach&&y<=W.flower.y&&y>=W.flower.y-BLOOM.high;
 /** It has settled there: the flower opens, for good. */
 export function bloom(W){const f=W.flower;if(f.on)return false;f.on=true;f.age=0;return true;}
@@ -253,7 +268,7 @@ function stepRaft(W,dt,k,dashing){
   R.dx=R.x-x0;R.dy=R.y-y0;
 }
 /** A shard that lies lower than the floor is among thorns: it is come by in the water only (the map bot, Gemini: a dash low over them had it). */
-export const inReach=(W,g)=>g[1]<=FOOT||flooded(W,g[0]);
+export const inReach=(W,g)=>(g[1]<=FOOT||flooded(W,g[0]))&&!inJar(W,g[0],g[1]);
 /** Is a bed of thorns under water at x? (v5.8: only where the water of the room is) */
 export const flooded=(W,x)=>!!(W&&W.water&&x>=W.water.x0&&x<=W.water.x1&&W.water.s<=280);
 /** What the current does to one who swims in it (px/s). */
@@ -270,7 +285,7 @@ export const riding=(W,hero)=>!!(W&&W.raft&&W.raft.solid&&hero.grounded&&hero.bo
 /** One tick of the works before the keeper moves. `start`: the wind's step began now. @returns W.events */
 export function runWorks(W,world,hero,dt,{dash,start,flap=false,wings=false}){
   const b=hero.body,on=riding(W,hero);
-  stepWorks(W,dt,{gust:W.gust||0,x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
+  stepWorks(W,dt,{gust:W.gust||0,breath:W.breath,x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
   W.px=b.x;
   for(const s of W.shutters){
     const want=shut(s);

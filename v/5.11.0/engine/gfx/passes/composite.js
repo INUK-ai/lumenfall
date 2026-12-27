@@ -415,6 +415,8 @@ export function createCompositePass(gl, caps, size) {
       gl.uniform3fv(L.u_ambNearF, E.farAmbNear);
       gl.uniform3fv(L.u_ambFarF, E.farAmbFar);
       gl.uniform3fv(L.u_sunColorF, E.farSun);
+      // (LUMENFALL) the light baked behind the play plane: its colour over the key's, and how dark its shade is
+      { const b = E.ctx && E.ctx.env && E.ctx.env.back; if (b) gl.uniform4f(L.u_back, b[0], b[1], b[2], b[3]); else gl.uniform4f(L.u_back, 0, 0, 0, 0); }
       gl.uniform4fv(L.u_sun, E.sun);
       // the GI normal term uses the pass's direction texture when there is one, else the fluence gradient
       gi4[0] = E.gi[0]; gi4[1] = E.gi[1]; gi4[2] = E.gi[2]; gi4[3] = t.giDir ? E.gi[3] : 0;
