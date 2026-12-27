@@ -1,7 +1,7 @@
 // LUMENFALL records page (v3.5, docs/decisions/0017): this browser's journeys, read from the log the game keeps
 // (records-log.js), and what would be sent when the player agrees. Nothing on this page leaves the device.
 import { sanitizeLog, buildPayload, consentPatch, consentState, createLog } from './records-log.js';
-import { GARDEN, FAR, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
+import { WORLD, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
 import { CHOICE } from './story.js';
 import { VERSION } from './version.js';
 
@@ -12,7 +12,7 @@ const SENDING = false;                                   // (v3.5.2 opens sendin
 const $ = id => document.getElementById(id);
 const JOURNEY = { day: '고향 뜰', night: '깊은 밤', far: '먼 정원' };
 const ENDS = { won: '이김', fall: '쓰러짐', out: '등불이 꺼짐', left: '그만둠' };
-const roomName = id => (GARDEN[id] || FAR[id])?.name || id;
+const roomName = id => WORLD[id]?.name || id;
 const clock = s => {
   s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
@@ -49,7 +49,7 @@ function milestones(run, met) {
   }
   // the far road: its first lamp, then each court's lighthouse in the order they were lit (Gemini: once two 'first' lamps)
   const court = id => at(e => e[1] === 'court' && e[2] === id);
-  return [['첫 등불', lamp(1)], ...FAR_COURTS.map(id => [FAR[id].name, court(id)]).sort((a, b) => (a[1] ?? Infinity) - (b[1] ?? Infinity)), ['귀향', end]];
+  return [['첫 등불', lamp(1)], ...FAR_COURTS.map(id => [WORLD[id].name, court(id)]).sort((a, b) => (a[1] ?? Infinity) - (b[1] ?? Infinity)), ['귀향', end]];
 }
 
 function runView(run, met) {

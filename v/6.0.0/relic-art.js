@@ -1,6 +1,6 @@
 // What is given (v5.14, docs/decisions/0058): the relics that change how one moves, the seals, what the far keepers sent, the shards of light and the
 // stone lanterns one rests at. Moulded like all else, but of the brightest tones of their stuffs: nothing that only stands about is as bright.
-import { ell, cap, limb, poly, cutBy, within, lathe, mould, hash } from './mould.js';
+import { ell, cap, limb, poly, cutBy, within, lathe, mould, hash, coarse } from './mould.js';
 import { STONE, MOSS, GOLD, WATER, HAZE, BRONZE, VERDIGRIS, RUST, TIMBER, FROST, IVORY, TOLL } from './ramps.js';
 const mod=(a,m)=>((a%m)+m)%m,EMBER=[0x8e4b2c,0xb86b42,0xd88c4a,0xf2c680,0xffe6ad,0xfff4d2],DEW=[0x3b6664,0x6ea692,0xa5d7bd,0xc9ecd6,0xe6fff0];
 const petal=(x0,y0,x1,y1,w,bend=0)=>{const dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy),c=dx/l,s=dy/l,m=w+Math.abs(bend)+1;return {b:[Math.min(x0,x1)-m,Math.min(y0,y1)-m,Math.max(x0,x1)+m,Math.max(y0,y1)+m],at(x,y){const X=x-x0,Y=y-y0,t=(X*c+Y*s)/l;if(t<0||t>1)return null;const n=-X*s+Y*c-Math.sin(t*Math.PI)*bend,R=w*Math.sin(Math.min(1,t*1.02)**.8*Math.PI*.96+.09);if(Math.abs(n)>=R)return null;const v=n/R;return [-s*v,c*v,Math.sqrt(1-v*v),t,v];}};};
@@ -49,20 +49,6 @@ export const RELIC_NAMES=Object.keys(DRAW);
 const MADE=new Map();
 /** One thing by its name, cut to what is seen of it: it hangs and stands by its middle, in the world as in the page. @returns {w,h,runs} px */
 export function relic(name){let m=MADE.get(name);if(!m&&DRAW[name])MADE.set(name,m=trimmed(coarse(mould(DRAW[name]()))));return m;}
-/** The grain of the garden: every tone lies in patches of two px by two and more, at any place. What is finer takes the tone beside it;
- *  what sticks out by a single px is cut (three reviews saw a finer picture than the stone under it). */
-function coarse({w,h,runs:R}){
-  let G=new Array(w*h).fill(null);for(let k=0;k<R.length;k+=5)for(let i=0;i<R[k+2];i++)G[R[k+1]*w+R[k]+i]=R[k+3]*2+R[k+4];
-  const at=(x,y)=>x<0||y<0||x>=w||y>=h?null:G[y*w+x],firm=(x,y,same)=>[[0,0],[-1,0],[0,-1],[-1,-1]].some(([a,b])=>[[0,0],[1,0],[0,1],[1,1]].every(([c,d])=>same(at(x+a+c,y+b+d))));
-  for(let n=0;n<2;n++)G=G.map((c,i)=>c!==null&&firm(i%w,Math.floor(i/w),v=>v!==null)?c:null);
-  for(let n=0;n<4;n++)G=G.map((c,i)=>{
-    const x=i%w,y=Math.floor(i/w);if(c===null||firm(x,y,v=>v===c))return c;
-    const votes=new Map();for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const v=at(x+a,y+b);if(v===null||!a&&!b)continue;const k=(a&&b?1:2)*(firm(x+a,y+b,q=>q===v)?2:1);votes.set(v,(votes.get(v)||0)+k);}
-    return [...votes].sort((p,q)=>q[1]-p[1]||p[0]-q[0])[0]?.[0]??c;
-  });
-  const runs=[];for(let j=0;j<h;j++)for(let i=0;i<w;){const c=G[j*w+i];if(c===null){i++;continue;}let n=1;while(i+n<w&&G[j*w+i+n]===c)n++;runs.push(i,j,n,Math.floor(c/2),c%2);i+=n;}
-  return {w,h,runs};
-}
 function trimmed({w,h,runs:R}){
   let x0=w,x1=0,y0=h;for(let k=0;k<R.length;k+=5){x0=Math.min(x0,R[k]);x1=Math.max(x1,R[k]+R[k+2]);y0=Math.min(y0,R[k+1]);}
   if((x1-x0)%2)x1++;const runs=R.slice();for(let k=0;k<runs.length;k+=5){runs[k]-=x0;runs[k+1]-=y0;}

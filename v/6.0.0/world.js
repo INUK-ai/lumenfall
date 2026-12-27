@@ -144,7 +144,7 @@ export const HIGH={
     platforms:[floor(0,440),floor(520,440),ledge(136,232,88),mass(776,104,24,168),ledge(704,104,72),mass(208,0,96,48),mass(208,48,16,64),mass(208,112,96,16)],
     // (v5.10, docs/decisions/0053) a cell under the eaves: its grille and the grate under it are held by one pinwheel. The places are the map bot's
     works:{vanes:[[424,216,3.4]],vents:[{wind:[312,352,72,272],by:[0]}],shutters:[{x:288,y:48,w:16,h:64,by:[0],back:-1}]},
-    doors:[west('seedloft','별씨 다락'),east('mistspan','안개 구름다리'),down([440,520],'canopy','유리 온실',[400,272])],
+    doors:[west('seedloft','별씨 다락'),east('mistspan','안개 구름다리'),down([440,520],'canopy','유리 온실',[400,272]),up([60,108],40,'outerglass','서리 외창',[84,272],{dawn:true,arrive:true})],   // (v6.0: the last is only ever come down by: no wind and no ledge is near it)
     winds:[[624,672,80,272],[856,904,80,272]],
     checkpoint:[568,272],upgrade:{id:'glide',x:180,y:232,name:'잎새 활공',label:'ABILITY DISCOVERED',text:'공중에서 {jump} 누르고 있기'},gems:[],enemies:[],
     lore:[{x:300,y:272,text:'바깥을 가린 높은 유리 천장 아래예요. 세라는 잎을 펴고 오르는 바람을 타며 이곳을 오갔대요.'}]},
@@ -161,7 +161,7 @@ export const HIGH={
     lore:[{x:132,y:272,text:'풀무꽃은 온종일 길게 숨을 쉬어요. 세라는 잎을 펴고 그 숨에 등을 기댄 채 이 다리를 건넜대요.'}]},
   windnest:{name:'바람 둥지',english:'THE HIGH WIND NEST',width:1120,seed:229,theme:'windnest',map:[4,-1],spawn:[27,254],
     platforms:[floor(0,984),floor(1048,72)],
-    doors:[west('mistspan','안개 구름다리'),down([984,1048],'belfry','뿌리 종탑',[940,272],{shortcut:'leaf'})],
+    doors:[west('mistspan','안개 구름다리'),down([984,1048],'belfry','뿌리 종탑',[940,272],{shortcut:'leaf'}),up([764,828],120,'crosspipe','가로관',[796,272],{dawn:true,requires:'glide'})],
     // the way down is shut by a skylight until the seal is won: the nest is come to over the bridge, never from the belfry (the map bot)
     lid:[984,FLOOR,64,10,'leaf'],
     // the five in an arch round the seal, all of them in one picture (Gemini); each act crosses it. The
@@ -180,6 +180,55 @@ export const HIGH={
     lore:[{x:744,y:272,text:'서리 낀 천장빛을 머금은 별씨를 말려 두던 다락이에요. 그중 하나는 아직 따뜻해요.'}]},
 };
 for(const r of Object.values(HIGH)){r.path=true;r.high=true;r.lamps=[];r.gloom=0;}
+/** (v6.0, docs/decisions/0061) Over the glass: the way to the outer pane that the four keepers cut behind them on the night they
+ *  shut the window. It opens at dawn and is asked of nobody. Nothing in it is won for good (`again`), a fall sets every work of
+ *  the room back, and what each room asks is a chain: what one gift does is what the next one needs. The places are the map
+ *  bot's, tried tick by tick without wind, without the plates and without the leaf. */
+export const CROWN={
+  // along: the wind the keeper opens is theirs only while its pinwheel turns, and it blows the way they came from
+  crosspipe:{name:'가로관',english:'THE LOW PIPE',width:1096,seed:251,theme:'pipeway',map:[4,-2],spawn:[947,254],
+    platforms:[floor(0,136),floor(216,240),floor(536,480),floor(1080,16),mass(0,0,1096,88),mass(872,88,112,104),mass(720,144,24,88),
+      mass(632,88,48,104),mass(400,144,24,88),mass(312,88,48,104),mass(80,144,24,88)],
+    doors:[west('riser','울림계단'),down([1016,1080],'windnest','바람 둥지',[952,272])],
+    works:{again:true,vanes:[[880,218,2.6],[568,218,3.4],[602,134,1.8],[118,214,5],[156,100,1.25]],
+      vents:[{wind:[768,848,110,272],by:[0]},{wind:[456,536,120,272],by:[1],hole:true},{wind:[536,632,108,216],by:[2]},{wind:[216,304,104,272],by:[3]}],
+      shutters:[{x:728,y:88,w:16,h:56,by:[0],back:-1},{x:408,y:88,w:16,h:56,by:[1,2],back:-1},{x:88,y:88,w:16,h:56,by:[3,4],back:-1},
+        {x:728,y:232,w:16,h:40,back:-1},{x:408,y:232,w:16,h:40,back:-1},{x:88,y:232,w:16,h:40,back:-1}]},
+    views:[[712,616,1096],[402,268,748],[0,0,480]],viewY:[50,320],
+    checkpoint:[952,272],prints:[[724,190],[404,182],[84,186]],gems:[],enemies:[],
+    lore:[{x:904,y:272,text:'위쪽 관을 끊고 내려오던 밤, 네 사람은 다시 오르지 못하도록 길부터 먼저 접어 두었어요.'}]},
+  // up: a plate throws the keeper and gives back what they have spent; where to go with it, while the ring runs, is the question
+  riser:{name:'울림계단',english:'THE RINGING STAIR',width:1096,seed:257,theme:'stair',map:[3,-2],spawn:[1019,254],
+    platforms:[floor(0,224),floor(304,240),floor(624,240),floor(944,152),mass(0,0,1096,16),mass(824,112,24,120),mass(504,88,24,144),mass(144,56,24,176),
+      mass(776,16,16,176),mass(456,16,16,176)],
+    doors:[west('outerglass','서리 외창'),east('crosspipe','가로관',{land:[1024,272]})],
+    works:{again:true,stand:2.8,
+      plates:[{x:1024,y:272,line:[[1024,282],[840,282],[840,104]]},{x:656,y:272,line:[[656,282],[768,282],[768,310],[520,310],[520,88]]},{x:384,y:272,line:[[384,282],[384,310],[328,310],[328,282],[160,282],[160,48]]}],
+      stones:[[968,232,0],[688,224,1],[752,160,1],[328,208,2]],buds:[[912,176],[632,140],[272,160],[216,112]],
+      shutters:[{x:832,y:16,w:16,h:96,rung:[0],keep:2.5,back:-1},{x:512,y:16,w:16,h:72,rung:[1],keep:2.6,back:-1},{x:152,y:16,w:16,h:40,rung:[2],keep:2.7,back:-1},
+        {x:832,y:232,w:16,h:40,back:-1},{x:512,y:232,w:16,h:40,back:-1},{x:152,y:232,w:16,h:40,back:-1}]},
+    views:[[760,616,1096],[460,300,780],[0,0,480]],viewY:[18,288],
+    checkpoint:[1062,272],prints:[[776,166],[774.5,126],[456,150]],gems:[],enemies:[],
+    lore:[{x:988,y:272,text:'계단이 멎은 뒤에도 아래에서 누군가 자꾸 올라왔대요. 빈 돌 틈마다 손끝으로 더듬은 자국이 남았어요.'}]},
+  // down and up again: the end of the one chain is the beginning of the other. Nobody is helped here (`stern`)
+  outerglass:{name:'서리 외창',english:'THE FROSTED PANE',width:1096,seed:263,theme:'pane',map:[2,-2],spawn:[1043,110],
+    platforms:[floor(0,8),floor(48,96),floor(288,64),floor(488,112),floor(656,80),floor(768,96),floor(904,64),floor(1000,96),
+      mass(0,0,1096,16),mass(1000,128,96,104),mass(768,120,96,112),mass(736,16,16,92),mass(488,64,112,168),mass(48,88,80,184)],
+    doors:[east('riser','울림계단',{y:128,land:[1048,128]}),down([8,48],'glassroof','유리 속지붕',[96,88])],
+    works:{again:true,stern:true,stand:1.8,plates:[{x:936,y:272,line:[[936,282],[852,282],[852,112]]},{x:712,y:272,line:[[712,282],[712,306],[672,306],[672,282],[592,282],[592,220],[500,220],[500,180],[588,180],[588,140],[500,140],[500,100],[592,100],[592,56]]},{x:320,y:272,line:[[320,282],[112,282],[112,80]]}],
+      stones:[[672,176,1]],
+      vanes:[[890,214,2.2],[632,142,3.6],[380,76,9.2],[336,126,8],[424,205,6.5],[254,220,5.4],[236,128,4.3],[162,76,3.4],[344,44,2.6],[974,44,4.4]],
+      vents:[{wind:[866,910,86,272],by:[0],hole:true},{wind:[600,656,40,272],by:[1],hole:true},{wind:[160,232,120,272],by:[2,3,4,5],hole:true},{wind:[236,308,44,256],by:[5,6]},{wind:[128,232,44,116],by:[7],at:152}],
+      shutters:[{x:848,y:16,w:16,h:104,by:[0,9],rung:[0],keep:2.4,back:-1},{x:584,y:16,w:16,h:48,by:[1],rung:[1],keep:1.8,back:-1},
+        {x:112,y:16,w:16,h:72,by:[2,3,4,5,6,7,8],rung:[2],keep:4.6,back:-1},{x:848,y:232,w:16,h:40,back:-1},{x:584,y:232,w:16,h:40,back:-1}]},
+    // (the last of the prints is at the brink: from there on nobody had been. `pane`: where a hand can be laid on the glass)
+    views:[[858,616,1096],[594,416,896],[132,112,592],[0,0,480]],viewY:[18,288],
+    checkpoint:[1048,128],prints:[[1058,153],[1012,145]],pane:[70,88],gems:[],enemies:[],
+    lore:[{x:1018,y:128,text:'이 턱 끝에서 이끼가 돋은 손자국이 멈춰 있어요. 그날 뒤로 이 너머에 닿은 사람은 없었대요.'},
+      {x:97,y:88,text:'넷이 서명하고 하늘의 관을 끊었다. 다시 여기까지 올라온 이여, 닫힌 유리 너머의 겨울을 함께 기억해 달라.'}]},
+};
+// `views`: from which x of the keeper on the picture stands still, and on what: a stretch is seen whole before it is begun
+for(const r of Object.values(CROWN)){r.path=true;r.high=true;r.crown=true;r.lamps=[];r.gloom=0;}
 // a way down that is cracked is shut by a slab of the floor itself, until it is broken (the first journey's alone)
 for(const r of [ROOMS.depths,PATHS.cellar,PATHS.culvert]){const d=r.doors.find(d=>d.crack===0);d.day=true;r.cracks=[[d.at[0],FLOOR,d.at[1]-d.at[0],16]];}
 /** Every place of the home garden: its seven rooms, the ways under them, the deep under those and the high rooms over them. */
@@ -190,7 +239,7 @@ export const GARDEN = {...ROOMS,...PATHS,...DEEP,...HIGH};
 // opening in the roof itself, and stands on the first thing under it.
 const under=(r,x,top)=>Math.min(...geometry(r).filter(p=>x-5<p.x+p.w&&x+5>p.x&&p.y>top).map(p=>p.y));
 const settle=r=>{r.doors=r.doors.map(d=>({...d}));for(const d of r.doors){if(d.side==='right'){d.x=r.width;d.land??=[r.width-32,FLOOR];}if(d.side==='up')d.land=[d.x,under(r,d.x,d.top)];}};
-for(const r of Object.values(GARDEN))settle(r);
+for(const r of [...Object.values(GARDEN),...Object.values(CROWN)])settle(r);
 for(const r of Object.values(PATHS)){r.lamps??=[];r.gloom=1;}
 /** The holes of a room's floor: {x, w, way}. `way` is the way down it is, or null: then it is full of thorns. */
 export function pitsOf(room){
@@ -368,7 +417,9 @@ beside('snow',[mass(744,104,80,8),mass(808,112,16,48),mass(744,160,80,16)],{nook
 beside('mint',[ledge(816,192,48)],{gift:{x:896,y:272,by:'mint:bloom'},lure:[616,246],works:{flower:{x:896,y:272,own:'mint:bloom'}}});
 for(const r of Object.values(FAR))settle(r);
 /** (v5.0, docs/decisions/0041) Every place there is, in one world: the home garden and what lies round it. */
-export const WORLD={...GARDEN,...FAR};
+export const WORLD={...GARDEN,...FAR,...CROWN};
+/** Rooms that are only there once the morning has come. */
+const late=id=>!!(FAR[id]||CROWN[id]);
 /** The places of the journey by theme, in the order it is lived: the map, the title and the pause panel name them. */
 export const FAR_COURTS=['salt','snow','mint'],WAY_HOME=['windway','frostway','mistway'];
 /** The fire that is carried (0..100) and what the far road does to it, per second unless said otherwise. The shape of
@@ -449,7 +500,7 @@ export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].
 /** Everything the first journey can carry. */
 export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own].filter(Boolean)])]);
+export const WORKS=new Set(['flow',...Object.entries(WORLD).filter(([,r])=>!r.works?.again).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own].filter(Boolean)])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
@@ -543,7 +594,7 @@ function nightPart(source,gems){
 /** A record as the game may read it. Nothing in it can be more than the world holds or the hour allows. */
 export function sanitizeSave(raw,hour){
   const source=raw&&typeof raw==='object'?raw:{},mode=JOURNEYS.includes(hour)?hour:JOURNEYS.includes(source.mode)?source.mode:'day',day=mode==='day';
-  let room=typeof source.room==='string'&&Object.hasOwn(WORLD,source.room)&&(mode==='far'||!FAR[source.room])&&!(mode==='night'&&source.room in {...DEEP,...HIGH})?source.room:'atrium';
+  let room=typeof source.room==='string'&&Object.hasOwn(WORLD,source.room)&&(mode==='far'||!late(source.room))&&!(mode==='night'&&source.room in {...DEEP,...HIGH})?source.room:'atrium';
   const abilities=unique(day?source.abilities:[...NIGHT_KIT,...(Array.isArray(source.abilities)?source.abilities:[])],v=>ABILITIES.includes(v));
   const seals=day?unique(source.seals,v=>v==='leaf'||v==='tide'):['leaf','tide'];
   const gems=unique(source.gems,v=>realId(v,'gems'));
@@ -559,7 +610,7 @@ export function sanitizeSave(raw,hour){
   // (v3.7) a slab or a shard is broken only by one who has the stomp
   const broken=!abilities.includes('stomp')?[]:unique(Array.isArray(source.broken)&&OLD_SHARDS.every(c=>source.broken.includes(c))?[...source.broken,TOLL]:source.broken,v=>BREAKABLE.has(v));
   if(!day)for(const k of [TOLL,'bellpit:lone'])if(BREAKABLE.has(k)&&!broken.includes(k))broken.push(k);   // (the seal of the tide is won: the bell is quiet)
-  const visited=unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(WORLD,v)&&(mode==='far'||!FAR[v]));
+  const visited=unique(['atrium',...(Array.isArray(source.visited)?source.visited:[])],v=>Object.hasOwn(WORLD,v)&&(mode==='far'||!late(v)));
   const part=mode==='far'?farPart(source,visited):mode==='night'?nightPart(source,gems):{lamps:[],ended:false};
   if(mode==='far'){
     if(FAR[room]?.way&&part.way!==1)room='atrium';
