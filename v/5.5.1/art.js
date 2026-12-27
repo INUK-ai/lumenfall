@@ -1,6 +1,7 @@
 // LUMENFALL art. Every room is baked from surfaces (a shape, a form, a material) on five depth planes and lit by
 // the renderer; nothing here paints light. The second art pass follows the Gemini critique of the first screenshots:
 // flat far silhouettes, roots shaded along their own curve, heaped foliage, tufted grass, one setpiece per room.
+import { WINGS, wingAt } from './scenes.js';
 import { MIST, folk, heightOf, poseOf } from './folk.js';
 import { echoPose, echoMote, ECHO_NECK } from './people.js';
 import {
@@ -1609,6 +1610,17 @@ function drawGloom_(r,e,t){
   }
 }
 export const drawGloom=held(drawGloom_,(e,t)=>[e.x,e.y]);
+/** (v5.5) The dry wings under the shut window: they come out of the dark of both sides, hang themselves up on its bars, and
+ *  stay the night. `at`: the middle of the window. The frost behind them gives a little light, or they were black on black. */
+const WING={x:0,y:0,face:1,flash:0,phase:0,state:'orbit',vx:0,vy:0},PANE_LIGHT={x:0,y:0,color:hexToLinear(0x7fb8a8),radius:120,intensity:.35,kind:'spark',gi:0,name:'frost-pane'};
+export function drawFlock(r,at,age,gone,t){
+  let n=0;
+  for(let i=0;i<WINGS;i++){
+    const w=wingAt(i,age,gone);if(!w)continue;n++;
+    WING.x=at[0]+w.x;WING.y=at[1]+w.y;WING.face=w.face;WING.phase=i*1.7;WING.state=w.sit?'sit':'orbit';drawGloom(r,WING,t);
+  }
+  if(n){PANE_LIGHT.x=at[0];PANE_LIGHT.y=at[1]-20;PANE_LIGHT.intensity=.35*n/WINGS;r.addLight(PANE_LIGHT);}
+}
 /** What each room does by itself: the fall from the broken channel, light through the greenhouse glass. */
 export function drawRoomFx(r,room,t,dark=0,asleep=false,age=-1){
   const ph=Math.floor(t*12);
@@ -2242,10 +2254,11 @@ function shadePx(r,R,who,x,footY,a,flip,lift,far,ember){
  */
 /** A ring of light as broken arcs: 2 px dashes that leave every third place empty and stop at the stone (v2.9, after
  *  Gemini's review: an unbroken 1 px circle read as a targeting mark, and it cut across the floor). */
-export function drawArcs(r,x,y,rad,color,a,turn=0){
-  const fx=r.fx,n=Math.max(12,Math.round(rad*.8));
+/** `whole`: three long arcs of a stroke that is heard, instead of scattered marks. */
+export function drawArcs(r,x,y,rad,color,a,turn=0,whole=false){
+  const fx=r.fx,n=Math.max(12,Math.round(rad*(whole?4.4:.8)));
   for(let i=0;i<n;i++){
-    if((i+turn)%3===2)continue;
+    if(whole?(i*9/n+turn)%3>=2.2:(i+turn)%3===2)continue;
     const ang=i*Math.PI*2/n,px=Math.round(x+Math.cos(ang)*rad),py=Math.round(y+Math.sin(ang)*rad);
     if(!inSolid(px,py))fx.rect(px,py,2,2,color,a);
   }
@@ -2357,7 +2370,7 @@ export function drawOpenWindow(r,t,a){
     }
   }
 }
-export function drawFarLights(r,t,lit,stars,since=null,glow=0){
+export function drawFarLights(r,t,lit,stars,since=null,glow=0,low=null){
   const fx=r.fx,cx=Math.floor(r.camera.x),cy=Math.floor(r.camera.y),x0=500+drift(r.camera.x,WALL_P),y0=137+drift(r.camera.y,WALL_P);
   fx.style(FX_FAR);
   if(glow>0)for(let i=0;i<12;i++){
@@ -2369,6 +2382,11 @@ export function drawFarLights(r,t,lit,stars,since=null,glow=0){
     const i=FAR_ORDER[k],a=i*Math.PI/6+.13+Math.PI/12,x=Math.round(x0+Math.cos(a)*57),y=Math.round(y0+Math.sin(a)*57);
     // (the last story lights them one by one: `since[k]` is the seconds since the k-th answered, and its arcs open for .35 s)
     if(since&&k<lit&&since[k]<.35)drawArcs(r,x+1,y+1,5+Math.floor(since[k]/.35*3)*2,0xffe6ad,.6*(1-since[k]/.35),k);
+    if(low&&k<low.length&&low[k]>=0&&k<lit){                         // (v5.5) one of the three that wait for the keeper: it gutters, and burns low
+      const q=low[k];if(q<.7){drawArcs(r,x+1,y+1,5+Math.floor(q/.7*4)*4,q<.35?0xffe6ad:0xb86b42,1-q/.9,k);if(Math.floor(q*12)%2===0){fx.part(x-3,y,8,2,0xffe6ad,.9);fx.part(x,y-3,2,8,0xffe6ad,.9);}}
+      if(q<.7)fx.part(x,y,2,2,0xffe6ad,1);else fx.part(x,y,2,2,0xb86b42,Math.floor(t*1.6+k*1.3)%4?.75:.4);
+      continue;
+    }
     if(k<lit){
       const tw=Math.floor(t*2+i*1.7)%4?1:.6;
       fx.part(x,y,2,2,0xe6fff0,.95*tw);fx.part(x-1-(i%2),y,1+(i%2),1,0xffe6ad,.7*tw);fx.part(x+2,y+1,1+((i+1)%2),1,0xffe6ad,.7*tw);fx.part(x+(i%2),y-1-((i>>1)%2),1,1+((i>>1)%2),0xffe6ad,.7*tw);fx.part(x+1-(i%2),y+2,1,1,0xffe6ad,.6*tw);

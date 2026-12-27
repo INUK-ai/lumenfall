@@ -11,6 +11,7 @@
 // The chronicle is kept beside the journey's save (v5.0: one journey, docs/decisions/0041): beginning again never erases
 // what was remembered.
 import { ROOMS, FAR, FLOOR, geometry } from './world.js';
+import { SCENES } from './scenes.js';
 
 /** The chronicle's chapters (the world bot's), each holding the rooms whose memories it tells. */
 export const CHAPTERS=[
@@ -187,7 +188,7 @@ export const defaultStory=()=>({choice:null,spoke:[],memories:[],farMem:[],seen:
 export function sanitizeStory(raw){
   const s=raw&&typeof raw==='object'?raw:{},e=s.ended&&typeof s.ended==='object'?s.ended:{};
   const memories=[...new Set(Array.isArray(s.memories)?s.memories.filter(id=>IDS.has(id)):[])];
-  const seen=[...new Set(Array.isArray(s.seen)?s.seen.filter(k=>typeof k==='string'&&Object.hasOwn(LINES,k)):[])];
+  const seen=[...new Set(Array.isArray(s.seen)?s.seen.filter(k=>typeof k==='string'&&(Object.hasOwn(LINES,k)||SCENES.includes(k))):[])];
   const met=[...new Set(Array.isArray(s.met)?s.met.filter(k=>typeof k==='string'&&Object.hasOwn(PEOPLE,k)):[])];
   // what an echo has said of a memory (only of one that was found), and the rooms whose echo has said its last word
   // (only a room whose three memories are all found and all spoken of: the last word comes after them)
@@ -381,5 +382,6 @@ export const NEIGHBOURS=['이제야 알겠네요. 말 안 해 준 게 제일 서
 export const NEIGHBOURS_OPEN=['눈부실 만큼 밝은데, 왜인지 조금 미안한 기분이 들어요.','다시 얼굴을 마주 보니 반가워요. 이 볕은 아껴 쓸게요.','창 너머가 참 조용하네요. 다른 정원은 아직 밤인가 봐요.'];
 /** What belongs to one journey (the answer, what was said on it, which hours ended) is taken only from the newer `turn`:
  *  a window left behind by a restart must not write the old journey's answer back into the new one (Gemini). */
-const NEW_TURN={choice:null,spoke:[],seen:[],owed:[],ended:{},truth:false,named:false};
+/** (v5.5) What was seen of the scenes stays seen: they are not told twice, in a new journey either. */
+const NEW_TURN={choice:null,spoke:[],owed:[],ended:{},truth:false,named:false};
 export const joinStories=(x,y,shown=new Set())=>{const turn=Math.max(x.turn||0,y.turn||0),of=s=>(s.turn||0)===turn?s:{...s,...NEW_TURN},a=of(x),b=of(y);return sanitizeStory({turn,choice:a.choice||b.choice,spoke:[...a.spoke,...b.spoke],farMem:[...a.farMem,...b.farMem],memories:[...a.memories,...b.memories],seen:[...a.seen,...b.seen],met:[...a.met,...b.met],heard:[...a.heard,...b.heard],rested:[...a.rested,...b.rested],owed:[...a.owed,...b.owed].filter(k=>!shown.has(k)),ended:{day:a.ended.day||b.ended.day,night:a.ended.night||b.ended.night,far:a.ended.far||b.ended.far},truth:a.truth||b.truth,named:a.named||b.named});};

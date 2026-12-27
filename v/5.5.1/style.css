@@ -448,5 +448,6 @@ body{background:#060c0e}
 .hud,.frame-tools,.touch-controls{transition:opacity .6s}
 .game-frame.scene :is(.hud,.frame-tools,.touch-controls){opacity:0;pointer-events:none}
 .game-frame.scene :is(.hud,.frame-tools,.touch-controls) *{pointer-events:none}
-.words.caption.opening:before{content:'';position:absolute;inset:0;background:#050d10;pointer-events:none;animation:first-dark .9s ease-out both}
+.words.caption.opening.bare:before{display:none}
+.words.caption.opening:not(.bare):before{content:'';position:absolute;inset:0;background:#050d10;pointer-events:none;animation:first-dark .9s ease-out both}
 @keyframes first-dark{from{opacity:1}to{opacity:0}}

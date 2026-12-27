@@ -16,10 +16,10 @@ export const lightAt=t=>t<OPENING.light?0:Math.min(OPENING.steps,1+Math.floor((t
 /** The keeper's lantern at `t`: out, caught (half), burning. */
 export const lampAtTime=t=>t<OPENING.catch?0:t<OPENING.catch+OPENING.lamp?.5:1;
 /** The spark on its way from `a` to `b` [x, y], or null: it sways, hangs in the air, and drops in at the end (over the hood, not through it). */
-export function sparkAt(t,a,b){
-  const k=(t-OPENING.loose)/(OPENING.catch-OPENING.loose);if(k<0||k>=1)return null;
+export function sparkAt(t,a,b,T=OPENING){
+  const k=(t-T.loose)/(T.catch-T.loose);if(k<0||k>=1)return null;
   const e=k*k*(3-2*k),sway=Math.sin(k*Math.PI*3)*7*(1-k);
-  return [a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*k*k*k+sway];
+  return [a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*k*k*k+sway-(T.arc||0)*Math.sin(k*Math.PI)];
 }
 /** The room before its first light, from the room as it is by day: the same light, almost none of it, and colder. */
 export function sleepingLight(day){
