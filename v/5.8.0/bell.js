@@ -13,7 +13,7 @@ export const BELL={home:620,arena:[408,832],half:24,tall:56,
   shards:{tell:.8,fall:.2,apart:72,half:7,lit:4,rest:.9,reach:18},
   root:{tell:.75,sweep:1.1,low:240,half:16,rest:.8},
   orb:{tell:.6,gap:.95,time:.9,back:.4,gravity:520,rest:.9},
-  roll:{tell:.7,speed:190,half:18,tall:44,stuck:2.5,near:72,draw:12}};
+  roll:{tell:.7,speed:190,half:18,tall:44,stuck:3,near:72,draw:12,echo:.85,warn:.6}};     // echo: (v5.7) the wall gives its stroke back, one ring; warn: its crack glows so long before
 /** What a stage may do, the one that opens it, how it begins, what comes after its crack is half out, and how often it
  *  must be come down on. Every move is seen by one who makes no mistake (the first bot was through in 30 s and never saw
  *  two of them); after the beginning the opener comes at the latest every third time. */
@@ -122,7 +122,7 @@ const touches=(k,x,half,top,low=FLOOR_Y)=>Math.abs(k.x-x)<half+5&&k.y>top&&k.y-1
 
 /**
  * One tick. k: { x (the keeper's middle), y (the feet), facing (±1), cut (the stroke's number while it cuts, else -1),
- * dodge (dashing: nothing touches), safe (still blinking) }. @returns what happened since the last tick: tell, ring,
+ * dodge (dashing: nothing touches), diving (coming down on it), safe (still blinking) }. @returns what happened since the last tick: tell, ring,
  * fall, land, burst, sweep, toss, back (a cry struck home), roll, wall, open, shut, slide, shard, dim, stage, turn, high,
  * won, clink (the blade glanced off), missed (an opener went by unused), hit (the keeper is struck: x)
  */
@@ -130,8 +130,8 @@ export function stepBell(d,dt,k){
   d.t+=dt;const bare=!k.dodge&&!k.safe;let hit=null,by=null;
   if(d.mode==='won'){d.timer+=dt;d.y=Math.min(FLOOR_Y,d.y+26*dt);return take(d);}
   // ---- what is on its way
-  const R=BELL.ring,[a,b]=BELL.arena;
-  for(const q of d.rings){q.x+=q.dir*(d.mode==='high'?R.slow:R.speed)*dt;if(bare&&touches(k,q.x,R.half,FLOOR_Y-R.tall))hit=q.x;}
+  const R=BELL.ring,[a,b]=BELL.arena,diving=!!k.diving&&d.mode==='stuck'&&Math.abs(k.x-d.x)<=BELL.roll.near;   // (who is already coming down beside it has answered: the balance bot)
+  for(const q of d.rings){q.x+=q.dir*(d.mode==='high'?R.slow:R.speed)*dt;if(bare&&!diving&&touches(k,q.x,R.half,FLOOR_Y-R.tall))hit=q.x;}
   d.rings=d.rings.filter(q=>q.x>a-6&&q.x<b+6);
   if(d.root){const q=d.root,P=BELL.root;q.x+=q.dir*(b-a+40)/P.sweep*dt;if(bare&&Math.abs(k.x-q.x)<P.half+5&&k.y-18<P.low)hit=q.x;if(q.x<a-20||q.x>b+20)d.root=null;}
   for(const q of d.orbs){
@@ -175,10 +175,13 @@ export function stepBell(d,dt,k){
     }else if(m==='roll'){
       const P=BELL.roll,end=d.dir>0?b-BELL.half:a+BELL.half;   // (up against the curtain: nobody stands between, so running to the wall is no way out of it: the design bot)
       d.x+=d.dir*P.speed*dt;
-      if((d.x-end)*d.dir>=0){d.x=end;d.mode='stuck';d.timer=stuckFor(d);say(d,'wall',{x:end+d.dir*BELL.half});}
+      if((d.x-end)*d.dir>=0){d.x=end;d.mode='stuck';d.timer=stuckFor(d);d.echo=P.echo;say(d,'wall',{x:end+d.dir*BELL.half});}
       if(bare&&touches(k,d.x,P.half,FLOOR_Y-P.tall))hit=d.x;
     }
-  }else if(M==='stuck'){if(d.timer<=0){d.mode='back';say(d,'missed',{stage:2});}}
+  }else if(M==='stuck'){
+    // (v5.7, docs/decisions/0050) one jump is the answer to both: over the ring, and down beside the bell
+    if(d.echo>0){const e=d.echo;d.echo-=dt;if(e>BELL.roll.warn&&d.echo<=BELL.roll.warn)say(d,'echo');if(d.echo<=0){d.rings.push({x:d.x,dir:-d.dir,second:false});say(d,'ring',{second:false});}}
+    if(d.timer<=0){d.mode='back';say(d,'missed',{stage:2});}}
   else if(M==='back'){const s=Math.sign(BELL.home-d.x);d.x+=s*BELL.back*dt;if((BELL.home-d.x)*s<=0){d.x=BELL.home;rest(d,.3);}}
   else if(M==='turn'){if(d.timer<=0){d.mode='rise';d.timer=BELL.rise;d.from=d.x;}}
   else if(M==='rise'){const q=1-Math.max(0,d.timer)/BELL.rise,e=q*q*(3-2*q);d.x=d.from+(BELL.home-d.from)*e;d.y=FLOOR_Y+(BELL.high-FLOOR_Y)*e;if(d.timer<=0){d.mode='high';d.timer=BELL.highRest;d.move=null;say(d,'high');}}

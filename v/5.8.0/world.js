@@ -37,14 +37,14 @@ export const ROOMS = {
   aqueduct: {name:'마른 수로',english:'THE BROKEN AQUEDUCT',width:1120,seed:43,theme:'aqueduct',map:[3,1],spawn:[52,254],
     platforms:[floor(0,344),floor(496,520),floor(1064,56),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
     doors:[west('atrium','고요한 등대'),east('belfry','뿌리 종탑'),down([1016,1064],'culvert','숨은 지하 물길',[950,272])],
-    checkpoint:[564,272],gems:[[198,217]],enemies:[{x:810,y:272,min:752,max:850}],
+    checkpoint:[564,272],gems:[[198,217]],enemies:[{x:770,y:272,min:700,max:826,kind:'skim'}],
     lore:[{x:278,y:272,text:'물이 끊긴 뒤에도 이 길을 건너던 이들이 있었어요. 뛰어오르고, 남은 거리는 바람에게 맡겼대요.'}],gateHint:[310,272,'dash'],
   },
   belfry: {name:'뿌리 종탑',english:'THE ROOT BELFRY',width:800,seed:59,theme:'belfry',map:[4,1],spawn:[52,254],
     // the belfry: two steps to the east floor and the relic; with the wings the keeper climbs back over the bell to a hidden loft
     platforms:[floor(0,456),floor(504,296),ledge(392,240,88),ledge(480,208,80),ledge(528,144,96),ledge(416,112,88),ledge(312,112,80)],lamps:[[368,208],[712,216]],
     doors:[west('aqueduct','마른 수로'),down([456,504],'bellroot','메아리 뿌리굴',[392,272]),up([312,392],40,'windnest','바람 둥지',[440,112],{requires:'glide',shortcut:'leaf',day:true})],checkpoint:[108,272],upgrade:{id:'double',x:548,y:272,name:'새벽의 날개',label:'ABILITY DISCOVERED',text:'공중에서 {jump}'},
-    gems:[[416,224],[520,192],[344,96],[592,128],[180,176],[660,176]],enemies:[{x:290,y:272,min:196,max:288}],lore:[],
+    gems:[[416,224],[520,192],[344,96],[592,128],[180,176],[660,176]],enemies:[{x:214,y:272,min:214,max:214,kind:'hang',hang:104}],lore:[],
   },
   canopy: {name:'유리 온실',english:'THE GLASS CANOPY',width:880,seed:67,theme:'canopy',map:[2,0],spawn:[52,254],
     // the greenhouse: over the top and across (a dash from the second step), back along the floor; a low shelf hides past the way home
@@ -71,20 +71,20 @@ export const PATHS = {
   cellar: {name:'묵은 뿌리 움',english:'THE OLD ROOT CELLAR',width:800,seed:131,theme:'cellar',path:true,map:[0,2],spawn:[772,254],
     platforms:[floor(0,216),floor(272,528),...stairs(448,40)],
     doors:[east('depths','잠긴 저수조'),down([216,272],'seedroot','깊은 씨앗굴',[330,272],{crack:0}),up([608,704],40,'archive','이슬 저장고',[392,272])],
-    checkpoint:[312,272],gems:[],enemies:[{x:600,y:272,min:544,max:650}],
+    checkpoint:[312,272],gems:[],enemies:[{x:600,y:272,min:544,max:650,kind:'mole'}],
     lore:[{x:112,y:272,text:'일곱 방 밖의 뿌리 움이에요. 누군가 등불 하나를 여기까지 들고 내려와 걸어 두었어요.'}],lamps:[[404,208]],
     nightLore:{x:112,y:FLOOR,text:'위에서 켠 불빛이 흙틈으로 스며요. 긴 밤에도 뿌리 길은 빛을 기억해요.'}},
   culvert: {name:'숨은 지하 물길',english:'THE HIDDEN CONDUIT',width:1600,seed:149,theme:'culvert',path:true,map:[2,2],span:2,spawn:[1059,254],
     // (its hole lies past the aqueduct's own gate of thorns, so whoever falls here has the wind's step: the design bot)
     platforms:[floor(0,232),floor(296,288),floor(640,640),floor(1432,168),ledge(376,232,96),...stairs(640,40)],
     doors:[west('depths','잠긴 저수조',{shortcut:'tide'}),east('bellroot','메아리 뿌리굴'),down([584,640],'deepdrain','깊은 돌수로',[544,272],{crack:0}),up([800,896],40,'aqueduct','마른 수로',[1056,272])],
-    checkpoint:[968,272],gems:[],enemies:[{x:390,y:272,min:360,max:436},{x:1190,y:272,min:1160,max:1216},{x:560,y:190,min:500,max:600,fly:true}],
+    checkpoint:[968,272],gems:[],enemies:[{x:780,y:272,min:690,max:870,kind:'skim'},{x:1190,y:272,min:1160,max:1216,kind:'skim'},{x:560,y:190,min:500,max:600,fly:true}],
     lore:[{x:1136,y:272,text:'등불 하나로 이어진 긴 물길이에요. 물이 떠난 자리에는 가시가 먼저 들어와 살았어요.'}],lamps:[[1216,208]],
     nightLore:{x:1136,y:FLOOR,text:'위의 불빛이 늘수록, 마른 물길의 깊은 곳도 훤해져요.'}},
   bellroot: {name:'메아리 뿌리굴',english:'THE ECHO ROOT HOLLOW',width:800,seed:163,theme:'bellroot',path:true,map:[4,2],spawn:[475,254],
     platforms:[floor(0,280),floor(336,464),...stairs(344,-40)],
     doors:[west('culvert','숨은 지하 물길'),down([280,336],'bellpit','청동 뿌리터',[392,272],{day:true}),up([184,280],40,'belfry','뿌리 종탑',[480,272])],
-    checkpoint:[552,272],gems:[],enemies:[{x:174,y:272,min:136,max:216},{x:690,y:206,min:640,max:750,fly:true}],
+    checkpoint:[552,272],gems:[],enemies:[{x:160,y:272,min:160,max:160,kind:'hang',hang:104},{x:690,y:206,min:640,max:750,fly:true}],
     lore:[{x:728,y:272,text:'타렌은 마지막 한 번을 너무 세게 쳤어요. 그 소리는 멎지 않고, 뿌리를 타고 아래로 내려갔어요.'}],lamps:[[632,208]],
     nightLore:{x:728,y:FLOOR,text:'일곱 방의 불빛이 종탑 아래까지 닿아요. 침묵하던 뿌리굴도 서서히 밝아 와요.'}},
 };
@@ -209,10 +209,13 @@ export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
 /** (v5.0, the design bot) Where the light went when the night fell: the shards that lay by a hole of the floor, and the
  *  one the water had, are found under it at night. {shard: [room, [x, y]]} */
 export const FALLEN={'archive:2':['cellar',[246,238]],'archive:3':['cellar',[600,97]],'aqueduct:0':['culvert',[424,217]],'belfry:0':['bellroot',[72,232]],'belfry:1':['bellroot',[704,236]]};
+/** (v5.8, docs/decisions/0051) And by day three of them lie behind what their rooms ask. Their names stay, and with them every
+ *  record there is; at night they are where they always were at night. */
+export const KEPT={'garden:1':['garden',[904,184]],'canopy:0':['culvert',[1356,290]],'belfry:1':['bellroot',[40,130]]};
 /** The shards that lie in a room at this hour: [{id, at: [x, y]}]. */
 export function gemsIn(save,id){
-  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at}));if(save.mode!=='night')return own;
-  return [...own.filter(g=>!FALLEN[g.id]),...Object.entries(FALLEN).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
+  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at})),moved=save.mode==='night'?FALLEN:KEPT;
+  return [...own.filter(g=>!moved[g.id]),...Object.entries(moved).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
 }
 // The night's words: one stone per room (v2.1; the lines are Gemini's). Each names one rule or one room.
 const NIGHT_LORE={
@@ -233,6 +236,16 @@ const shutter=(x,by,more={})=>({x,y:232,w:16,h:40,by,...more});
 /** What there is to be found in a room for good: its relic, and in the belfry a second thing. */
 export const findsOf=room=>[room.upgrade,room.second].filter(Boolean);
 export const DAY={
+  // (v5.8, docs/decisions/0051) the first room of all shows its question long before it can be answered: a pinwheel over the
+  // hole, and a gate up in the east. (Its floor is stone: no wings come up through it)
+  garden:{platforms:[floor(0,440),floor(496,464),ledge(168,232,80),ledge(312,200,64),ledge(640,232,64),ledge(760,200,88),mass(848,0,16,160),mass(848,200,112,16)],
+    works:{vanes:[[468,232,4]],shutters:[{x:848,y:160,w:16,h:40,by:[0],back:1}]}},
+  // the thorns of the east hold a shard in plain sight. The wheel beyond them gives that one bed its water back, for good
+  culvert:{works:{wheels:[[1544,250,'fill']],water:{x0:1280,x1:1432,low:330,high:276,up:40,down:40,drift:-96,own:'culvert:flood'}}},
+  // the one that hangs here comes down on bronze, and bronze rings, whoever strikes it. (The wall goes so far down that no
+  // wind under it and no beat of the wings behind it come up to the ledge: the map bot, Gemini)
+  bellroot:{platforms:[...PATHS.bellroot.platforms,mass(128,0,16,200),mass(0,0,128,16),ledge(16,148,56)],
+    works:{plates:[{x:160,y:272,line:[[160,282],[104,282],[16,282]]}],stones:[[104,184]],stand:2.4}},
   // the relic lies behind a wall one gets over and does not get back over: the wind it gives is the way out
   archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(424,240,104),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],
     doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
@@ -252,7 +265,7 @@ export const DAY={
     works:{wheels:[[196,250,'fill'],[420,124,'drain'],[704,92,'send']],shutters:[{x:696,y:232,w:16,h:40,flow:true}],
       water:{x0:0,x1:696,low:266,high:152,up:22,down:14,band:[164,212]},raft:{x:10,sits:176,after:470}}},
   // the channel: without water a bed of thorns no step clears; with it a current, and the raft goes against it only on the wind
-  aqueduct:{platforms:[floor(0,200),floor(496,520),floor(1064,56),mass(352,136,16,64),mass(496,232,16,40),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
+  aqueduct:{platforms:[floor(0,200),floor(496,520),floor(1064,56),mass(352,136,16,64),mass(496,232,16,40),mass(848,240,16,32),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
     lore:[{...ROOMS.aqueduct.lore[0],x:98,text:'물이 흐르던 날엔 뗏목이 다리였대요. 노는 따로 없었어요. 바람을 데리고 다녔거든요.'}],gateHint:null,flowing:'다시 흐르는 수로',
     works:{vanes:[[314,182,1.3]],shutters:[{x:352,y:200,w:16,h:136,by:[0],back:1,raft:true,wet:true}],
       water:{needs:'flow',x0:200,x1:496,low:276,high:276,up:1,down:1,flow:-12,drift:-96},raft:{x:204,dry:272}}},
@@ -410,7 +423,7 @@ export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].
 /** Everything the first journey can carry. */
 export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(GARDEN).flatMap(([id,r])=>(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]))]);
+export const WORKS=new Set(['flow',...Object.entries(GARDEN).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...(r.works?.water?.own?[r.works.water.own]:[])])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;

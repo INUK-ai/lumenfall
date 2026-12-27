@@ -18,6 +18,7 @@ import {
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
 import { PROPS, CREATURES, stampMap, mapRuns, drawRuns, betweenMap, narrowRuns } from './sprites.js';
 import { BREATH, FOE } from './foes.js';
+import { DUEL_LATE } from './duel.js';
 import { STAR_ROOMS } from './story.js';
 import { regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
@@ -1185,7 +1186,7 @@ export function bakeRoom(room){
         surface(p,shapeRect(x,y,w,h),plain(WATER,5,{light:{reflect:.5,receive:.4,gloss:.5}}),.396,formPlane({pitch:60}));
         bakeReflection(p,p,{line:y,x,w,h,tint:0x6eaaa0,alpha:.45});water.push({x,y,w,h});
       }
-      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x,room.works&&room.works.water?16:0);}
+      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x,room.works?.water&&pit.x>=room.works.water.x0&&pit.x<room.works.water.x1?16:0);}
       for(const d of room.doors)if(d.side==='up')shaftUp(p,d,room.seed+31);
       if(room.roof)shaftUp(p,{at:room.roof,top:40},room.seed+31);          // (the road home: where one from the court of snow drops in)
       if(!room.doors.some(d=>d.side==='left'))fallenWall(p,0,1,room.seed+41);
@@ -1847,6 +1848,9 @@ function drawEnemy_(r,e,t){
   if(e.kind==='pod'){drawPod(r,e,t,solid);return;}
   if(e.kind==='bellow'){drawBellow(r,e,t,solid);return;}
   if(e.kind==='dart'){drawDart(r,e,t,solid);return;}
+  if(e.kind==='skim'){drawSkim(r,e,t,solid);return;}
+  if(e.kind==='hang'){drawHang(r,e,t,solid);return;}
+  if(e.kind==='mole'){drawMole(r,e,t,solid);return;}
   const fwd=e.fly&&low?Math.sign(e.vx)||1:e.face,glow=S==='rest'?styles.sprite:styles.spriteGlow;let x=e.x,y=e.fly?e.y+7:e.y;
   const body=e.fly?SPR['MOTH'+(low?'_C':beatOf(t,S==='chase'?20:S==='notice'?24:S==='rest'?9:13,e.phase))]:e.kind==='shell'?SPR.SHELL_T:SPR.CRAWLER_T;
   const E=eased(e,t,S,e.fly&&low?'c':'w',body,fwd<0),q=E[2],arc=(n,s)=>-Math.round(n*Math.sin(Math.min(1,q/s)*Math.PI));
@@ -1873,6 +1877,49 @@ function drawEnemy_(r,e,t){
   }
   if(S==='windup'){r.fx.style(FX_ADD);r.fx.star(X+(e.fly?fwd*3:fwd*9),Y-6,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);if(e.fly){const l=Math.hypot(e.vx,e.vy)||1;for(let k=2;k<5;k++)r.fx.rect(Math.round(X+e.vx/l*k*4),Math.round(Y-6+e.vy/l*k*4),2,2,0xe65c3e,.6);}}
   if(S==='lunge'){r.fx.style(FX_ADD);const l=Math.hypot(e.vx,e.vy)||1;for(let k=1;k<4;k++)r.fx.rect(Math.round(X-e.vx/l*(6+k*6)),Math.round(Y-5-e.vy/l*(4+k*6)),e.fly?2:6,2,0xebad6d,(e.fly?.75:.6)-k*.14);}
+}
+/** (v5.7, docs/decisions/0050) The water skimmer: low and long, oars for legs; it draws itself flat, and goes. */
+function drawSkim(r,e,t,solid){
+  const S=e.state,X=Math.round(e.x),f=e.face,fx=r.fx,fold=S==='windup'||S==='lunge',step=Math.floor((S==='walk'?e.x/5:t*7))&1;
+  if(S==='flip'){const rock=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,SPR.SKIM_F,X+(rock?1:0),e.y-(e.timer>1.25?4:0),Math.floor(t*8)%2===0,solid,styles.sprite);return;}
+  const back=S==='windup'?-Math.min(5,Math.round((.6-e.timer)*20))*f+(e.timer<.15&&Math.floor(t*30)%2?1:0):0;
+  drawRuns(r.batch,fold||S==='rest'&&e.timer>.7?SPR.SKIM_C:step?SPR.SKIM_B:SPR.SKIM_A,X+back,e.y,f<0,solid,S==='rest'?styles.sprite:styles.spriteGlow);
+  if(S==='notice')noticed(r,X,e.y-24);
+  fx.style(FX_ADD);
+  if(S==='walk'||S==='notice')fx.rect(X-f*(2+Math.floor(t*3+e.phase)%4*2)-4,e.y-11,8,2,0xa5d7bd,.4);   // water on its back: the floor of the ways is as dark as it is
+  if(S==='windup'){fx.star(X+f*13+back,e.y-7,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);for(let k=0;k<3;k++)fx.rect(X-f*(12+k*5)+back,e.y-3-((Math.floor(t*14)+k)%3)*2,2,2,0xa5d7bd,.5);}   // water shaken off as it draws back
+  if(S==='lunge')for(let k=0;k<5;k++)fx.rect(X-f*(16+k*7),e.y-2-(Math.floor(t*20)+k*2)%3*2,4,2,k%2?0x8eaa8a:0xa5d7bd,.6-k*.1);
+}
+/** The hung bell: something asleep in a bell on a chain. Awake it sways, and there is a light in its mouth. */
+function drawHang(r,e,t,solid){
+  const S=e.state,b=r.batch,X=Math.round(e.x),down=S==='stuck',sway=S==='windup'?[0,2,0,-2][Math.floor(t*14)&3]:S==='walk'&&!e.still?[0,0,1,1,0,0,-1,-1][Math.floor(t*2+e.phase)&7]:0,tall=down?16:21;
+  if(S==='windup'||S==='lunge'){r.fx.style(FX_ADD);if(S==='windup'){const k=.45+.45*(1-e.timer/FOE.hang.windup);for(let q=-2;q<3;q++)if(q)r.fx.rect(X+q*6-2,Math.round(e.ground)-3,4,3,0xe65c3e,k);}}   // where it will come down
+  if(S!=='lunge'&&!down||S==='lift'){                                 // the chain it hangs on
+    b.style(styles.leaf);const n=Math.ceil((e.y+8-tall)/6);
+    for(let k=0;k<n;k++){const y=Math.round(e.y)-tall-6-k*6,s=Math.round(sway*(1-k/n));b.rect(X-1+s,y,2,6,k%2?0x6d5b34:0x3b3420);if(k%2)b.rect(X-2+s,y+2,4,2,0x6d5b34);}
+  }
+  drawRuns(b,down?SPR.HANG_C:S==='walk'||S==='lift'?SPR.HANG_A:SPR.HANG_B,X+sway,e.y,false,solid,styles.spriteGlow);
+  if(S==='walk'||S==='lift'){r.fx.style(FX_ADD);r.fx.rect(X-2+sway,Math.round(e.y)-5,4,2,0xd88c4a,.35+.15*Math.sin(t*2+e.phase));}   // something asleep in it: the bells of the place have none
+  if(S==='windup'){r.fx.style(FX_ADD);r.fx.star(X+sway,e.y-5,2+(Math.floor(t*16)%2)*2,0xe65c3e,.9,2);}
+  if(S==='lunge'){r.fx.style(FX_ADD);for(let k=0;k<4;k++)for(const s of [-9,7])r.fx.rect(X+s,Math.round(e.y)-32-k*8,2,6,0xebad6d,.55-k*.12);}
+}
+/** The mole: a mound that moves; then what was under it. */
+function drawMole(r,e,t,solid){
+  const S=e.state,X=Math.round(e.x),fx=r.fx,f=e.face,moving=!e.still&&(S==='walk'||S==='chase');
+  if(S==='flip'){const rock=e.timer<.35&&Math.floor(t*20)%2;drawRuns(r.batch,SPR.MOLE_F,X+(rock?1:0),e.y,Math.floor(t*8)%2===0,solid,styles.sprite);return;}
+  if(S==='lunge'||S==='rest'){
+    const q=S==='lunge'?1-e.timer/FOE.mole.lungeFor:1,up=S==='lunge'?Math.round(7*Math.sin(Math.min(1,q)*Math.PI*.8)):Math.floor(t*3)%2;
+    drawRuns(r.batch,SPR.MOLE_A,X,e.y-(S==='lunge'?up:-up),f<0,solid,styles.spriteGlow);
+    if(S==='lunge'){fx.style(FX_ADD);for(let k=0;k<6;k++)fx.rect(X+(k-3)*6+2,Math.round(e.y-6-q*(8+(k*5)%9)),2,2,0xebad6d,.7*(1-q*.6));}
+    return;
+  }
+  const shake=S==='windup'?(Math.floor(t*26)%2?2:0):0,low=S==='dig'?Math.round(4*(e.timer/FOE.mole.dig)):0;
+  if(S==='dig'&&e.timer>.18)drawRuns(r.batch,SPR.MOLE_F,X,e.y+0,f<0,solid,styles.sprite);
+  else drawRuns(r.batch,moving&&Math.floor(t*(S==='chase'?12:5))%2?SPR.MOLE_N:SPR.MOLE_M,X+shake,e.y+1-low,f<0,solid,styles.sprite);
+  const b=r.batch;b.style(styles.leaf);
+  if(moving||S==='windup')for(let k=0;k<(S==='walk'?2:4);k++){const p=(t*(S==='walk'?2:5)+k*.27)%1,s=S==='windup'?(k%2?1:-1):-f;b.rect(Math.round(X+s*(10+p*9+k*2)),Math.round(e.y-2-Math.sin(p*Math.PI)*(4+k*2)),2,2,k%2?0x957752:0x785e49);}   // crumbs of earth
+  if(S==='notice')noticed(r,X,e.y-20);
+  if(S==='windup'){fx.style(FX_ADD);fx.star(X+shake,e.y-10,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);}
 }
 export const drawEnemy=held(drawEnemy_,(e,t)=>[e.x,e.y]);
 /** The mark over the head of what has seen the keeper: a wedge and a point, in the wall's grain (v5.0: two px and more). */
@@ -2455,14 +2502,16 @@ function drawIan_(r,d,t,o={}){
   const hot=o.cue&&d.phase==='fight'&&(d.leg==='fold'||d.leg==='fold2'||charging);
   const tone=d.leg==='fold2'||d.move==='m2'?0xa5d7bd:d.move==='m3'?0xebad6d:0x7fb8a8;          // M1 haze, M2 blade, M3 rust (the art bot)
   const S=mothPose(d,t,folded,charging,x,FLOOR-y,layer);
-  drawMothFigure(r,x,y,{layer,flap:S.flap,fold:S.fold,face:S.face,tilt:S.tilt,room:FLOOR-y,t,lead:hot?tone:0},d.flash>0?styles.flash:styles.ianBody,styles.ianEye,styles.ianRimHot);
+  if(d.late&&d.leg==='fold'){S.flap=1;S.fold=Math.min(S.fold,.5);}      // (v5.7) held a breath longer: the mantle stays up, from the first moment
+  drawMothFigure(r,x,y,{layer,flap:S.flap,fold:S.fold,face:S.face,tilt:S.tilt,room:FLOOR-y,t,lead:hot?d.late&&d.leg==='fold'?0xebad6d:tone:0},d.flash>0?styles.flash:styles.ianBody,styles.ianEye,styles.ianRimHot);
   const fx=r.fx;fx.style(FX_ADD);
   if(o.cue&&d.phase==='fight'){
-    const total=d.leg==='fold2'?d.R.m2[1]:d.R.fold,p=Math.max(0,Math.min(1,1-d.timer/total)),ex=x-(d.face<0?0:1),go=(d.leg==='fold'||d.leg==='fold2')&&d.timer<.12;
+    const total=d.leg==='fold2'?d.R.m2[1]:d.R.fold+(d.late&&d.leg==='fold'?DUEL_LATE:0),p=Math.max(0,Math.min(1,1-d.timer/total)),ex=x-(d.face<0?0:1),go=(d.leg==='fold'||d.leg==='fold2')&&d.timer<.12;
     if(d.leg==='fold'&&d.move==='m1'){
+      if(d.late)for(let i=0;i<3;i++)fx.rect(x-9+i*8,y-26-(i===1?3:0),2,p>i/3?4:2,p>i/3?0xffe6ad:0x5f8c80,.85);   // three breaths over him, one after another
       STAR(fx,ex,y,3+(Math.floor(t*16)%2)*2,0x8af0e0,.9);
       for(let i=0;i<4;i++){const a=i*1.57+.4,k=(1-p)*6;fx.rect(Math.round(ex+Math.cos(a)*k),Math.round(y+Math.sin(a)*k),1,1,0x5f8c80,.85);}
-      {const n=6+Math.round(p*4);for(let i=0;i<n;i++)fx.part(ex+d.face*(14+i*2),y,2,2,i>n-4?0xa5d7bd:0x6ea692,.8);}   // (Gemini, twice) aimed straight at the keeper, from outside his rim
+      if(!d.late||p>.3){const n=6+Math.round(p*4);for(let i=0;i<n;i++)fx.part(ex+d.face*(14+i*2),y,2,2,i>n-4?0xa5d7bd:0x6ea692,.8);}   // (Gemini, twice) aimed straight at the keeper, from outside his rim
     }else if(d.leg==='fold'&&d.move==='m2'){
       fx.rect(ex,y-4-(Math.floor(t*16)%2),1,9+(Math.floor(t*16)%2)*2,0x8af0e0,.85);fx.rect(ex-1,y-1,3,3,0x8af0e0,.8);   // (Gemini, twice) no cross: the eye only upright
       for(let i=0;i<3;i++){const q=(p*1.4+i/3)%1,side=i!==1;fx.rect(side?x-13+i*12:x-1,side?Math.round(y-10-q*8):Math.round(y-18-q*12),2,4,i%2?0x6ea692:0xa5d7bd,.85*(1-q*(side?.5:1)));}   // up and over: two beside the cowl, one above it

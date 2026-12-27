@@ -62,7 +62,7 @@ export function createWorks(id,room,save){
   // where along its vein a ring comes to each thing it wakes
   for(const s of W.stones)s.at=nearest(W.plates[s.by].line,s.x,282);
   for(const s of W.shutters)s.ats=(s.rung||[]).map(i=>W.plates[i].len);
-  if(w.water&&(!w.water.needs||done.includes(w.water.needs)))W.water={...w.water,s:w.water.low,to:w.water.low,v:0};
+  if(w.water&&(!w.water.needs||done.includes(w.water.needs))){const s=w.water.own&&done.includes(w.water.own)?w.water.high:w.water.low;W.water={...w.water,s,to:s,v:0};}
   if(w.raft)W.raft={x:flow&&w.raft.after!==undefined?w.raft.after:w.raft.x,y:W.water&&!(w.raft.sits&&!flow)?W.water.s-RAFT.ride:w.raft.sits??w.raft.dry,v:0,sail:0,sailing:false,dir:1,afloat:!!W.water,dx:0,dy:0};
   return W;
 }
@@ -81,6 +81,8 @@ export function knock(W,meets,dir){
 const nudged=(v,dt)=>{if(v.nudge>0){v.turn+=v.dir*Math.PI/3*Math.min(dt,v.nudge)/NUDGE;v.nudge=Math.max(0,v.nudge-dt);}};
 /** Is there no water where a shutter needs it? Then nothing answers a pinwheel but a dull knock (and its studs stay dark). */
 export const isDry=(W,s)=>!!s.wet&&!W.water;
+/** Does a pinwheel turn for a way that is not yet won? Then what lives on this ground lets it be; once the way stands open for good it does not (the design bot: one wind after another held a mole down for ever). */
+export const asking=W=>W.shutters.some(s=>!s.free&&(s.by||[]).some(i=>W.vanes[i].left>0));
 /** Do all the pinwheels of a shutter spin? */
 export const spinning=(W,s)=>s.latched>0||!!(s.by||s.rung)&&!s.latch&&(s.by||[]).every(i=>W.vanes[i].left>0)&&s.studs.every(v=>v>0);
 /** One tick. k: the keeper {x, y (the body's corner), px (its x a tick ago), dash (the wind's step is on), start (it began
@@ -119,8 +121,8 @@ export function stepWorks(W,dt,k){
     const v=W.wheels[i];nudged(v,dt);
     if(dashing&&v.left<.35&&!(A&&A.s<v.y-4)&&swept(k.px,k.x,k.y,v.x,v.y,WHEEL_R)){
       v.left=1.1;v.dir=k.dir;E.push({type:'wheel',i,kind:v.kind});
-      if(A&&!W.flow){
-        if(v.kind==='fill'&&A.to!==A.high){A.to=A.high;E.push({type:'fill'});}
+      if(A&&(A.own||!W.flow)){
+        if(v.kind==='fill'&&A.to!==A.high){A.to=A.high;E.push({type:'fill'});if(A.own)E.push({type:'free',id:A.own});}   // (v5.8: a water of its own room, once called, stays)
         else if(v.kind==='drain'&&A.to!==A.low){A.to=A.low;E.push({type:'drain'});if(++W.drains===5)A.down*=.75;}   // (missed four times: it falls a little slower, and nobody is told)
         else if(v.kind==='send'){W.flow=true;A.to=A.low;E.push({type:'flow'});}
       }
@@ -128,7 +130,7 @@ export function stepWorks(W,dt,k){
     v.turn+=v.dir*dt*9*Math.min(1,v.left/.8);
   }
   if(A){
-    const was=A.s,rate=(W.flow?A.up*1.6:A.to<A.s?A.up:A.down)*(A.band&&(A.s<A.band[0]||A.s>A.band[1])?2:1);   // (no one waits for water that decides nothing: the design bot)
+    const was=A.s,rate=(W.flow&&!A.own?A.up*1.6:A.to<A.s?A.up:A.down)*(A.band&&(A.s<A.band[0]||A.s>A.band[1])?2:1);   // (no one waits for water that decides nothing: the design bot)
     A.s+=Math.max(-rate*dt,Math.min(rate*dt,A.to-A.s));A.v=(A.s-was)/dt;
     if(was!==A.to&&A.s===A.to)E.push({type:'level',high:A.s===A.high});
   }
@@ -240,6 +242,10 @@ function stepRaft(W,dt,k,dashing){
   }
   R.dx=R.x-x0;R.dy=R.y-y0;
 }
+/** A shard that lies lower than the floor is among thorns: it is come by in the water only (the map bot, Gemini: a dash low over them had it). */
+export const inReach=(W,g)=>g[1]<=FOOT||flooded(W,g[0]);
+/** Is a bed of thorns under water at x? (v5.8: only where the water of the room is) */
+export const flooded=(W,x)=>!!(W&&W.water&&x>=W.water.x0&&x<=W.water.x1&&W.water.s<=280);
 /** What the current does to one who swims in it (px/s). */
 export const currentAt=(W,x)=>W&&W.water&&W.water.drift&&x>W.water.x0&&x<W.water.x1?W.water.drift:0;
 // ---- in the world of the engine: the solids and the water that go with the rules (main.js and the tests share this) ----

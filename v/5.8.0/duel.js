@@ -4,7 +4,7 @@
 // each tick and it answers with where he is and what happened. Nothing here draws, sounds, saves or reads the page.
 import { DUEL_RULES, DUEL_LAYERS, DUEL_GRACE, DUEL_HEAVY, DUEL_SWAY } from './world.js';
 
-export const MOVES=['m1','m2','m3'];
+export const MOVES=['m1','m2','m3'],DUEL_LATE=.2;
 /** The touch of a moth and the reach of the blade (main.js updateGloom: the same numbers). */
 export const BODY={x:14,y:17},CUT={x:39,y:26,back:-9};
 /** M1 folds when he is this close in height to the keeper; M3 comes in low, along this slope (dy / distance). */
@@ -40,7 +40,7 @@ export function createDuel(opt={}){
 export function resetDuel(d,intro=0){
   if(d.pending)applyRules(d);
   Object.assign(d,{layer:0,phase:'intro',x:d.start.x,y:d.start.y,vx:0,vy:0,leg:'rest',timer:intro,move:null,aim:null,nudged:false,
-    beacon:d.beaconMax,charges:0,history:[],hold:false,lastCut:-1,flash:0});
+    beacon:d.beaconMax,charges:0,straight:0,late:false,history:[],hold:false,lastCut:-1,flash:0});
 }
 /** A change of night while the duel runs (the gentler night switched on): it takes hold between moves, never inside
  *  one. The beacon keeps what it has lost, inside the new night's measure. */
@@ -95,9 +95,13 @@ function begin(d,move,k){
   d.leg='approach';d.timer=APPROACH_MAX;
 }
 function fold(d,k){
-  d.leg='fold';d.timer=d.R.fold;
-  d.log.push({id:d.move,at:+d.t.toFixed(3),active:[+(d.t+d.R.fold).toFixed(3),null]});
-  d.events.push({type:'fold',move:d.move});
+  // (v5.7, docs/decisions/0050) once in three, a charge that opens nothing is held a breath longer. Its fold looks and
+  // sounds different from its first moment; whoever cuts at the charge and not by the count is never caught by it
+  d.late=d.move==='m1'&&d.haste&&d.layers[d.layer].opens!=='m1'&&(d.straight=(d.straight||0)+1)%3===2;
+  const held=d.R.fold+(d.late?DUEL_LATE:0);
+  d.leg='fold';d.timer=held;
+  d.log.push({id:d.move,at:+d.t.toFixed(3),active:[+(d.t+held).toFixed(3),null],...(d.late?{late:true}:null)});
+  d.events.push({type:'fold',move:d.move,...(d.late?{late:true}:null)});
   face(d,k);
 }
 function face(d,k){d.face=(d.move==='m3'?d.beaconAt[0]:k.hx)<d.x?-1:1;}
