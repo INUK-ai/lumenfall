@@ -23,6 +23,7 @@ import { STAR_ROOMS } from './story.js';
 import { regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
 import { planOf, layLight } from './backlight.js';
+import { landmark, clearOf, carry, closeBy, undercroft, loose } from './dressing.js';
 import { KEEPER_INK } from './keeper-art.js';
 import { tickKeeper, resetKeeper, drawKeeper, hoodTip, lampAt, handAt } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
@@ -985,18 +986,21 @@ function highWall(p,room,FL){
   }
 }
 function underDressing(p,room,FL){
-  const T=room.theme,seed=room.seed,r=rng(seed*3+1);
+  const T=room.theme,seed=room.seed,r=rng(seed*3+1),clear=clearOf(room),shut=(a,b)=>clear&&b>clear[0]&&a<clear[1];      // (v5.11: nothing before the one great thing of the room)
   if(T==='cellar')for(const [x,w] of [[150,17],[372,13],[560,16],[730,14]]){
+    if(shut(x-40,x+44))continue;
     root(p,[[x-8,-12],[x+6,70],[x-9,150],[x+3,215],[x-6,FL+16]],[w,w-3],.6,seed+x,WOOD,3);
     root(p,[[x+3,150],[x+26,205],[x+44,FL+14]],[6,2],.598,seed+x+1,WOOD,4);root(p,[[x-4,160],[x-28,214],[x-40,FL+14]],[5,2],.598,seed+x+2,WOOD,3);
   }
   if(T==='culvert'){
-    for(let x=-60;x<p.w;x+=172){
-      const a=shapeOp(shapeRect(x,64,172,ROOM_HEIGHT-64),shapeOp(shapeRect(x+22,150,128,200),shapeEllipse(x+86,150,64,62),'or'),'sub');
+    const mid=(clear[0]+clear[1])/2,wide=clear[1]-clear[0],great=shapeOp(shapeEllipse(mid,128,wide/2,92),shapeRect(clear[0],128,wide,ROOM_HEIGHT),'or');
+    loose(-60,p.w,172,seed,(x,i,gap)=>{
+      const w=gap-44,bay=shapeOp(shapeRect(x,64,gap,ROOM_HEIGHT-64),shapeOp(shapeRect(x+22,150,w,200),shapeEllipse(x+22+w/2,150,w/2,62),'or'),'sub'),a=shapeOp(bay,great,'sub');
       surface(p,a,{...stone(seed+x,5,.6),vary:.8},.62,formBevel(a,{width:3}));
-      surface(p,shapeRect(x+22,FL-24,128,2),plain(WATER,3),.615,formFlat());                                // the line the water left
-      for(let k=0;k<6;k++){brushAt(p,.614);p.rect(x+6,FL-20-k*14,k%2?4:8,1,STONE[9]);}
-    }
+      surface(p,shapeRect(x+22,FL-24,w,2),plain(WATER,3),.615,formFlat());                                // the line the water left
+      if(!shut(x,x+12))for(let k=0;k<6;k++){brushAt(p,.614);p.rect(x+6,FL-20-k*14,k%2?4:8,1,STONE[9]);}
+    },.2);
+    const rim=shapeOp(shapeOp(shapeEllipse(mid,128,wide/2+12,104),shapeRect(clear[0]-14,20,wide+28,108),'and'),great,'sub');surface(p,rim,stone(seed+7,6,.7),.6195,formBevel(rim,{width:4,profile:'round'}));
     vines(p,r,.61,seed+3,null,{step:110,reach:30,leaf:[5,3],body:3});
   }
   if(T==='bellpit'){                                                  // under the bell: its rim stands sunk in the wall, green with age
@@ -1007,15 +1011,16 @@ function underDressing(p,room,FL){
     for(const x of [120,470,600]){root(p,[[x-10,-10],[x+16,80],[x-12,160],[x+10,FL+16]],[9,5],.606,seed+x,WOOD,3);root(p,[[x+14,82],[x+44,130],[x+38,204]],[5,2],.604,seed+x+1,BRONZE,2);}
   }
   if(T==='deepdrain'){                                                 // a square drain cut by hand: ribs, a dry gutter, chain
-    for(let x=-20;x<p.w;x+=148){
+    loose(-20,p.w,156,seed,(x,i,gap)=>{
+      if(shut(x,x+22))return;const open=shut(x+22,x+gap);
       surface(p,shapeRect(x,40,22,ROOM_HEIGHT),{...stone(seed+x,5,.6),pattern:patternOf('courses',{cell:[15,11],jitter:.3,seed:seed+x,relief:3})},.62,formRound({of:'cylinder',box:[x,40,22,ROOM_HEIGHT],bands:4}));
-      const lintel=shapeEdge(shapeRect(x-8,58,164,15),{kind:'chip',amp:4,cell:10,seed:seed+x,sides:'bottom'});surface(p,lintel,stone(seed+x+3,6,.6),.617,formBevel(lintel,{width:3}));
-      if((x/148|0)%2)for(let c=0;c<5;c++)stampMap(p,PROPS.CHAIN,RAMPS,x+86,72+(c+1)*16,{z:.616});
-      surface(p,shapeRect(x+22,FL-9,126,4),plain(WATER,2),.615,formFlat());
+      const lintel=shapeEdge(shapeRect(x-8,58,gap+16,15),{kind:'chip',amp:4,cell:10,seed:seed+x,sides:'bottom'});surface(p,lintel,stone(seed+x+3,6,.6),.617,formBevel(lintel,{width:3}));
+      if(i%2&&!open)for(let c=0;c<5;c++)stampMap(p,PROPS.CHAIN,RAMPS,x+86,72+(c+1)*16,{z:.616});
+      surface(p,shapeRect(x+22,FL-9,gap-22,4),plain(WATER,2),.615,formFlat());
       for(let k=0;k<5;k++){brushAt(p,.6145);p.rect(x+26+k*24+Math.floor(r()*8),FL-8+k%2,9+Math.floor(r()*9),1,WATER[k%2?5:4]);}   // what water is left, shining
       {const fx=x+44+Math.floor(r()*70);brushAt(p,.6142);p.rect(fx,73,2,FL-83,WATER[3]);for(let y=73+Math.floor(r()*8);y<FL-20;y+=9+Math.floor(r()*16))p.rect(fx+(r()<.4?1:0),y,1,5+Math.floor(r()*9),WATER[5]);p.rect(fx-5,FL-10,12,1,WATER[7]);}   // one thread still falls in each bay
       for(let k=0;k<4;k++){brushAt(p,.614);p.rect(x+40+k*24+Math.floor(r()*10),74,1,18+Math.floor(r()*40),WATER[3]);}
-    }
+    },.2);
   }
   if(T==='echoheart'){                                                 // the bed of the last bell: half of it hangs in the roots, ring in ring
     const cx=518;                                                      // (v3.8: this wall lies behind the play; from the bell's ground its rings stand round the bell)
@@ -1024,7 +1029,8 @@ function underDressing(p,room,FL){
   }
   if(T==='seedroot'){                                                  // jars set into the earth, a seed asleep in each
     for(let i=0;i<9;i++){
-      const x=40+i*88+Math.floor(r()*18),y=96+((i*53)%112),jar=shapeOp(shapeEllipse(x,y,15,18),shapeRect(x-7,y-24,14,9),'or');
+      const x=30+i*88+Math.floor(r()*48),y=92+((i*53)%112)+Math.floor(r()*14);if(shut(x-15,x+15))continue;
+      const jar=shapeOp(shapeEllipse(x,y,15,18),shapeRect(x-7,y-24,14,9),'or');
       surface(p,jar,{...stone(seed+i,5,.6),vary:.6},.61,formRound({of:'dome',box:[x-15,y-24,30,42],bands:4}));
       const hole=shapeEllipse(x,y+1,8,10);surface(p,hole,plain(HAZE,0),.608,formFlat());
       const seed0=shapeEllipse(x,y+3,4,6);surface(p,seed0,plain(MOSS,6,{emis:44}),.607,formRound({of:'dome',box:[x-4,y-3,8,12]}));
@@ -1113,18 +1119,18 @@ export function bakeRoom(room){
       }
     }},
     {name:'ruin arcade',paint(ctx){
-      const p=sheet(ctx.layers.ruin),kit=KITS[regionOf(room)];if(kit.ruin){kit.ruin(p,room,arcade);return;}
+      const p=sheet(ctx.layers.ruin),kit=KITS[regionOf(room)];if(kit.ruin){kit.ruin(p,room,arcade);landmark(p,room);return;}
       {
         let wall=shapeEdge(shapeRect(-10,30,p.w+20,96),{kind:'chip',amp:9,cell:16,seed:room.seed+2,share:.6,sides:'bottom'});
-        for(let i=0;i<Math.ceil(p.w/138)+1;i++){
-          const x=i*138-18,y=44+(i%3)*12,w=110;
+        const bays=[];loose(-18,p.w+60,142,room.seed,(x,i,gap)=>bays.push([x,44+(i%3)*12,gap-28]),.24);          // (v5.11: no two bays as wide as each other)
+        for(const [x,y,w] of bays){
           wall=shapeOp(wall,shapeOp(shapeRect(x,y+w/2,w,200),shapeEllipse(x+w/2,y+w/2,w/2,w/2),'or'),'sub');
         }
         surface(p,wall,{...stone(room.seed+60,5,.5),pattern:patternOf('courses',{cell:[20,10],jitter:.4,seed:room.seed+60,relief:2}),vary:.9},.806,formBevel(wall,{width:2}));
         const cornice=shapeRect(-10,24,p.w+20,7);surface(p,cornice,stone(room.seed+61,7,.5),.804,formBevel(cornice,{width:2}));
-        for(let i=0;i<Math.ceil(p.w/138)+1;i++)arch(p,i*138-18,44+(i%3)*12,110,260,.8,room.seed+i,.5);
-        for(let i=0;i<Math.ceil(p.w/138)+1;i++){                                                   // piers between the arches, down to the floor
-          const px=i*138-18+110,pier=shapeRect(px,44+60,28,p.h-100);
+        for(const [i,[x,y,w]] of bays.entries())arch(p,x,y,w,260,.8,room.seed+i,.5);
+        for(const [i,[x,,w]] of bays.entries()){                                                   // piers between the arches, down to the floor
+          const px=x+w,pier=shapeRect(px,44+60,28,p.h-100);
           surface(p,pier,{...stone(room.seed+70+i,5,.5),pattern:patternOf('courses',{cell:[14,9],jitter:.3,seed:room.seed+70+i,relief:2}),vary:.9},.807,formBevel(pier,{width:2}));
         }
       }
@@ -1138,11 +1144,11 @@ export function bakeRoom(room){
     {name:'wall architecture',paint(ctx){
       const p=sheet(ctx.layers.wall),r=rng(room.seed+10),FL=258;
       if(room.high){highWall(p,room,FL);bakeOcclusion(p,{reach:4,strength:.3});return;}
-      const keepOut={atrium:[410,590],archive:[125,325],canopy:null,garden:[325,495],belfry:[470,590],depths:[315,485]}[T];
+      const keepOut={atrium:[410,590],archive:[125,325],canopy:null,garden:[325,495],belfry:[470,590],depths:[315,485]}[T]||clearOf(room);
       const kit=KITS[regionOf(room)];if(kit.wall)kit.wall(p,room,FL,keepOut);
-      else for(let i=0;i<Math.ceil(p.w/150)+1;i++){
-        const x=i*150-30,top=38+(i%3)*18;
-        if(keepOut&&x+30>keepOut[0]&&x-6<keepOut[1])continue;
+      else loose(-30,p.w+30,154,room.seed+4,(x,i)=>{
+        const top=38+(i%3)*18;
+        if(keepOut&&x+30>keepOut[0]&&x-6<keepOut[1])return;
         surface(p,shapeRect(x,top,24,ROOM_HEIGHT-top),stone(room.seed+i,7,.65),.65,formRound({of:'cylinder',box:[x,top,24,ROOM_HEIGHT-top],bands:4}));
         surface(p,shapeRect(x-6,top,36,8),stone(i+4,8,.6),.643);
         surface(p,shapeRect(x-4,FL+8,32,16),stone(i+9,8,.6),.64);
@@ -1150,7 +1156,7 @@ export function bakeRoom(room){
         if(i%2===1){stampMap(p,PROPS.SCONCE,RAMPS,x+22,top+70,{z:.636,emis:150});sconces.push({x:RX(x+22),y:RY(top+70)-15,w:11,h:15});}
         if(i%3===0)for(let c=0,cn=2+(room.seed+i)%3;c<cn;c++)stampMap(p,PROPS.CHAIN,RAMPS,x+64+(i%2)*9,16+(c+1)*16,{z:.646});
         if(i%2===0&&T!=='snow')foliage(p,x+12,top+13,44,22,.632,room.seed+i,4);
-      }
+      });
       // low broken walls, kept darker than the explorer's cloak so that the figure stands off them
       if(!kit.wall)for(let i=0;i<6;i++){
         const x=i*180+24,y=221+Math.round(r()*20),w=70+r()*55;
@@ -1187,7 +1193,9 @@ export function bakeRoom(room){
     {name:'walkable masonry',paint(ctx){
       const p=sheet(ctx.layers.play),C=BARE.has(T)?null:coverOf(room),kit=KITS[regionOf(room)];
       for(const [i,g] of geometry(room).entries()){
+        if(g.kind!=='ground')carry(p,room,g,room.seed+i);
         paintSolid(p,room,g,room.seed+i,C,i);
+        if(g.kind==='ground')undercroft(p,room,g,room.seed+i);
         if(g.kind==='ledge'&&g.w>=56&&(room.seed+i)%3&&!BARE.has(T)&&kit.hang){const m=PROPS[['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3]];stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}
         if(g.kind!=='ledge'&&g.kind!=='mass')clutter(p,room,g,room.seed+i);
         if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32)&&(g.kind==='ledge'?kit.hang:kit.grass===1||(room.seed+i)%10<kit.grass*10))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
@@ -1239,7 +1247,7 @@ export function bakeRoom(room){
       if(room.lighthouse||room.way)farDressing(sheet(ctx.layers.play),room);
     }},
     {name:'near botanical frame',paint(ctx){
-      const p=sheet(ctx.layers.fore),r=rng(room.seed*5+2);
+      const p=sheet(ctx.layers.fore),r=rng(room.seed*5+2);closeBy(p,room);
       const kit=KITS[regionOf(room)];if(kit.front){kit.front(p,room);return;}
       if(T==='snow')return;                                            // (no leaves hang into the court of first snow)
       brushAt(p,.14);

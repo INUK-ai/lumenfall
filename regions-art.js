@@ -9,6 +9,7 @@ import {
 import { shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeCurve, formFlat, formRound, formBevel, formRelief, patternOf, bladeFan } from './grow.js';
 import { ROOM_HEIGHT, FLOOR } from './world.js';
 import { PROPS, stampMap } from './sprites.js';
+import { loose } from './dressing.js';
 
 const {STONE,MOSS,WOOD,TIMBER,BRONZE,WATER,GOLD,HAZE,VERDIGRIS}=RAMPS;
 const each=(from,to,step,fn)=>{for(let x=from,i=0;x<to;x+=step,i++)fn(x,i);};
@@ -50,11 +51,11 @@ const water={
   ruin(p,room,arcade){
     const seed=room.seed,r=rng(seed*7+2);
     if(room.theme==='aqueduct'){arcade(p,95,175,44,10,12,.8,seed);arcade(p,175,p.h+4,44,10,12,.8,seed+9);return;}
-    const step=196,w=156,top=74;let wall=shapeRect(-6,20,p.w+12,p.h);
-    each(-70,p.w+step,step,x=>{wall=shapeOp(wall,shapeOp(shapeEllipse(x+w/2,top+58,w/2,58),shapeRect(x,top+58,w,p.h),'or'),'sub');});
+    const step=196,top=74;let wall=shapeRect(-6,20,p.w+12,p.h);
+    loose(-70,p.w+step,step,seed,(x,i,step)=>{const w=step-40;wall=shapeOp(wall,shapeOp(shapeEllipse(x+w/2,top+58,w/2,58),shapeRect(x,top+58,w,p.h),'or'),'sub');});
     surface(p,wall,brick(seed+60,4,.5,[16,8]),.806,formBevel(wall,{width:2}));
-    each(-70,p.w+step,step,(x,i)=>{
-      const o=shapeOp(shapeEllipse(x+w/2,top+58,w/2+10,68),shapeEllipse(x+w/2,top+58,w/2,58),'sub'),ring=shapeOp(o,shapeRect(x-10,0,w+20,top+58),'and');
+    loose(-70,p.w+step,step,seed,(x,i,step)=>{
+      const w=step-40,o=shapeOp(shapeEllipse(x+w/2,top+58,w/2+10,68),shapeEllipse(x+w/2,top+58,w/2,58),'sub'),ring=shapeOp(o,shapeRect(x-10,0,w+20,top+58),'and');
       surface(p,ring,brick(seed+i,6,.6,[9,9]),.802,formBevel(ring,{width:3,profile:'round'}));
       brushAt(p,.8015);for(let k=1;k<12;k++){const a=Math.PI*(1+k/12);p.rect(x+w/2+Math.cos(a)*(w/2+5)-1,top+58+Math.sin(a)*63-1,2,2,STONE[3]);}
       surface(p,shapeRect(x+w-4,top+56,step-w+8,8),stone(seed+i,6,.6),.8015,formFlat());                                       // the pier between two, and a spout in every other
@@ -68,7 +69,7 @@ const water={
   /** Piers of narrow brick with the line the water stood at; pipes, and gates of wood on bronze screws. */
   wall(p,room,FL,keepOut){
     const seed=room.seed,step=190,mark=196,r=rng(seed+10);
-    each(-24,p.w+30,step,(x,i)=>{
+    loose(-24,p.w+30,step,seed,(x,i,step)=>{
       if(!(keepOut&&x+34>keepOut[0]&&x-6<keepOut[1])){
         const top=30+(i%2)*14;
         surface(p,shapeRect(x,top,30,ROOM_HEIGHT-top),brick(seed+i,6,.7,[10,6]),.65,formBevel(shapeRect(x,top,30,ROOM_HEIGHT-top),{width:3}));
@@ -80,7 +81,7 @@ const water={
         for(const y of [58,122])if(i%2||y<100)surface(p,shapeRect(px-2,y,11,5),plain(VERDIGRIS,3),.6455,formFlat());
         if(!(i%2)){surface(p,shapeRect(px-2,126,11,6),plain(BRONZE,3),.6452,formFlat());brushAt(p,.645,20);p.rect(px+2,132,3,FL-126,WATER[4]);p.rect(px+3,140,1,FL-140,WATER[7]);}
       }
-      const gx=x+96;if(i%2||keepOut&&gx+46>keepOut[0]&&gx-6<keepOut[1])return;
+      const gx=x+96;if(i%2||step<152||keepOut&&gx+46>keepOut[0]&&gx-6<keepOut[1])return;
       const gy=170;surface(p,shapeRect(gx-6,gy-14,52,8),stone(seed+i,7,.6),.644);                                                 // the gate
       for(const q of [gx-6,gx+39])surface(p,shapeRect(q,gy-8,7,ROOM_HEIGHT-gy),stone(seed+i+2,6,.6),.6442,formFlat());
       surface(p,shapeRect(gx+1,gy+6,38,ROOM_HEIGHT-gy),boards(seed+i,3,'v',6),.6445,formFlat());
@@ -124,25 +125,25 @@ const bell={
         surface(p,shapeRect(x,-4,w,p.h+8),t,z,formFlat());
         for(const y of [y0,y0+96]){surface(p,shapeRect(x,y,step,w*.8),t,z-.0004,formFlat());
           const b=(y===y0)===(i%2===0)?1:-1,a=b>0?x+w:x+step,e=b>0?x+step:x+w;surface(p,shapePoly([a,y+w,a+b*w*.8,y+w,e,y+92,e-b*w*.8,y+92]),t,z+.0004,formFlat());}
-        const R=5+((i*7+step)%4)*2+w*.5;if(r()<.75)hungBell(p,x+step/2+w/2,y0+w+6+((i*13)%26),R,z-.001,HAZE,tone+1,HAZE[1],y0);
+        const R=5+((i*7+step)%4)*2+w*.5;if(r()<.45)hungBell(p,x+step/2+w/2,y0+w+6+((i*13)%26),R,z-.001,HAZE,tone+1,HAZE[1],y0);
       });
     }
   },
   /** The great frame: beams as thick as a man, braced, and the bells that rang the hours. */
   ruin(p,room){
     const seed=room.seed,step=152,z=.8;
-    each(-46,p.w+step,step,(x,i)=>{
+    loose(-46,p.w+step,step,seed,(x,i,step)=>{
       surface(p,shapeRect(x,-4,16,p.h+8),boards(seed+i,2),z,formBevel(shapeRect(x,-4,16,p.h+8),{width:2}));
       const low=i%2?170:128;
       for(const y of [40,low]){const b=shapeRect(x-4,y,step+8,12);surface(p,b,boards(seed+i+y,y===40?2:1,'u'),z-.002,formBevel(b,{width:1}));brushAt(p,z-.003);for(const q of [x+1,x+11]){p.rect(q,y+3,3,3,BRONZE[y===40?4:2]);p.rect(q,y+8,3,2,BRONZE[1]);}}
       for(const s of [1,-1]){const a=s>0?x+14:x+step+2,br=shapePoly([a,96,a+s*4,96,a+s*46,52,a+s*38,52]);surface(p,br,boards(seed+i,2),z+.001,formBevel(br,{width:1}));}
-      for(const [dx,R,dy] of [[52,8+(i%3)*2,16],[92,13+(i*5)%6,24]])hungBell(p,x+dx,52+dy,R,z-.004,i%2===0&&R>12?VERDIGRIS:BRONZE,R>12?2:3,TIMBER[1],50);
+      for(const [dx,R,dy] of [[[52,8+(i%3)*2,16],[92,13+(i*5)%6,24]],[[step*.56,16+i%3*2,34]],[]][(i*2+seed)%3])hungBell(p,x+dx,52+dy,R,z-.004,i%2===0&&R>12?VERDIGRIS:BRONZE,R>12?2:3,TIMBER[1],50);
     });
   },
   /** Uprights of old timber, shod and hooped with bronze; ropes that nobody pulls. */
   wall(p,room,FL,keepOut){
     const seed=room.seed,r=rng(seed+10);
-    each(-28,p.w+30,166,(x,i)=>{
+    loose(-28,p.w+30,166,seed,(x,i)=>{
       if(keepOut&&x+26>keepOut[0]&&x-6<keepOut[1])return;
       const top=-4,post=shapeRect(x,top,20,FL+14-top);
       surface(p,post,boards(seed+i,4,'v',5),.65,formBevel(post,{width:3}));
@@ -195,11 +196,11 @@ const earthen={
   /** Nothing that was built: the earth itself, holed through, held up by what grows in it. */
   ruin(p,room){
     const seed=room.seed,r=rng(seed*5+3);let wall=shapeRect(-6,-6,p.w+12,p.h+12);
-    each(-70,p.w+120,168,(x,i)=>{const y=150+(i%2)*22,w=60+(i%3)*8;wall=shapeOp(wall,shapeOp(shapeEllipse(x+80,y,w,58),shapeEllipse(x+80+(i%2?-34:30),y+34,w*.7,46),'or'),'sub');});
+    loose(-70,p.w+120,168,seed,(x,i)=>{const y=150+(i%2)*22,w=60+(i%3)*8;wall=shapeOp(wall,shapeOp(shapeEllipse(x+80,y,w,58),shapeEllipse(x+80+(i%2?-34:30),y+34,w*.7,46),'or'),'sub');});
     wall=shapeEdge(wall,{kind:'chip',amp:5,cell:11,seed,share:.7});
     surface(p,wall,earth(seed+60,3),.806,formRelief({shape:wall,round:12,seed:seed+60,depth:2}));
     for(let k=0;k<p.w/26;k++){const x=r()*p.w,y=20+r()*220,w=5+r()*9,s=shapeEllipse(x,y,w,w*.62);surface(p,shapeOp(s,wall,'and'),stone(seed+k,4,.4),.803,formRound({of:'dome',box:[x-w,y-w,w*2,w*2]}));}   // stones left in it
-    each(-30,p.w+60,168,(x,i)=>{
+    loose(-30,p.w+60,168,seed+1,(x,i)=>{
       root(p,[[x+4,-12],[x-10,70],[x+12,150],[x-8,p.h+8]],[17,11],.8,seed+i,TIMBER,3);root(p,[[x+2,64],[x+44,28],[x+96,20],[x+150,40]],[9,4],.7995,seed+i+20,TIMBER,3);
       root(p,[[x+6,150],[x+30,196],[x+62,p.h+6]],[8,4],.799,seed+i+40,TIMBER,4);
     });
@@ -207,7 +208,7 @@ const earthen={
   /** Trunks of root that flare where they enter the floor, and shelves of fungus on them. */
   wall(p,room,FL,keepOut){
     const seed=room.seed,r=rng(seed+10);
-    each(-10,p.w+40,178,(x,i)=>{
+    loose(-10,p.w+40,178,seed,(x,i)=>{
       if(keepOut&&x+40>keepOut[0]&&x-20<keepOut[1])return;
       root(p,[[x-26,-12],[x-4,46],[x+4,130],[x-2,200],[x-34,FL+18]],[15,13],.65,seed+i,TIMBER,3);root(p,[[x+30,-12],[x+12,58],[x+8,140],[x+14,206],[x+44,FL+18]],[13,12],.648,seed+i+5,TIMBER,4);
       root(p,[[x+2,-12],[x+8,80],[x+3,170],[x+6,FL+18]],[11,14],.646,seed+i+9,TIMBER,3);
@@ -273,11 +274,11 @@ const book={
   },
   wall(p,room,FL,keepOut){
     const seed=room.seed;
-    each(-30,p.w+20,228,(x,i)=>{
+    loose(-30,p.w+20,236,seed,(x,i)=>{
       if(!(keepOut&&x+30>keepOut[0]&&x-6<keepOut[1])){const top=26+(i%2)*16,box=[x,top,24,ROOM_HEIGHT-top];surface(p,shapeRect(...box),stone(seed+i,7,.65),.65,formRound({of:'cylinder',box,bands:4}));surface(p,shapeRect(x-6,top,36,8),stone(i+4,8,.6),.643);surface(p,shapeRect(x-4,FL+8,32,16),stone(i+9,8,.6),.64);columnDetail(p,x,top,FL,seed+i);}
       const sx=x+62,w=120;if(keepOut&&sx+w>keepOut[0]-8&&sx<keepOut[1]+8)return;
       shelves(p,sx,92+(i%2)*26,w,FL-76-(i%2)*26,.646,seed+i*7,1,30);
-    });
+    },.16);
     vines(p,rng(seed*5+4),.6405,seed+50,keepOut,{step:170,reach:34,leaf:[6,3],body:3});
   },
   ledge(p,g,seed){                                                     // a board of the stacks on two brackets
@@ -293,7 +294,7 @@ const glass={
   far:highFar,ruin:highRuin,
   wall(p,room,FL,keepOut){                                             // thin uprights of green iron, and what is grown against them
     const seed=room.seed,r=rng(seed+10);
-    each(-20,p.w+30,144,(x,i)=>{
+    loose(-20,p.w+30,144,seed,(x,i)=>{
       if(keepOut&&x+16>keepOut[0]&&x-6<keepOut[1])return;
       const box=[x,20,9,ROOM_HEIGHT];surface(p,shapeRect(...box),plain(VERDIGRIS,2,{wear:.3,vary:.4,seed:seed+i}),.65,formRound({of:'cylinder',box,bands:3}));
       for(const y of [112,FL-2])surface(p,shapeRect(x-4,y,17,6),plain(VERDIGRIS,3),.645,formFlat());

@@ -17,7 +17,7 @@ export const onPlane=(x,p)=>VIEW/2+p*(x-VIEW/2);
 // y1. g is from -1 (shade) to 1 (light).
 /** Lay the marks on a baked layer. Far off its steps end in long flat strokes, as mist lies; on what is built they end on whole
  *  blocks. Never in rings, and a beam keeps its straight edges. (Only what a mark reaches is asked: a door waits for this.) */
-const GRAIN=[[15,2,.42],[13,4,.4],[9,4,.4]];
+const GRAIN=[[9,1,.34],[5,1,.3],[5,1,.3]];
 export function layLight(sheet,p,plane,marks,seed){
   const pb=sheet.sheet||sheet,a=pb.albedo,W=pb.w,H=pb.h,[cw,ch,amp]=GRAIN[plane],n2=Math.ceil(W/2);
   const live=marks.map(m=>({m,w:m.on?m.on[plane]:1})).filter(q=>q.w).map(({m,w})=>{
@@ -40,7 +40,7 @@ export function layLight(sheet,p,plane,marks,seed){
       if(t===0){dy=(Y-k[1])/k[3];const r=k[2]*Math.sqrt(Math.max(0,1-dy*dy));from=Math.max(0,Math.floor((c-r)*S/2));to=Math.min(n2,Math.ceil((c+r)*S/2)+1);dy*=dy;}
       else flat=k[2]*(1-(Y-k[0])/(k[1]-k[0]))*w;
       for(let i=from;i<to;i++){
-        let v=flat;if(t===0){const X=(i*2+1)/S,dx=(X-c)/k[2],d=(dx*dx+dy)*(1+wave(X/46,Y/20,W0)*1.1);if(d>=1)continue;v=k[4]*Math.min(1,(1-Math.sqrt(d))*1.5)*w;}
+        let v=flat;if(t===0){const X=(i*2+1)/S,dx=(X-c)/k[2],e=dx*dx+dy,d=e*(1+wave(X/46,Y/20,W0)*.8);if(d>=1)continue;v=k[4]*Math.min(1,(1-Math.sqrt(d))*1.5)*w;}
         if(v>0)up[i]=Math.max(up[i],v)+Math.min(up[i],v)*.35;else down[i]=Math.min(down[i],v)+Math.max(down[i],v)*.35;
       }
     }
@@ -70,8 +70,8 @@ export const PLANS={
   // the waterways: the light is low, it lies on the water a long way off and comes up under the vaults
   aqueduct:{air:'water',color:0x7fb0b4,marks:[far(330,110,250,110,.72),far(820,130,230,110,.62),beam(560,266,26,90,.36,.5),{band:[0,60,-.5],on:NEAR},near(120,230,130,90,-.7),near(640,220,120,110,-.7),near(1010,230,120,90,-.7)]},
   depths:{air:'water',color:0x5f93a4,marks:[far(420,200,200,80,.95),far(800,210,130,60,.6),far(60,205,110,55,.45),beam(632,262,30,80,-.16,.55),near(400,236,96,92,.35),roof(150,-.95),near(200,220,120,120,-.8),near(700,200,120,130,-.8)]},
-  culvert:{air:'water',color:0x6b9aa6,marks:[far(250,205,170,66,.7),far(850,190,210,90,.95),far(1370,206,180,62,.7),beam(848,266,34,84,.12,.7),roof(140,-.95),near(540,220,150,120,-.8),near(1120,220,150,120,-.8),near(60,220,110,120,-.7)]},
-  deepdrain:{air:'water',color:0x5b8ea0,marks:[far(480,205,220,66,.85),far(1010,205,190,60,.65),far(100,205,120,52,.4),far(1480,205,130,52,.5),beam(828,266,26,72,-.14,.6),roof(160,-1),near(300,240,160,110,-.8),near(740,240,120,110,-.6),near(1240,230,190,120,-.9)]},
+  culvert:{air:'water',color:0x6b9aa6,marks:[far(250,205,170,66,.7),far(850,190,210,90,.95),far(1080,170,190,110,.8),beam(848,266,34,84,.12,.7),roof(140,-.95),near(540,220,150,120,-.8),near(1330,220,150,120,-.8),near(60,220,110,120,-.7)]},
+  deepdrain:{air:'water',color:0x5b8ea0,marks:[far(480,205,220,66,.85),far(960,170,200,110,.8),far(100,205,120,52,.4),far(1480,205,130,52,.5),beam(828,266,26,72,-.14,.6),roof(160,-1),near(300,240,160,110,-.8),near(740,240,120,110,-.6),near(1240,230,190,120,-.9)]},
   // the bell and its roots: dust in an evening light that comes from the one side the timber leaves open
   belfry:{air:'bell',color:0xa8946a,marks:[far(520,120,240,120,.74),far(120,160,130,110,.5),beam(352,268,40,110,.5,.5),near(528,100,90,90,.2),roof(70,-.7),near(260,220,120,110,-.75),near(740,200,110,140,-.8)]},
   bellroot:{air:'bell',color:0xa08a62,marks:[far(360,130,160,110,.95),far(690,200,130,80,.55),beam(232,268,40,100,.3,.6),roof(90),near(110,200,150,130,-.8),near(560,120,130,110,-.6)]},
@@ -84,7 +84,7 @@ export const PLANS={
   canopy:{air:'glass',color:0x78a886,marks:[far(300,130,210,150,.95),far(740,140,160,130,.75),beam(180,268,50,110,.36,.7),beam(560,268,34,90,.36,.55),{band:[0,50,-.5],on:NEAR},near(470,230,110,90,-.6),near(860,220,90,110,-.6)]},
   glassroof:{air:'glass',color:0x86aca2,marks:[far(480,90,240,120,.75),far(120,100,140,110,.5),far(860,100,140,110,.6),beam(560,268,46,120,.3,.55),near(330,230,140,90,-.6),near(720,230,110,90,-.6),{band:[320,190,-.6],on:ALL}]},
   mistspan:{air:'pale',color:0x76989a,marks:[far(300,84,220,100,.5),far(900,78,280,110,.62),far(1500,84,220,100,.55),beam(1010,268,40,120,.34,.5),near(600,220,170,110,-.65),near(1250,220,150,110,-.65),{band:[320,165,-.75],on:ALL}]},
-  windnest:{air:'glass',color:0x97a884,marks:[far(560,95,260,125,.75),far(80,120,150,110,.5),beam(690,268,40,110,-.36,.5),near(250,210,140,120,-.6),near(900,210,160,130,-.7),{band:[320,200,-.5],on:ALL}]},
+  windnest:{air:'glass',color:0x97a884,marks:[far(560,95,260,125,.6),far(80,120,150,110,.5),beam(690,268,40,110,-.36,.5),near(250,210,140,120,-.6),near(900,210,160,130,-.7),{band:[320,200,-.5],on:ALL}]},
   seedloft:{air:'water',color:0x6e93aa,marks:[far(560,130,180,120,.85),far(180,140,130,110,.6),beam(96,262,34,80,.24,.5),roof(60,-.7),near(380,210,130,130,-.75),near(740,210,110,130,-.75)]},
   // the far gardens lie open: the light is the sky's own, low over the sea, over the snow, behind the hill
   salt:{air:'pale',color:0xb8ac86,shade:.5,marks:[far(480,150,260,90,.6),far(1330,150,280,90,.6),near(900,220,220,110,-.6),near(200,230,150,90,-.6)]},
