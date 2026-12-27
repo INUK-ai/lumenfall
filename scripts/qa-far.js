@@ -106,7 +106,7 @@
   // the moths of the hill (v3.3: all of them are there when the keeper comes, each sitting by its curtain; they wake as
   // the keeper comes near, two at a time, and none comes out of nothing: the user, the design bot)
   warp('mint',180,222);__px.set({ember:100});
-  const moths=()=>state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'),awake=()=>moths().filter(e=>e.gloom!=='sit');
+  const moths=()=>state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'&&!e.lure),awake=()=>moths().filter(e=>e.gloom!=='sit');
   const S0=FAR.mint.stems.length-FAR.mint.moths,seat=k=>[FAR.mint.stems[k][0]-7,FAR.mint.stems[k][1]-24];
   { const m=moths(),sat=m.slice(1).every(e=>e.gloom==='sit')&&m.every((e,i)=>Math.hypot(e.x-seat(S0+i)[0],e.y-seat(S0+i)[1])<W.LAMP_SAFE+40);   // (the lowest is within reach of where the keeper stands: it wakes at once)
     const e0=F().ember;__px.step(70);const e1=F().ember;

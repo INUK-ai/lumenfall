@@ -81,6 +81,7 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D33 | 구역마다 짓는 법, 자라는 것, 빛, 공기가 다르다(v5.6) | [0049](0049-every-region-its-own-place.md) |
 | D34 | 적마다 첫 대답이 다르고, 보스의 박자가 한 번씩 어긋난다(v5.7) | [0050](0050-each-creature-its-own-answer.md) |
 | D35 | 지나가기만 하던 방 셋이 저마다 하나를 묻는다(v5.8) | [0051](0051-three-rooms-with-a-question.md) |
+| D36 | 먼 땅마다 달아나던 것이 답이 된다(v5.9) | [0052](0052-each-far-land-asks-one-thing.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 

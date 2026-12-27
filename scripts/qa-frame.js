@@ -11,6 +11,8 @@ const frame=()=>rect($('game-frame'));
 const at=(x,y)=>{const v=V(),f=frame(),k=f.width/(f.width/(rect($('view')).width/480));return [f.x+(x-Math.floor(v.x))*k,f.y+(y-Math.floor(v.y))*k];};
 export const F={
   begin(){__px.pause(true);for(const k of Object.keys(localStorage))if(k.startsWith('lumenfall.qa.'))localStorage.removeItem(k);__lumen.forgetStory();$('confirm-restart').click();__px.step(3);return 1;},
+  /** The game takes a new window size as it draws: 24 pictures of its own, not a stretch of real time (on a busy computer 0.35 s was not one). */
+  async settle(){for(let i=0;i<24;i++)await new Promise(r=>requestAnimationFrame(r));return 0;},
   /** The frame, the canvas, the words and the buttons at this window size. */
   size(){
     const w=innerWidth,h=innerHeight,a=w/h,f=frame(),v=V(),name=`${w}x${h}`,c=$('view'),dpr=devicePixelRatio,U=v.scale*4/3;   // (v5.2: screen px to a unit of the room; v.scale: to an art px, 640 of them across)

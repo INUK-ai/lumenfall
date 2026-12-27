@@ -1430,7 +1430,7 @@ export function drawFarRoom(r,room,t,V){
     // salt: a few motes while the air is still; for a second before it blows the air fills with short dashes that
     // quicken (the warning); then long lines pour in from where the wind comes from (the right; in the salt court the left). Behind a wall the lines stop short and a little
     // salt turns in the lee. Once the lighthouse burns it is a breeze.
-    const g=V.lit?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room),L=room.wind>0;
+    const g=V.lit&&!room.works?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room),L=room.wind>0;
     fx.style(FX_AIR);
     if(room.way===1)for(let i=0;i<18;i++){const u=t*(90+(i%5)*22)+i*83,x=Math.round(cx+520-(u%570));fx.rect(x,8+((i*37)%170),6+(i%4)*4,1,0x5f8c80,.3+.1*(i%3));}   // (this road's own air: it never rests up there)
     for(let i=0;i<n;i++){
@@ -2183,13 +2183,31 @@ function drawBeacon_(r,x,y,t,seals,ended,D=null){
   r.addLight(BEACON_LIGHT);
 }
 export const drawBeacon=held(drawBeacon_,(x,y,t,seals,ended,D)=>[x,y]);
-const RELIC_SPRITE={glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
+const RELIC_SPRITE={salt:'GIFT_REED',snow:'GIFT_DEW',mint:'GIFT_SEEDS',glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
 function drawPickup_(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/PER/2),false,styles.relic,styles.relicGlow);
   r.addLight({x,y:yy,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:65,intensity:1.5,kind:'point',name:'relic'});
   r.fx.style(FX_ADD);r.fx.star(x+15,yy-9,2+Math.floor(t*3)%2*2,0xd6dec0,.8,2);
 }
+/** (v5.9) A far keeper's thing in the finder's hands: at their shoulder, on the side they came from. */
+function drawBorne_(r,x,y,t,kind){
+  const s=SPR[RELIC_SPRITE[kind]],yy=y+Math.round(Math.sin(t*3)*2);
+  drawRuns(r.batch,s,x,yy,false,styles.relic,styles.relicGlow);r.fx.style(FX_ADD);r.fx.star(x+6,yy-14,2+Math.floor(t*3)%2*2,0xd6dec0,.7,2);
+}
+export const drawBorne=held(drawBorne_,(x,y)=>[x,y]);
+/** What was brought from the far gardens stands by the home beacon; as the last fire catches, each gives its own light. */
+const GIFT_AT={salt:-62,snow:52,mint:70},GIFT_LIGHT={salt:0xffe6ad,snow:0xc7ebff,mint:0xc9ecd6};
+function drawGifts_(r,x,y,list,t,age){
+  for(const id of list){
+    const s=SPR[RELIC_SPRITE[id]],gx=x+GIFT_AT[id];drawRuns(r.batch,s,gx,y,false,styles.relic,styles.relicGlow);
+    const i=Object.keys(GIFT_AT).indexOf(id),q=age-1.2-i*.6;
+    r.fx.style(FX_ADD);
+    if(q>=0&&q<2.4)for(let k=0;k<7;k++){const u=(q*.6+k/7)%1;r.fx.rect(gx-6+k*2,Math.round(y-14-u*70),2,2,GIFT_LIGHT[id],.9*(1-u)*(1-q/2.4));}
+    else if((t*.35+i*.37)%1<.08)r.fx.rect(gx+2,y-14,2,2,GIFT_LIGHT[id],.7);
+  }
+}
+export const drawGifts=held(drawGifts_,(x,y)=>[x,y]);
 export const drawPickup=held(drawPickup_,(x,y,t,kind)=>[x,y]);
 
 // ---- the story (v2.8). The look is the art bot's: mist, never gold; nothing here casts a light of its own.

@@ -3,7 +3,7 @@
     "goto": "http://localhost:5173/?test=1&mute=1&mode=night"
   },
   {
-    "waitFor": "window.__px && __px.ready"
+    "waitFor": "window.__px && __px.ready", "timeout": 60000
   },
   {
     "eval": "(async()=>{await import('/scripts/qa-frame.js');return __F.begin()})()"
@@ -18,7 +18,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -31,7 +31,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -44,7 +44,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -57,7 +57,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -70,7 +70,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -83,7 +83,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -96,7 +96,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -109,7 +109,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -122,7 +122,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -135,7 +135,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -148,7 +148,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.size())()",
+    "eval": "(async()=>await __F.settle()||await __F.size())()",
     "timeout": 240000
   },
   {
@@ -161,7 +161,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.ledges())()",
+    "eval": "(async()=>await __F.settle()||await __F.ledges())()",
     "timeout": 240000
   },
   {
@@ -174,7 +174,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.ledges())()",
+    "eval": "(async()=>await __F.settle()||await __F.ledges())()",
     "timeout": 240000
   },
   {
@@ -187,15 +187,15 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.ledges())()",
+    "eval": "(async()=>await __F.settle()||await __F.ledges())()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.where())()",
+    "eval": "(async()=>await __F.settle()||await __F.where())()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.hints())()",
+    "eval": "(async()=>await __F.settle()||await __F.hints())()",
     "timeout": 240000
   },
   {
@@ -208,7 +208,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.duel())()",
+    "eval": "(async()=>await __F.settle()||await __F.duel())()",
     "timeout": 240000
   },
   {
@@ -221,7 +221,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('duel'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('duel'))()",
     "timeout": 240000
   },
   {
@@ -234,7 +234,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('duel'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('duel'))()",
     "timeout": 240000
   },
   {
@@ -247,7 +247,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('duel'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('duel'))()",
     "timeout": 240000
   },
   {
@@ -260,7 +260,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('duel'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('duel'))()",
     "timeout": 240000
   },
   {
@@ -273,7 +273,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.ask())()",
+    "eval": "(async()=>await __F.settle()||await __F.ask())()",
     "timeout": 240000
   },
   {
@@ -286,11 +286,11 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('question'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('question'))()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.choice())()",
+    "eval": "(async()=>await __F.settle()||await __F.choice())()",
     "timeout": 240000
   },
   {
@@ -303,11 +303,11 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('question'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('question'))()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.choice())()",
+    "eval": "(async()=>await __F.settle()||await __F.choice())()",
     "timeout": 240000
   },
   {
@@ -320,11 +320,11 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('question'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('question'))()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.choice())()",
+    "eval": "(async()=>await __F.settle()||await __F.choice())()",
     "timeout": 240000
   },
   {
@@ -337,15 +337,15 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.held('question'))()",
+    "eval": "(async()=>await __F.settle()||await __F.held('question'))()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.choice())()",
+    "eval": "(async()=>await __F.settle()||await __F.choice())()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.later())()",
+    "eval": "(async()=>await __F.settle()||await __F.later())()",
     "timeout": 240000
   },
   {
@@ -358,7 +358,7 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.low())()",
+    "eval": "(async()=>await __F.settle()||await __F.low())()",
     "timeout": 240000
   },
   {
@@ -371,11 +371,11 @@
     "wait": 350
   },
   {
-    "eval": "(async()=>await __F.low())()",
+    "eval": "(async()=>await __F.settle()||await __F.low())()",
     "timeout": 240000
   },
   {
-    "eval": "(async()=>await __F.end())()",
+    "eval": "(async()=>await __F.settle()||await __F.end())()",
     "timeout": 240000
   }
 ]

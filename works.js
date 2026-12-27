@@ -47,12 +47,12 @@ export function createWorks(id,room,save){
   const w=room.works;if(!w)return null;
   const done=save.works||[],flow=done.includes('flow');
   const W={id,flow,t:0,drains:0,events:[],
-    vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],left:0,turn:0,dir:1,nudge:0})),
-    plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
+    vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],gust:v[3]==='gust',left:0,turn:0,dir:1,nudge:0})),
+    plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,warm:p.warm??-1,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
     stones:(w.stones||[]).map(s=>({x:s[0],top:s[1],by:s[2]||0,left:0,open:0,y:FOOT})),stand:w.stand||1.6,stays:!!w.stays&&done.includes(w.stays),staysBy:w.stays||null,
     shutters:(w.shutters||[]).map((s,i)=>({...s,studs:(s.rung||[]).map(()=>0),latched:0,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow),side:0})),
     wheels:(w.wheels||[]).map(v=>({x:v[0],y:v[1],kind:v[2],left:0,turn:0,dir:1,nudge:0})),
-    blocks:room.platforms.filter(p=>!p.oneWay),water:null,raft:null,
+    blocks:room.platforms.filter(p=>!p.oneWay),water:null,raft:null,flower:w.flower?{...w.flower,on:done.includes(w.flower.own),open:done.includes(w.flower.own)?1:0,age:9}:null,
     buds:(w.buds||[]).map(b=>({x:b[0],y:b[1],vine:b[2]??-1,on:false,open:0,shy:0,lean:0,ready:false,dir:1,age:9})),beat:-1,still:true,sap:null,period:w.tremor?.period||TREMOR.period,eased:w.tremor?.eased||TREMOR.eased,shuts:0,fullBy:w.full||null,steady:!!w.steady};
   // the bell trembles until what is left of its stroke has been quieted, far below; then its buds may stay open
   if(W.buds.length&&w.tremor){W.still=!trembling(save);const top=Math.min(...W.buds.map(b=>b.y));W.path=ROOTS[id].lines[0];for(const b of W.buds)b.late=w.tremor.at?w.tremor.at:b.vine>=0?Infinity:TREMOR.lead+(b.y-top)*TREMOR.pace;}
@@ -92,7 +92,9 @@ export function stepWorks(W,dt,k){
   const dashing=k.dash&&!k.swimming;
   for(let i=0;i<W.vanes.length;i++){
     const v=W.vanes[i],was=v.left;nudged(v,dt);
-    if(dashing&&swept(k.px,k.x,k.y,v.x,v.y,VANE_R)){if(v.left<v.hold-.25){E.push({type:'vane',i,first:v.left<=0});if(v.left<=0&&W.shutters.some(s=>isDry(W,s)&&s.by.includes(i)))E.push({type:'dry',i});v.dir=k.dir;}v.left=v.hold;}
+    // (v5.9) one hangs too high for any hand: the land's own wind turns it, for as long as it blows
+    if(v.gust){if(k.gust){if(v.left<=0)E.push({type:'vane',i,first:true});v.dir=k.gust;v.left=v.hold;}else v.left=Math.max(0,v.left-dt);}
+    else if(dashing&&swept(k.px,k.x,k.y,v.x,v.y,VANE_R)){if(v.left<v.hold-.25){E.push({type:'vane',i,first:v.left<=0});if(v.left<=0&&W.shutters.some(s=>isDry(W,s)&&s.by.includes(i)))E.push({type:'dry',i});v.dir=k.dir;}v.left=v.hold;}
     else v.left=Math.max(0,v.left-dt);
     // it slows as it runs out: a turn and a half a second at first, a third at the end
     v.turn+=v.dir*dt*(v.left>0?3+9*Math.min(1,v.left/v.hold):0);
@@ -115,6 +117,7 @@ export function stepWorks(W,dt,k){
     if(want&&was<=0)E.push({type:'open',id:s.id});else if(!want&&was>0&&s.open<=0)E.push({type:'close',id:s.id,wind:s.byWind});
   }
   if(W.plates.length)stepRings(W,dt,k,w=>E.push(w));
+  if(W.flower){const f=W.flower;f.age+=dt;if(f.on)f.open=Math.min(1,f.open+dt/BLOOM.open);}
   if(W.buds.length)stepBuds(W,dt,k,w=>E.push(w));
   const A=W.water;
   for(let i=0;i<W.wheels.length;i++){
@@ -167,6 +170,13 @@ function stepBuds(W,dt,k,say){
   if(W.sap&&(W.sap.t+=dt)>1.2)W.sap=null;
   for(const b of W.buds){b.age+=dt;b.shy=Math.max(0,b.shy-dt);b.open=b.on?Math.min(1,b.open+dt/BUD.open):Math.max(0,b.open-dt/BUD.shut);}
 }
+// ---- the flower of the mint hill (v5.9)
+/** How near a moth has to come to the shut flower (to either side, and over the ground) to leave the keeper's fire for it. */
+export const BLOOM={reach:34,high:64,open:.9};
+/** Does a moth at (x, y) go over to the flower now? */
+export const drawnTo=(W,x,y)=>!!W&&!!W.flower&&!W.flower.on&&Math.abs(x-W.flower.x)<=BLOOM.reach&&y<=W.flower.y&&y>=W.flower.y-BLOOM.high;
+/** It has settled there: the flower opens, for good. */
+export function bloom(W){const f=W.flower;if(f.on)return false;f.on=true;f.age=0;return true;}
 // ---- the clean ring (v4.8)
 const FOOT=272;
 /** A line of points with the way to each of them. */
@@ -190,7 +200,7 @@ export function ring(W,mid,feet){
 }
 function stepRings(W,dt,k,say){
   const mid=k.x+5,feet=k.y+18;
-  W.plates.forEach((p,i)=>{p.age+=dt;p.soft=Math.max(0,p.soft-dt);const on=!!k.grounded&&feet===p.y&&Math.abs(mid-p.x)<=RING.half;if(on&&!p.on&&p.age>.4){p.soft=RING.soft;say({type:'plate-soft',i});}p.on=on;});
+  W.plates.forEach((p,i)=>{p.age+=dt;p.soft=Math.max(0,p.soft-dt);const on=!!k.grounded&&feet===p.y&&Math.abs(mid-p.x)<=RING.half;if(on&&!p.on&&p.age>.4&&p.warm<0){p.soft=RING.soft;say({type:'plate-soft',i});}p.on=on;});
   // (the design bot) a plate that can answer the bell shivers by itself while the stroke comes down the root towards it, as the shard in the rootbed does
   for(const p of W.plates)if(p.back){const far=!W.still&&!W.mute&&W.path&&W.beat>=0&&W.beat<W.path.at(-1)[2]?along(W.path,W.beat)[0]-p.x:-1,was=p.stir;p.stir=far>0&&far<700?1-far/700:0;if(p.stir&&!was)say({type:'plate-stir'});}
   for(const s of W.shutters){for(let j=0;j<s.studs.length;j++){const was=s.studs[j];s.studs[j]=Math.max(0,was-dt);if(was>0&&!s.studs[j]&&s.latch&&!s.latched&&!s.free&&!(s.missed>0)){s.missed=RING.rest;say({type:'miss',id:s.id});}}s.missed=Math.max(0,(s.missed||0)-dt);   // (two that came apart are one miss: Gemini)
@@ -260,7 +270,7 @@ export const riding=(W,hero)=>!!(W&&W.raft&&W.raft.solid&&hero.grounded&&hero.bo
 /** One tick of the works before the keeper moves. `start`: the wind's step began now. @returns W.events */
 export function runWorks(W,world,hero,dt,{dash,start,flap=false,wings=false}){
   const b=hero.body,on=riding(W,hero);
-  stepWorks(W,dt,{x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
+  stepWorks(W,dt,{gust:W.gust||0,x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
   W.px=b.x;
   for(const s of W.shutters){
     const want=shut(s);
