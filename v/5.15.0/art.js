@@ -16,6 +16,7 @@ import {
   stampSet, bladeFan, markMass, frameLeaves, bakeOcclusion, bakeReflection, createSprite,
 } from './grow.js';
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
+import { relic } from './relic-art.js';
 import { PROPS, CREATURES, stampMap, stampRuns, mapRuns, drawRuns, narrowRuns } from './sprites.js';
 import { ledgeArt, lampPost, LEDGE_DEEP } from './ledge-art.js';
 import { BREATH, FOE, FOE_FLIP } from './foes.js';
@@ -70,8 +71,8 @@ export const styles={
   leafBud:makeStyle({z:.351,occ:0,emis:95,emisGI:null,outline:null,shade:'flat'}),
   spriteGlow:makeStyle({z:.344,occ:0,emis:135,emisGI:40,outline:null,shade:'flat'}),
   flash:makeStyle({z:.345,occ:0,emis:230,emisGI:null,outline:null,shade:'flat'}),
-  relic:makeStyle({z:.31,occ:0,emis:55,emisGI:null,outline:null,shade:'flat'}),
-  relicGlow:makeStyle({z:.309,occ:0,emis:150,emisGI:40,outline:null,shade:'flat'}),
+  relic:makeStyle({z:.31,occ:0,emis:40,emisGI:null,outline:null,shade:'flat'}),
+  relicGlow:makeStyle({z:.309,occ:0,emis:56,emisGI:40,outline:null,shade:'flat'}),
   pod:makeStyle({z:.345,occ:0,emis:34,emisGI:null,outline:null,shade:'flat'}),            // (v3.7) the seed pod: a little of its own light, or it is one more fern
   leafTop:makeStyle({z:.306,occ:0,emis:26,emisGI:null,outline:null,shade:'flat'}),        // (v4.0) the keeper's open leaf
   chime:makeStyle({z:.35,occ:0,emis:30,emisGI:null,outline:null,shade:'flat'}),
@@ -96,14 +97,14 @@ export const styles={
   bloom:makeStyle({z:.403,occ:0,emis:70,emisGI:null,outline:null,shade:'flat'}),
   stele:makeStyle({z:.418,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),steleInk:makeStyle({z:.385,occ:0,emis:80,emisGI:null,outline:null,shade:'flat'}),
   flower:makeStyle({z:.299,occ:0,emis:60,emisGI:null,outline:null,shade:'flat'}),
-  memory:makeStyle({z:.312,occ:0,emis:95,emisGI:null,outline:null,shade:'flat'}),
-  memoryGlow:makeStyle({z:.311,occ:0,emis:190,emisGI:40,outline:null,shade:'flat'}),
+  memory:makeStyle({z:.312,occ:0,emis:34,emisGI:null,outline:null,shade:'flat'}),
+  memoryGlow:makeStyle({z:.311,occ:0,emis:90,emisGI:40,outline:null,shade:'flat'}),
 };
 export function rng(seed){let n=seed>>>0;return()=>{n+=0x6d2b79f5;let t=n;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 
 // ---- things that move or float are pixel maps drawn from runs built once (sprites.js)
 // (v5.12: what lives is moulded, foe-art.js, each drawing the first time it is wanted)
-const SPR=new Proxy(Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)])),{get:(m,name)=>m[name]??creature(name)});
+const SPR=new Proxy(Object.fromEntries(Object.entries(CREATURES).map(([name,map])=>[name,mapRuns(map,RAMPS)])),{get:(m,name)=>m[name]??relic(name)??creature(name)});
 /** One built drawing by its name: the page's icons are the game's own things (icons.js). */
 export const spriteOf=name=>SPR[name];
 const BEAT=['_A','_M','_B','_M'];
@@ -1199,7 +1200,7 @@ export function bakeRoom(room){
         mossCap(p,item.x-25,item.y-7,18,item.x,.3955);});
       }
       if(room.beacon)around(...room.beacon,()=>beaconBase(p,room.beacon[0],room.beacon[1],room.seed));
-      if(room.checkpoint){stampMap(p,CREATURES.REST_LANTERN,RAMPS,room.checkpoint[0]-8,room.checkpoint[1],{z:.455,emis:45});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545,1,C);}
+      if(room.checkpoint){const L=relic('REST_LANTERN');stampRuns(p.sheet||p,L,RX(room.checkpoint[0])-L.w/2,RY(room.checkpoint[1]),{z:.455,emis:130});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545,1,C);}
       if(T==='aqueduct'){brokenSpan(p,room,room.seed);crestPlate(p,T);}
       if(T==='belfry')for(const [sx,sw,sh] of [[596,9,5],[612,6,4],[583,5,3]]){                // shards of the bell
         const shard=shapePoly([sx,FLOOR,sx+2,FLOOR-sh,sx+sw-1,FLOOR-sh+1,sx+sw,FLOOR]);
@@ -2216,7 +2217,7 @@ const RELIC_SPRITE={salt:'GIFT_REED',snow:'GIFT_DEW',mint:'GIFT_SEEDS',glide:'RE
 function drawPickup_(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/PER/2),false,styles.relic,styles.relicGlow);
-  r.addLight({x,y:yy,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:65,intensity:1.5,kind:'point',name:'relic'});
+  r.addLight({x,y:y-8,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:56,intensity:.5,kind:'point',name:'relic'});
   r.fx.style(FX_ADD);r.fx.star(x+15,yy-9,2+Math.floor(t*3)%2*2,0xd6dec0,.8,2);
 }
 /** (v5.9) A far keeper's thing in the finder's hands: at their shoulder, on the side they came from. */
