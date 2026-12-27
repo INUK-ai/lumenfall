@@ -4,6 +4,8 @@
  * what lies in a room or where to go next. What is worth coming back for, the keeper marks: four signs, set by hand.
  * Pure: no page, no clock. `drawAtlas` paints through a `rect(x,y,w,h,colour,alpha)` it is given.
  */
+import { WASH, toneAt, greatAt } from './chart-art.js';
+import { regionOf } from './regions.js';
 import { WORLD, FLOOR, ROOM_HEIGHT, geometry, slabsOf, lidOf, awake, FALLEN } from './world.js';
 
 export const MAP={w:720,h:250,scale:12,column:80,near:170};
@@ -146,9 +148,11 @@ export function drawAtlas(rect,{chart,save,at=null,blink=0,cursor=null,part=null
   if(part!=='marks')drawGround(rect,chart,save);
   if(part!=='ground')drawMarks(rect,layoutOf(),chart,at,blink,cursor);
 }
-function drawGround(rect,chart,save){
-  const L=layoutOf(),G=WORLD,S=MAP.scale;
-  // the passages first, under the rooms: whole when both ends are known, else fading out from the end that is
+/** A room that is awake again in the night: its wash with the lantern's warmth in it. */
+const warmed=c=>[16,8,0].reduce((v,s)=>v|Math.round((c>>s&255)*.62+(INK.awake>>s&255)*.62)<<s,0);
+/** The passages as far as they are known, px by px: [x, y, how plain it is]. Whole when both ends are known, else fading out from the end that is. */
+function waysKnown(chart,save){
+  const G=WORLD,out=[];
   for(const w of waysOf()){
     // under a floor that is whole, or a pane that is shut, no way is known yet (Gemini)
     if(w.crack&&!(save.broken||[]).includes(w.crack))continue;
@@ -163,12 +167,24 @@ function drawGround(rect,chart,save){
       const k=both?0:shut&&ka&&kb?Math.min(i,N-1-i)+4:ka?i:N-1-i;                 // (a sluice that is shut: the way breaks off between the two. The design bot)
       if(!both&&k>13)continue;
       if(!both&&k>4&&(k>>1)%2)continue;
-      const [x,y]=line[i];rect(x-1,y-1,3,3,INK.way,both?1:Math.max(.25,1-k/15));
+      const [x,y]=line[i];out.push([x,y,both?1:Math.max(.25,1-k/15)]);
     }
   }
+  return out;
+}
+/** Where the name of a room can stand over it, nearest to `mid`: beside the passages that are drawn there, not on them. [its middle, its foot] */
+export function nameAt(chart,save,id,mid,half){
+  const b=layoutOf()[id],busy=waysKnown(chart,save).filter(([,y])=>y>b.y-9&&y<b.y+1).map(([x])=>x);
+  const over=m=>busy.filter(x=>Math.abs(x-m)<half+2).length;let best=mid,least=over(mid);
+  for(let d=1;least&&d<b.w;d++)for(const m of [mid-d,mid+d]){if(m<b.x+Math.min(half,b.w/2)-4||m>b.x+b.w-Math.min(half,b.w/2)+4)continue;const n=over(m);if(n<least){least=n;best=m;}}
+  return least?[mid,b.y+11]:[best,b.y];                                              // (a roof that is all passage: it is written under it, in the room itself)
+}
+function drawGround(rect,chart,save){
+  const L=layoutOf(),G=WORLD,S=MAP.scale;
+  for(const [x,y,a] of waysKnown(chart,save))rect(x-1,y-1,3,3,INK.way,a);          // the passages first, under the rooms
   for(const [id,b] of Object.entries(L)){
     const mask=chart.seen[id];if(!mask)continue;
-    const room=G[id],geo=geometry(room),lit=save.mode!=='day'&&awake(save,id),fill=lit?INK.awake:INK.room,C=MAP.column/S,slabs=slabsOf(id,save),roof=roofOf(room,b);
+    const room=G[id],geo=geometry(room),lit=save.mode!=='day'&&awake(save,id),region=regionOf(room),wash=lit?WASH[region].map(warmed):WASH[region],C=MAP.column/S,slabs=slabsOf(id,save),roof=roofOf(room,b);
     const solid=(wx,wy)=>geo.some(p=>!p.oneWay&&wx>=p.x&&wx<p.x+p.w&&wy>=p.y&&wy<p.y+p.h)||slabs.some(c=>wx>=c[0]&&wx<c[0]+c[2]&&wy>=c[1]&&(c[1]>=FLOOR||wy<c[1]+c[3]));
     const known=mx=>{if(mx<0||mx>=b.w)return false;const c=Math.min(columnsOf(room)-1,Math.floor(mx/C));return !!(mask>>c&1);};
     // the edge of what is known frays: it is not a wall
@@ -178,7 +194,11 @@ function drawGround(rect,chart,save){
       return !(l||r)||hash(mx+b.x,my+b.y)<3;
     };
     const open=(mx,my)=>mx>=0&&mx<b.w&&my>=roof[mx]&&my<b.h&&!solid(mx*S+S/2,my*S+S/2);
-    for(let my=0;my<b.h;my++){let from=-1;for(let mx=0;mx<=b.w;mx++){const on=mx<b.w&&open(mx,my)&&inside(mx,my);if(on&&from<0)from=mx;else if(!on&&from>=0){rect(b.x+from,b.y+my,mx-from,1,fill,1);from=-1;}}}
+    // (v5.15) the wash of its region, with the way it is built; the ground under it hatched, as one hatches what is solid
+    const F=Math.round(FLOOR/S),great=greatAt(id,room),mid=great===null?null:Math.round(great/S);
+    for(let my=0;my<b.h;my++){let from=0,was=-1;for(let mx=0;mx<=b.w;mx++){
+      const c=mx>=b.w||!inside(mx,my)?-1:open(mx,my)?wash[toneAt(id,region,mx,my,F,room.seed,mid)]:my>roof[mx]?(mx+my)%4?wash[0]:wash[1]:-1;
+      if(c===was)continue;if(was>=0)rect(b.x+from,b.y+my,mx-from,1,was,1);from=mx;was=c;}}
     const holeUp=mx=>room.roof&&mx*S+S/2>=room.roof[0]&&mx*S+S/2<=room.roof[1]||room.doors.some(d=>d.side==='up'&&mx*S+S/2>=d.at[0]&&mx*S+S/2<=d.at[1]);
     for(let mx=0;mx<b.w;mx++){
       if(!known(mx))continue;
@@ -198,7 +218,7 @@ function drawGround(rect,chart,save){
     // a floor that rings hollow is a floor with a crack in it, no more; whether it leads anywhere is for the keeper to find
     for(const c of slabs)for(let mx=Math.round(c[0]/S);mx<Math.round((c[0]+c[2])/S);mx++)if(known(mx))rect(b.x+mx,b.y+Math.round(c[1]/S),1,2,mx===Math.round((c[0]+c[2]/2)/S)?INK.edge:INK.floor,1);
     const lid=lidOf(room,save);
-    if(lid)for(let mx=Math.round(lid[0]/S);mx<Math.round((lid[0]+lid[2])/S);mx++)if(known(mx))rect(b.x+mx,b.y+Math.floor(lid[1]/S),1,1,mx%2?INK.lit:INK.edge,.8);
+    if(lid)for(let mx=Math.round(lid[0]/S);mx<Math.round((lid[0]+lid[2])/S);mx++)if(known(mx))rect(b.x+mx,b.y+Math.floor(lid[1]/S),1,1,mx%2?INK.ledge:INK.edge,1);
     // what the keeper did stays on the sheet: the water that was sent on, the lanterns that burn, the lighthouse
     const A=room.works?.water;
     if(A&&A.needs&&(save.works||[]).includes(A.needs))for(let mx=Math.round(A.x0/S);mx<Math.round(A.x1/S);mx++)if(known(mx)&&open(mx,Math.round(A.low/S)))rect(b.x+mx,b.y+Math.round(A.low/S),1,2,INK.water,1);
@@ -220,14 +240,17 @@ export function dawnWays(chart){
   }
   return out;
 }
+const KEEPER=['..PP...','.PPPP..','.PPDD..','.OOP...','.PPPO..','PPPPPLL','.GGG.LL','.GGGG..','GGGGG..'],KEEPER_INK={P:0xf1ead0,D:0x47372b,O:0xd8854a,G:0x5c8f80,L:0xffd27a};
 function drawMarks(rect,L,chart,at,blink,cursor){
   const S=MAP.scale;
   for(const p of chart.pins){const b=L[p.r];if(b)drawPin(rect,p.k,b.x+Math.round(p.x/S)-3,b.y+Math.round(p.y/S)-3,true);}
   if(at&&L[at.id]){
     const b=L[at.id],x=b.x+Math.max(1,Math.min(b.w-2,Math.round(at.x/S))),y=b.y+Math.max(4,Math.min(b.h-3,Math.round(at.y/S)));
-    // the keeper: a hood, a mantle, a hem, and the lantern that says where
-    rect(x-1,y-7,3,1,INK.paper,1);rect(x-2,y-6,5,7,INK.paper,1);rect(x,y-6,1,1,INK.keeper,1);rect(x-1,y-5,3,5,INK.keeper,1);rect(x+(at.f<0?-1:1),y-4,1,1,INK.paper,1);
-    rect(x+(at.f<0?-3:2),y-3,2,2,INK.lit,blink%2?1:.6);
+    // the keeper, as small as a figure can be: hood, mask, scarf, mantle, skirt, and the lantern that says where
+    const R=at.f<0?-1:1,put=(i,j)=>[x+R*(i-2),y-8+j];
+    KEEPER.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.')for(const [a,c] of [[1,0],[-1,0],[0,1],[0,-1]])if((KEEPER[j+c]?.[i+a]??'.')==='.'){const [X,Y]=put(i+a,j+c);rect(X,Y,1,1,INK.paper,1);}});
+    KEEPER.forEach((r,j)=>{for(let i=0;i<r.length;i++)if(r[i]!=='.'){const [X,Y]=put(i,j);rect(X,Y,1,1,KEEPER_INK[r[i]],1);}});
+    if(blink%2)for(const [i,j] of [[6,3],[7,5],[6,8]]){const [X,Y]=put(i,j);rect(X,Y,1,1,INK.lit,.6);}
   }
   if(cursor){const [x,y]=cursor;for(const [dx,dy] of [[-6,-6],[4,-6],[-6,4],[4,4]]){rect(x+dx,y+dy,2,1,INK.keeper,1);rect(x+dx+(dx>0?1:0),y+dy+(dy>0?-1:1),1,1,INK.keeper,1);}}
 }

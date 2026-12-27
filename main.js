@@ -15,7 +15,9 @@ import { toUnit } from './grow.js';
 import { folk } from './folk.js';
 import { FACE_SIZE, faceOf } from './people.js';
 import { createFoe, stepFoe, staggerFoe, SEED, shielded, flipFoe, pushFoe, seedOf, stepSeed, returnSeed, breathAt, buried, restful } from './foes.js';
-import { MAP, INK, PIN_KINDS, PIN_ART, drawAtlas, drawPin, sanitizeChart, joinCharts, emptyChart, walk, press, pinAt, roomAt, layoutOf, dawnWays } from './atlas.js';
+import { MAP, INK, PIN_KINDS, PIN_ART, drawAtlas, drawPin, sanitizeChart, joinCharts, emptyChart, walk, press, pinAt, roomAt, layoutOf, dawnWays,nameAt} from './atlas.js';
+import { vellum, border } from './chart-art.js';
+import { TITLE, title } from './title-art.js';
 import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STAR_ROOMS, defaultStory, sanitizeStory, joinStories, memoriesHere, echoOf, needsAnswer, canName, farLit, chronicle, IAN, ENCOUNTER, DUEL, NAMED_END, NAMED_MORE, FAR_ENDING_OPEN,
   MEMORIES, REMARKS, CLOSING, VISIONS, VISION_SECONDS, VISION_IN, VISION_OUT, echoWord, replaySpot, FAR_GARDENS, NEIGHBOURS , FAR_MEMORIES, FAR_ENDING, FAR_WAKE, HOMEWARD, farOpen , UNDER, TRUTH_END, CHOICE, NEIGHBOURS_OPEN, dissentOf } from './story.js';
 import { GardenAudio, LIGHT_TIMES } from './audio.js';
@@ -66,7 +68,7 @@ function fitGameFrame(){
   const ratio=Math.max(1,compact?Math.min(w/540,h/290):Math.min(w/1280,h/640)),ui=1+(compact?.75:.55)*(ratio-1);
   frame.style.setProperty('--ui',ui.toFixed(3));frame.style.setProperty('--say',ratio.toFixed(3));
   // (v5.3) the pictures on the glass are of the picture's own px; on a small phone each of theirs is two, or they could not be read
-  const px=s/S;frame.style.setProperty('--px',`${(px*(px<1.5?2:1)/ui).toFixed(3)}px`);frame.style.setProperty('--thumb-px',`${(px*(px<1.5?2:1)).toFixed(3)}px`);PLACE={s,ui,w,h};
+  const px=s/S;frame.style.setProperty('--px',`${(px*(px<1.5?2:1)/ui).toFixed(3)}px`);frame.style.setProperty('--thumb-px',`${(px*(px<1.5?2:1)).toFixed(3)}px`);{const d=window.devicePixelRatio||1;frame.style.setProperty('--name-px',`${((px<1.5?2:Math.floor(px*1.6*d)/d)/ui).toFixed(3)}px`);}PLACE={s,ui,w,h};
   VIEW={w:Math.ceil(vw-.01),h:Math.ceil(vh-.01)};
   // what is left of the stone under the floor: the prompts lie in it, under the keeper's feet
   frame.style.setProperty('--stone',`${((ROOM_HEIGHT-FLOOR_Y-Math.min(VIEW_MAX[1]-vh,SOIL_CUT))*s/ui).toFixed(1)}px`);
@@ -2704,11 +2706,11 @@ function fitMap(){
   for(const id of known){const b=L[id];x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+b.w);y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.h);}
   const k=Math.max(Math.max(1,Math.round(1.75*dpr)),Math.min(Math.floor(Math.min(W/(x1-x0+24),H/(y1-y0+26))),Math.max(1,Math.round(f.height*dpr/170)))),px=k/dpr;
   mapView={w:Math.floor(W/k),h:Math.floor(H/k),x:0,y:0};mapEdge=[x0-12,y0-14,x1+12,y1+12];
-  c.width=mapView.w;c.height=mapView.h;c.style.width=mapView.w*px/z+'px';c.style.height=mapView.h*px/z+'px';$('map-sheet').style.fontSize=Math.max(9,Math.min(15,px*4.2))/z+'px';
+  c.width=mapView.w;c.height=mapView.h;c.style.width=mapView.w*px/z+'px';c.style.height=mapView.h*px/z+'px';$('map-sheet').style.fontSize=Math.max(11.5,Math.min(15,px*4.2))/z+'px';
   $('map-sheet').classList.toggle('small',px<1.5);
   // the rooms are drawn once, here: nothing of them changes while the map is open, and all of the garden is 40 ms of work
   mapGround??=document.createElement('canvas');mapGround.width=MAP.w;mapGround.height=MAP.h;
-  drawAtlas(mapRect(mapGround.getContext('2d')),{part:'ground',chart,save});
+  mapSheet();drawAtlas(mapRect(mapGround.getContext('2d')),{part:'ground',chart,save});
   const b=L[currentRoom],at=mapAt||[b.x+(hero.body.x+5)/MAP.scale,b.y+b.h/2];lookMap(at[0],at[1]);
 }
 /** The part of the sheet that is seen: about (x, y), no further than what is known. What fits whole stands in the middle. */
@@ -2718,16 +2720,24 @@ function lookMap(x,y){
   const L=layoutOf();
   for(const s of $('map-names').children){                          // over the middle of what is known of the room
     const id=s.dataset.room,b=L[id],C=MAP.column/MAP.scale;let a=99,e=-1;for(let i=0;i<31;i++)if(chart.seen[id]>>i&1){a=Math.min(a,i);e=i;}
-    let mid=b.x+Math.min(b.w,(a+e+1)/2*C);const half=s.textContent.length*2.2+3,shaft=WORLD[id].doors.find(d=>d.side==='up'&&canEnter(d,save));
-    if(shaft){const at=b.x+shaft.x/MAP.scale;if(Math.abs(mid-at)<half)mid=at+(at>b.x+b.w/2?-1:1)*half;}       // (clear of the shaft that comes in through the roof)
-    const X=mid-V.x,Y=b.y-V.y;s.hidden=X<half||X>V.w-half||Y<3||Y>V.h-4;s.style.left=X/V.w*100+'%';s.style.top=Y/V.h*100+'%';
+    const half=s.textContent.length*2.6+3,[mid,foot]=nameAt(chart,save,id,b.x+Math.min(b.w,(a+e+1)/2*C),half);
+    const X=mid-V.x,Y=foot-V.y;s.hidden=X<half||X>V.w-half||Y<3||Y>V.h-4;s.style.left=X/V.w*100+'%';s.style.top=Y/V.h*100+'%';
   }
 }
 let mapEdge=[0,0,MAP.w,MAP.h];
-let mapGround=null;
+let mapGround=null,mapPaper=null,mapBorder=null;
 const mapRect=g=>(x,y,w,h,c,a=1)=>{g.globalAlpha=a;g.fillStyle='#'+c.toString(16).padStart(6,'0');g.fillRect(x,y,w,h);};
+/** (v5.15) The sheet itself, made once: the vellum goes with the rooms, its border stays with the window. The chronicle and
+ *  the page of keys lie on the same sheet, through the style (--vellum, --rim). */
+const drawn=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(mapRect(c.getContext('2d')));return c;};
+mapPaper=drawn(256,256,put=>{for(let y=0;y<256;y+=1)for(let x=0;x<256;){const c=vellum(x,y);let n=1;while(x+n<256&&vellum(x+n,y)===c)n++;put(x,y,n,1,c);x+=n;}});
+document.documentElement.style.setProperty('--vellum',`url(${mapPaper.toDataURL()})`);document.documentElement.style.setProperty('--rim',`url(${drawn(60,60,put=>border(put,60,60,false)).toDataURL()})`);
+{const h=document.querySelector('#intro h2'),c=drawn(TITLE.w,TITLE.h,title);h.setAttribute('aria-label','LUMENFALL');h.textContent='';const i=document.createElement('i');i.className='title-name';i.style.cssText=`--w:${TITLE.w};--h:${TITLE.h};background-image:url(${c.toDataURL()})`;h.append(i);}
+function mapSheet(){
+  mapBorder??=document.createElement('canvas');mapBorder.width=mapView.w;mapBorder.height=mapView.h;border(mapRect(mapBorder.getContext('2d')),mapView.w,mapView.h);
+}
 function drawMap(){
-  const g=$('atlas').getContext('2d'),put=mapRect(g),V=mapView,rect=(x,y,w,h,c,a)=>put(x-V.x,y-V.y,w,h,c,a);g.globalAlpha=1;g.clearRect(0,0,V.w,V.h);g.drawImage(mapGround,-V.x,-V.y);
+  const g=$('atlas').getContext('2d'),put=mapRect(g),V=mapView,rect=(x,y,w,h,c,a)=>put(x-V.x,y-V.y,w,h,c,a);g.globalAlpha=1;for(let y=-((V.y%256+256)%256);y<V.h;y+=256)for(let x=-((V.x%256+256)%256);x<V.w;x+=256)g.drawImage(mapPaper,x,y);g.drawImage(mapBorder,0,0);g.drawImage(mapGround,-V.x,-V.y);
   drawAtlas(rect,{part:'marks',chart,save,at:{id:currentRoom,x:hero.body.x+5,y:hero.body.y+18,f:hero.facing},blink:Math.floor(mapTicks/30),cursor:mapAt});
   // in the morning, until a far garden burns, the ways that were shut and are not are lit from their near end
   if(far&&!save.lit.length&&!homeward(save)){const k=Math.floor(mapTicks/8)%12;for(const [x,y,i] of dawnWays(chart))rect(x-1,y-1,3,3,INK.lit,k>=6||i<=k*2?.95:.35);}

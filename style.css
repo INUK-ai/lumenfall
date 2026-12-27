@@ -111,10 +111,10 @@
 .journal{display:flex;flex-direction:column;max-height:calc(100% - 20px)}
 .journal .atlas-header{gap:12px}
 .crest{display:flex;gap:7px;margin-left:auto;align-items:center}
-.crest i{display:block;width:7px;height:7px;transform:rotate(45deg);border:1px solid #63715899}
+.crest i{display:block;width:7px;height:7px;transform:rotate(45deg);border:1px solid #8b9d85}
 .crest i.lit{background:#e6cf95;border-color:#e6cf95;box-shadow:0 0 7px #e6cf9566}
 .journal-body{display:flex;gap:18px;margin:18px 0 12px;flex:0 1 262px;min-height:44px}
-.journal-list{flex:0 0 38%;overflow-y:auto;padding:1px 6px 1px 1px;scrollbar-width:thin;scrollbar-color:#3a5549 transparent}
+.journal-list{flex:0 0 38%;overflow-y:auto;padding:1px 6px 22px 1px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),transparent);scrollbar-width:thin;scrollbar-color:#3a5549 transparent}
 .journal-list h3{font:8px Arial,sans-serif;letter-spacing:1.6px;color:#adbb9d;margin:12px 0 6px;display:flex;justify-content:space-between}
 .journal-list h3:first-child{margin-top:0}.journal-list h3 small{color:#809681;letter-spacing:0}
 .journal-entry{display:block;width:100%;text-align:left;font-size:11px;padding:6px 9px;margin:0 0 4px;border:1px solid #56715f;background:#19302b;color:#cfd8c0}
@@ -323,14 +323,14 @@ body{background:#060c0e}
 .map-head{display:flex;align-items:center;gap:18px;width:100%;margin-bottom:4px}
 .map-head h2{font-weight:400;font-size:16px;letter-spacing:2px;margin:0;color:#d4d9cc;flex:1;white-space:nowrap}
 .map-pins{display:flex;gap:4px}
-.map-pins button{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;opacity:.55}
-.map-pins button:hover{opacity:.85}
+.map-pins button{width:34px;height:34px;display:grid;place-items:center;border:1px solid transparent;opacity:.85}
+.map-pins button:hover{opacity:1}
 .map-pins button[aria-pressed=true]{opacity:1;border-color:#8eaa8a88;background:#23302d}
 .map-pins canvas{width:20px;height:20px;image-rendering:pixelated}
 .map-sheet{position:relative;line-height:0}
 #atlas{image-rendering:pixelated;display:block;cursor:crosshair;touch-action:none;outline:none}
 .map-names{position:absolute;inset:0;pointer-events:none;line-height:1}
-.map-names span{position:absolute;transform:translate(-50%,-96%);white-space:nowrap;font-size:.86em;color:#6f8d78;text-shadow:0 0 3px #181c1a,0 0 3px #181c1a,0 0 3px #181c1a}
+.map-names span{position:absolute;transform:translate(-50%,-96%);white-space:nowrap;font-size:.86em;color:#9db59f;text-shadow:0 0 3px #181c1a,0 0 3px #181c1a,0 0 3px #181c1a}
 .map-names span.here{color:#e8dfc0}
 .map-sheet.small .map-names span:not(.here){display:none}
 .map-note{margin:4px 0 0;font-size:11px;color:#8b9d85}
@@ -451,3 +451,24 @@ body{background:#060c0e}
 .words.caption.opening.bare:before{display:none}
 .words.caption.opening:not(.bare):before{content:'';position:absolute;inset:0;background:#050d10;pointer-events:none;animation:first-dark .9s ease-out both}
 @keyframes first-dark{from{opacity:1}to{opacity:0}}
+/* (v5.15) the chronicle, the keys and the makers lie on the sheet of the map */
+.atlas{position:relative;border:0;background:#1a1e1c var(--vellum) 0 0/calc(256*var(--px)) auto;image-rendering:pixelated;box-shadow:0 0 0 var(--px) #0f1314}
+.atlas::before{content:'';position:absolute;inset:0;pointer-events:none;border:calc(20*var(--px)) solid transparent;border-image:var(--rim) 20/calc(20*var(--px)) stretch;image-rendering:pixelated}
+.game-frame.compact .atlas.keys::before{display:none}
+/* (v5.15) the title: the garden itself, clear, and the name beside it; what belongs to play is not shown yet */
+#intro .intro-glyph{display:none}
+.title-name{display:inline-block;width:calc(var(--w)*var(--name-px));height:calc(var(--h)*var(--name-px));background-size:100% 100%;image-rendering:pixelated}
+.game-frame:has(#intro:not([hidden])) :is(#hud,#scene-heading,#prompt,#said,#beside,#hint){visibility:hidden}
+.game-frame:not(.compact) #intro{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(90deg,#07111af5 0,#07111ae0 28%,#07111a8c 38%,#07111a00 47%);place-items:center start}
+.game-frame:not(.compact) .intro-panel{text-align:left;margin-left:6.5%;width:min(470px,44%);max-width:none}
+.game-frame:not(.compact) :is(#intro .journeys,#intro .title-links){justify-content:flex-start}
+.game-frame:not(.compact) #intro .consent-ask{left:0;transform:none;justify-content:flex-start;max-width:100%;width:auto}
+.game-frame:not(.compact) #intro .title-links .title-keys:first-of-type{padding-left:0}
+.game-frame:not(.compact) #intro h2{margin:14px 0 2px;line-height:0;letter-spacing:0}
+#intro .intro-subtitle{margin-top:0}
+.game-frame.compact #intro h2{line-height:0}
+#intro .title-links .dot{margin:0 5px}
+.game-frame.compact #intro:not([hidden])~.frame-tools{top:8px}
+.game-frame.compact #intro .intro-copy{margin:5px 0}
+.game-frame.compact #intro .title-links{align-items:baseline}
+.game-frame.compact #intro .title-links>*{margin-top:0;margin-bottom:0}

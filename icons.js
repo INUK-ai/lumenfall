@@ -8,6 +8,16 @@
 const INK={d:0x101c22,s:0x30535b,S:0x5c7b7d,L:0x9ab1a3,m:0x47847c,M:0x8fc3a8,P:0xd6f2e2,g:0x8f744a,G:0xe8c788,W:0xffe6ad,r:0xc85a44,o:0xeb9d5d};
 const map=t=>t.trim().split('\n');
 export const ICONS={
+feather:map(`
+WW.........WW
+WWWW.....WWWW
+GWWWW...WWWWG
+GGWWWW.WWWWGG
+.GGWWWWWWWGG.
+.gGGWWGWWGGg.
+..gGGGGGGGg..
+...ggG.Ggg...
+....g...g....`),
 rest:map(`
 ......S......
 ....SSSSS....

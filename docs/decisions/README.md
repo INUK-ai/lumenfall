@@ -88,6 +88,7 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D40 | 적과 소품은 빚어서 빛을 비춘다(v5.12) | [0056](0056-creatures-and-things-are-moulded-and-lit.md) |
 | D41 | 발판은 어디인지, 장치는 어떤 상태인지 모양으로 말한다(v5.13) | [0057](0057-a-ledge-shows-where-it-is-and-works-show-how-they-stand.md) |
 | D42 | 주어지는 것은 귀해 보인다(v5.14) | [0058](0058-what-is-given-looks-given.md) |
+| D43 | 지도는 지도이고, 첫 화면은 정원이다(v5.15) | [0059](0059-the-map-is-a-map-and-the-title-is-the-garden.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 
