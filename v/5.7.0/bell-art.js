@@ -241,8 +241,9 @@ export function drawBellFight(r,d,t,{curtain=1,boxes=null,top=0,raise=false}={})
   }else if(M==='stuck'){
     const [X,foot,deg]=poseNow(d,'stuck',[x,FL+3,d.dir*45,0]);
     legs(r,x-d.dir*6,FL-14,t,{lift:1});body(r,X,foot,deg,{...opt,glow:.9+.5*pulse(t,9),cut:FL});
-    drawFromAbove(r,x,FL-66,t,20);
-    fx.style(ADD);drawFromAbove(r,Math.round(x-d.dir*52),FL-6,t,22);for(let k=0;k<4;k++)fx.rect(Math.round(x-d.dir*(36+k*9))-3,FL-2,6,2,0xfff4cc,.35+.4*pulse(t-k*.2,9));   // or beside it
+    fx.style(ADD);if(!(d.echo>0))drawFromAbove(r,x,FL-66,t,20);          // (one sign at a time: first the ring that comes back, then the way down)
+    if(!(d.echo>0))drawFromAbove(r,Math.round(x-d.dir*52),FL-6,t,22);if(!(d.echo>0))for(let k=0;k<4;k++)fx.rect(Math.round(x-d.dir*(36+k*9))-3,FL-2,6,2,0xfff4cc,.35+.4*pulse(t-k*.2,9));   // or beside it
+    if(d.echo>0&&d.echo<=BELL.roll.warn){const q=1-d.echo/BELL.roll.warn;fx.star(Math.round(x+d.dir*14),FL-26,2+(Math.floor(t*16)%2)*2,0xe65c3e,.95,2);for(let i=0;i<5;i++)if(q>i/5)fx.rect(Math.round(x-d.dir*(10+i*7))-2,FL-5-(i%2)*4,4,4,0xe65c3e,.75-i*.1);}   // (v5.7) the stroke the wall gives back, gathering
   }else if(M==='turn'){
     const [X0,foot,deg,,k]=poseNow(d,'turn',[x,FL,180,0]),up=upright(deg);
     body(r,X0,foot,deg,{...opt,glow:1.5,cut:FL});pour(r,x,FL-57,t,up);
