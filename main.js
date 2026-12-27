@@ -1261,7 +1261,7 @@ function loadRoom(id,from=null,position=null){
   // the far road's own state of the room: the fire is whole at a door and by the brazier, 60 under a lantern after it went out
   bellIn=-1;                                                         // (the faint bell belongs to the garden it was lit in)
   if(homeHush!==(onWay&&!room.way)){homeHush=!homeHush;audio.hush(homeHush,homeHush?.4:1.2);}   // (home, the pursuit is over in a breath: only the last spark)
-  if(onWay&&!room.way){$('toast').hidden=true;toastTime=0;}          // (no word of the road comes home with the keeper)
+  if(onWay){$('toast').hidden=true;toastTime=0;}                     // (no word of the road comes home with the keeper, nor of the lighthouse onto the road)
   if(onWay)startWay(spawn[0]+5,from,relit);
   else{chase=null;carry=null;ember=relit&&position&&save.lamps.some(l=>l.startsWith(id+':'))?EMBER.relight:EMBER.full;}
   answerAge=(room.answers||[]).map((_,i)=>answered.has(`${id}:${i}`)?99:-1);emberCells=-1;gustState=0;exposed=false;mothNear=false;lightAge=farLit?99:-1;farEnd=-1;
@@ -1278,6 +1278,7 @@ function loadRoom(id,from=null,position=null){
   // the way out names what lies beyond. What is asked is said where a visit begins and when it changes.
   entered=0;if(named){showName();}else hideHeading();
   nameNext=false;
+  lip=relit||came&&(came.side==='left'||came.side==='right')&&pits.some(p=>{const d=came.side==='left'?p.x-hero.body.x-10:hero.body.x-p.x-p.w;return d>=0&&d<90;})?2:0;
   if(from!==null&&!position&&LOOK[id]&&far===!!FAR[id]&&unseen(id)&&!lowMotion()){startPlay(id);showName();lockView(LOOK[id]-240,LOOK[id]+240,{blend:0});farLook=darkTarget>0?1:0;}   // (v5.5: the land first, and then who came to it)
   syncPlace();syncHud();persist();
   if(relit){
@@ -1327,7 +1328,8 @@ function ways(input){
   wayNear=null;
   if(!busy)for(const d of room.doors){
     const near=over(d)?false:d.side==='left'?b.x<72:d.side==='right'?b.x>room.width-82:d.side==='down'?mid>d.at[0]-40&&mid<d.at[1]+40&&feet>FLOOR-60:mid>d.at[0]-20&&mid<d.at[1]+20&&feet<d.top+92;
-    if(near){wayNear=d;break;}
+    // (between a hole and the edge of the room it is the one he faces)
+    if(near&&(!wayNear||d.side==='down'&&(d.x-mid)*hero.facing>0))wayNear=d;
   }
 }
 /** The stones that stand in this room and whether each was read: a stone that has something new to say is unread again. */
@@ -1347,6 +1349,19 @@ function shutWay(d){
   if(rooted(d,save))refuse('뿌리가 막은 길','오래된 뿌리가 너머의 길을 굳게 얽어 두고 있어요.');
   else if(d.shortcut==='leaf')refuse('닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있지만, 두 번의 도약보다 높아요.':'얼어붙은 창틀에 잎 모양 자국이 비어 있어요.');
   else refuse('잠긴 수문','녹슨 문 한가운데 물결 모양 자국이 비어 있어요.');
+}
+/** (v5.5.1) A direction held since before the keeper came to stand here (the fire went out; a room was come into right beside a
+ *  hole) walks on, but not over the lip of a hole. Let go, turned, leapt or dashed, it is the player's own step again. */
+let lip=0,atLip=false;                                              // (and while it is held there, the wind does not push him over either)
+function keepLip(from,fy,stood,input){
+  atLip=false;const a=input.axisX();if(!a||lip!==2&&a!==lip||input.pressed('jump')||dash>0){lip=0;return;}
+  lip=a;const b=hero.body,low=b.y+18>=FLOOR-2;
+  if(stood&&!b.onGround&&!low&&pits.some(p=>b.x+5>p.x&&b.x+5<p.x+p.w)){b.place(from,fy);b.updateContacts();atLip=true;hero.vx=0;hero.vy=0;return;}   // (off the end of a ledge that hangs over one)
+  if(b.onGround&&!low)return;
+  for(const p of pits){
+    const at=a>0?p.x-9:p.x+p.w-1;                                    // (the last px on which his middle still has the ground under it)
+    if((at-from)*a>=0&&(b.x-at)*a>=0){b.place(at,low?FLOOR-18:b.y);atLip=low;hero.vx=0;if(low)hero.vy=0;return;}
+  }
 }
 /** A key still held toward the nearest hole does not lead into it for a moment: after the thorns, and out of a shaft. */
 function holdBack(seconds){
@@ -1925,9 +1940,10 @@ function simulate(dt,input){
     if(input.pressed('jump')&&!hero.grounded&&(jumpedOff||airTicks>7)&&!airJump&&can(save,'double')){
       airJump=true;hero.vy=-315;input.consume('jump');wingbeat=true;audio.play('double');burst(hero.body.x+5,hero.body.y+18,COLORS.mint,14);
     }
-    const from=hero.body.x;glideTick(dt,input);hero.update(dt,heard(works,hero,led(input)));
+    const from=hero.body.x,fy=hero.body.y,stood=hero.body.onGround;glideTick(dt,input);hero.update(dt,heard(works,hero,led(input)));
     if(stompLag>0&&hero.grounded){hero.body.place(from,hero.body.y);hero.vx=0;}
     if(thrownBack>0){thrownBack-=dt;if((holeAt-from)*input.axisX()<=0||input.pressed('jump'))thrownBack=0;else{hero.body.place(from,hero.body.y);hero.vx=0;}}
+    if(lip)keepLip(from,fy,stood,input);
   }
   if(stomp||dashing)foldLeaf();
   breathTick(dt);
@@ -2715,7 +2731,15 @@ function pagesRead(){
 }
 pagesRead();                                                         // (from the first minute, so that the very first memory found is one not read yet)
 function turnPage(id){const p=pagesRead();p.add(id);keepSettings({pages:[...p]});}
+/** A page is read when it was opened by hand, or stayed on for a moment with the keys; never because the chronicle opened on it
+ *  or the keys went past it (v5.5.1). */
+const PAGE_STAY=900;let pageWait=0,pageByHand=true;
+function pageRead(b){
+  clearTimeout(pageWait);if(!b.classList.contains('unread'))return;
+  b.classList.remove('unread');b.removeAttribute('aria-description');turnPage(b.dataset.page);
+}
 function drawJournal(){
+  clearTimeout(pageWait);
   const pages=pagesRead(),unread2=id=>!pages.has(id);
   const list=$('journal-list'),pageEl=$('journal-page');list.replaceChildren();
   const page=(kicker,title,paras,dim=false)=>{
@@ -2725,7 +2749,9 @@ function drawJournal(){
   };
   const entry=(label,found,show)=>{
     const b=document.createElement('button');b.type='button';b.className='journal-entry '+(found?'found':'missing');b.textContent=label;
-    b.onclick=b.onfocus=()=>{for(const o of list.querySelectorAll('.current'))o.classList.remove('current');b.classList.add('current');show();if(b.dataset.page&&b.classList.contains('unread')){b.classList.remove('unread');turnPage(b.dataset.page);}};
+    const look=()=>{clearTimeout(pageWait);for(const o of list.querySelectorAll('.current'))o.classList.remove('current');b.classList.add('current');show();};
+    b.onfocus=()=>{look();if(pageByHand)pageWait=setTimeout(()=>{if(journalOpen&&b.isConnected)pageRead(b);},PAGE_STAY);};
+    b.onclick=()=>{look();pageRead(b);};
     list.append(b);return b;
   };
   const heading=(name,count)=>{const h=document.createElement('h3');h.textContent=name;const s=document.createElement('small');s.textContent=count;h.append(s);list.append(h);};
@@ -2769,7 +2795,7 @@ function drawJournal(){
 function toggleJournal(value=!journalOpen){
   if(!started||endingOpen||words||scene_()||truth||duel||finale)return;if(paused)togglePause(false);if(mapOpen)toggleMap(false);
   journalOpen=value;$('journal-panel').hidden=!value;
-  if(value){const b=drawJournal();app.input.script.releaseAll();touchActions.clear();$('journal-button').classList.remove('fresh');b.focus();}else $('view').focus({preventScroll:true});
+  if(value){const b=drawJournal();app.input.script.releaseAll();touchActions.clear();$('journal-button').classList.remove('fresh');pageByHand=false;b.focus();pageByHand=true;}else{clearTimeout(pageWait);$('view').focus({preventScroll:true});}
 }
 /** The line of the title that says how much of the garden's story has been remembered. */
 /** The keepers the chronicle lists: the four of the home garden, and the three far ones once the far road is open. */
@@ -2796,7 +2822,7 @@ function windTick(dt,hx){
   gustState=ph>=EMBER.gustCycle-EMBER.gustBlow?2:ph>=EMBER.gustCycle-EMBER.gustBlow-EMBER.gustLead?1:0;
   if(gustState!==was)audio.play(gustState===2?'gust-blow':gustState===1?'gust-rise':'gust-fall');
   inLee=room.breaks.some(([a,b])=>hx>=a&&hx<b);exposed=gustState===2&&!inLee;
-  if(exposed){hero.body.moveX((room.wind||-1)*EMBER.gustPush*dt,()=>{});hero.body.updateContacts();hero.anim.x=hero.body.x+5;}   // (to lean out of the still air into it costs as much as to stand in it: free, no one would ever have to wait. Tried in v3.9 for the map bot: the blind bot walked through)
+  if(exposed&&!(lip&&atLip)){hero.body.moveX((room.wind||-1)*EMBER.gustPush*dt,()=>{});hero.body.updateContacts();hero.anim.x=hero.body.x+5;}   // (to lean out of the still air into it costs as much as to stand in it: free, no one would ever have to wait. Tried in v3.9 for the map bot: the blind bot walked through)
   return exposed;
 }
 /** (v3.9, docs/decisions/0027) The way home. The dark comes from behind (chase.js); the wind, the snow and the mist of the
@@ -2969,7 +2995,7 @@ function lightFar(){
   wakeAge=0;living.wake();afterglow=6;syncMood();syncStory();
   if(!last)notify('A FAR LIGHT BURNS AGAIN',`${room.name}, 다시 타오르다`,FAR_WAKE[currentRoom]+'',6);
   // (v3.9) the third does not end it: the dark driven out of the three gardens runs for home, where the fire is going out
-  if(last){save.way=1;save.ended=false;bellIn=1.6;syncPlace();notify(...HOMEWARD.fades,7,2);}
+  if(last){save.way=1;save.ended=false;bellIn=1.6;syncPlace();notify(...HOMEWARD.fades,7,2);cardOf='';}   // (its word does not take the place of the lighthouse's own sign, which says where to)
   persist();syncHud();
 }
 /** (v5.3) A tile of the pause panel: a picture, one word, and, for what can be on or off, a lamp that burns or does not. What

@@ -75,9 +75,14 @@
   // ---- the chronicle
   again();warp('garden',860);const mem=S().story?.here||[];
   for(let k=0;k<3&&!__lumen.story.memories.length;k++){const M=(await import('/story.js')).MEMORIES.find(m=>m.room==='garden'&&S().here?.includes(m.id))||(await import('/story.js')).MEMORIES.find(m=>m.id==='garden:a');__px.set({teleport:[M.x-5,M.y-9]});step(10);}
-  step(700);I.tap('journal',2);step(4);const list=[...document.querySelectorAll('.journal-entry.found[data-page]')],un1=list.filter(b=>b.classList.contains('unread')).length;
+  step(700);__lumen.setStory({...__lumen.story,truth:false});step(4);I.tap('journal',2);step(4);const list=[...document.querySelectorAll('.journal-entry.found[data-page]')],un1=list.filter(b=>b.classList.contains('unread')).length;
   check('in the chronicle every found page can be told read from unread',!list.length||list.every(b=>b.dataset.page),{found:list.length,unread:un1,mem});
-  for(const b of list)b.focus();check('a page that was opened is read',document.querySelectorAll('.journal-entry.unread').length===0,null);I.tap('journal',2);step(4);
+  const left=()=>document.querySelectorAll('.journal-entry.unread').length,first=list[0],late=ms=>new Promise(ok=>setTimeout(ok,ms));
+  await late(1100);check('the chronicle opening on a page does not read it',un1>0&&first.classList.contains('unread')&&document.activeElement===first,{un1,left:left()});
+  document.querySelector('.journal-entry.missing').focus();first.focus();document.querySelector('.journal-entry.missing').focus();await late(1100);check('nor do the keys going past it',left()===un1,{un1,left:left()});
+  first.focus();await late(1100);check('staying on it with the keys does, and a reader is told so',left()===un1-1&&!first.hasAttribute('aria-description'),{left:left()});
+  for(const b of list)b.click();check('a page that was opened is read',left()===0,null);I.tap('journal',2);step(4);
+  I.tap('journal',2);step(4);check('and it is still read when the chronicle opens again',left()===0,null);I.tap('journal',2);step(4);
 
   $('confirm-restart').click();step(2);
   return {pass:results.every(r=>r.pass),results};
