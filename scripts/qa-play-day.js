@@ -210,7 +210,7 @@
   /** (v4.6) The rooms of wind and water, by the hands of qa-wind.js. What each took is in the numbers. `out`: the room it ends in. */
   function wind(name){
     const from=ticks,h0=M.hits,was=S().room;let ok=false;think(90);
-    try{ok=makeWind(handIn(()=>step(1),S))[name]();}catch(e){if(name!=='shaft'||S().room===was)log.push('   '+name+': '+e.message);else ok=true;}
+    try{ok=makeWind(handIn(()=>{step(1);if(name==='shaft'&&S().room!==was)throw new Error('out');},S))[name]();}catch(e){if(name!=='shaft'||S().room===was)log.push('   '+name+': '+e.message);else ok=true;}
     rel();step(10);land();(M.wind=M.wind||{})[name]={seconds:+((ticks-from)/60).toFixed(1),hearts:M.hits-h0};return ok;
   }
   const go=(what,ok)=>{log.push(`${(ticks/60).toFixed(0)}s ${what}: ${ok?'ok':'FAILED'} @${S().room} x${Math.round(S().x)} y${Math.round(S().y)} hp${S().health}`);return ok;};

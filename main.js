@@ -20,7 +20,7 @@ import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STA
   MEMORIES, REMARKS, CLOSING, VISIONS, VISION_SECONDS, VISION_IN, VISION_OUT, echoWord, replaySpot, FAR_GARDENS, NEIGHBOURS , FAR_MEMORIES, FAR_ENDING, FAR_WAKE, HOMEWARD, farOpen , UNDER, TRUTH_END, CHOICE, NEIGHBOURS_OPEN, dissentOf } from './story.js';
 import { GardenAudio, LIGHT_TIMES } from './audio.js';
 import { windAt, liftOf, mayGlide, createTrial, stepTrial, strikeChime, trialWinds, nextChime, TRIAL, CHIMES } from './sky.js';
-import { createWorks, mountWorks, runWorks, carried, moored, riding, knock, ring, heard, trembling, SWIM, ROOTS, TREMOR, LONE_REACH } from './works.js';
+import { createWorks, mountWorks, runWorks, carried, moored, riding, knock, ring, heard, asking, flooded, inReach, trembling, SWIM, ROOTS, TREMOR, LONE_REACH } from './works.js';
 import { drawWorks, drawWater, drawWindBack, drawTremor, drawLone, drawPetals, drawHush } from './works-art.js';
 import { BELL, createBell, stepBell, stompOn, stompBeside, ringingShard, hurting as bellHurts } from './bell.js';
 import { createDuel, stepDuel, resetDuel, setRules, cueing, swingReady, nextMisses, weight } from './duel.js';
@@ -1319,7 +1319,7 @@ function ways(input){
   if(toBeacon&&chase&&b.x<chase.x+4)stop(chase.x+4);                  // (home, the dark stands at the west arch and gives way to no one)
   const mid=b.x+5,feet=b.y+18;
   for(const p of pits)if(mid>p.x&&mid<p.x+p.w){
-    if(!p.way){if(feet>FLOOR+THORN_TOUCH&&!(works&&works.water))damage(b.x,true);}
+    if(!p.way){if(feet>FLOOR+THORN_TOUCH&&!flooded(works,mid))damage(b.x,true);}
     else if(feet>ROOM_HEIGHT-4){if(open(p.way))travel(leadsTo(p.way));else if(!busy)damage(b.x,true);}
     break;
   }
@@ -1977,11 +1977,12 @@ function simulate(dt,input){
     // (v3.9, the map bot) on the road home a ledge is firm ground too: a fall past it does not cost the whole pit again
     else if(room.way&&safeTicks>4&&room.platforms.some(g=>g.kind==='ledge'&&Math.abs(hero.body.y+18-g.y)<2&&hero.body.x>=g.x+4&&hero.body.x+10<=g.x+g.w-4))safe=[hero.body.x,hero.body.y];
   }else safeTicks=0;
+  if(works&&works.water&&works.water.own&&hero.swimming&&hero.body.y>288){hero.body.place(hero.body.x,288);hero.vy=Math.min(0,hero.vy);}   // (v5.8: its bed is near: one who dives stays over it)
   if(hero.body.y>316&&transitionTime<=0)damage(hero.body.x,true);
   for(let i=0;i<gemTaken.length&&!duel;i++){
     if(gemTaken[i])continue;
     const g=gemAt[i];
-    if(Math.abs(hero.body.x+5-g[0])<14&&Math.abs(hero.body.y+7-g[1])<21){gemTaken[i]=true;save.gems.push(gemIds[i]);if(asleep)syncGentle();audio.play('gem');spawnFx('collect',g[0],g[1]+34);persist();syncHud();}
+    if(Math.abs(hero.body.x+5-g[0])<14&&Math.abs(hero.body.y+7-g[1])<21&&inReach(works,g)){gemTaken[i]=true;save.gems.push(gemIds[i]);if(asleep)syncGentle();audio.play('gem');spawnFx('collect',g[0],g[1]+34);persist();syncHud();}
   }
   // The story follows the light: what can be remembered here changes with the shards carried and when the room wakes.
   const sig=(asleep?shardsHeld(save):0)*4+(darkTarget<=0?2:0)+(save.ended?1:0);
@@ -2022,11 +2023,13 @@ function simulate(dt,input){
     living.strike(i,hero.facing,!was&&lampLit[i]);                   // wide for the one that just caught
     if(was){audio.play('clink');living.impact(room.lamps[i][0],room.lamps[i][1],30,120);}
   }
+  const windTurns=!!works&&asking(works);             // (v5.8: while a pinwheel turns nothing on this ground goes for anyone: the way of a puzzle is its own)
   for(const e of enemies){                                             // (v5.7: what each of the new ones says is its own)
     if(e.gloom){updateGloom(e,dt);continue;}
     if(e.hp<=0)continue;
-    const said=stepFoe(e,dt,{x:hero.body.x+5,y:hero.body.y+9,vx:hero.vx,vy:hero.grounded?0:hero.vy,stands:hero.grounded,busy:!!works&&works.vanes.some(v=>v.left>0),hidden:hurt>1.2||transitionTime>0||entered<.9||!!(truth||finale||vision)},time,e.kind==='dart'?stuckIn:null);
-    if(said&&FOE_SOUND[e.kind]){const id=e.kind==='hang'&&said==='notice'?'':FOE_SOUND[e.kind][said]||(said==='notice'?'foe-notice':'');if(id)audio.play(id);if(said==='stuck'||said==='bonk'){trauma=1.4;living.impact(e.x,e.y-4,30,160);burst(e.x,e.y-4,said==='stuck'?0xd8b373:0xa5d7bd,6);}}
+    const said=stepFoe(e,dt,{x:hero.body.x+5,y:hero.body.y+9,vx:hero.vx,vy:hero.grounded?0:hero.vy,stands:hero.grounded,busy:windTurns,hidden:windTurns||hurt>1.2||transitionTime>0||entered<.9||!!(truth||finale||vision)},time,e.kind==='dart'?stuckIn:null);
+    if(said&&FOE_SOUND[e.kind]){const id=e.kind==='hang'&&said==='notice'?'':FOE_SOUND[e.kind][said]||(said==='notice'?'foe-notice':'');if(id)audio.play(id);if(said==='stuck'||said==='bonk'){trauma=1.4;living.impact(e.x,e.y-4,30,160);burst(e.x,e.y-4,said==='stuck'?0xd8b373:0xa5d7bd,6);}
+      if(e.kind==='hang'&&said==='stuck'&&works&&ring(works,e.x,e.ground)==='ring')audio.play('plate-ring');}   // (v5.8) bronze on bronze
     else if(said&&(e.kind!=='pod'||said==='notice')){if(said==='windup'&&e.rise)audio.play('foe-leap-tell');else audio.play(said==='notice'?'foe-notice':e.kind==='dart'?said==='windup'?'glass-tell':said==='lock'?'glass-lock':said==='stuck'?'glass-stick':'glass-dive':e.kind==='bellow'?said==='windup'?'bellow-in':'bellow-out':said==='windup'?'foe-windup':'foe-lunge');}
     if(e.kind==='pod'&&said==='windup'){audio.play('pod-swell');}
     if(e.kind==='pod'&&said==='lunge'){seeds.push(seedOf(e));audio.play('pod-spit');burst(e.x+e.face*3,e.y-16,0xe6cf95,5);}

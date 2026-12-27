@@ -209,10 +209,13 @@ export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
 /** (v5.0, the design bot) Where the light went when the night fell: the shards that lay by a hole of the floor, and the
  *  one the water had, are found under it at night. {shard: [room, [x, y]]} */
 export const FALLEN={'archive:2':['cellar',[246,238]],'archive:3':['cellar',[600,97]],'aqueduct:0':['culvert',[424,217]],'belfry:0':['bellroot',[72,232]],'belfry:1':['bellroot',[704,236]]};
+/** (v5.8, docs/decisions/0051) And by day three of them lie behind what their rooms ask. Their names stay, and with them every
+ *  record there is; at night they are where they always were at night. */
+export const KEPT={'garden:1':['garden',[904,184]],'canopy:0':['culvert',[1356,290]],'belfry:1':['bellroot',[40,130]]};
 /** The shards that lie in a room at this hour: [{id, at: [x, y]}]. */
 export function gemsIn(save,id){
-  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at}));if(save.mode!=='night')return own;
-  return [...own.filter(g=>!FALLEN[g.id]),...Object.entries(FALLEN).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
+  const own=WORLD[id].gems.map((at,i)=>({id:`${id}:${i}`,at})),moved=save.mode==='night'?FALLEN:KEPT;
+  return [...own.filter(g=>!moved[g.id]),...Object.entries(moved).filter(([,[to]])=>to===id).map(([g,[,at]])=>({id:g,at}))];
 }
 // The night's words: one stone per room (v2.1; the lines are Gemini's). Each names one rule or one room.
 const NIGHT_LORE={
@@ -233,6 +236,16 @@ const shutter=(x,by,more={})=>({x,y:232,w:16,h:40,by,...more});
 /** What there is to be found in a room for good: its relic, and in the belfry a second thing. */
 export const findsOf=room=>[room.upgrade,room.second].filter(Boolean);
 export const DAY={
+  // (v5.8, docs/decisions/0051) the first room of all shows its question long before it can be answered: a pinwheel over the
+  // hole, and a gate up in the east. (Its floor is stone: no wings come up through it)
+  garden:{platforms:[floor(0,440),floor(496,464),ledge(168,232,80),ledge(312,200,64),ledge(640,232,64),ledge(760,200,88),mass(848,0,16,160),mass(848,200,112,16)],
+    works:{vanes:[[468,232,4]],shutters:[{x:848,y:160,w:16,h:40,by:[0],back:1}]}},
+  // the thorns of the east hold a shard in plain sight. The wheel beyond them gives that one bed its water back, for good
+  culvert:{works:{wheels:[[1544,250,'fill']],water:{x0:1280,x1:1432,low:330,high:276,up:40,down:40,drift:-96,own:'culvert:flood'}}},
+  // the one that hangs here comes down on bronze, and bronze rings, whoever strikes it. (The wall goes so far down that no
+  // wind under it and no beat of the wings behind it come up to the ledge: the map bot, Gemini)
+  bellroot:{platforms:[...PATHS.bellroot.platforms,mass(128,0,16,200),mass(0,0,128,16),ledge(16,148,56)],
+    works:{plates:[{x:160,y:272,line:[[160,282],[104,282],[16,282]]}],stones:[[104,184]],stand:2.4}},
   // the relic lies behind a wall one gets over and does not get back over: the wind it gives is the way out
   archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(424,240,104),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],
     doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
@@ -410,7 +423,7 @@ export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].
 /** Everything the first journey can carry. */
 export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(GARDEN).flatMap(([id,r])=>(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]))]);
+export const WORKS=new Set(['flow',...Object.entries(GARDEN).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...(r.works?.water?.own?[r.works.water.own]:[])])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;

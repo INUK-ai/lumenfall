@@ -90,6 +90,7 @@ function away(e,F,dx,dy){return e.fly?Math.hypot(dx,dy)>F.loseD:Math.abs(dx)>F.l
 /** One tick. hero: {x, y} the middle of the keeper's body, `hidden` while nothing may notice them (just arrived, a
  *  scene). Each creature keeps its own time and waits for no other (the user, v3.6). @returns 'notice' | 'windup' | 'lunge' on the tick one begins, else '' */
 export function stepFoe(e,dt,hero,time=0,solid=null){
+  if(hero.busy&&(!e.kind||e.kind==='skim'||e.kind==='shell')&&(e.state==='notice'||e.state==='chase'||e.state==='windup')){e.state='walk';e.rise=false;e.lost=0;}   // (v5.8: a pinwheel turns: what was about to go for somebody lets it be)
   if(e.kind==='pod')return stepPod(e,dt,hero);
   if(e.kind==='skim')return stepSkim(e,dt,hero);
   if(e.kind==='hang')return stepHang(e,dt,hero);

@@ -1186,7 +1186,7 @@ export function bakeRoom(room){
         surface(p,shapeRect(x,y,w,h),plain(WATER,5,{light:{reflect:.5,receive:.4,gloss:.5}}),.396,formPlane({pitch:60}));
         bakeReflection(p,p,{line:y,x,w,h,tint:0x6eaaa0,alpha:.45});water.push({x,y,w,h});
       }
-      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x,room.works&&room.works.water?16:0);}
+      for(const pit of pitsOf(room)){if(pit.way)shaftDown(p,pit,room.seed+pit.x);else thorns(p,pit,T,room.seed+pit.x,room.works?.water&&pit.x>=room.works.water.x0&&pit.x<room.works.water.x1?16:0);}
       for(const d of room.doors)if(d.side==='up')shaftUp(p,d,room.seed+31);
       if(room.roof)shaftUp(p,{at:room.roof,top:40},room.seed+31);          // (the road home: where one from the court of snow drops in)
       if(!room.doors.some(d=>d.side==='left'))fallenWall(p,0,1,room.seed+41);
