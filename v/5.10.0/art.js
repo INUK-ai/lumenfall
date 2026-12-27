@@ -22,6 +22,7 @@ import { DUEL_LATE } from './duel.js';
 import { STAR_ROOMS } from './story.js';
 import { regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
+import { planOf, layLight } from './backlight.js';
 import { KEEPER_INK } from './keeper-art.js';
 import { tickKeeper, resetKeeper, drawKeeper, hoodTip, lampAt, handAt } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
@@ -41,6 +42,16 @@ for(const c of [0xda7a1c,0xc46a18])GARDEN.push(c);                     // the ri
 for(const k of [[.8,.83,.81],[1,1,1],[.62,.64,.63]])for(const c of KEEPER_INK){const R=c>>16,G=c>>8&255,B=c&255;if((G>=R&&G>B*1.05)||(R>240&&R-B>90))continue;   // (its moss is the garden's own: a new green here turned the grass)
   const v=(Math.round(R*k[0])<<16)|(Math.round(G*k[1])<<8)|Math.round(B*k[2]),o=hexToOklab(v);if(GARDEN.length<256&&far(o,.024)){GARDEN.push(v);lab.push(o);}}}
 registerPalette('garden',GARDEN);
+// (v5.10) What the light behind the play plane is made of: from the dark of a far wall to the colour of the light, and a step over it. The
+// garden's palette had none of these, and a pool broke up into blue streaks and yellow patches. Every air has its own ramp and gives up as
+// many of the garden's near-twins for it; everything else keeps its colours from room to room.
+const HUES={court:[0x20383a,0x86b09c],book:[0x2a2c26,0xa89468],water:[0x16303c,0x7fb0ba],bell:[0x2c2a22,0xb09c70],root:[0x1e3026,0x86a266],glass:[0x26423e,0x9cc4b4],pale:[0x2c4650,0xa4c4cc]};
+export const AIRS=Object.keys(HUES).map(n=>'garden-'+n);
+{const lin=c=>hexToLinear(c),srgb=v=>Math.max(0,Math.min(255,Math.round((v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055)*255))),keep=new Set([...KEEPER_INK,...STONE,...MOSS,...WOOD,...GOLD,...BRONZE,...IVORY,...BLADE,...IAN_RAMP]);
+const labs=GARDEN.map(hexToOklab),pairs=[];for(let i=0;i<GARDEN.length;i++)for(let j=0;j<i;j++)pairs.push([Math.hypot(labs[i][0]-labs[j][0],labs[i][1]-labs[j][1],labs[i][2]-labs[j][2]),i,j]);pairs.sort((a,b)=>a[0]-b[0]);
+const gone=new Set();for(const [,i,j] of pairs){if(gone.size>=11)break;if(gone.has(i)||gone.has(j))continue;const k=keep.has(GARDEN[i])?keep.has(GARDEN[j])?-1:j:i;if(k>=0)gone.add(k);}
+const base=GARDEN.filter((_,i)=>!gone.has(i));
+for(const [n,[a,b]] of Object.entries(HUES)){const out=[];for(let k=0;k<11;k++){const q=k/9.4,la=lin(a),lb=lin(b),w=Math.pow(q,1.7);out.push(la.map((v,i)=>srgb(v+(lb[i]-v)*w)).reduce((s,v)=>s*256+v,0));}registerPalette('garden-'+n,[...base,...out]);}}
 
 export const styles={
   keeper:makeStyle({z:Z.HERO,occ:0,emis:0,emisGI:null,outline:null,shade:'flat',receive:.4}),   // (v5.1) a lamp colours the keeper by less than half: the cloth keeps its own colours beside one
@@ -61,6 +72,7 @@ export const styles={
   leafTop:makeStyle({z:.306,occ:0,emis:26,emisGI:null,outline:null,shade:'flat'}),        // (v4.0) the keeper's open leaf
   chime:makeStyle({z:.35,occ:0,emis:30,emisGI:null,outline:null,shade:'flat'}),
   slab:makeStyle({z:.404,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),            // (v3.7) a cracked slab, and the amber in it
+  niche:makeStyle({z:.462,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),nicheBars:makeStyle({z:.338,occ:0,emis:0,emisGI:null,outline:null,shade:'flat'}),
   slabVein:makeStyle({z:.403,occ:0,emis:105,emisGI:30,outline:null,shade:'flat'}),
   water:makeStyle({z:.5,occ:0,emis:30,emisGI:null,outline:null,shade:'flat'}),
   foam:makeStyle({z:.498,occ:0,emis:60,emisGI:null,outline:null,shade:'flat'}),
@@ -1241,6 +1253,10 @@ export function bakeRoom(room){
       }
       if(!room.lighthouse)root(p,[[-15,0],[50,14],[105,4]],[10,4],.142,1,WOOD,1);
     }},
+    {name:'the light behind',paint(ctx){
+      const plan=planOf(room);if(!plan)return;
+      layLight(ctx.layers.far,.18,0,plan.marks,room.seed);layLight(ctx.layers.ruin,.42,1,plan.marks,room.seed);layLight(ctx.layers.wall,.72,2,plan.marks,room.seed);
+    }},
   ]});
   return {baked:result,lamps,water,glass,sconces};
 }
@@ -1248,6 +1264,13 @@ export function bakeRoom(room){
 /** The light of a room. In the long night `dark` (0..1) is how much of it is still asleep: the engine dims the fill, the
  *  key and the far planes by it, and only the lights the keeper carries or kindles are left. main.js eases env.dark and
  *  env.actorLight in place; the far planes follow env.darkFar by themselves over about a second. */
+/** The colour a far plane has where the room's light lies whole on it, over the key of the room (the compositor multiplies by it, so that it
+ *  goes dark with the night and wakes with the day), and how much the shade takes away. */
+function backOf(room,sun){
+  const plan=planOf(room)||{},to=hexToLinear(plan.color||0x5a8d80),k=sun.color;return [...to.map((v,i)=>v/(k[i]*sun.intensity*.075)),plan.shade??.62];
+}
+/** (v5.10) How much of the night lies on the far planes: at .935 whatever no lamp reached was one black, and things hung in it. */
+export const FAR_NIGHT=.83;
 export function environment(room,ended=false,night=false,dark=0){
   const bright=room.theme==='canopy'||ended;                          // (the high rooms are no brighter for being high: the morning is the last story's)
   const moods={
@@ -1280,7 +1303,7 @@ export function environment(room,ended=false,night=false,dark=0){
   };
   const mood=moods[room.theme];
   const e={
-    palette:'garden',
+    palette:planOf(room)?.air?'garden-'+planOf(room).air:'garden',back:null,
     sky:{top:mood.top,bottom:mood.bottom},
     ambient:{near:[.07,.105,.10],far:[.14,.23,.20],form:.65},
     sun:{dir:[.48,.88],color:hexToLinear(bright?0xdce6b3:mood.key),intensity:bright?1.05:.72,wrap:.85,face:.65,shadowLength:Math.round(28*PER),cast:{dist:Math.round(40*PER),floor:.32,floorFar:.6,actorDist:14}},
@@ -1294,8 +1317,9 @@ export function environment(room,ended=false,night=false,dark=0){
     // own pixels, world-anchored (pixelcore light.md §7: gain ≤ 2, radius 7–10, or it slides over the background).
     bloom:{threshold:1.1,intensity:.55,...(night?{glow:{gain:1.8,radius:9,window:10,threshold:.02,knee:.04,points:true}}:null)},grade:{exposure:1.05,contrast:1.04,saturation:.9,dither:.018},
     actorLight:[.78,.82,.8],fgLight:.16,
-    ...(night?{dark,darkFar:dark*.935,darkAmbient:.93,darkFarRate:2.4}:null),
+    ...(night?{dark,darkFar:dark*FAR_NIGHT,darkAmbient:.93,darkFarRate:2.4}:null),
   };
+  e.back=backOf(room,e.sun);
   if(mood.fog){
     const sc=(hex,k)=>hexToLinear(hex).map(v=>v*k);
     const fg=bright&&mood.fogLit?mood.fogLit:mood.fog;
@@ -1310,7 +1334,7 @@ const ACTOR_DAY=[.78,.82,.8];
 /** Ease the room's darkness toward `target` (one call per tick, nothing allocated). @returns the darkness now */
 export function easeDark(env,target,k=.07){
   let d=env.dark+(target-env.dark)*k;if(Math.abs(target-d)<.004)d=target;
-  env.dark=d;env.darkFar=target*.935;                               // the far planes keep a silhouette in the deepest dark
+  env.dark=d;env.darkFar=target*FAR_NIGHT;                               // the far planes keep a silhouette in the deepest dark
   const a=1-.5*d;env.actorLight[0]=ACTOR_DAY[0]*a;env.actorLight[1]=ACTOR_DAY[1]*a;env.actorLight[2]=ACTOR_DAY[2]*a;
   return d;
 }
@@ -1430,7 +1454,7 @@ export function drawFarRoom(r,room,t,V){
     // salt: a few motes while the air is still; for a second before it blows the air fills with short dashes that
     // quicken (the warning); then long lines pour in from where the wind comes from (the right; in the salt court the left). Behind a wall the lines stop short and a little
     // salt turns in the lee. Once the lighthouse burns it is a breeze.
-    const g=V.lit?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room),L=room.wind>0;
+    const g=V.lit&&!room.works?0:V.gust,n=g===2?46:g===1?26:10,sp=g===2?260:g===1?120:28,lee=leeOf(room),L=room.wind>0;
     fx.style(FX_AIR);
     if(room.way===1)for(let i=0;i<18;i++){const u=t*(90+(i%5)*22)+i*83,x=Math.round(cx+520-(u%570));fx.rect(x,8+((i*37)%170),6+(i%4)*4,1,0x5f8c80,.3+.1*(i%3));}   // (this road's own air: it never rests up there)
     for(let i=0;i<n;i++){
@@ -1634,7 +1658,7 @@ export function drawRoomFx(r,room,t,dark=0,asleep=false,age=-1){
     // by day it is sun through the glass; while the room sleeps in the long night it is thin, cool moonlight
     // ... and when the room wakes the three columns flare gold once, in held steps
     const flare=age>=0&&age<1.6?1+2*(1-Math.floor(age/1.6*6)/6):1;
-    const a=(.07+((ph>>2)%2)*.006)*(1-.72*dark)*flare,c=flare>1?0xffe6ad:dark>.3?0xbcdcd6:0xe8f2c2;
+    const a=(.03+((ph>>2)%2)*.004)*(1-.72*dark)*flare,c=flare>1?0xffe6ad:dark>.3?0xbcdcd6:0xe8f2c2;
     r.fx.band(250,0,180,FLOOR,38,70,c,a*.45);r.fx.band(520,0,438,ROOM_HEIGHT-12,48,82,c,a*.45);r.fx.band(720,0,650,FLOOR,34,66,c,a*.45);
     r.fx.band(250,0,180,FLOOR,22,46,c,a*.7);r.fx.band(520,0,438,ROOM_HEIGHT-12,30,56,c,a*.7);r.fx.band(720,0,650,FLOOR,18,42,c,a*.7);
   }
@@ -1798,13 +1822,23 @@ export function dawnEnvironment(room){
   e.fog={...e.fog,near:[.03,.032,.024],far:[.105,.09,.058]};          // warm haze on the far planes against the cool stone near by
   return e;
 }
+/** (v5.10) Light that stands in an opening: it was one flat wedge with a ruled end. Now it is soft at its sides, dies out along its length
+ *  in many short steps, and rays of their own width and length stand in it, each breathing by itself. From (x, y0) to y1. */
+function lightWell(fx,x,y0,y1,w0,w1,c,a,t,seed){
+  const L=y1-y0;fx.style(FX_AIR);
+  for(let i=0;i<12;i++){const q=1-i/12*.86,w=w0+(w1-w0)*q,s=1-(i%3)*.17;fx.band(x,y0,x,y0+L*q,w0*s,w*s,c,a/12*(.7+i*.05));}
+  for(let k=0;k<5;k++){
+    const u=((k*37+seed*7)%100)/100-.5,h=.55+((k*53+seed)%45)/100,w=2+(k*3+seed)%4,b=.6+.4*Math.sin(Math.floor(t*4)/4*(.7+k*.13)+k*2);
+    for(let j=0;j<3;j++){const q=h*(1-j*.27);fx.band(x+u*w0*.86,y0,x+u*(w0+(w1-w0)*q)*.9,y0+L*q,w,w*1.5,c,a*.16*b);}
+  }
+}
 /** The ways out of a room, live (v3.6): light that rises out of a hole that leads down and falls from a shaft that leads
  *  up, light at an open side; a sluice while it is shut, and the two chevrons of a way that wants the wings. */
 export function drawWays(r,room,pits,t,can,dark=0,shut=null){
   const fx=r.fx,b=r.batch,k=1-dark*.62,warm=room.theme==='canopy'||room.theme==='belfry',c=warm?0xe6cf95:0xbbe4ce,ph=Math.floor(t*8);
   for(const p of pits)if(p.way&&!(shut&&shut(p))){
     const m=p.x+p.w/2,a=(.085+((ph>>2)%2)*.008)*k;
-    fx.style(FX_AIR);for(let i=0;i<27;i++)fx.band(m,ROOM_HEIGHT,m,FLOOR-62+i*8/3,p.w-4,p.w*(.42+i*.055/3),c,a*(.2+i*.015)/3);
+    lightWell(fx,m,ROOM_HEIGHT,FLOOR-74,p.w-6,p.w*.62,c,a*2.1,t,p.x);
     fx.style(FX_ADD);                                                  // and the shaft itself is lit from below: a way is bright inside, a choked hole is not
     for(let i=0;i<8;i++){const y=FLOOR+(i?i*6:-1),q=Math.max(0,5-i)*2;fx.rect(p.x+1+q,y,p.w-2-q*2,ROOM_HEIGHT-y,c,.005*k);}
     for(let i=0;i<6;i++){const q=(t*.16+i*.171)%1,x=Math.round(p.x+6+((i*37+Math.floor(p.x))%Math.max(8,p.w-12))+Math.sin(t+i*2)*2),y=Math.round(ROOM_HEIGHT-6-q*84);fx.rect(x,y,i%3?1:2,i%3?1:2,i%2?c:0xeddfb6,.75*Math.sin(q*Math.PI));}
@@ -1813,7 +1847,7 @@ export function drawWays(r,room,pits,t,can,dark=0,shut=null){
     const open=can(d);
     if(d.side==='up'){
       const m=(d.at[0]+d.at[1])/2,w=d.at[1]-d.at[0],a=(open?.075:.03)*k;
-      fx.style(FX_AIR);for(let i=0;i<8;i++)fx.band(m,0,m,d.top+44-i*Math.min(14,d.top*.12+4),w*(.62-i*.035),w*(1.04-i*.07),c,a*(.2+i*.045));
+      lightWell(fx,m,-6,d.top+52,w*.6,w*1.02,c,a*2.6,t,d.at[0]);
       fx.style(FX_ADD);                                                // two chevrons: rising while the way is open, dim and still while it is not
       for(let j=0;j<2;j++){const y=Math.round(d.top+6+j*7-(open?(t*7)%7:0)),q=open?.6*(j?Math.min(1,1.2-((t*7)%7)/9):1-((t*7)%7)/8):.3;for(let i=0;i<5;i++){fx.part(Math.round(m)-1-i,y+i,2,1,c,q);if(i)fx.part(Math.round(m)-1+i,y+i,2,1,c,q);}}
     }else if(d.side!=='down'){
@@ -1983,7 +2017,8 @@ function drawDart(r,e,t,solid){
 export function drawWinds(r,winds,t){
   const fx=r.fx;
   for(const [x0,x1,top,bottom] of winds){
-    const w=x1-x0,H=bottom-top,end=Math.min(bottom,FLOOR+10);if(x1<r.camera.x-8||x0>r.camera.x+488)continue;
+    const w=x1-x0,H=bottom-top,end=Math.min(bottom,FLOOR+10),dim=w<40?.6:1;   // (a narrow one out of a grate is as bright as the wide ones, not brighter than what it leads to)
+    if(x1<r.camera.x-8||x0>r.camera.x+488)continue;
     fx.style(FX_WIND);
     // the air itself: soft at its sides and its head, and it sways; never a slab (the art bot)
     for(let y=top-14;y<end;y+=4){
@@ -1991,13 +2026,13 @@ export function drawWinds(r,winds,t){
       for(let k=0;k<5;k++){const hw=(w/2+3)*(1-k*.19)*(.72+.28*Math.min(1,(1-q)*1.6+.2));fx.rect(Math.round(m-hw),y,Math.round(hw*2),4,FROST[4],.024*head*(1+.35*Math.sin(t*3+y*.05)));}
     }
     for(let k=0;k<5;k++){                                             // threads of it that curl as they climb
-      const ph=k*1.7,q0=(t*.34+k*.2)%1;for(let j=0;j<26;j++){const q=q0-j*.011;if(q<0||q>1)continue;const y=end-q*(end-top+10),x=(x0+x1)/2+Math.sin(y*.04+ph+t*.6)*(w/2-5);fx.part(2*Math.round(x/2),Math.round(y),2,2,FROST[6],.4*(1-j/26)*Math.min(1,q*7)*Math.min(1,(1-q)*5));}
+      const ph=k*1.7,q0=(t*.34+k*.2)%1;for(let j=0;j<26;j++){const q=q0-j*.011;if(q<0||q>1)continue;const y=end-q*(end-top+10),x=(x0+x1)/2+Math.sin(y*.04+ph+t*.6)*(w/2-5);fx.part(2*Math.round(x/2),Math.round(y),2,2,FROST[6],.4*dim*(1-j/26)*Math.min(1,q*7)*Math.min(1,(1-q)*5));}
     }
     for(let k=0;k<6;k++){
       const v=112+(k*29)%44,q=((t*v+k*61)%(H+34))/(H+34),y=end-q*(H+34)*(end-top)/H,len=12+(k*7)%15,x=x0+3+((k*13)%Math.max(1,w-6))+Math.sin(y*.045+k)*2;
-      if(y>top-8)fx.rect(Math.round(x),Math.round(y),2,Math.max(2,Math.min(len,Math.round(end-y))),FROST[k%3?6:7],.42*Math.min(1,q*6)*Math.min(1,(1-q)*5));
+      if(y>top-8)fx.rect(Math.round(x),Math.round(y),2,Math.max(2,Math.min(len,Math.round(end-y))),FROST[k%3?6:7],.42*dim*Math.min(1,q*6)*Math.min(1,(1-q)*5));
     }
-    for(let k=0;k<6;k++){const q=(t*.42+k/6)%1,y=end-q*(end-top),x=(x0+x1)/2+Math.sin(q*11+k*2)*(w/2-3);fx.rect(Math.round(x),Math.round(y),2,2,MOSS[k%2?10:9],.95*Math.min(1,(1-q)*5));}
+    for(let k=0;k<6;k++){const q=(t*.42+k/6)%1,y=end-q*(end-top),x=(x0+x1)/2+Math.sin(q*11+k*2)*(w/2-3);fx.rect(Math.round(x),Math.round(y),2,2,MOSS[k%2?10:9],.95*dim*Math.min(1,(1-q)*5));}
     for(let k=0;k<5;k++){const q=(t*.9+k*.2)%1;fx.rect(Math.round((x0+x1)/2+(k-2)*(w/5)*(1+q*.5)),Math.round(top-2-q*7),2,2,FROST[6],.5*(1-q));}   // it spills over at its head
   }
 }
@@ -2154,6 +2189,11 @@ function drawShard_(r,x,y,t,i){
   drawRuns(r.batch,SPR.SHARD,x,y+5+Math.round(Math.sin(Math.floor(t*8)/8*2+i)*2),false,styles.relic,styles.relicGlow);
 }
 export const drawShard=held(drawShard_,(x,y,t,i)=>[x,y]);
+/** (v5.10) Where a shard was: four motes that keep its place, so that an opened cell tells whoever has it already that it was this. */
+export const drawTaken=held((r,x,y,t,i)=>{
+  const q=.2+.08*Math.sin(Math.floor(t*4)/4*1.6+i);r.fx.style(FX_ADD);
+  for(const [dx,dy] of [[0,-8],[-6,-2],[6,-2],[0,4]])r.fx.rect(x+dx-1,y+dy,2,2,FROST[6],q);
+},(x,y)=>[x,y]);
 /** The resting light is a baked stone lantern (bakeRoom); only its flame and its light are drawn here. */
 function drawCheckpoint_(r,x,y,t,active,asleep=false,k=1){
   const b=r.batch;b.style(styles.glow);
@@ -2183,13 +2223,31 @@ function drawBeacon_(r,x,y,t,seals,ended,D=null){
   r.addLight(BEACON_LIGHT);
 }
 export const drawBeacon=held(drawBeacon_,(x,y,t,seals,ended,D)=>[x,y]);
-const RELIC_SPRITE={glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
+const RELIC_SPRITE={salt:'GIFT_REED',snow:'GIFT_DEW',mint:'GIFT_SEEDS',glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
 function drawPickup_(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/PER/2),false,styles.relic,styles.relicGlow);
   r.addLight({x,y:yy,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:65,intensity:1.5,kind:'point',name:'relic'});
   r.fx.style(FX_ADD);r.fx.star(x+15,yy-9,2+Math.floor(t*3)%2*2,0xd6dec0,.8,2);
 }
+/** (v5.9) A far keeper's thing in the finder's hands: at their shoulder, on the side they came from. */
+function drawBorne_(r,x,y,t,kind){
+  const s=SPR[RELIC_SPRITE[kind]],yy=y+Math.round(Math.sin(t*3)*2);
+  drawRuns(r.batch,s,x,yy,false,styles.relic,styles.relicGlow);r.fx.style(FX_ADD);r.fx.star(x+6,yy-14,2+Math.floor(t*3)%2*2,0xd6dec0,.7,2);
+}
+export const drawBorne=held(drawBorne_,(x,y)=>[x,y]);
+/** What was brought from the far gardens stands by the home beacon; as the last fire catches, each gives its own light. */
+const GIFT_AT={salt:-62,snow:52,mint:70},GIFT_LIGHT={salt:0xffe6ad,snow:0xc7ebff,mint:0xc9ecd6};
+function drawGifts_(r,x,y,list,t,age){
+  for(const id of list){
+    const s=SPR[RELIC_SPRITE[id]],gx=x+GIFT_AT[id];drawRuns(r.batch,s,gx,y,false,styles.relic,styles.relicGlow);
+    const i=Object.keys(GIFT_AT).indexOf(id),q=age-1.2-i*.6;
+    r.fx.style(FX_ADD);
+    if(q>=0&&q<2.4)for(let k=0;k<7;k++){const u=(q*.6+k/7)%1;r.fx.rect(gx-6+k*2,Math.round(y-14-u*70),2,2,GIFT_LIGHT[id],.9*(1-u)*(1-q/2.4));}
+    else if((t*.35+i*.37)%1<.08)r.fx.rect(gx+2,y-14,2,2,GIFT_LIGHT[id],.7);
+  }
+}
+export const drawGifts=held(drawGifts_,(x,y)=>[x,y]);
 export const drawPickup=held(drawPickup_,(x,y,t,kind)=>[x,y]);
 
 // ---- the story (v2.8). The look is the art bot's: mist, never gold; nothing here casts a light of its own.
