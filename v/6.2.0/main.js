@@ -1,6 +1,6 @@
 import {
   createApp, createTilemap, parseGrid, createMoverWorld, createPlatformer, createCamera,
-  font, FONT_TINY, hexToLinear, createEmitterSwitch, blendEnv, createVirtualInput,
+  font, FONT_TINY, hexToLinear, createEmitterSwitch, blendEnv, createVirtualInput, INPUT_PRESETS,
 } from './engine/pixelcore.js';
 import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME, GIFTS, inNook } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
@@ -18,6 +18,7 @@ import { createFoe, stepFoe, staggerFoe, SEED, shielded, flipFoe, pushFoe, seedO
 import { MAP, INK, PIN_KINDS, PIN_ART, drawAtlas, drawPin, sanitizeChart, joinCharts, emptyChart, walk, press, pinAt, roomAt, layoutOf, dawnWays,nameAt} from './atlas.js';
 import { vellum, border } from './chart-art.js';
 import { TITLE, title } from './title-art.js';
+import { LANDS, BAND, vault, journey, plate, ribbon } from './journey-art.js';
 import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STAR_ROOMS, defaultStory, sanitizeStory, joinStories, memoriesHere, echoOf, needsAnswer, canName, farLit, chronicle, IAN, ENCOUNTER, DUEL, NAMED_END, NAMED_MORE, FAR_ENDING_OPEN,
   MEMORIES, REMARKS, CLOSING, VISIONS, VISION_SECONDS, VISION_IN, VISION_OUT, echoWord, replaySpot, FAR_GARDENS, NEIGHBOURS , FAR_MEMORIES, FAR_ENDING, FAR_WAKE, HOMEWARD, farOpen , UNDER, TRUTH_END, CHOICE, NEIGHBOURS_OPEN, dissentOf, PANE } from './story.js';
 import { GardenAudio, LIGHT_TIMES } from './audio.js';
@@ -68,7 +69,7 @@ function fitGameFrame(){
   const ratio=Math.max(1,compact?Math.min(w/540,h/290):Math.min(w/1280,h/640)),ui=1+(compact?.75:.55)*(ratio-1);
   frame.style.setProperty('--ui',ui.toFixed(3));frame.style.setProperty('--say',ratio.toFixed(3));
   // (v5.3) the pictures on the glass are of the picture's own px; on a small phone each of theirs is two, or they could not be read
-  const px=s/S;frame.style.setProperty('--px',`${(px*(px<1.5?2:1)/ui).toFixed(3)}px`);frame.style.setProperty('--thumb-px',`${(px*(px<1.5?2:1)).toFixed(3)}px`);{const d=window.devicePixelRatio||1;frame.style.setProperty('--name-px',`${((px<1.5?2:Math.floor(px*1.6*d)/d)/ui).toFixed(3)}px`);}PLACE={s,ui,w,h};
+  const px=s/S;frame.style.setProperty('--px',`${(px*(px<1.5?2:1)/ui).toFixed(3)}px`);frame.style.setProperty('--thumb-px',`${(px*(px<1.5?2:1)).toFixed(3)}px`);{const d=window.devicePixelRatio||1;frame.style.setProperty('--art',`${(px/ui).toFixed(3)}px`);frame.style.setProperty('--name-px',`${((px<1.5?2:Math.floor(px*1.6*d)/d)/ui).toFixed(3)}px`);}PLACE={s,ui,w,h};
   VIEW={w:Math.ceil(vw-.01),h:Math.ceil(vh-.01)};
   // what is left of the stone under the floor: the prompts lie in it, under the keeper's feet
   frame.style.setProperty('--stone',`${((ROOM_HEIGHT-FLOOR_Y-Math.min(VIEW_MAX[1]-vh,SOIL_CUT))*s/ui).toFixed(1)}px`);
@@ -112,12 +113,12 @@ function lockView(x0,x1,o){viewLock=[x0,x1,o];setLock(o);}
 function setLock(o){const low=o.y1<ROOM_HEIGHT&&!o.stage?Math.min(VIEW_MAX[1]-VIEW.h,12):0;cam.setLock(viewLock[0],viewLock[1],low?{...o,y1:o.y1+low}:o);}
 function freeView(o){viewLock=null;cam.clearLock(o);}
 function refit(){
-  const was=VIEW;fitGameFrame();if(mapOpen){fitMap();drawMap();}
+  const was=VIEW;fitGameFrame();if(mapOpen){fitMap();drawMap();}if(journalOpen)pageMore();if(paused)drawVault();
   if(!app)return;
-  if(!cam||!room||!hero||(was.w===VIEW.w&&was.h===VIEW.h))return;
+  if(!cam||!room||!hero||(was.w===VIEW.w&&was.h===VIEW.h)){if(endingOpen)placeEnding();return;}
   cam=makeCamera();game.camera=PICTURE;
   if(viewLock)setLock({...viewLock[2],blend:0});
-  cam.snap(hero.body);
+  cam.snap(hero.body);if(endingOpen)placeEnding();                   // (after the new camera: the end sees the whole of the earth)
 }
 window.addEventListener('resize',refit);
 document.addEventListener('fullscreenchange',refit);
@@ -148,7 +149,7 @@ const audio=new GardenAudio();
 // on; `asleep` is the garden's own night, and `far` what comes after it.
 // (v4.5) the keeper's own map: how far each room was walked, the marks set on it, the stones read (decision 0035). It lies
 // beside the save.
-let chart=emptyChart(),pinKind='star',mapAt=null,mapTicks=0,mapHeld=0,mapView={x:0,y:0,w:456,h:180};
+let chart=emptyChart(),pinKind='star',mapAt=null,mapTicks=0,mapHeld=0,mapView={x:0,y:0,w:456,h:180},mapFar=false;
 let mode='day',night=false,far=false,asleep=false,save,hasSave=false,storageWorks=true;
 const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}};
 function takeHour(){mode=save.mode;night=mode!=='day';far=mode==='far';asleep=mode==='night';}
@@ -365,7 +366,7 @@ let told={title:'',text:'',n:0};
 function tell(title,text=''){told={title,text:keyText(text),n:told.n+1};$('said').textContent=(text?`${title}. ${keyText(text)}`:title)+(told.n%2?'\u00a0':'');}   // (said again when it happens again: the QA bot)
 /** A short stir of one thing on the glass: 'gain', 'lack'. */
 const stirs={};
-function stir(id,how){const e=$(id);e.classList.remove('gain','lack');void e.offsetWidth;e.classList.add(how);clearTimeout(stirs[id]);stirs[id]=setTimeout(()=>e.classList.remove('gain','lack'),1100);}   // (it ends by the clock: with motion off no animation ends, and the red rim stayed: Gemini)
+function stir(id,how){const e=$(id);e.classList.remove('gain','lack');if(id==='shard-hud')shardT=0;void e.offsetWidth;e.classList.add(how);clearTimeout(stirs[id]);stirs[id]=setTimeout(()=>e.classList.remove('gain','lack'),1100);}   // (it ends by the clock: with motion off no animation ends, and the red rim stayed: Gemini)
 /** What was asked for is not there: the sign shakes its head, and so does the count of what is lacking. */
 let refused=0;
 function refuse(title,text,count=''){refused=75;stir('prompt','lack');if(count&&!$(count).hidden)stir(count,'lack');tell(title,text);}
@@ -419,7 +420,7 @@ function syncHud(){
   const most=duel&&!duel.done?5:heartsOf(save),heartsNow=health+100*most;if(lastHearts!==heartsNow){$('hearts').replaceChildren(...Array.from({length:most},(_,i)=>{const h=document.createElement('span'),full=i<health;h.className='heart'+(full?'':' empty')+(full&&lastHealth>=0&&i>=lastHealth?' back':!full&&i<lastHealth?' gone':'');h.style.setProperty('--n',Math.max(0,i-Math.max(0,lastHealth)));h.innerHTML=icon(full?'life':'spent');return h;}));lastHealth=health;$('hearts').setAttribute('aria-label',`체력 ${health} / ${most}`);lastHearts=heartsNow;}
   // in the long night the count is what the keeper still carries: a lantern costs a shard
   const held=(asleep?shardsHeld(save):save.gems.length)+flying.filter(f=>f.counted&&f.t<0).length;
-  if(lastGemCount!==held){if(lastGemCount>=0&&held>lastGemCount)stir('shard-hud','gain');$('shard-count').textContent=String(held).padStart(2,'0');lastGemCount=held;}
+  if(lastGemCount!==held){shardT=0;if(lastGemCount>=0&&held>lastGemCount)stir('shard-hud','gain');$('shard-count').textContent=String(held).padStart(2,'0');lastGemCount=held;}
   // (v5.3, the design bot) in the morning the map has something new to show, and the button wears the ring of the chronicle's until it is opened
   $('map-button').classList.toggle('fresh',far&&!mapLooked&&!save.lit.length&&!homeward(save)&&dawnWays(chart).length>0);
   if(far){if(lastLampCount!==save.lit.length){if(lastLampCount>=0)stir('lamp-hud','gain');$('lamp-pics').innerHTML=FAR_COURTS.map(g=>icon('beacon',{empty:!save.lit.includes(g)})).join('');$('lamp-count').textContent=`${save.lit.length}/${FAR_COURTS.length}`;lastLampCount=save.lit.length;}}
@@ -1777,7 +1778,55 @@ function toHour(hour,fresh=false){
   const rev=Math.max(save.rev,storedRev(SAVE_KEY));save=sanitizeSave(defaultSave(hour));save.rev=rev;hasSave=true;waysRead.clear();takeHour();chart=sanitizeChart({v:1},save.visited);
   resetRun();applyJourney();loadRoom('atrium',null,save.checkpoint);persist();if(fresh)logBegin(true);refreshChron();
 }
+const END_PICS=[['빛 조각','shard'],['기억','read'],['가져온 불씨','fire'],['이안','talk']];
+/** Whether the window is too small for the words to stand beside the fire: then they stand over it. */
+const narrowEnd=()=>$('game-frame').classList.contains('compact')&&!(PLACE.w>=760&&PLACE.h>=330);
+/** The fire stands on the right, over the end of the root, whatever the window. */
+function placeEnding(){
+  $('ending').classList.toggle('aside',!narrowEnd());if(narrowEnd()&&viewLock)freeView({blend:0});if(!narrowEnd()&&room&&room.beacon){const x=Math.round(room.beacon[0]-VIEW.w*.8);cam.setBounds(0,0,room.width,ROOM_HEIGHT);lockView(x,x+VIEW.w,{y0:ROOM_HEIGHT-VIEW.h,y1:ROOM_HEIGHT,blend:0});cam.snap(hero.body);}
+  drawJourney();
+}
 const NIGHT_MARK={harsh:'거센 밤',wick:'✹ 꺼지지 않은 심지',nine:'★ 별 아홉',early:'☼ 이른 새벽'};
+/** (v6.1, docs/decisions/0062) The journey as one long picture in the earth under the fire: asleep, and the light running through it
+ *  from the garden to the way home and up into the beacon. It is there whole at once for who presses a key, or wants no motion. */
+const RUN=[.9,4.2];                                                  // s: when the light sets out, and how long it runs
+const END_HOLD=.6;                                                   // s in which a key does not yet press the button (the pointer always does)
+let endT=0,endRan=false,endAt=0,endSize=null;
+function drawJourney(){
+  const f=$('game-frame'),art=parseFloat(getComputedStyle(f).getPropertyValue('--art'))||1,compact=narrowEnd(),D=$('journey-dark'),L=$('journey-lit');
+  const all=Math.floor(f.clientWidth/(PLACE.ui*art)),bx=VIEW.w*.8*S,rise=compact?0:Math.round(bx)-1,w=Math.max(20,Math.floor((compact?all*.94/(LANDS.length+1):(rise-6)/LANDS.length))),far9=compact?w:Math.max(0,Math.min(120,all-rise-14));
+  const known=[...new Set([...save.visited.filter(id=>WORLD[id]).map(id=>regionOf(WORLD[id])),'night',...(save.way?['road']:[])])],o={w,rise,known,beyond:far9,answered:story.choice!=='open',lamps:LAMP_TOTAL,all:LAMP_TOTAL,courts:courtsLit()};
+  for(const [c,lit] of [[D,false],[L,true]]){const W=(rise?rise+8:w*LANDS.length)+far9;c.width=W;c.height=BAND;c.style.width=W*art+'px';c.style.height=BAND*art+'px';journey(mapRect(c.getContext('2d')),{...o,lit});}
+  endSize={W:D.width,art,ends:[...$('journey-times').children].map(e=>e.offsetLeft+e.offsetWidth-2)};$('journey').style.width=D.width*art+'px';$('journey').style.setProperty('--land',w*art+'px');
+  {const a=f.getBoundingClientRect(),b=$('ending').getBoundingClientRect(),z=PLACE.ui;$('ending').style.setProperty('--frame-x',(a.left-b.left)/z+'px');$('ending').style.setProperty('--frame-y',(b.bottom-a.bottom)/z+'px');}   // (the picture may stand narrower than the window)
+ showRun();
+}
+/** How far the light has come, in whole px. */
+function showRun(){
+  if(!endSize)return;const k=endRan?1:Math.max(0,Math.min(1,(endT-RUN[0])/RUN[1])),n=Math.round(endSize.W*(k<1?k*(2-k)*.5+k*.5:1));
+  $('journey-lit').style.clipPath=`inset(0 ${(endSize.W-n)*endSize.art}px 0 0)`;
+  [...$('journey-times').children].forEach((e,i)=>e.classList.toggle('in',n*endSize.art>=endSize.ends[i]));
+}
+function endTick(dt){
+  ticks++;poseExplorer(0,false,time+endT,dt,false);living.update(dt,hero.body,0,0,PICTURE);cam.update(dt,hero.body);cam.shakeX=0;cam.shakeY=0;airTick(dt);easeDark(env,darkTarget);
+  endT+=dt;if(!endRan)showRun();
+  if(!endRan&&endT>=RUN[0]+RUN[1]){endRan=true;endAt=endT;const [x,y]=room.beacon||[0,0];if(room.beacon){rings.push({x,y:y-52,r0:8,r1:96,life:1,max:1,w:1,a:.7});burst(x,y-50,COLORS.gold,10);}}
+}
+/** While one rests, or reads the end, Tab goes round what can be pressed there and does not wander into the play behind it. */
+window.addEventListener('keydown',e=>{
+  if(e.key!=='Tab'||keysOpen||creditsOpen)return;const P=endingOpen?$('ending'):paused?$('pause-panel'):mapOpen?$('map-panel'):journalOpen?$('journal-panel'):null;if(!P)return;
+  const all=[...P.querySelectorAll('button,a[href],[tabindex="0"]'),...(mapOpen||journalOpen?[]:$('frame-tools').querySelectorAll('button'))].filter(b=>b.offsetParent&&!b.disabled),i=all.indexOf(document.activeElement);if(!all.length)return;
+  e.preventDefault();all[i<0?0:(i+(e.shiftKey?-1:1)+all.length)%all.length].focus();
+});
+/** The first key while the light runs brings it home, and does nothing else. */
+function endSkip(){if(!endingOpen||endRan)return false;endT=Math.max(endT,RUN[0]+RUN[1]);showRun();return true;}
+window.addEventListener('keydown',e=>{
+  if(!endingOpen||keysOpen||creditsOpen||e.ctrlKey||e.metaKey||e.altKey)return;const go=e.key==='Enter'||e.key===' ';
+  if(!go&&e.key.length>1&&!e.key.startsWith('Arrow')&&e.key!=='Escape')return;                     // (Tab, F5, F11 and their like are the browser's)
+  // the hand that went through the last words by the same key must not go through the end with it: not as it opens, not as the light comes home
+  if(go&&(e.repeat||endT<END_HOLD||endRan&&endT-endAt<END_HOLD)||!e.repeat&&endSkip()){e.preventDefault();e.stopImmediatePropagation();}
+},true);
+$('ending').addEventListener('pointerdown',e=>{if(!e.target.closest('button,a'))endSkip();});
 /** The end of the journey: the home fire burns again. It is the only panel there is (v5.0). */
 function showEnding(){
   const part=s=>{s=Math.round(s);return s>=3600?`${Math.floor(s/3600)}시간 ${Math.floor(s%3600/60)}분`:`${Math.floor(s/60)}분 ${s%60}초`;},road=farDone>0?farDone:time;
@@ -1788,17 +1837,19 @@ function showEnding(){
   const FE=story.choice==='open'?FAR_ENDING_OPEN:FAR_ENDING;
   $('ending-title').textContent=FE.title;
   $('ending-copy').innerHTML=[save.way?FE.home:FE.lines[0],save.way&&FE.last||FE.lines[1]].join('<br>');
+  $('ending-copy').innerHTML=$('ending-copy').innerHTML.split('<br>').map(l=>`<span>${l}</span>`).join('');
   const P=save.past,whole=P.day+P.night+road,rec=lastRec||recordRun('journey',Math.max(1,Math.round(whole)));lastRec=null;
   $('end-stats').textContent=[`온 여정 ${part(whole)}`,...(P.day?[`고향 뜰 ${part(P.day)}`]:[]),...(P.night?[`깊은 밤 ${part(P.night)}`]:[]),...(P.marks||[]).map(k=>NIGHT_MARK[k]),`먼 정원 ${part(road)}`,
     `빛 조각 ${save.gems.length} / ${GEM_TOTAL}`,`기억 ${story.memories.length} / ${MEMORY_TOTAL}`,...(broughtHome()?[`가져온 불씨 ${broughtHome()} / 5`]:[]),
-    ...(save.outs?[`불씨가 꺼진 횟수 ${save.outs}`]:['❂ 꺼지지 않은 불']),...(rec.beaten?['새 최고 기록']:rec.first?[]:[`최고 기록 ${clock(rec.best)}`])].join(' · ');
+    ...(save.outs?[`불씨가 꺼진 횟수 ${save.outs}`]:['❂ 꺼지지 않은 불']),...(story.named?['이안']:[]),...(rec.beaten?['새 최고 기록']:rec.first?[]:[`최고 기록 ${clock(rec.best)}`])].join(' · ');
   // what is left: his name (all twenty-one memories, Q7)
-  const left=MEMORY_TOTAL-story.memories.length;
-  $('ending-next').textContent=canName(story)?'기억이 모두 모였습니다 · 고요한 등대의 봉화에서 그의 이름을 불러 줄 수 있어요.'
-    :left>0&&!story.named?`남은 기억 ${left}개를 찾으면 그의 이름을 부를 수 있어요 · 기록서(${K('journal')})`:'';
+  $('ending-next').textContent=canName(story)?'기억이 모두 모였습니다 · 고요한 등대의 봉화에서 그의 이름을 불러 줄 수 있어요.':'';
   // (each item of the line stays whole when it wraps: "기억" was left on one line and its count on the next)
-  $('end-stats').replaceChildren(...$('end-stats').textContent.split(' · ').flatMap((part,i)=>{const sp=document.createElement('span');sp.className='nb';sp.textContent=part;return i?[' · ',sp]:[sp];}));
-  endingOpen=true;$('ending').hidden=false;$('keep-exploring').focus();
+  $('end-stats').replaceChildren(...$('end-stats').textContent.split(' · ').flatMap((part,i)=>{const sp=document.createElement('span');sp.className='nb';sp.textContent=part;const pic=END_PICS.find(([w])=>part.startsWith(w));if(pic){sp.innerHTML=icon(pic[1])+(part===pic[0]?part:sr(pic[0])+part.slice(pic[0].length));sp.title=part;}if(/^(고향 뜰|깊은 밤|먼 정원) /.test(part))sp.className='sr';   // (these stand under their part of the picture)
+    return i?[' · ',sp]:[sp];}));
+  $('journey-times').innerHTML=[['고향 뜰',P.day,0,6],['깊은 밤',P.night,6,7],['먼 정원',road,7,11]].map(([n,s,a,b])=>`<span data-to="${b}" style="left:calc(var(--land)*${a});width:calc(var(--land)*${b-a})">${n}${s?` <b>${clock(Math.round(s))}</b>`:''}</span>`).join('');
+  $('game-frame').classList.remove('scene');endT=0;endAt=0;endRan=!!(globalThis.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+  endingOpen=true;$('ending').hidden=false;placeEnding();$('keep-exploring').focus({preventScroll:true});
 }
 /** (v5.3) The sign over a thing: the key, and a picture of what it does there. What an hour's end hangs on keeps its words
  *  (the design bot: to call a name and to see the last of the story again are not one picture). */
@@ -1898,6 +1949,18 @@ function thinHud(){
   const k=PLACE.s/S/PLACE.ui,x=(hero.body.x+5-LENS.x)*S*k,y=(hero.body.y-10-LENS.y)*S*k,now=hudAt.some(([l,r,b])=>x>l-8&&x<r+8&&y<b);
   if(now!==thin){thin=now;$('hud').classList.toggle('thin',now);$('frame-tools').classList.toggle('thin',now);}
 }
+/** (v6.2, docs/decisions/0063) What is not needed to play rests: 2.5 s after the mouse last moved the tools fade out, and come back with
+ *  the mouse, the focus or something new behind them. Resting, the map and the chronicle are there until each was opened once; the
+ *  letter beside a button goes once that key was pressed (a click teaches no key), and is back when the keys are changed. The day's shards are counted when their number changes; by night they are what one spends. */
+const STILL=2.5,SHARDS=4;let stillT=0,shardT=0,stillWas='';
+function usedOnce(k){const u=settingsNow().used||{};if(u[k])return;keepSettings({used:{...u,[k]:1}});stillWas='';}
+function stillHud(dt){
+  stillT+=dt;shardT+=dt;const u=settingsNow().used||{},on=stillT>STILL,count=on&&!asleep&&!far&&shardT>SHARDS,now=[on,count,u.map,u.journal,u.rest,u.mapKey,u.journalKey,u.restKey].join();
+  if(now===stillWas)return;stillWas=now;
+  $('frame-tools').classList.toggle('still',on);$('hud').classList.toggle('still',on);$('shard-hud').classList.toggle('still',count);
+  for(const [id,k] of [['map-button','map'],['journal-button','journal'],['pause-button','rest']]){$(id).classList.toggle('known',!!u[k]);$(id).classList.toggle('typed',!!u[k+'Key']);}
+}
+window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))stillT=0;});
 /** The sign keeps its place in the room as the view moves: on whole px of the picture, and never off the glass. */
 let signWas='';
 function placeSign(){
@@ -2474,7 +2537,7 @@ function render(r){
   if(room.answers)drawAnswers(r,room,t,answerAge,story.choice==='open');
   if(far&&(room.lighthouse||room.way))drawFarRoom(r,room,t,FARVIEW);   // its pool is the size of its safety, in the night too
   // the beacon's two buds: the seals of the first journey, or a third and two thirds of the night's lanterns
-  if(room.beacon&&far&&(homeward(save)||farEnd>=0))drawHomeFire(r,...room.beacon,t,farEnd,broughtHome());
+  if(room.beacon&&far&&(homeward(save)||farEnd>=0||homeAt()))drawHomeFire(r,...room.beacon,t,farEnd>=0||!homeAt()?farEnd:FAREWELL,broughtHome());
   else if(room.beacon&&!asleepYet)drawBeacon(r,...room.beacon,t,far||finale&&finale.dusk&&finale.step<3?NIGHT_BUDS[2]:night?NIGHT_BUDS[save.ended?2:Math.min(2,Math.floor(save.lamps.length/5))]:save.seals,far||save.ended||!!finale&&(!finale.dusk||finale.step<6),duel&&!duel.done?{step:duel.d.beacon,max:duel.d.beaconMax,warn:duel.d.move==='m3'&&cueing(duel.d)?duel.d.side:0,eye:[duel.d.x,duel.d.y]}:null);
   for(const u of findsOf(room))if(!save.abilities.includes(u.id))drawPickup(r,u.x,u.y,t,u.id);
   {const g=giftHere();if(g)drawPickup(r,g.x,g.y,t,currentRoom);}
@@ -2629,21 +2692,23 @@ const garden=(sceneApp)=>{
     },
     update(dt){
       const input=app.input;
+      if(padMenu(dt,input))return;
       if(words){                                                       // words on screen: nothing else moves
-        if(paused){if(input.pressed('pause'))togglePause(false);}
+        if(paused){if(input.pressed('pause'))restBack();}
         else if(started&&!document.hidden)runWords(dt,input);
         return;
       }
       if(scene_()){                                                    // the first moments: only they move
-        if(paused){if(input.pressed('pause'))togglePause(false);}
+        if(paused){if(input.pressed('pause'))restBack();}
         else if(started&&!document.hidden){if(play)runPlay(dt,input);else runOpening(dt,input);airTick(dt);}
         return;
       }
-      if(input.pressed('journal')&&started&&!endingOpen){toggleJournal();}
-      if(input.pressed('map')&&started&&!endingOpen){toggleMap();}
-      if(input.pressed('pause')&&started&&!endingOpen){if(truth&&!paused)truthEscape();else if(journalOpen)toggleJournal(false);else if(mapOpen)toggleMap(false);else togglePause();}
+      if(input.pressed('journal')&&started&&!endingOpen){toggleJournal();if(journalOpen)usedOnce('journalKey');}
+      if(input.pressed('map')&&started&&!endingOpen){toggleMap();if(mapOpen)usedOnce('mapKey');}
+      if(input.pressed('pause')&&started&&!endingOpen){if(truth&&!paused)truthEscape();else if(journalOpen)toggleJournal(false);else if(mapOpen)toggleMap(false);else if(paused)restBack();else{togglePause();if(paused)usedOnce('restKey');}}
       if(mapOpen&&!document.hidden)mapTick(dt,input);
-      if(!started||paused||mapOpen||journalOpen||endingOpen||document.hidden)return;
+      if(endingOpen&&!document.hidden){endTick(dt);return;}
+      if(!started||paused||mapOpen||journalOpen||document.hidden)return;
       transitionTime=Math.max(0,transitionTime-dt);
       if(toastTime>0){if(noteKey&&(noteFor+=dt)>=1){noted.add(noteKey);noteKey='';}toastTime=Math.max(0,toastTime-dt);if(!toastTime)$('toast').hidden=true;}
       if(hintTime>0){if(foe()||toll)$('hint').classList.add('low');hintTime=Math.max(0,hintTime-dt);const was=hintSeen;hintSeen+=dt;if(was<HINT_READ&&hintSeen>=HINT_READ)keepHint(hintKey);if(!hintTime){hintOver();if(upJumpWait){upJumpWait=false;if(!words&&!truth&&!finale&&!vision&&!duel&&!meet)hint('upJump',UP_JUMP,4);}}}
@@ -2651,7 +2716,7 @@ const garden=(sceneApp)=>{
         sinceStart+=dt;
       }
       if(!toastTime)headingTime=Math.max(0,headingTime-dt);if(!headingTime)$('scene-heading').classList.add('subtle');
-      syncWhere(dt);
+      syncWhere(dt);stillHud(dt);
       // (v5.3) one who has never moved, and stands a while after the words are over, is shown three keys, once
       if(!stirred){
         if(hero.vx||!hero.grounded||attack>0||mode!=='day'||save.visited.length>1||far)stirred=true;
@@ -2718,26 +2783,60 @@ const garden=(sceneApp)=>{
 /** (v5.6) By day the piece belongs to the region; the night, the dawn and the road have their own, whatever the place. */
 const ZONES={water:'zone-water',bell:'zone-bell',root:'zone-root',glass:'sky'},MURMUR={water:['amb-water',3.6,5.5],root:['amb-root',4.2,6.5],glass:['amb-glass',4.5,7],bell:['amb-bell',5,7]};
 function syncMood(){if(toll&&!toll.over){audio.mood(['turn','rise','high'].includes(toll.d.mode)?'boss-end':TOLL_MOOD[toll.d.stage]);return;}audio.mood(far?(homeward(save)&&room&&room.way?(room.way<3?'home1':'home2'):homeward(save)&&currentRoom==='atrium'?'sleep':darkTarget>0?'road':room&&room.high?'sky':'dawn'):!night?room&&room.high?trial&&trialView?'sky-trial':'sky':room&&ZONES[regionOf(room)]||'day':duel&&!duel.done?'duel':save.ended||save.duelWon?'dawn':darkTarget>0?'sleep':'awake');}
+/** (v6.1) The head of the leaf one rests on: the land one stands in, as the journey's picture has it at the end. By night it is the
+ *  night with the lanterns that burn, and a far land has its lighthouse as it is. */
+function drawVault(){
+  const c=$('pause-vault'),px=parseFloat(getComputedStyle($('game-frame')).getPropertyValue($('game-frame').classList.contains('compact')?'--art':'--px'))||1,land=asleep?'night':regionOf(room),burns=!!FAR[currentRoom]&&(save.lit||[]).includes(currentRoom),lit=burns||!FAR[currentRoom];
+  c.style.width='100%';const w=Math.max(60,Math.floor(c.clientWidth/px)),g=(c.width=w,c.height=41,c.getContext('2d'));
+  c.style.width=w*px+'px';c.style.height=41*px+'px';vault(mapRect(g),land,w,{lit,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,court:burns});
+}
+/** ESC while one rests: the question goes first, then the leaf. */
+function restBack(){if(!$('restart-confirm').hidden)$('cancel-restart').click();else togglePause(false);}
+/** (v6.2) One book, three pages: the map, the chronicle, the rest. The same three ribbons hang at the top of each; the page that
+ *  lies open has the long one. They come after the page itself, so that the first focus is still the page's own. */
+const LEAVES=[['map','map','지도'],['journal','book','기록서'],['rest','rest','쉼']],LEAF_PANEL={map:'map-panel',journal:'journal-panel',rest:'pause-panel'};
+const ribbons=document.createElement('div');ribbons.className='ribbons';ribbons.setAttribute('role','group');ribbons.setAttribute('aria-label','책의 쪽');
+for(const [leaf,pic,name] of LEAVES){const b=document.createElement('button');b.type='button';b.dataset.leaf=leaf;b.title=name;b.innerHTML=`${icon(pic)}<span>${name}</span>`;b.onclick=()=>turnLeaf(leaf);ribbons.append(b);}
+/** Is this a key the player gave to a page of the book? Then left and right do not take it for themselves (Codex); up and down stay the list's. */
+const turnsLeaf=e=>['map','journal','pause'].includes(actionOf(binds,normalCode(e.code)));
+const leafOpen=()=>mapOpen?'map':journalOpen?'journal':paused?'rest':'';
+function hangRibbons(){
+  const now=started&&!endingOpen?leafOpen():'';if(!now){ribbons.remove();return;}
+  if(ribbons.parentElement!==$(LEAF_PANEL[now]))$(LEAF_PANEL[now]).append(ribbons);
+  for(const b of ribbons.children){const on=b.dataset.leaf===now;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    b.disabled=!on&&b.dataset.leaf!=='rest'&&!!(words||scene_()||truth||duel||finale);}
+  usedOnce(now);
+}
+function turnLeaf(to){
+  if(to===leafOpen()||keysOpen)return;
+  if(to==='map')toggleMap(true);else if(to==='journal')toggleJournal(true);else togglePause(true);
+}
+ribbons.addEventListener('keydown',e=>{
+  if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight'||turnsLeaf(e))return;const all=[...ribbons.children].filter(b=>!b.disabled&&b.offsetParent),i=all.indexOf(document.activeElement);if(i<0)return;
+  e.preventDefault();e.stopPropagation();all[(i+(e.code==='ArrowRight'?1:-1)+all.length)%all.length].focus();
+});
 function togglePause(value=!paused){
   if(!started||endingOpen||keysOpen||creditsOpen)return;
   if(value){if(mapOpen)toggleMap(false);if(journalOpen)toggleJournal(false);}       // one panel at a time (the pause button is over none of them)
-  paused=value;if(paused){if(far)$('world-note').innerHTML=homeward(save)?ROAD_NOTE:FAR_NOTE;$('pause-where').textContent=nameOf(currentRoom,room.name);$('pause-goal').textContent=$('objective').textContent;$('pause-pics').innerHTML=goalPics({hour:asleep?'night':far?'far':'day',seals:save.seals,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended});}
-  $('pause-panel').hidden=!paused;audio.pause(paused);$('restart-confirm').hidden=true;
-  if(paused){app.input.script.releaseAll();touchActions.clear();$('resume').focus();}else $('view').focus({preventScroll:true});
+  paused=value;if(armed){armed.classList.remove('armed');armed=null;}if(paused){if(far)$('world-note').innerHTML=homeward(save)?ROAD_NOTE:FAR_NOTE;$('pause-where').textContent=nameOf(currentRoom,room.name);$('pause-goal').textContent=$('objective').textContent;$('pause-pics').innerHTML=goalPics({hour:asleep?'night':far?'far':'day',seals:save.seals,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended})+(!far&&!asleep&&save.gems.length?`${icon('shard')}<b>${save.gems.length}</b>`:'');}
+  $('pause-panel').hidden=!paused;if(paused)drawVault();audio.pause(paused);$('restart-confirm').hidden=true;document.querySelector('.leaf').style.minHeight='';
+  if(paused){app.input.script.releaseAll();touchActions.clear();$('resume').focus();}else $('view').focus({preventScroll:true});hangRibbons();
 }
 /** The map (v4.5, atlas.js): the rooms as they are, as far as they were walked, on a sheet of the garden's own px, shown at a
  *  whole number of screen px. It has the keeper on it, what the keeper lit, and the marks the keeper sets; no goal, no list. */
 function fitMap(){
   // (the panels are magnified with the window, --ui: what counts here is the size on the screen)
   const c=$('atlas'),f=$('game-frame').getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.style.width=c.style.height='100px';
-  const z=c.getBoundingClientRect().width/100||1,head=$('map-head').getBoundingClientRect().height+($('map-note').hidden?20:44)*z;
+  const z=c.getBoundingClientRect().width/100||1,head=$('map-head').getBoundingClientRect().height+($('map-note').hidden?20:44)*z+parseFloat(getComputedStyle($('map-panel')).paddingTop)*z;
   // the sheet is as large as the window lets it be; what was walked is shown on it as near as it fits, at a whole number,
   // and never smaller than can be read (v5.0: what does not fit is reached by going there: the arrows, or a drag)
-  const W=f.width*.94*dpr,H=Math.min((f.height-head)*dpr,W*.52),L=layoutOf(),known=Object.keys(L).filter(id=>chart.seen[id]);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  const room_=$('map-panel').getBoundingClientRect(),W=f.width*.94*dpr,H=Math.min((Math.max(f.height,room_.height>room_.width?Math.min(room_.height*.8,f.width*1.25):0)-head)*dpr,room_.height>room_.width?W*1.1:W*.52),L=layoutOf(),known=Object.keys(L).filter(id=>chart.seen[id]);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const id of known){const b=L[id];x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+b.w);y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.h);}
-  const k=Math.max(Math.max(1,Math.round(1.75*dpr)),Math.min(Math.floor(Math.min(W/(x1-x0+24),H/(y1-y0+26))),Math.max(1,Math.round(f.height*dpr/170)))),px=k/dpr;
+  // (v6.2) It opens near, about the keeper: a room is then as large as a room can be read. The whole of what is known is one press away.
+  const all=Math.max(1,Math.min(Math.floor(Math.min(W/(x1-x0+24),H/(y1-y0+26))),Math.max(1,Math.round(f.height*dpr/170)))),near=Math.max(all,Math.round(1.75*dpr),Math.round(f.height*dpr/210)),one=near===all||(x1-x0+18)*near<=W&&(y1-y0+18)*near<=H,k=mapFar&&!one?all:near,px=k/dpr;
+  $('map-far').hidden=one;if(one)mapFar=false;$('map-far').setAttribute('aria-pressed',String(mapFar));$('map-far').title=$('map-far').ariaLabel=mapFar?'가까이 보기':'모두 보기';
   mapView={w:Math.floor(W/k),h:Math.floor(H/k),x:0,y:0};mapEdge=[x0-12,y0-14,x1+12,y1+12];
-  c.width=mapView.w;c.height=mapView.h;c.style.width=mapView.w*px/z+'px';c.style.height=mapView.h*px/z+'px';$('map-sheet').style.fontSize=Math.max(11.5,Math.min(15,px*4.2))/z+'px';
+  c.width=mapView.w;c.height=mapView.h;c.style.width=mapView.w*px/z+'px';c.style.height=mapView.h*px/z+'px';$('map-sheet').style.fontSize=Math.max(12.9,Math.min(15,px*4.2))/z+'px';
   $('map-sheet').classList.toggle('small',px<1.5);
   // the rooms are drawn once, here: nothing of them changes while the map is open, and all of the garden is 40 ms of work
   mapGround??=document.createElement('canvas');mapGround.width=MAP.w;mapGround.height=MAP.h;
@@ -2748,11 +2847,12 @@ function fitMap(){
 function lookMap(x,y){
   const [x0,y0,x1,y1]=mapEdge,V=mapView,put=(c,a,b,n)=>b-a<=n?Math.round((a+b-n)/2):Math.round(Math.max(a,Math.min(b-n,c-n/2)));
   V.x=put(x,x0,x1,V.w);V.y=put(y,y0,y1,V.h);
-  const L=layoutOf();
-  for(const s of $('map-names').children){                          // over the middle of what is known of the room
+  const L=layoutOf(),names=[...$('map-names').children],to=V.w/(parseFloat($('atlas').style.width)||V.w);
+  for(const s of names)s.hidden=false;const wide=names.map(s=>Math.ceil(s.offsetWidth*to/2)+1),tall=(names[0]?.offsetHeight||0)*to;   // (as wide as they are written, in px of the sheet: one ran over the border. Codex)
+  for(const [n,s] of names.entries()){                          // over the middle of what is known of the room
     const id=s.dataset.room,b=L[id],C=MAP.column/MAP.scale;let a=99,e=-1;for(let i=0;i<31;i++)if(chart.seen[id]>>i&1){a=Math.min(a,i);e=i;}
-    const half=s.textContent.length*2.6+3,[mid,foot]=nameAt(chart,save,id,b.x+Math.min(b.w,(a+e+1)/2*C),half);
-    const X=mid-V.x,Y=foot-V.y;s.hidden=X<half||X>V.w-half||Y<3||Y>V.h-4;s.style.left=X/V.w*100+'%';s.style.top=Y/V.h*100+'%';
+    const half=wide[n],[mid,foot]=nameAt(chart,save,id,b.x+Math.min(b.w,(a+e+1)/2*C),half);
+    const X=mid-V.x,Y=foot-V.y;s.hidden=X<half+9||X>V.w-half-9||Y<tall+8||Y>V.h-10;s.style.left=X/V.w*100+'%';s.style.top=Y/V.h*100+'%';
   }
 }
 let mapEdge=[0,0,MAP.w,MAP.h];
@@ -2764,15 +2864,20 @@ const drawn=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.heigh
 mapPaper=drawn(256,256,put=>{for(let y=0;y<256;y+=1)for(let x=0;x<256;){const c=vellum(x,y);let n=1;while(x+n<256&&vellum(x+n,y)===c)n++;put(x,y,n,1,c);x+=n;}});
 document.documentElement.style.setProperty('--vellum',`url(${mapPaper.toDataURL()})`);document.documentElement.style.setProperty('--rim',`url(${drawn(60,60,put=>border(put,60,60,false)).toDataURL()})`);
 {const h=document.querySelector('#intro h2'),c=drawn(TITLE.w,TITLE.h,title);h.setAttribute('aria-label','LUMENFALL');h.textContent='';const i=document.createElement('i');i.className='title-name';i.style.cssText=`--w:${TITLE.w};--h:${TITLE.h};background-image:url(${c.toDataURL()})`;h.append(i);}
+for(const on of [0,1])document.documentElement.style.setProperty('--ribbon-'+on,`url(${drawn(20,20,put=>ribbon(put,!!on)).toDataURL()})`);
+for(const k of ['brass','lift','dark','near'])document.documentElement.style.setProperty('--plate-'+k,`url(${drawn(20,20,put=>plate(put,k)).toDataURL()})`);
 function mapSheet(){
   mapBorder??=document.createElement('canvas');mapBorder.width=mapView.w;mapBorder.height=mapView.h;border(mapRect(mapBorder.getContext('2d')),mapView.w,mapView.h);
 }
 function drawMap(){
-  const g=$('atlas').getContext('2d'),put=mapRect(g),V=mapView,rect=(x,y,w,h,c,a)=>put(x-V.x,y-V.y,w,h,c,a);g.globalAlpha=1;for(let y=-((V.y%256+256)%256);y<V.h;y+=256)for(let x=-((V.x%256+256)%256);x<V.w;x+=256)g.drawImage(mapPaper,x,y);g.drawImage(mapBorder,0,0);g.drawImage(mapGround,-V.x,-V.y);
+  const g=$('atlas').getContext('2d'),put=mapRect(g),V=mapView,rect=(x,y,w,h,c,a)=>put(x-V.x,y-V.y,w,h,c,a);g.globalAlpha=1;for(let y=-((V.y%256+256)%256);y<V.h;y+=256)for(let x=-((V.x%256+256)%256);x<V.w;x+=256)g.drawImage(mapPaper,x,y);g.save();g.beginPath();g.rect(9,9,V.w-18,V.h-18);g.clip();g.drawImage(mapGround,-V.x,-V.y);
   drawAtlas(rect,{part:'marks',chart,save,at:{id:currentRoom,x:hero.body.x+5,y:hero.body.y+18,f:hero.facing},blink:Math.floor(mapTicks/30),cursor:mapAt});
   // in the morning, until a far garden burns, the ways that were shut and are not are lit from their near end
   if(far&&!save.lit.length&&!homeward(save)){const k=Math.floor(mapTicks/8)%12;for(const [x,y,i] of dawnWays(chart))rect(x-1,y-1,3,3,INK.lit,k>=6||i<=k*2?.95:.35);}
-  g.globalAlpha=1;
+  g.restore();g.globalAlpha=1;g.drawImage(mapBorder,0,0);
+  // where the known garden goes on past the edge of the sheet, the edge says so
+  {const [x0,y0,x1,y1]=mapEdge,cx=V.w>>1,cy=V.h>>1,go=Math.floor(mapTicks/30)%2;for(const [on,x,y,dx,dy] of [[V.x>x0+4,4-go,cy,-1,0],[V.x+V.w<x1-4,V.w-5+go,cy,1,0],[V.y>y0+6,cx,4-go,0,-1],[V.y+V.h<y1-4,cx,V.h-5+go,0,1]])
+    if(on)for(const rim of [1,0])for(let i=-4;i<=4;i++){const a=Math.abs(i);put(x-dx*a+(dx?0:i)-rim,y-dy*a+(dy?0:i)-rim,(dx?2:1)+rim*2,(dy?2:1)+rim*2,rim?INK.paper:INK.keeper,1);}}
   const over=mapAt&&roomAt(chart,mapAt[0],mapAt[1])||null,id=over||currentRoom;$('map-where').textContent=nameOf(id,WORLD[id].name);
   for(const s of $('map-names').children)s.classList.toggle('here',s.dataset.room===id);
 }
@@ -2793,6 +2898,10 @@ for(const k of PIN_KINDS){
   const c=document.createElement('canvas');c.width=c.height=10;drawPin(mapRect(c.getContext('2d')),k,1,1);b.append(c);
   b.onclick=()=>{pinKind=k;syncPins();$('atlas').focus({preventScroll:true});};$('map-pins').append(b);
 }
+/** Near, or the whole of what is known. */
+function spanMap(to=!mapFar){if($('map-far').hidden||to===mapFar)return;mapFar=to;fitMap();drawMap();audio.play('step');}
+$('map-far').onclick=()=>{spanMap();$('atlas').focus({preventScroll:true});};
+$('atlas').addEventListener('wheel',e=>{e.preventDefault();if(Math.abs(e.deltaY)>3)spanMap(e.deltaY>0);},{passive:false});
 function pressMap(x,y,reach){
   const did=press(chart,x,y,pinKind,reach);audio.play(did==='set'?'save':did==='gone'?'heft':'deny');
   if(did==='set'||did==='gone'){persist();if(did==='set'&&settingsNow().pinned!==true)keepSettings({pinned:true});$('map-note').hidden=true;}
@@ -2800,9 +2909,44 @@ function pressMap(x,y,reach){
 }
 /** The arrows walk a cursor over the sheet, the key of looking or of the cut sets a mark or takes it away, the leap turns
  *  to the next sign: so the map is whole on a keyboard and on a pad. */
+/** Up is no key of the play, so it is heard here, while the map lies open and nothing else has the key (Codex: the rooms above
+ *  could not be come to). */
+const mapUp=new Set(),upKey=e=>(e.code==='ArrowUp'||e.code==='KeyW')&&!actionOf(binds,e.code);
+window.addEventListener('keydown',e=>{if(mapOpen&&!keysOpen&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&upKey(e)){mapUp.add(e.code);e.preventDefault();}});
+window.addEventListener('keyup',e=>mapUp.delete(e.code));window.addEventListener('blur',()=>mapUp.clear());
+/** A pad goes through the pages as the keys do (Codex): the cross walks from button to button, A presses, B goes back, the
+ *  shoulders turn the leaf; the button left of Start opens the map. On the map the cross is the cursor. */
+// (Shift is the wind's step, and half of Shift+Tab: it speaks when it is let go, if nothing came between)
+let shiftDown=false,shiftAlone=false;const isShift=e=>e.code==='ShiftLeft'||e.code==='ShiftRight';
+window.addEventListener('keydown',e=>{if(!mapOpen)return;if(!isShift(e))shiftAlone=false;else if(!e.repeat&&actionOf(binds,normalCode(e.code))==='dash')shiftDown=shiftAlone=true;},true);
+window.addEventListener('keyup',e=>{if(isShift(e)&&shiftAlone){shiftAlone=false;if(mapOpen)spanMap();}},true);
+let padHeld=0;
+function padMenu(dt,input){
+  if(input.lastDevice!=='gamepad'||document.hidden)return false;
+  const over=keysOpen||creditsOpen,leaf=started&&!endingOpen&&!over?leafOpen():'';
+  if(leaf&&(input.pressed('prev')||input.pressed('next'))){
+    const all=[...ribbons.children].filter(b=>!b.disabled),i=all.findIndex(b=>b.dataset.leaf===leaf);turnLeaf(all[(i+(input.pressed('next')?1:-1)+all.length)%all.length].dataset.leaf);return true;
+  }
+  const P=keysOpen?$('keys-panel'):creditsOpen?$('credits-panel'):!started?$('intro'):endingOpen?$('ending'):paused?$('pause-panel'):journalOpen?$('journal-panel'):null;
+  if(!P)return false;
+  const on=document.activeElement,way=(input.down('down')?1:0)-(input.down('up')?1:0),side=(input.down('right')?1:0)-(input.down('left')?1:0),go=way||side;
+  if(input.pressed('confirm')){if(endingOpen&&!over&&endSkip())return true;if(P.contains(on)&&on.matches('button,a[href]')){on.click();return true;}}
+  if(input.pressed('cancel')){if(keysOpen)closeKeys();else if(creditsOpen)$('close-credits').click();else if(paused)restBack();else if(journalOpen)toggleJournal(false);return true;}
+  if(!go){padHeld=0;return false;}
+  const first=!padHeld,again=padHeld>.4;padHeld+=dt;if(!first&&!again)return true;if(again)padHeld-=.11;
+  if(journalOpen&&!over){
+    const list=[...$('journal-list').querySelectorAll('.journal-entry')],i=list.indexOf(on),page=$('journal-page');
+    if(on===page){if(side<0)list.find(b=>b.classList.contains('current'))?.focus();else if(way)page.scrollTop+=way*48;}
+    else if(side>0&&first)page.focus({preventScroll:true});else if(way)list[Math.max(0,Math.min(list.length-1,i+way))]?.focus();
+    return true;
+  }
+  const all=[...P.querySelectorAll('button,a[href]')].filter(b=>b.offsetParent&&!b.disabled),i=all.indexOf(on);all[i<0?0:Math.max(0,Math.min(all.length-1,i+go))]?.focus({focusVisible:true});
+  return true;
+}
 function mapTick(dt,input){
-  if(document.activeElement?.closest?.('#map-pins')||document.activeElement===$('close-map')){if(!(++mapTicks%(far&&!save.lit.length?8:30)))drawMap();return;}
-  const dx=(input.down('right')?1:0)-(input.down('left')?1:0),dy=(input.down('down')?1:0)-(input.down('up')?1:0);
+  if(document.activeElement?.closest?.('#map-pins,#close-map,#map-far,.ribbons')){if(!(++mapTicks%(far&&!save.lit.length?8:30)))drawMap();return;}
+  const dx=(input.down('right')?1:0)-(input.down('left')?1:0),dy=(input.down('down')?1:0)-(input.down('up')||mapUp.size?1:0),pad=input.lastDevice==='gamepad';
+  if(pad&&input.pressed('cancel')){input.consume('dash');toggleMap(false);return;}
   if(dx||dy){
     const L=layoutOf()[currentRoom];if(!mapAt)mapAt=[L.x+Math.round((hero.body.x+5)/MAP.scale),L.y+Math.round((hero.body.y+9)/MAP.scale)];
     else if(!mapHeld||mapHeld>.22&&!(mapTicks%2)){
@@ -2812,8 +2956,9 @@ function mapTick(dt,input){
     }
     mapHeld+=dt;drawMap();
   }else mapHeld=0;
+  if(input.pressed(pad?'attack':'dash')){if(shiftDown)shiftDown=false;else spanMap();return;}
   if(input.pressed('jump')){pinKind=PIN_KINDS[(PIN_KINDS.indexOf(pinKind)+1)%PIN_KINDS.length];syncPins();audio.play('step');}
-  if(input.pressed('interact')||input.pressed('attack')){
+  if(input.pressed('interact')||!pad&&input.pressed('attack')){
     if(!mapAt){const L=layoutOf()[currentRoom];mapAt=[L.x+Math.round((hero.body.x+5)/MAP.scale),L.y+Math.round((hero.body.y+9)/MAP.scale)];}
     pressMap(mapAt[0],mapAt[1],5);
   }
@@ -2852,6 +2997,16 @@ function pageRead(b){
   clearTimeout(pageWait);if(!b.classList.contains('unread'))return;
   b.classList.remove('unread');b.removeAttribute('aria-description');turnPage(b.dataset.page);
 }
+/** (v6.2) How a memory that is missing can be reached, as a picture before its room: on the wing, on the way, for shards, once the room is awake. */
+const GATE_PIC={reach:'feather',touch:'walk',light:'shard',awake:'lamp'};
+/** There is more under the foot of the page: only then does it fade out there. */
+function pageMore(){const e=$('journal-page');e.classList.toggle('more',e.scrollHeight-e.scrollTop-e.clientHeight>6);}
+$('journal-page').addEventListener('scroll',pageMore);
+// from the list one goes right into the page, up and down in it, and left back to the list
+$('journal-page').addEventListener('keydown',e=>{
+  const d={ArrowDown:1,ArrowUp:-1}[e.code];if(!d&&(e.code!=='ArrowLeft'||turnsLeaf(e)))return;e.preventDefault();e.stopPropagation();
+  if(d)$('journal-page').scrollTop+=d*48;else $('journal-list').querySelector('.current')?.focus();
+});
 function drawJournal(){
   clearTimeout(pageWait);
   const pages=pagesRead(),unread2=id=>!pages.has(id);
@@ -2860,6 +3015,7 @@ function drawJournal(){
     pageEl.replaceChildren();pageEl.classList.toggle('dim',dim);
     const k=document.createElement('small');k.textContent=kicker;const h=document.createElement('h3');h.textContent=title;pageEl.append(k,h);
     for(const text of paras){const p=document.createElement('p');p.textContent=text;pageEl.append(p);}
+    pageEl.scrollTop=0;requestAnimationFrame(pageMore);
   };
   const entry=(label,found,show)=>{
     const b=document.createElement('button');b.type='button';b.className='journal-entry '+(found?'found':'missing');b.textContent=label;
@@ -2877,7 +3033,8 @@ function drawJournal(){
       // (v3.1) once the room's echo rests, what it kept back about that night opens under the night's memory
       const who=!e.far&&ECHOES[e.roomId]?PEOPLE[ECHOES[e.roomId].who].split(' · ')[0]:'',under=!e.far&&story.rested.includes(e.roomId)&&UNDER[e.id]?[`— ${who}가 감춰 둔 말 —`.replace('오린가','오린이').replace('타렌가','타렌이'),UNDER[e.id]]:[];
       const b=e.found?entry(e.title+(under.length?' ◦':''),true,()=>{page(`${ERA_NAME[e.era]} · ${e.room}`,e.title,[...(story.heard.includes(e.id)?[e.text,`“${REMARKS[e.id]}” — ${who}`]:[e.text]),...under]);if(under.length){const ps=pageEl.querySelectorAll('p');ps[ps.length-2].className='under-mark';ps[ps.length-1].className='under';}})
-        :entry(`${GATE_HINT[e.gate][0]} ${seen?e.room:'？'}`,false,()=>page(`${ERA_NAME[e.era]} · ${seen?e.room:'아직 가 보지 못한 곳'}`,'아직 돌아오지 않은 기억',[GATE_HINT[e.gate][1]],true));
+        :entry(seen?e.room:'？',false,()=>page(`${ERA_NAME[e.era]} · ${seen?e.room:'아직 가 보지 못한 곳'}`,'아직 돌아오지 않은 기억',[GATE_HINT[e.gate][1]],true));
+      if(!e.found)b.insertAdjacentHTML('afterbegin',icon(GATE_PIC[e.gate])+sr(GATE_HINT[e.gate][1]));
       if(e.found){b.dataset.page=e.id+(under.length?'+':'');if(unread2(b.dataset.page)){b.classList.add('unread');b.setAttribute('aria-description','아직 읽지 않음');}}
       if(e.found&&!first)first=b;
     }
@@ -2907,9 +3064,10 @@ function drawJournal(){
   return story.truth?last:first||list.querySelector('.journal-entry');
 }
 function toggleJournal(value=!journalOpen){
-  if(!started||endingOpen||words||scene_()||truth||duel||finale)return;if(paused)togglePause(false);if(mapOpen)toggleMap(false);
+  if(!started||endingOpen||keysOpen||creditsOpen||words||scene_()||truth||duel||finale)return;if(paused)togglePause(false);if(mapOpen)toggleMap(false);
   journalOpen=value;$('journal-panel').hidden=!value;
   if(value){const b=drawJournal();app.input.script.releaseAll();touchActions.clear();$('journal-button').classList.remove('fresh');pageByHand=false;b.focus();pageByHand=true;}else{clearTimeout(pageWait);$('view').focus({preventScroll:true});}
+  hangRibbons();
 }
 /** The line of the title that says how much of the garden's story has been remembered. */
 /** The keepers the chronicle lists: the four of the home garden, and the three far ones once the far road is open. */
@@ -2919,9 +3077,9 @@ function refreshChron(){
   $('intro-chron').textContent=story.truth?`✺ ${CHOICE[story.choice].title}${story.named?' · 이안':''} · 기억 ${story.memories.length} / ${MEMORY_TOTAL}`:`기록서 · 기억 ${story.memories.length} / ${MEMORY_TOTAL}`;
 }
 function toggleMap(value=!mapOpen){
-  if(!started||endingOpen||words||scene_()||truth||duel||finale)return;        // (its button can be clicked while words show: the QA bot)
+  if(value===mapOpen||!started||endingOpen||keysOpen||creditsOpen||words||scene_()||truth||duel||finale)return;        // (its button can be clicked while words show: the QA bot)
   if(paused)togglePause(false);if(journalOpen&&value)toggleJournal(false);if(value&&!mapOpen)rlog.map(currentRoom);mapOpen=value;$('map-panel').hidden=!value;
-  if(value){openMap();app.input.script.releaseAll();touchActions.clear();$('atlas').focus({preventScroll:true});}else $('view').focus({preventScroll:true});
+  hangRibbons();if(value){mapFar=false;openMap();app.input.script.releaseAll();touchActions.clear();$('atlas').focus({preventScroll:true});}else $('view').focus({preventScroll:true});
 }
 // ---------------------------------------------------------------------------------------------------------------
 // The far road (v3.0). One verb: carry the home fire to a dark lighthouse and keep it alive on the way. Each garden
@@ -2944,6 +3102,8 @@ function windTick(dt,hx){
 const FAREWELL=6.4;                                                  // s from the beacon's catching to the last words: Ian speaks between
 const FAR_NOTE='한 등대가 깨면, 나머지도 숨을 쉽니다.<br><span>불씨가 약해질수록 세상이 좁아집니다. 화로와 켜 둔 등불 곁에서 되살리세요.</span>',ROAD_NOTE='어둠이 뒤를 쫓습니다. 멈추지 말고 고향으로 달리세요.<br><span>이 길의 등불은 불씨를 채워 주지 않아요. 켜면 어둠이 잠시 멎고, 꺼졌을 때 거기서 다시 달립니다.</span>';
 let outWhy='dark',chase=null,carry=null,answerAge=[],homeHush=false,bellIn=-1,burnBeat=0,nearBeat=0;                 // (bellIn: s until the home bell is heard, faint, after the third light)
+/** (v6.1) The fire that was brought home stays as large as it was made. */
+const homeAt=()=>save.ended&&save.way>0;
 const answered=new Set(save.answered||[]),broughtHome=()=>save.way>1?save.way-1:0;
 /** How the road is taken up: with the fire and the distance of the room before; whole, out of the third garden; or with
  *  60 of the fire by the light last reached (after it went out, or a page opened again). */
@@ -3223,10 +3383,11 @@ function resetRun(){
   restoreScrap();
   if(homeHush){homeHush=false;audio.hush(false,.4);}
   runToken++;chase=null;carry=null;bellIn=-1;answered.clear();for(const k of save.answered||[])answered.add(k);relit=false;keepHearts=-1;farEnd=-1;farDone=-1;for(const k in outsHere)delete outsHere[k];   // (nothing of the run before reaches this one)
-  staleTab=false;time=save.seconds;currentRoom=save.room;paused=false;mapOpen=false;journalOpen=false;words=null;endingOpen=false;transitionTime=0;hitstop=0;trauma=0;persistTimer=0;
+  staleTab=false;time=save.seconds;currentRoom=save.room;paused=false;mapOpen=false;journalOpen=false;words=null;endingOpen=false;endSize=null;transitionTime=0;hitstop=0;trauma=0;persistTimer=0;
   audio.pause(false);                                                // (a run left from the pause panel took the music's wall with it)
   tollKept={stage:0,lost:[0,0,0]};lastHearts=-1;lastHealth=-1;lastGemCount=-1;lastLampCount=-1;lastPrompt='';toastTime=0;afterglow=0;sight=78;lampDenied=-1;finale=null;lastRec=null;   // (a record held for a finale that was left belongs to no later ending)
   for(const id of ['pause-panel','map-panel','journal-panel','words','ending','toast','prompt'])$(id).hidden=true;
+  hangRibbons();
   app.input.script.releaseAll();touchActions.clear();syncGentle();syncStomp();
 }
 /** The save as another tab left it. */
@@ -3243,7 +3404,7 @@ function start(hour){walls.clear();
   nameNext=true;                                                     // (Codex: gone on with from the title, a visit begins too)
   if(testMode&&hour&&hour!==mode)toHour(hour);                        // (the QA runs open an hour by its name)
   else if(storedRev(SAVE_KEY)>save.rev)takeStored();
-  else if(rebuild)loadRoom(currentRoom,null,save.checkpoint);        // (its lanterns, glass, music and light as the save has them)
+  else if(rebuild||save.ended&&story.owed.includes(mode))loadRoom(currentRoom,null,save.checkpoint);        // (its lanterns, glass, music and light as the save has them)
   else{nameNext=false;showName();}
   rebuild=false;
   if(homeward(save)&&currentRoom==='atrium'&&!homeHush){homeHush=true;audio.hush(true);}   // (back from the title into the last hush)
@@ -3253,7 +3414,7 @@ function start(hour){walls.clear();
   if(asleep&&save.ended){dawnComes();return;}                        // (the page was left between the answer and the morning)
   // An ending that was reached but never shown (the page was left during its last words) is shown now, without
   // counting the run a second time. One that belongs to a journey begun again since is no longer owed.
-  if(save.ended&&story.owed.includes(mode)){
+  if(save.ended&&mode==='far'&&story.owed.includes(mode)){
     farEnd=-1;
     const r=readRecords().journey;
     lastRec={best:Number(r&&r.best)||Math.max(1,Math.round(wholeTime())),beaten:false,first:false};showEnding();return;
@@ -3281,6 +3442,7 @@ function leaveToTitle(){
   if(cut)syncMood();if(homeHush){homeHush=false;audio.hush(false,.4);}if(loneHush>0){loneHush=0;audio.hush(false,.4);}
   persist();rlog.pause(time);started=false;paused=false;mapOpen=false;journalOpen=false;words=null;audio.pause(false);
   for(const id of ['pause-panel','map-panel','journal-panel','words','toast','prompt'])$(id).hidden=true;
+  hangRibbons();
   app.input.script.releaseAll();touchActions.clear();
   refreshTitle();$('intro').hidden=false;$('play').focus();
 }
@@ -3290,7 +3452,7 @@ function syncSound(){
 }
 
 try{
-  app=await createApp({canvas:$('view'),width:PX[0],height:PX[1],seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal'],extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
+  app=await createApp({canvas:$('view'),width:PX[0],height:PX[1],seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal','prev','next'],padButtons:{...INPUT_PRESETS.platformer.padButtons,4:['prev'],5:['dash','next'],8:['map']},extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
   // Analytic lighting carries this game's look; the compact tier avoids compiling
   // unused radiance-cascade variants during room transitions on Windows ANGLE.
   app.input.setKeys(engineKeys(binds));syncKeyText();
@@ -3300,7 +3462,7 @@ try{
   applyJourney();refreshTitle();
   syncHud();
   if(testMode)globalThis.__lumen={get play(){return play&&{id:play.id,t:play.t,wait:play.wait,spark:play.spark||null,him:play.him?[play.him.d.x,play.him.d.y,play.him.fade]:null};},get flock(){return flock&&{...flock};},get opening(){return opening&&{t:opening.t,k:opening.k,spark:opening.spark,first:{...FIRST},up:opening.up,wait:opening.wait};},
-    get look(){let h=0;for(const l of art.baked.layers)for(const b of [l.aux,l.albedo])for(let i=0;i<b.length;i+=7)h=(h*31+b[i])|0;return JSON.stringify({h,held:audio.music.held||0,ember,mood:audio.music.state,env,lamps:art.lamps.map(l=>[l.radius,l.intensity]),lampK,restK,echoVis,sight,first:FIRST,view:viewLock,hero:[hero.body.x,hero.body.y,hero.facing],health,time,hud:getComputedStyle($('hud')).pointerEvents,scene:$('game-frame').className.includes('scene'),words:[$('words').hidden,$('words').className],lock:cam.locked});},set everySign(v){everySign=v;},get chart(){return structuredClone(chart);},get map(){return {view:{...mapView},at:mapAt&&[...mapAt],pin:pinKind};},get binds(){return structuredClone(binds);},forgetHint,get view(){return {...VIEW,scale:pixelScale,x:LENS.x,y:LENS.y,locked:cam.locked,weight:cam.lockWeight};},bindsKey:BINDS_KEY,get keysOpen(){return keysOpen;},get keysListen(){return keysListen&&{...keysListen};},get save(){return structuredClone(save);},get app(){return app;},get key(){return SAVE_KEY;},get duel(){return duel&&duel.d;},get told(){return {...told};},get flying(){return flying.length;},get facing(){return hero?hero.facing:1;},get meet(){return meet&&meet.d;},get audio(){return audio;},persist,leaveToTitle,start,
+    get look(){let h=0;for(const l of art.baked.layers)for(const b of [l.aux,l.albedo])for(let i=0;i<b.length;i+=7)h=(h*31+b[i])|0;return JSON.stringify({h,held:audio.music.held||0,ember,mood:audio.music.state,env,lamps:art.lamps.map(l=>[l.radius,l.intensity]),lampK,restK,echoVis,sight,first:FIRST,view:viewLock,hero:[hero.body.x,hero.body.y,hero.facing],health,time,hud:getComputedStyle($('hud')).pointerEvents,scene:$('game-frame').className.includes('scene'),words:[$('words').hidden,$('words').className],lock:cam.locked});},set everySign(v){everySign=v;},get chart(){return structuredClone(chart);},get map(){return {view:{...mapView},at:mapAt&&[...mapAt],pin:pinKind};},get binds(){return structuredClone(binds);},forgetHint,get view(){return {...VIEW,scale:pixelScale,x:LENS.x,y:LENS.y,locked:cam.locked,weight:cam.lockWeight};},bindsKey:BINDS_KEY,get keysOpen(){return keysOpen;},get keysListen(){return keysListen&&{...keysListen};},get save(){return structuredClone(save);},get app(){return app;},get key(){return SAVE_KEY;},get duel(){return duel&&duel.d;},get told(){return {...told};},get ticks(){return ticks;},get flying(){return flying.length;},get facing(){return hero?hero.facing:1;},get meet(){return meet&&meet.d;},get audio(){return audio;},persist,leaveToTitle,start,
     // the chronicle, for the QA runs: read it, put one in its place, forget it, turn the words on
     get story(){return structuredClone(story);},storyKey:STORY_KEY,get storyUnsaved(){return storyUnsaved;},
     setStory(raw){if(truth){truth.kind="replay";truth.named=false;finishTruth();}if(vision)endVision();memFlash=null;homing=null;story=sanitizeStory(raw);try{localStorage.setItem(STORY_KEY,JSON.stringify(story));}catch{}storySig=-1;if(room)syncStory();refreshChron();},
@@ -3365,7 +3527,7 @@ $('prompt').addEventListener('pointerdown',e=>{
   if(truth.mark===b.dataset.pick)chooseTruth(b.dataset.pick);else pointTruth(b.dataset.pick);   // the first touch points, a second on the same answer gives it
 });
 $('play').onclick=()=>start();$('switch-journey').onclick=leaveToTitle;
-$('resume').onclick=()=>togglePause(false);$('pause-button').onclick=()=>togglePause();
+$('resume').onclick=()=>togglePause(false);$('pause-button').onclick=()=>paused?restBack():togglePause();
 // ---- the key settings panel (v3.2), from the title and from rest: ten actions, three keys each, ESC fixed.
 let keysOpen=false,keysListen=null,keysWarned=false,keysOpener=null,keysSwallow=null;
 const keysHeld=new Set(),inerted=[];
@@ -3401,7 +3563,7 @@ function drawKeys(){
   }
 }
 function setBinds(b){
-  binds=b;keysWarned=false;rlog.remapped(!sameAsDefault(b));
+  binds=b;keysWarned=false;{const u=settingsNow().used||{};keepSettings({used:{...u,map:0,journal:0,rest:0,mapKey:0,journalKey:0,restKey:0}});}stillWas='';rlog.remapped(!sameAsDefault(b));
   try{localStorage.setItem(BINDS_KEY,JSON.stringify(b));}catch{}
   app?.input.setKeys(engineKeys(b));syncKeyText();
 }
@@ -3492,9 +3654,10 @@ function syncKeyText(){
   const by=(keys,pic,name)=>`<span class="ctl" title="${name}">${keys}${pic}${sr(name)}</span>`,P=n=>icon('pose:'+n);
   {const k=signKeys.key;$('intro-keys').innerHTML=by(k('left')+k('right'),P('run'),'이동')+by(k('jump'),P('rise'),'점프')+by(k('attack'),P('down1'),'공격');}
   $('words-keys').textContent=`${K('interact')} 다음 \u00a0·\u00a0 ESC`;
-  $('controls').innerHTML=[by(kb0('left')+kb0('right'),P('run'),'이동'),by(kb0('jump'),P('rise'),'점프'),by(kb0('attack'),P('down1'),'공격'),by(kb0('down'),icon('down'),'내려가기'),
-    ...can(save,'dash')?[by(kb0('dash'),P('dash1'),'대시')]:[],...can(save,'stomp')?[by(kb0('down')+'<i class="plus" aria-hidden="true"></i>'+kb0('attack'),P('stomp'),'공중에서 내려찍기')]:[],...can(save,'glide')?[by(held(kb0('jump')),P('glide'),'공중에서 누르고 있기, 활공')]:[],
-    by(kb0('interact'),icon('see'),'살펴보기'),by(kb0('map'),icon('map'),'지도'),by(kb0('journal'),icon('book'),'기록서')].join('');
+  const row=(keys,pic,name)=>by(`<span class="keys">${keys}</span>`,pic,name);
+  $('controls').innerHTML=[row(kb0('left')+kb0('right'),P('run'),'이동'),row(kb0('jump'),P('rise'),'점프'),row(kb0('attack'),P('down1'),'공격'),row(kb0('down'),icon('down'),'내려가기'),
+    ...can(save,'dash')?[row(kb0('dash'),P('dash1'),'대시')]:[],...can(save,'stomp')?[row(kb0('down')+'<i class="plus" aria-hidden="true"></i>'+kb0('attack'),P('stomp'),'공중에서 내려찍기')]:[],...can(save,'glide')?[row(held(kb0('jump')),P('glide'),'공중에서 누르고 있기, 활공')]:[],
+    row(kb0('interact'),icon('see'),'살펴보기'),row(kb0('map'),icon('map'),'지도'),row(kb0('journal'),icon('book'),'기록서')].join('');
   $('map-button').title=`지도 ${K0('map')}`;$('map-button').querySelector('span').textContent=K0('map');
   $('journal-button').title=`기록서 ${K0('journal')}`;$('journal-button').querySelector('span').textContent=K0('journal');
   $('view').setAttribute('aria-label',`${K0('left')} ${K0('right')} 이동, ${K0('jump')} 점프, ${K0('attack')} 공격, ${K0('dash')} 대시, ${K0('interact')} 살펴보기, ${K0('map')} 지도, ${K0('journal')} 기록서, ESC 잠시 쉬기`);
@@ -3503,6 +3666,7 @@ $('map-button').onclick=()=>toggleMap();$('close-map').onclick=()=>toggleMap(fal
 $('journal-button').onclick=()=>toggleJournal();$('close-journal').onclick=()=>toggleJournal(false);
 // in the chronicle the arrows walk the list (each entry shows its page when it takes the focus)
 $('journal-list').addEventListener('keydown',e=>{
+  if(e.code==='ArrowRight'){if(turnsLeaf(e))return;e.preventDefault();e.stopPropagation();$('journal-page').focus({preventScroll:true});return;}
   if(e.code!=='ArrowDown'&&e.code!=='ArrowUp')return;
   const all=[...$('journal-list').querySelectorAll('.journal-entry')],i=all.indexOf(document.activeElement);
   if(i<0)return;e.preventDefault();e.stopPropagation();all[Math.max(0,Math.min(all.length-1,i+(e.code==='ArrowDown'?1:-1)))].focus();
@@ -3527,11 +3691,11 @@ window.addEventListener('storage',e=>{
 window.addEventListener('keydown',e=>{
   if(!keysOpen&&(e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space')&&(!started||paused||mapOpen||journalOpen||endingOpen)&&(e.target.closest?.('button')||e.code!=='Space'&&e.target.closest?.('a[href]')))e.stopImmediatePropagation();
 },true);
-$('restart').onclick=()=>{$('restart-confirm').hidden=false;};$('cancel-restart').onclick=()=>{$('restart-confirm').hidden=true;};
+$('restart').onclick=()=>{const P=document.querySelector('.leaf');P.style.minHeight=P.offsetHeight+'px';$('restart-confirm').hidden=false;$('cancel-restart').focus();};$('cancel-restart').onclick=()=>{$('restart-confirm').hidden=true;document.querySelector('.leaf').style.minHeight='';$('restart').focus();};
 $('confirm-restart').onclick=()=>{again(testMode&&!initialParams.has('whole')?mode:'day',!testMode||initialParams.has('whole'));$('view').focus();};
 $('sound').onclick=()=>{audio.set(!audio.enabled);syncSound();};
 $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{notify('DISPLAY','전체 화면을 열 수 없어요','현재 브라우저의 전체 화면 설정을 확인해주세요.',3);}};
-$('keep-exploring').onclick=()=>{endingOpen=false;$('ending').hidden=true;$('view').focus();};
+$('keep-exploring').onclick=()=>{endingOpen=false;endSize=null;$('ending').hidden=true;cam.setBounds(0,0,room.width,ROOM_HEIGHT-(room.way?0:Math.min(VIEW_MAX[1]-VIEW.h,SOIL_CUT)));if(viewLock)freeView({blend:.8});$('view').focus();};
 for(const button of document.querySelectorAll('[data-action]')){
   const action=button.dataset.action;
   if(action==='stomp'){                                               // (v3.7) one button for down and the cut; on a ledge it lets the keeper down
@@ -3557,7 +3721,7 @@ async function lookForNewer(){
 }
 lookForNewer();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)lookForNewer();});window.addEventListener('online',()=>lookForNewer());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)rlog.flush();if(document.hidden&&started&&!endingOpen&&!keysOpen){toggleMap(false);if(journalOpen)toggleJournal(false);togglePause(true);persist();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rlog.flush();if(document.hidden&&started&&!endingOpen){if(!paused&&!keysOpen&&!creditsOpen)togglePause(true);persist();}});
 window.addEventListener('blur',()=>{if(!started||endingOpen)return;app.input.script.releaseAll();touchActions.clear();if(!testMode&&!paused&&!mapOpen&&!journalOpen)togglePause(true);});
 window.addEventListener('pagehide',()=>{if(truth)finishTruth(true);persist();rlog.flush();});
 window.addEventListener('keydown',e=>{if(started&&!keysOpen)rlog.input('keys');if(started&&!paused&&!mapOpen&&!journalOpen&&!endingOpen&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.code==='Enter'&&!started&&!e.target.closest?.('button,a[href]'))start();});
