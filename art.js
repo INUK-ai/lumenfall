@@ -1585,7 +1585,11 @@ export function drawAnswers(r,room,t,ages,open){
 const HOME_LIGHT={x:0,y:0,color:LAMP,radius:26,intensity:1,kind:'point',name:'home-beacon',important:true};
 function drawHomeFire_(r,x,y,t,age,n){
   const b=r.batch,cy=y-55;
-  if(age>=.9){drawBeacon(r,x,y,t,['leaf','tide'],true);return;}
+  if(age>=.9){                                                       // settled: the garden's own beacon, with a flame over it as tall as what was brought
+    drawBeacon(r,x,y,t,['leaf','tide'],true);const h=5+n*2+(Math.floor(t*7)%2);b.style(styles.glow);
+    b.rect(x-3,cy+5-h,6,h,0xffc782);b.rect(x-2,cy+4-h,4,h,0xffe6ad);b.rect(x-1,cy+2-h,2,h,0xfffbe8);
+    HOME_LIGHT.radius=70+n*16;HOME_LIGHT.intensity=.5+n*.14;HOME_LIGHT.x=x;HOME_LIGHT.y=cy;r.addLight(HOME_LIGHT);return;
+  }
   b.style(styles.glow);
   if(age<0){                                                         // the lantern room is cold: what is left of the fire is in his hands (drawIanPerson)
     r.fx.style(FX_ADD);for(let i=0;i<2;i++){const p=(t*.5+i*.5)%1;r.fx.rect(x+(i?1:-1),Math.round(cy-3-p*14),1,1,0x5c7b7d,.5*(1-p));}
