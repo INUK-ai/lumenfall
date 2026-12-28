@@ -38,5 +38,10 @@ Both are reduced to the glyphs the game shows (`scripts/fonts.py`), under the SI
 
 ## Sounds — `audio/`
 
-Every sound was made for this game: synthesised at run time or generated with the scripts in `audio/proof/`.
-`audio/CREDITS.md` lists each file and how it was made. Nothing is sampled from a third party.
+The scores and the recipes are this game's own. They are played on recordings that are in the public domain (CC0 1.0):
+
+- VSCO 2 Community Edition and the Versilian Community Sample Library, Versilian Studios: https://github.com/sgossner/VSCO-2-CE , https://github.com/sgossner/VCSL
+- sound packs by rubberduck, artisticdude and Vehicle on OpenGameArt: https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx , https://opengameart.org/content/rpg-sound-pack , https://opengameart.org/content/100-cc0-sfx , https://opengameart.org/content/100-cc0-sfx-2 , https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+
+CC0 asks for no credit; with thanks all the same. `audio/CREDITS.md` lists each file and the recordings it is made of, and
+`audio/proof/` holds the scripts. The remaining effects are synthesised at run time.

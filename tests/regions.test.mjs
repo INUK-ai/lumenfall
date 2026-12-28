@@ -6,7 +6,8 @@ import { REGION, regionOf } from '../regions.js';
 import { KITS } from '../regions-art.js';
 import '../art.js';
 import { RUNTIME } from '../scripts/build.mjs';
-import { MIX, STEM_MIX } from '../music.js';
+import { MIX } from '../music.js';
+import { PLAYS } from '../jukebox.js';
 
 test('every place belongs to a region, and every region but the home court is built in its own way',()=>{
   for(const [id,room] of Object.entries(WORLD))assert.ok(room.way||REGION[room.theme],`${id}: no region`);
@@ -18,8 +19,8 @@ test('every place belongs to a region, and every region but the home court is bu
   }
 });
 test('a region has its own piece in both kinds of the music',()=>{
-  for(const z of ['zone-water','zone-bell','zone-root']){assert.ok(MIX[z],z);assert.ok(STEM_MIX[z],z);}
-  assert.deepEqual(Object.keys(MIX).sort(),Object.keys(STEM_MIX).sort());
+  for(const z of ['zone-water','zone-bell','zone-root']){assert.ok(MIX[z],z);assert.ok(PLAYS[z],z);}
+  assert.deepEqual(Object.keys(MIX).sort(),Object.keys(PLAYS).sort());
 });
 test('every module the game loads is in the built game',()=>{
   const seen=new Set(),open=['main.js'];

@@ -1,4 +1,5 @@
-// LUMENFALL's music (v2.4): written as data, played by code. No audio files: the engine's synth voices (pad, pluck,
+// LUMENFALL's music (v2.4): written as data, played by code. Since v6.4 this is what is heard while the pieces that are files
+// (jukebox.js) are on their way, and wherever they cannot be had. No audio files: the engine's synth voices (pad, pluck,
 // bass, lead: engine/audio/synth.js) and one sine voice made here, through low-passes and a reverb built from seeded
 // noise. One 8-bar progression carries four states that cross-fade, so the place stays the same while its light changes:
 //   day    the first journey          sleep  a dark room of the long night
@@ -6,6 +7,7 @@
 // The score is Gemini's (D Dorian, 76 BPM: chords, melody, arpeggio, bass, the four mixes, the dawn's lift, and the
 // three rules against a loop that tires). The player follows Codex's rules for a scheduler in a browser game.
 import { playVoice, noteFreq } from './engine/pixelcore.js';
+import { Jukebox, Line } from './jukebox.js';
 
 /** The score. A bar is four beats; `lead` rows are [bar, beat, note, beats held], counted from 0. */
 export const SCORE={
@@ -70,31 +72,15 @@ export const MIX={
   'zone-water':{pad:.38,bass:.28,arp:.38,lead:.22,shaker:.04,harmonic:0,cutoff:1100,reverb:.74},
   'zone-bell': {pad:.46,bass:.44,arp:.18,lead:.18,shaker:0,harmonic:0,cutoff:640,reverb:.78},
   'zone-root': {pad:.34,bass:.42,arp:.14,lead:0,shaker:0,harmonic:0,cutoff:420,reverb:.62},
+  // v6.4, until the piece of a far land or of a later act of the duel is here
+  salt: {pad:.45,bass:.38,arp:.28,lead:.34,shaker:.08,harmonic:0,cutoff:900,reverb:.42},
+  snow: {pad:.42,bass:.24,arp:.38,lead:.30,shaker:0,harmonic:0,cutoff:1200,reverb:.6},
+  mint: {pad:.48,bass:.40,arp:.34,lead:.38,shaker:.12,harmonic:0,cutoff:1350,reverb:.45},
+  duel2:{pad:.28,bass:.44,arp:.40,lead:0,shaker:.16,harmonic:0,cutoff:900,reverb:.5},
+  duel3:{pad:.34,bass:.46,arp:.42,lead:0,shaker:.18,harmonic:0,cutoff:1100,reverb:.46},
 };
 const LAYERS=['pad','bass','arp','lead','shaker','harmonic'];
-// The same piece from files (v2.6; rendered by the sound bot from this score): four loops of the 8 bars that start
-// together and never stop. What each state lets through of each, and the stems' own level so that they sit where the
-// synthesised music sat (measured). The melody has its own stem (`lead_dorian`), which is opened and shut at the
-// bar line so that it sings every other pass, as the score says.
-export const STEM_MIX={
-  day:  {bed_dorian:1,top_dorian:1,lead_dorian:1,sleep:0,dawn:0},
-  awake:{bed_dorian:1,top_dorian:.85,lead_dorian:.9,sleep:0,dawn:0},
-  sleep:{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:1,dawn:0},
-  dawn: {bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:0,dawn:1},
-  road: {bed_dorian:0,top_dorian:.4,lead_dorian:0,sleep:.84,dawn:0},
-  home1:{bed_dorian:.60,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
-  home2:{bed_dorian:.85,top_dorian:1,lead_dorian:.55,sleep:0,dawn:0},
-  duel: {bed_dorian:.55,top_dorian:.9,lead_dorian:0,sleep:.45,dawn:0},
-  boss1:{bed_dorian:.40,top_dorian:.50,lead_dorian:0,sleep:.60,dawn:0},
-  boss2:{bed_dorian:.65,top_dorian:.85,lead_dorian:0,sleep:.35,dawn:0},
-  boss3:{bed_dorian:.85,top_dorian:1,lead_dorian:0,sleep:.15,dawn:0},
-  'boss-end':{bed_dorian:0,top_dorian:0,lead_dorian:0,sleep:.75,dawn:0},
-  sky:  {bed_dorian:.55,top_dorian:1,lead_dorian:.95,sleep:0,dawn:0},
-  'sky-trial':{bed_dorian:.45,top_dorian:.7,lead_dorian:0,sleep:0,dawn:0},
-  'zone-water':{bed_dorian:.65,top_dorian:.95,lead_dorian:.60,sleep:.25,dawn:0},
-  'zone-bell': {bed_dorian:.90,top_dorian:.40,lead_dorian:.50,sleep:.45,dawn:0},
-  'zone-root': {bed_dorian:.35,top_dorian:.25,lead_dorian:0,sleep:.85,dawn:0},
-};
+/** The files' own level, so that they sit where the synthesised music sits (measured, scripts/qa-sound.js). */
 export const STEM_LEVEL=.5;
 /** The music's level on the master bus. Measured, not guessed: it puts the loudest state near 0.011 at the output,
  *  under a third of an effect's peak (scripts/qa-sound.js holds it there). */
@@ -136,14 +122,19 @@ export function makeImpulse(ctx,seconds,seed){
 }
 
 export class Music{
-  constructor(){this.ctx=null;this.state='day';this.bar=0;this.next=0;this.base=0;this.count=0;this.level=LEVEL;this.on=true;this.quiet=false;this.muffled=false;this.layer={};this.stems=null;this.stem={};this.playing=false;this.startedAt=0;this.offset=0;}
+  constructor(){this.ctx=null;this.state='day';this.bar=0;this.next=0;this.base=0;this.count=0;this.level=LEVEL;this.on=true;this.quiet=false;this.muffled=false;this.layer={};
+    this.box=new Jukebox((globalThis.navigator?.deviceMemory||8)<=4||globalThis.matchMedia?.('(pointer: coarse)').matches?2:3);
+    // the garden's own piece takes over at the bar line from the notes that code was playing of it
+    this.box.lead=id=>(id==='home'||id==='dawn')&&this.next>this.ctx.currentTime?{when:this.next,at:this.bar*this.barSeconds}:null;
+    this.box.onstart=(on,at)=>this.synth(!on,at);}
   get barSeconds(){return 240/SCORE.bpm;}
   /** Build the bus on a context (the game's, or an OfflineAudioContext in a test) and send it to `dest`. */
   attach(ctx,dest){
     this.ctx=ctx;this.next=0;this.base=0;this.count=0;this.bar=0;
-    this.out=ctx.createGain();this.out.gain.value=this.level;this.ducked=ctx.createGain();this.out.connect(this.ducked);this.ducked.connect(dest);
-    this.reverb=ctx.createConvolver();this.reverb.buffer=makeImpulse(ctx,2.4,97);this.wet=ctx.createGain();this.reverb.connect(this.wet);this.wet.connect(this.out);
-    this.dry=ctx.createGain();this.dry.connect(this.out);this.dry.connect(this.reverb);
+    this.out=ctx.createGain();this.out.gain.value=this.level;this.ducked=ctx.createGain();this.ducked.gain.value=Math.pow(10,(this.held||0)/20);this.out.connect(this.ducked);this.ducked.connect(dest);
+    this.code=ctx.createGain();this.codeLine=new Line(this.code.gain,1);this.code.connect(this.out);             // everything that code plays, so that it can step aside for the files
+    this.reverb=ctx.createConvolver();this.reverb.buffer=makeImpulse(ctx,2.4,97);this.wet=ctx.createGain();this.reverb.connect(this.wet);this.wet.connect(this.code);
+    this.dry=ctx.createGain();this.dry.connect(this.code);this.dry.connect(this.reverb);
     // the pad has its own low-pass, which is the state's light and breathes a little (0.06 Hz, 12 %); the melody is
     // kept under 2.4 kHz so that it never sits on the effects; the whole bus goes behind 900 Hz when the game pauses
     this.wall=ctx.createBiquadFilter();this.wall.type='lowpass';this.wall.frequency.value=this.muffled?900:20000;this.wall.Q.value=.3;this.wall.connect(this.dry);
@@ -152,58 +143,28 @@ export class Music{
     this.lfo=ctx.createOscillator();this.lfo.frequency.value=.06;this.lfoDepth=ctx.createGain();this.lfo.connect(this.lfoDepth);this.lfoDepth.connect(this.padFilter.frequency);this.lfo.start();
     for(const name of LAYERS){
       const g=ctx.createGain();this.layer[name]=g;
-      g.connect(name==='pad'?this.padFilter:name==='lead'?this.leadFilter:name==='shaker'?this.out:this.wall);   // the shaker stays dry and bright
+      g.connect(name==='pad'?this.padFilter:name==='lead'?this.leadFilter:name==='shaker'?this.code:this.wall);   // the shaker stays dry and bright
     }
     // the stems carry their own room (they were rendered with it), so they do not go to the reverb: only behind the
     // wall when the game pauses
     this.stemWall=ctx.createBiquadFilter();this.stemWall.type='lowpass';this.stemWall.frequency.value=this.muffled?900:20000;this.stemWall.Q.value=.3;this.stemWall.connect(this.out);
     this.stemBus=ctx.createGain();this.stemBus.gain.value=STEM_LEVEL;this.stemBus.connect(this.stemWall);
+    this.box.attach(ctx,this.stemBus);this.box.want=this.state;
     this.apply(this.state,0);
   }
-  /** The stems are decoded: from the next bar on the files play, started together at the place in the 8 bars where
-   *  the synthesised music is, and its notes are no longer scheduled. */
-  useStems(buffers,meta){
-    const names=Object.keys(STEM_MIX.day);
-    if(!names.every(n=>buffers[n]))return;
-    this.stems=buffers;this.loopSeconds=meta&&meta[names[0]]&&meta[names[0]].loopSeconds||SCORE.bars*this.barSeconds;
-  }
-  startStems(when,bar){
-    const ctx=this.ctx,m=STEM_MIX[this.state]||STEM_MIX.day;
-    this.offset=(((bar%SCORE.bars)+SCORE.bars)%SCORE.bars)*this.barSeconds;this.startedAt=when;
-    for(const [name,buffer] of Object.entries(this.stems)){
-      const src=ctx.createBufferSource(),g=ctx.createGain();
-      src.buffer=buffer;src.loop=true;src.loopStart=0;src.loopEnd=Math.min(buffer.duration,this.loopSeconds);g.gain.value=m[name]??0;
-      // the melody's stem goes through a second gain: the state sets the first, the pass of the loop the second
-      const pass=name==='lead_dorian'?ctx.createGain():null;
-      src.connect(g);if(pass){g.connect(pass);pass.connect(this.stemBus);}else g.connect(this.stemBus);
-      src.start(when,this.offset%src.loopEnd);this.stem[name]={src,gain:g,pass};
-    }
-    // when the loop's first bar last began (or would have), which pass of the piece that was, and the last pass seen
-    this.loopZero=when-this.offset;this.startPass=Math.floor(bar/SCORE.bars);this.passDone=-1;
-    this.playing=true;this.followPass(when);
-  }
-  /** The melody sings every other pass of the eight bars. Its stem is opened or shut for the pass that has begun, and
-   *  the change at the next bar line is scheduled at once on the context's clock, so it is exact however late the
-   *  game's timer looks. */
-  followPass(now){
-    const lead=this.stem.lead_dorian;if(!lead||!lead.pass)return;
-    const L=this.loopSeconds,p=Math.floor((now-this.loopZero)/L+1e-6);
-    if(p===this.passDone)return;
-    this.passDone=p;
-    const sings=k=>(this.startPass+k)%2===0?1:0,g=lead.pass.gain,edge=this.loopZero+(p+1)*L;
-    g.cancelScheduledValues(now);g.setValueAtTime(sings(p),now);
-    g.setValueAtTime(sings(p),edge-.04);g.linearRampToValueAtTime(sings(p+1),edge);
-  }
+  /** The pieces there are, and how to get a file of theirs. */
+  shelf(list,grab){this.box.shelf(list,grab);}
+  /** The notes that code plays step aside for the files, or come back when there are none. */
+  synth(on,at=this.ctx.currentTime){this.codeLine.to(on?1:0,on?.4:1.6,this.ctx.currentTime,Math.max(at,this.ctx.currentTime));}
   /** Move every layer, the pad's filter and the reverb to a state's values over `seconds` (0 = at once). */
   apply(state,seconds=1.6){
     const m=MIX[state]||MIX.day,ctx=this.ctx;if(!ctx)return;
-    const t=ctx.currentTime,set=(p,v)=>{p.cancelScheduledValues(t);if(seconds>0){p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(v,t+seconds);}else p.setValueAtTime(v,t);};
+    const t=ctx.currentTime,set=(p,v)=>{const now=p.value;p.cancelScheduledValues(t);if(seconds>0){p.setValueAtTime(now,t);p.linearRampToValueAtTime(v,t+seconds);}else p.setValueAtTime(v,t);};
     for(const name of LAYERS)set(this.layer[name].gain,m[name]);
-    const sm=STEM_MIX[state]||STEM_MIX.day;for(const name in this.stem)set(this.stem[name].gain.gain,sm[name]??0);
     set(this.padFilter.frequency,m.cutoff);set(this.lfoDepth.gain,m.cutoff*.12);set(this.wet.gain,m.reverb);
   }
   /** The place changes its light: the layers cross-fade now; the notes follow from the next bar. */
-  setState(state){if(!MIX[state]||state===this.state)return;this.state=state;this.apply(state);}
+  setState(state){if(!MIX[state]||state===this.state)return;this.state=state;this.apply(state);this.box.set(state);}
   /** The game is paused: the music goes behind a wall (a 900 Hz low-pass), and comes back. */
   muffle(on){
     const ctx=this.ctx;if(this.muffled===!!on)return;this.muffled=!!on;if(!ctx)return;
@@ -219,7 +180,7 @@ export class Music{
   }
   duck(db=-3,seconds=.6){
     const ctx=this.ctx;if(!ctx)return;const g=this.ducked.gain,t=ctx.currentTime;
-    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(Math.pow(10,db/20),t+.03);g.linearRampToValueAtTime(1,t+seconds);
+    g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(Math.pow(10,((this.held||0)+db)/20),t+.03);g.linearRampToValueAtTime(Math.pow(10,(this.held||0)/20),t+seconds);   // (back to where a scene holds it, not over its head: Codex)
   }
   /** One note into its layer. The dawn's long sine is made here; every other voice is the engine's. */
   note(n,when,spb){
@@ -251,9 +212,9 @@ export class Music{
     }
     if(quiet||ctx.state!=='running')return;
     const now=ctx.currentTime;
-    if(this.playing){this.followPass(now);return;}                     // the files loop by themselves on the context's clock
+    this.box.tick();
+    if(this.box.current)return;                                        // the files loop by themselves on the context's clock
     if(this.next<now+.05){this.base=now+.12;this.count=0;this.next=this.base;}
-    if(this.stems){this.startStems(this.next,this.bar);return;}        // hand over at the bar line: what is scheduled rings out
     if(this.next-now<1.3)this.schedule(this.next+.01);
   }
 }

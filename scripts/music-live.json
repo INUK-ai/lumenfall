@@ -1,0 +1,47 @@
+[
+ {
+  "goto": "http://localhost:5173/?test=1"
+ },
+ {
+  "waitFor": "window.__px && __px.ready",
+  "timeout": 60000
+ },
+ {
+  "eval": "(()=>{const b=document.getElementById('sound');b.style.cssText='position:fixed;left:8px;top:8px;width:40px;height:40px;z-index:99999';return [__lumen.audio.enabled,!!__lumen.audio.ctx]})()"
+ },
+ {
+  "wait": 2800
+ },
+ {
+  "mouse": {
+   "action": "move",
+   "x": 300,
+   "y": 300
+  }
+ },
+ {
+  "mouse": {
+   "action": "move",
+   "x": 28,
+   "y": 28
+  }
+ },
+ {
+  "wait": 150
+ },
+ {
+  "mouse": {
+   "action": "click",
+   "x": 28,
+   "y": 28,
+   "button": "left"
+  }
+ },
+ {
+  "wait": 300
+ },
+ {
+  "eval": "(async()=>JSON.stringify(await (0,eval)(await(await fetch('/scripts/qa-music-live.js')).text())))()",
+  "timeout": 120000
+ }
+]

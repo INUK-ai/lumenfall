@@ -6,8 +6,8 @@ A small pixel-art metroidvania that runs in the browser. Nothing to install.
 
 In an underground garden whose sky was closed long ago, a keeper carries the last lantern through seven rooms,
 and through the ones found above and below them.
-Three journeys: **the first journey**, **the long night** (light fifteen lamps in the dark, and meet the neighbour
-who stayed behind), and **the far road** (opens after the first two).
+It is one journey: by day, through **the long night** (light fifteen lamps in the dark, and meet the neighbour
+who stayed behind), and out into the morning, to **the far gardens** and home again.
 
 | | Keys (change them in *Keys*) | Touch |
 |---|---|---|
@@ -51,7 +51,7 @@ The files under `scripts/*.json` are browser scenarios for the pixelcore harness
 Made by **INUK-ai**, with AI tools: Claude (Anthropic), Codex (OpenAI) and Gemini (Google) wrote and reviewed much of
 the code, the text, the art (drawn in code) and the sounds.
 Engine: pixelcore. Effects: pixelfx by Patch and Hugo Duprez. Fonts: Noto Sans KR, Cormorant Garamond.
-Sounds: made for this game. Details and licences: `THIRD_PARTY_NOTICES.md`.
+Sounds: this game's own scores and recipes, played on public-domain (CC0) recordings, chiefly by Versilian Studios. Details and licences: `THIRD_PARTY_NOTICES.md`.
 
 ## Licence
 
@@ -82,7 +82,7 @@ MIT (`LICENSE`) for the game: code, art and sounds. The parts in `THIRD_PARTY_NO
 
 **INUK-ai**. 코드, 글, (코드로 그린) 그림, 소리의 많은 부분을 AI 도구 Claude(Anthropic), Codex(OpenAI),
 Gemini(Google)가 쓰고 검토했습니다. 엔진 pixelcore, 효과 pixelfx(Patch, Hugo Duprez), 글꼴 Noto Sans KR·
-Cormorant Garamond, 소리는 이 게임을 위해 만들었습니다. 자세한 내용과 라이선스는 `THIRD_PARTY_NOTICES.md`.
+Cormorant Garamond. 음악과 소리는 이 게임의 악보를 공개 도메인(CC0) 녹음, 주로 Versilian Studios의 악기로 연주해 만들었습니다. 자세한 내용과 라이선스는 `THIRD_PARTY_NOTICES.md`.
 
 ## 라이선스
 

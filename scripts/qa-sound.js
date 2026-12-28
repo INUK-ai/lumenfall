@@ -102,7 +102,7 @@
   const g1=await render(a=>a.play('gem'),.6),g2=await render(a=>{a.rand();a.play('gem');},.6);
   check('two plays of an effect differ a little, and a tuned one keeps its pitch',differ>.5&&share(g1,835,930)>.25&&share(g2,835,930)>.25&&share(g1,835,1400)>.9&&share(g2,835,1400)>.9,{differ:+differ.toFixed(2),gemAt880:[+share(g1,835,930).toFixed(2),+share(g2,835,930).toFixed(2)]});
   // a file stands in for an effect when the manifest names one (here: a 1 kHz tone put where "hit" is)
-  const stood=await render((a,ctx)=>{const b=ctx.createBuffer(1,Math.floor(RATE*.12),RATE),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=.4*Math.sin(2*Math.PI*1000*i/RATE);a.files.hit={buffer:b,gain:1,fixed:false};a.play('hit');},.4);
+  const stood=await render((a,ctx)=>{const b=ctx.createBuffer(1,Math.floor(RATE*.12),RATE),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=.4*Math.sin(2*Math.PI*1000*i/RATE);a.files.hit={takes:[b],gain:1,fixed:false};a.play('hit');},.4);
   check('a file named for an effect is played instead of its synthesis',share(stood,930,1075)>.85&&measure(stood).peak>.02,{at1kHz:+share(stood,930,1075).toFixed(2),peak:+measure(stood).peak.toFixed(3)});
   // the music steps back for the bell, and comes back
   let dip=1,back=0;
@@ -122,7 +122,7 @@
   check('the music is a pure function of the bar: a bar is always the same notes, and nothing repeats before 16 bars',STATES.every(st=>same(barNotes(3,st),barNotes(3,st))&&same(barNotes(0,st),barNotes(SCORE.period,st))&&same(barNotes(5,st),barNotes(5+SCORE.period*3,st)))&&!same(barNotes(0,'day'),barNotes(SCORE.bars,'day')),SCORE.period);
   const pcs=st=>new Set(Array.from({length:SCORE.period},(_,b)=>barNotes(b,st)).flat().filter(n=>n.note).map(n=>n.note.replace(/-?\d+$/,'')));
   const within=(set,scale)=>[...set].every(p=>scale.includes(p)),DORIAN=['D','E','F','G','A','B','C'],MAJOR=['D','E','F#','G','A','B','C#'];
-  check('the three states of the night and the day and the regions of the day stay in D Dorian; the dawn is the same bars lifted to D major',within(pcs('day'),DORIAN)&&within(pcs('sleep'),DORIAN)&&within(pcs('awake'),DORIAN)&&['zone-water','zone-bell','zone-root'].every(z=>within(pcs(z),DORIAN))&&within(pcs('dawn'),MAJOR)&&pcs('dawn').has('F#')&&pcs('dawn').has('C#'),{day:[...pcs('day')],dawn:[...pcs('dawn')]});
+  check('the three states of the night and the day and the regions of the day stay in D Dorian; the dawn is the same bars lifted to D major',within(pcs('day'),DORIAN)&&within(pcs('sleep'),DORIAN)&&within(pcs('awake'),DORIAN)&&['zone-water','zone-bell','zone-root','salt','snow','mint','duel2','duel3'].every(z=>within(pcs(z),DORIAN))&&within(pcs('dawn'),MAJOR)&&pcs('dawn').has('F#')&&pcs('dawn').has('C#'),{day:[...pcs('day')],dawn:[...pcs('dawn')]});
   const voices=st=>[...new Set(Array.from({length:SCORE.period},(_,b)=>barNotes(b,st)).flat().map(n=>n.layer))].sort().join();
   const count=(st,layer,b=0)=>barNotes(b,st).filter(n=>n.layer===layer).length;
   check('the dark room is the same piece with the light gone: no melody, no shaker, two notes of the chord, the arpeggio thinned, the pad shut down',!/lead|shaker/.test(voices('sleep'))&&count('sleep','pad')===2&&count('day','pad')===4&&Array.from({length:8},(_,b)=>count('sleep','arp',b)).reduce((a,b)=>a+b,0)<count('day','arp')*8/3&&MIX.sleep.cutoff<MIX.day.cutoff,{sleep:voices('sleep'),day:voices('day')});
@@ -160,57 +160,38 @@
   { const m=new Music(),fake={currentTime:100,state:'running',sampleRate:RATE};let made=0;m.ctx=fake;m.out={gain:{cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},value:LEVEL}};m.schedule=function(until){made++;this.count++;this.next=this.base+this.count*this.barSeconds;};
     m.next=3;m.tick(false);const ahead=m.base;m.tick(true);const hidden=made;fake.currentTime=140;m.tick(false);
     check('after a gap the music starts ahead of now, and nothing is scheduled while the page is hidden',ahead>100&&ahead<100.3&&hidden===made-1&&m.base>140,{ahead,base:m.base,made}); }
-  // ---- the files (audio/manifest.json, made by the sound bot from this score): decoded and measured here, not taken on report
-  const { STEM_MIX }=await import('/music.js');
+  // ---- the files (audio/manifest.json): decoded and measured here, not taken on report
+  {
   const man=await(await fetch('/audio/manifest.json')).json(),credits=await(await fetch('/audio/CREDITS.md')).text(),dec=new OfflineAudioContext(2,1,RATE);
   let bytes=0;const grab=async path=>{const raw=await(await fetch('/audio/'+path)).arrayBuffer();bytes+=raw.byteLength;return dec.decodeAudioData(raw);};
-  const SYNTH=Object.fromEntries(SOUNDS.map(s=>[s[0],s[1]])),sfx={},stems={},bad=[];
-  for(const [id,e] of Object.entries(man.sfx)){
-    const b=await grab(e.file),x=b.getChannelData(0),m=measure(x);let first=0;while(first<x.length&&Math.abs(x[first])<.003)first++;
-    sfx[id]={buffer:b,gain:e.gain,fixed:e.fixed};
-    if(!(b.duration<=SYNTH[id]+.03&&first/RATE<.005&&m.peak<=.708&&m.peak>.2&&credits.includes(e.file)))bad.push({id,sec:+b.duration.toFixed(3),lead:+(first/RATE*1000).toFixed(1),peak:+m.peak.toFixed(3)});
-  }
-  check('the nine effect files decode, are no longer than what they replace, start at once, peak under -3 dBFS and are in CREDITS',Object.keys(sfx).length===9&&!bad.length,bad.length?bad:Object.keys(sfx));
-  const pitchShare=(x,n,names)=>{const N=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];let on=0,all=0;for(let midi=36;midi<84;midi++){const f=440*Math.pow(2,(midi-69)/12),c=2*Math.cos(2*Math.PI*f/RATE);let s1=0,s2=0;for(let i=0;i<n;i++){const s0=x[i]+c*s1-s2;s2=s1;s1=s0;}const e=s1*s1+s2*s2-c*s1*s2;all+=e;if(names.includes(N[midi%12]))on+=e;}return on/all;};
-  const facts={};let stemsOk=true;
-  for(const [name,s] of Object.entries(man.stems)){
-    const b=await grab(s.file),x=b.getChannelData(0),key=name==='dawn'?['D','E','F#','G','A','B','C#']:['D','E','F','G','A','B','C'];
-    stems[name]=b;
-    const f={samples:b.length,seam:+Math.abs(x[b.length-1]-x[0]).toFixed(4),inKey:+pitchShare(x,RATE*10,key).toFixed(3),peak:+measure(x).peak.toFixed(3)};facts[name]=f;
-    if(!(b.length===s.loopSamples&&Math.abs(b.duration-8*BAR)<.001&&b.numberOfChannels===2&&f.seam<.01&&f.inKey>.95&&credits.includes(s.file)))stemsOk=false;
-  }
-  check('the five stems are exactly eight bars, close their loop without a step, stay in their key (D Dorian; the dawn in D major) and are in CREDITS',Object.keys(stems).length===5&&stemsOk,facts);
-  check('everything the sound bot made fits the 2 MB budget and its scripts are kept as proof',bytes<=2000000&&(await fetch('/audio/proof/generate_sfx.py')).ok&&(await fetch('/audio/proof/generate_bgm.py')).ok,{bytes});
-  // in the game's mix: each file at the gain the manifest gives it
-  const mixed={};let placed=true;
+  const SYNTH=Object.fromEntries(SOUNDS.map(s=>[s[0],s[1]])),sfx={},notes={},bad=[],QUIET=['foot','foot-wet','foot-earth'];
+  await Promise.all([...Object.entries(man.sfx).map(async([id,e])=>{
+    sfx[id]={takes:await Promise.all(e.files.map(grab)),gain:e.gain,fixed:e.fixed};
+    sfx[id].takes.forEach((b,k)=>{const x=b.getChannelData(0),m=measure(x);let first=0;while(first<x.length&&Math.abs(x[first])<.01)first++;
+      if(!(b.duration<=(SYNTH[id]??.2)+.3&&first/RATE<.016&&m.peak<=.76&&m.peak>.2&&credits.includes(e.files[k])))bad.push({id:e.files[k],sec:+b.duration.toFixed(3),lead:+(first/RATE*1000).toFixed(1),peak:+m.peak.toFixed(3)});});
+  }),...Object.entries(man.notes).map(async([kind,list])=>{notes[kind]=await Promise.all(list.map(async n=>({f:n.f,file:n.file,buffer:await grab(n.file)})));})]);
+  check('every recorded effect decodes, is hardly longer than what it replaces, starts at once, has room above its peak and is in CREDITS; all of them are under 0.45 MB',!bad.length&&Object.keys(sfx).length>=20&&bytes<450e3,bad.length?bad:{ids:Object.keys(sfx).length,bytes});
+  // a note is the note it says: most of what it sounds lies on it and its octaves and fifths
+  const sour=[],power=(x,f)=>{const c=2*Math.cos(2*Math.PI*f/RATE);let s1=0,s2=0;for(let i=0;i<x.length;i++){const s0=x[i]+c*s1-s2;s2=s1;s1=s0;}return s1*s1+s2*s2-c*s1*s2;};
+  for(const kind in notes)for(const n of notes[kind]){const x=n.buffer.getChannelData(0).slice(2000,2000+RATE);let best=0,at=0;for(let c=-80;c<=80;c+=4){const e=power(x,n.f*Math.pow(2,c/1200));if(e>best){best=e;at=c;}}const all=x.reduce((s,v)=>s+v*v,0),own=best/(all*x.length/2+1e-12),loud=Math.sqrt(all/x.length);if(Math.abs(at)>10||loud<.02||own<.05||!credits.includes(n.file))sour.push([n.file,at,+loud.toFixed(3),+own.toFixed(3)]);}
+  check('the notes of the tuned cues are in tune',!sour.length&&notes.bar.length===4&&notes.string.length===4,sour);
+  // in the game's mix: each file at the gain the manifest gives it, every take of it
+  const mixed={};let placed=true;const level=[];
   for(const id of Object.keys(sfx)){
-    const p=measure(await render(a=>{a.files[id]=sfx[id];a.play(id);},SYNTH[id]+.4)).peak;mixed[id]=+p.toFixed(3);
-    if(!(p>=CUE&&p<=.11))placed=false;
+    mixed[id]=[];for(let k=0;k<sfx[id].takes.length;k++){const p=measure(await render(a=>{a.files[id]={...sfx[id],takes:[sfx[id].takes[k]]};a.play(id);},(SYNTH[id]??.2)+.4)).peak;mixed[id].push(+p.toFixed(3));if(!(p>=(QUIET.includes(id)?.005:CUE*.9)&&p<=(QUIET.includes(id)?.016:.125)))placed=false;}
+    if(Math.max(...mixed[id])>Math.min(...mixed[id])*1.35)level.push(id);
   }
-  check('each effect file sits where its synthesis sat in the mix (peak 0.02 to 0.11 at the output)',placed,mixed);
-  const stemLevel={};let stemLoud=0,stemQuiet=1;
-  const withStems=async(state,seconds,then)=>{
-    const ctx=new OfflineAudioContext(2,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();a.music.state=state;a.attach(ctx);a.enabled=true;
-    a.music.useStems(stems,man.stems);a.music.startStems(0,0);if(then)then(a,ctx);
-    return {x:(await ctx.startRendering()).getChannelData(0),a};
-  };
-  for(const st of STATES){const r=await withStems(st,BAR*3),mm=measure(r.x);stemLevel[st]={peak:+mm.peak.toFixed(4),rms:+mm.rms.toFixed(4)};stemLoud=Math.max(stemLoud,mm.peak);stemQuiet=Math.min(stemQuiet,mm.rms);}
-  check('the music from files is heard in every state and stays under the effects (loudest peak 0.006 to 0.016)',stemQuiet>.0006&&stemLoud>=.006&&stemLoud<=.016,stemLevel);
-  const steadyS=jump((await withStems('day',BAR*2)).x),turnedS=jump((await withStems('day',BAR*2,(a,ctx)=>{ctx.suspend(BAR*.6).then(()=>{a.mood('sleep');ctx.resume();});ctx.suspend(BAR*1.3).then(()=>{a.pause(true);ctx.resume();});})).x);
-  check('with the files too, changing the light or pausing makes no click',turnedS<=steadyS*1.5+.0005,{steady:+steadyS.toFixed(5),turned:+turnedS.toFixed(5)});
-  // the melody's own stem: open for one pass of the eight bars, shut for the next (two passes rendered; the game's
-  // timer is played by one look after the first bar line)
-  let open=-1,shut=-1,again=-1;
-  const two=await withStems('day',BAR*17,(a,ctx)=>{
-    const g=()=>a.music.stem.lead_dorian.pass.gain.value;
-    ctx.suspend(BAR*4).then(()=>{open=g();ctx.resume();});
-    ctx.suspend(BAR*8+.3).then(()=>{a.music.followPass(ctx.currentTime);ctx.resume();});
-    ctx.suspend(BAR*12).then(()=>{shut=g();ctx.resume();});
-    ctx.suspend(BAR*16+.3).then(()=>{again=g();ctx.resume();});
-  });
-  check('the melody sings one pass of the eight bars and rests the next, and the bar line makes no click',open===1&&shut===0&&again===1&&jump(two.x)<=steadyS*1.5+.0005,{open,shut,again,step:+jump(two.x).toFixed(5)});
-  { const m=new Music(),fake={currentTime:50,state:'running',sampleRate:RATE};let at=null;m.ctx=fake;m.out={gain:{cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(){},value:LEVEL}};
-    m.bar=11;m.next=50.5;m.base=50.5-11*m.barSeconds;m.count=11;m.startStems=function(when,bar){at=[when,bar];this.playing=true;};m.useStems(stems,man.stems);m.tick(false);const once=at&&at.join();m.tick(false);
-    check('the files take over at a bar line, at the place in the eight bars where the synthesised music is, and only once',once==='50.5,11'&&m.playing&&Math.abs(m.loopSeconds-8*BAR)<.0001&&Object.keys(STEM_MIX.day).every(n=>n in stems),{at,loop:m.loopSeconds}); }
+  check('each recorded effect sits where its synthesis sat in the mix, a footstep under everything, and the takes of one sound are equally loud',placed&&!level.length,{mixed,level});
+  // the same take is never heard twice running
+  { const a=new GardenAudio(),told=[];a.enabled=true;a.ctx={currentTime:0,createBufferSource:()=>({playbackRate:{},connect(){},start(){told.push(this.buffer);}}),createGain:()=>({gain:{},connect(){}})};a.files.foot={takes:[1,2,3,4],gain:1};for(let i=0;i<200;i++)a.sample('foot');
+    check('takes take turns: never one twice running, and all of them are heard',told.every((v,i)=>!i||v!==told[i-1])&&new Set(told).size===4,told.slice(0,16)); }
+  // with the recordings in place every tuned cue is still heard, still in its band, and still clear of the ceiling
+  const weak=[],rang=[];await Promise.all(SOUNDS.filter(s=>!sfx[s[0]]).map(async([name,len,[lo,hi],tail,floor=CUE])=>{
+    const [id,stage]=name.split(':'),one=async real=>render(a=>{if(real){a.notes=notes;a.files=sfx;const s=a.struck;a.struck=function(...v){rang.push(id);return s.apply(this,v);};}a.play(id,+stage||0);},len+.5),was=measure(await one(false)),x=await one(true),now=measure(x);
+    if(!(now.peak>=Math.min(floor*.8,was.peak*.6)&&now.peak<=Math.max(.13,was.peak*2)&&share(x,lo*.8,hi*4.2)>.6))weak.push([name,+was.peak.toFixed(3),+now.peak.toFixed(3),+share(x,lo*.8,hi*4.2).toFixed(2)]);
+  }));
+  check('every cue that rings on a recorded note is as clear as its synthesis was',!weak.length,weak);
+  check('and the tuned cues do ring on the recordings',['gem','save','memory'].every(id=>rang.includes(id))&&new Set(rang).size>=12,[...new Set(rang)]);
+  }
   return {pass:results.every(r=>r.pass),results};
 })()

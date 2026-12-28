@@ -65,7 +65,7 @@
   light('salt');
   check('the fire reaches the salt-wind court\'s lighthouse: the garden wakes and is counted',F().lit.join()==='salt'&&$('lamp-count').textContent==='1/3'&&/소금바람 뜰, 다시 타오르다/.test($('toast-title').textContent)&&!state().done,{lit:F().lit,count:$('lamp-count').textContent,toast:$('toast-title').textContent});
   __px.step(120);
-  check('its dark eases away, its lanterns burn, and its music is the morning\'s',state().dark<.2&&__lumen.audio.music.state==='dawn',{dark:state().dark,music:__lumen.audio.music.state});
+  check('its dark eases away, its lanterns burn, and the land has its own song back',state().dark<.2&&__lumen.audio.music.state==='salt',{dark:state().dark,music:__lumen.audio.music.state});
   __px.set({roomClock:3.1});const ex=state().x;__px.step(40);
   check('in a garden that is awake the wind no longer pushes, the fire no longer fails, and all five cells show',F().ember===100&&!F().exposed&&document.querySelectorAll('#ember-cells i.on').length===5,{ember:F().ember,x:state().x,ex});
   tap('interact');for(let k=0;k<200&&state().room!=='atrium';k++)__px.step(1);__px.step(20);

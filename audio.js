@@ -1,8 +1,10 @@
 // The game's sound (v2.5, after the sound bot's plan). Effects are synthesised here from tones and filtered noise and
 // go through one shared bus: a small room (reverb), a short echo, the master, and a soft ceiling that only ever bends
 // what would clip. The music of music.js sits on the same master and steps back 3 dB for the moments that must be heard.
-// Any effect can be replaced by a file without touching the game: put it in audio/manifest.json and it is played
-// instead of its synthesis (audio/CREDITS.md records where every sound comes from). Audio starts only after a gesture.
+// Any effect can be replaced by files without touching the game: put them in audio/manifest.json and they are played
+// instead of its synthesis, in turn (audio/CREDITS.md records where every sound comes from). Audio starts only after a gesture.
+// (v6.4) What the keeper does is recorded cloth, boots, stone and metal; every tuned note that only rings is a struck bar or a
+// harp string from the same instruments as the music. The synthesis stays under both, for as long as a file is not here.
 import { Music, makeImpulse } from './music.js';
 import { noiseBuffer } from './engine/pixelcore.js';
 
@@ -45,7 +47,7 @@ const BLOOM={
   'shard-calm':[[583,.32,'triangle',.085,.04,587.33,{lp:1800,fixed:true,room:.65}],[888,.32,'sine',.06,.04,880,{fixed:true,room:.7}],[293.66,1.4,'sine',.07,.28,293.66,{fixed:true,room:.7}],[440,1.3,'sine',.055,.34,440,{fixed:true,room:.75,echo:.35}]],
 };
 export class GardenAudio {
-  constructor(){this.enabled=false;this.ctx=null;this.timer=null;this.music=new Music();this.files={};this.seed=20240;this.pitch=1;this.gain=1;}
+  constructor(){this.enabled=false;this.ctx=null;this.timer=null;this.music=new Music();this.files={};this.notes={};this.seed=20240;this.pitch=1;this.gain=1;}
   /** (v4.7) The stroke that could not end, once more on its way down the roots: d 0 in the belfry .. 1 where it is held. */
   pulse(d){
     this.tone(146.83,.62+.13*d,'triangle',.035+.04*d,0,146.83,{fixed:true,cents:-3-13*d,lp:380+380*d,room:.65});
@@ -82,17 +84,20 @@ export class GardenAudio {
   async load(){
     try{
       const res=await fetch(new URL('audio/manifest.json',import.meta.url));if(!res.ok)return;
-      const man=await res.json(),get=async path=>this.ctx.decodeAudioData(await(await fetch(new URL('audio/'+path,import.meta.url))).arrayBuffer());
+      const man=await res.json(),get=async path=>{
+        const res=await fetch(new URL('audio/'+path,import.meta.url),globalThis.AbortSignal?.timeout?{signal:AbortSignal.timeout(30000)}:{});if(!res.ok)throw new Error(path);
+        return this.ctx.decodeAudioData(await res.arrayBuffer());};
+      this.music.shelf(man.pieces,get);                                // (v6.4: first the piece of the place one stands in; it does not wait for the effects)
       // an entry is a path, or { file, gain, fixed }: gain sets the file where its synthesis sat in the mix (the files
       // come much hotter), fixed keeps a tuned sound at its pitch
-      await Promise.all(Object.entries(man.sfx||{}).map(async([id,e])=>{
-        try{const o=typeof e==='string'?{file:e}:e;this.files[id]={buffer:await get(o.file),gain:o.gain??1,fixed:!!o.fixed};}catch{}
-      }));
-      // the music's stems, when all of them decode: the same piece from files, in step with the synthesised one it replaces
-      const stems=Object.entries(man.stems||{});
-      if(stems.length){
-        try{const buffers={};await Promise.all(stems.map(async([name,s])=>{buffers[name]=await get(s.file);}));this.music.useStems(buffers,man.stems);}catch{}
-      }
+      // one take of every sound first, then the notes, then the other takes; a few at a time, and what fails is asked for once more
+      const first=[],rest=[],strings=[];
+      for(const [id,e] of Object.entries(man.sfx||{})){const o=typeof e==='string'?{file:e}:e;
+        (o.files||[o.file]).forEach((path,k)=>(k?rest:first).push(async()=>{const take=await get(path),f=this.files[id]||={takes:[],gain:o.gain??1,fixed:!!o.fixed};f.takes.push(take);}));}
+      for(const [kind,list] of Object.entries(man.notes||{})){const got=[];let due=list.length;
+        for(const n of list)strings.push(async last=>{try{got.push({f:n.f,buffer:await get(n.file)});}catch(e){if(!last)throw e;}if(!--due&&got.length*2>list.length)this.notes[kind]=got;});}
+      const jobs=[...first,...strings,...rest],again=[],work=async(list,last)=>{for(let j;j=list.shift();)try{await j(last);}catch{if(!last)again.push(j);}},hands=(list,last)=>Promise.all(Array.from({length:6},()=>work(list,last)));
+      await hands(jobs,false);if(again.length){await new Promise(r=>setTimeout(r,3000));await hands(again,true);}
     }catch{}
   }
   set(on){this.enabled=on;if(on)this.unlock();if(this.master)this.master.gain.setTargetAtTime(on?.26:0,this.ctx.currentTime,.1);}
@@ -106,6 +111,8 @@ export class GardenAudio {
    *  exponential fall. o: { lp, lpEnd (Hz), cents (detune), room, echo (sends 0..1), fixed (no pitch variation) }. */
   tone(freq,duration=.25,type='sine',volume=.12,delay=0,endFreq=freq,o={}){
     if(!this.enabled||!this.ctx)return;
+    const bank=o.fixed&&endFreq===freq&&duration>=.2&&freq>=120&&this.notes[type==='sine'?'bar':type==='triangle'?'string':''];
+    if(bank){this.struck(bank,freq,duration,volume,delay,o);return;}
     const ctx=this.ctx,t=ctx.currentTime+delay,osc=ctx.createOscillator(),gain=ctx.createGain(),p=o.fixed?1:this.pitch;
     osc.type=type;osc.frequency.setValueAtTime(freq*p,t);osc.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq*p),t+duration);
     if(o.cents)osc.detune.value=o.cents;
@@ -114,6 +121,16 @@ export class GardenAudio {
     if(o.lp){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(o.lp,t);if(o.lpEnd)f.frequency.exponentialRampToValueAtTime(o.lpEnd,t+duration);osc.connect(f);last=f;}
     last.connect(gain);this.route(gain,o);
     osc.start(t);osc.stop(t+duration+.04);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+  }
+  /** The same note on something that was recorded: the nearest of a few, read faster or slower. It rings as long as the tone would. */
+  struck(bank,freq,duration,volume,delay,o){
+    const ctx=this.ctx,t=ctx.currentTime+delay,src=ctx.createBufferSource(),gain=ctx.createGain();
+    const n=bank.reduce((a,b)=>Math.abs(Math.log(b.f/freq))<Math.abs(Math.log(a.f/freq))?b:a);
+    src.buffer=n.buffer;src.playbackRate.value=freq/n.f*Math.pow(2,(o.cents||0)/1200);
+    const v=volume*this.gain/.62;gain.gain.setValueAtTime(v,t);gain.gain.setValueAtTime(v,t+duration*.45);gain.gain.exponentialRampToValueAtTime(v*.004,t+duration*1.08);
+    let last=src;
+    if(o.lp){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(o.lp,t);if(o.lpEnd)f.frequency.exponentialRampToValueAtTime(o.lpEnd,t+duration);src.connect(f);last=f;}
+    last.connect(gain);this.route(gain,o);src.start(t);src.stop(t+duration*1.08+.02);src.onended=()=>{src.disconnect();gain.disconnect();};
   }
   /** A burst of seeded noise through one filter that may sweep: the air, the grit and the strike that a tone lacks.
    *  o: { type ('bandpass'), f, fEnd (Hz), q, room }. */
@@ -126,10 +143,10 @@ export class GardenAudio {
     src.connect(f);f.connect(gain);this.route(gain,o);
     src.start(t,this.rand()*.5);src.stop(t+duration+.03);src.onended=()=>{src.disconnect();gain.disconnect();};
   }
-  /** A file that stands in for an effect. */
+  /** A file that stands in for an effect; where there are several takes, never the same one twice running. */
   sample(id){
     const ctx=this.ctx,src=ctx.createBufferSource(),gain=ctx.createGain();
-    const f=this.files[id];src.buffer=f.buffer;src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain;
+    const f=this.files[id],k=f.takes.length;if(k>1)f.last=((f.last??0)+1+Math.floor(this.rand()*(k-1)))%k;src.buffer=f.takes[f.last??0];src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain;
     src.connect(gain);gain.connect(this.fx);src.start();src.onended=()=>{src.disconnect();gain.disconnect();};
   }
   /** The cracked toll's own sounds (v3.8). */
@@ -226,6 +243,8 @@ export class GardenAudio {
   }
   /** The place's light, as the music hears it: 'day' | 'sleep' | 'awake' | 'dawn'. */
   mood(state){this.music.setState(state);}
+  /** The moods of the places next door, so that their pieces are here before one walks in. */
+  beside(states){this.music.box.beside(states);}
   /** The game is paused: the music goes behind a wall. */
   pause(on){this.music.muffle(on);}
   /** The score steps back for a scene and stays back (`on`), then returns over `seconds`. */
@@ -235,7 +254,7 @@ export class GardenAudio {
     if(!this.enabled||!this.ctx)return;
     // no two plays are quite alike: 4 % of pitch and of level, from a seeded coin (the tuned sounds keep their pitch)
     this.pitch=1+(this.rand()-.5)*.08;this.gain=1+(this.rand()-.5)*.08;
-    if(this.files[id]){this.sample(id);if(id==='hit'||id==='kindle')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
+    if(this.files[id]){this.sample(id);if(id==='hit'||id==='kindle'||id==='stomp')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
     const T={fixed:true};                                              // tuned: these stay in the music's key
     if(id.startsWith('dark-')){this.road(id,stage);return;}
     if(id.startsWith('amb-')){this.ambient(id);return;}

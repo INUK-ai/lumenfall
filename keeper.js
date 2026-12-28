@@ -26,6 +26,8 @@ const INK=[0,...ART.KEEPER_INK];
 // at night the lantern is all the light there is and hangs a hand away: the same cloth, deeper, or it washes out
 const NIGHT=INK.map((c,i)=>i===EYE||GLOW.includes(i)?c:[[16,.42],[8,.52],[0,.72]].reduce((a,[q,m])=>a|Math.round((c>>q&255)*m)<<q,0));
 const CYCLE=80;                                                      // px the keeper covers in the eight drawings of the run, ten to each: three ticks at a full run (v5.2; the planted foot gives way by one px a drawing)
+/** (v6.4) How many times a foot has come down in the run: the second and the sixth drawing. */
+export const FOOT={n:0};
 const TIP=new Int32Array(2),LAMP=[0,0],HAND=[0,0];
 /** The hood's highest point (where the bud of the last story opens), px from the feet. */
 export const hoodTip=TIP;
@@ -90,6 +92,7 @@ export function tickKeeper(E,dt,vx,vy,o){
   S.run=run;S.air=air;S.vy=vy;S.fast=Math.abs(vx);S.dash=o.dash;S.blink=FIRST.shut||!!E.R.pose.blink;
   const [name,i]=choose(E,vx,vy,o),same=name===S.name;
   if(same||S.held>=3||SHARP.has(name)||f!==S.f){if(!same)S.held=0;S.name=name;S.i=i;}
+  const foot=S.name==='run'&&(S.i===1||S.i===5)?S.i:0;if(foot&&foot!==S.foot)FOOT.n++;S.foot=foot;
   S.f=f;S.shown=POSES[S.name][S.i]||POSES[S.name][0];place(E);
 }
 function place(E){
