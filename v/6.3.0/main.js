@@ -1,8 +1,8 @@
 import {
   createApp, createTilemap, parseGrid, createMoverWorld, createPlatformer, createCamera,
-  font, FONT_TINY, hexToLinear, createEmitterSwitch, blendEnv, createVirtualInput,
+  font, FONT_TINY, hexToLinear, createEmitterSwitch, blendEnv, createVirtualInput, INPUT_PRESETS,
 } from './engine/pixelcore.js';
-import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME, GIFTS, inNook } from './world.js';
+import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, KEPT, FALLEN, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME, GIFTS, inNook } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
 import { REGION, regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
@@ -18,7 +18,7 @@ import { createFoe, stepFoe, staggerFoe, SEED, shielded, flipFoe, pushFoe, seedO
 import { MAP, INK, PIN_KINDS, PIN_ART, drawAtlas, drawPin, sanitizeChart, joinCharts, emptyChart, walk, press, pinAt, roomAt, layoutOf, dawnWays,nameAt} from './atlas.js';
 import { vellum, border } from './chart-art.js';
 import { TITLE, title } from './title-art.js';
-import { LANDS, BAND, vault, journey, plate } from './journey-art.js';
+import { LANDS, BAND, vault, journey, plate, ribbon } from './journey-art.js';
 import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STAR_ROOMS, defaultStory, sanitizeStory, joinStories, memoriesHere, echoOf, needsAnswer, canName, farLit, chronicle, IAN, ENCOUNTER, DUEL, NAMED_END, NAMED_MORE, FAR_ENDING_OPEN,
   MEMORIES, REMARKS, CLOSING, VISIONS, VISION_SECONDS, VISION_IN, VISION_OUT, echoWord, replaySpot, FAR_GARDENS, NEIGHBOURS , FAR_MEMORIES, FAR_ENDING, FAR_WAKE, HOMEWARD, farOpen , UNDER, TRUTH_END, CHOICE, NEIGHBOURS_OPEN, dissentOf, PANE } from './story.js';
 import { GardenAudio, LIGHT_TIMES } from './audio.js';
@@ -113,7 +113,7 @@ function lockView(x0,x1,o){viewLock=[x0,x1,o];setLock(o);}
 function setLock(o){const low=o.y1<ROOM_HEIGHT&&!o.stage?Math.min(VIEW_MAX[1]-VIEW.h,12):0;cam.setLock(viewLock[0],viewLock[1],low?{...o,y1:o.y1+low}:o);}
 function freeView(o){viewLock=null;cam.clearLock(o);}
 function refit(){
-  const was=VIEW;fitGameFrame();if(mapOpen){fitMap();drawMap();}if(paused)drawVault();
+  const was=VIEW;fitGameFrame();if(mapOpen){fitMap();drawMap();}if(journalOpen)pageMore();if(paused)drawVault();
   if(!app)return;
   if(!cam||!room||!hero||(was.w===VIEW.w&&was.h===VIEW.h)){if(endingOpen)placeEnding();return;}
   cam=makeCamera();game.camera=PICTURE;
@@ -149,7 +149,7 @@ const audio=new GardenAudio();
 // on; `asleep` is the garden's own night, and `far` what comes after it.
 // (v4.5) the keeper's own map: how far each room was walked, the marks set on it, the stones read (decision 0035). It lies
 // beside the save.
-let chart=emptyChart(),pinKind='star',mapAt=null,mapTicks=0,mapHeld=0,mapView={x:0,y:0,w:456,h:180};
+let chart=emptyChart(),pinKind='star',mapAt=null,mapTicks=0,mapHeld=0,mapView={x:0,y:0,w:456,h:180},mapFar=false;
 let mode='day',night=false,far=false,asleep=false,save,hasSave=false,storageWorks=true;
 const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k)||'null');}catch{return null;}};
 function takeHour(){mode=save.mode;night=mode!=='day';far=mode==='far';asleep=mode==='night';}
@@ -366,7 +366,7 @@ let told={title:'',text:'',n:0};
 function tell(title,text=''){told={title,text:keyText(text),n:told.n+1};$('said').textContent=(text?`${title}. ${keyText(text)}`:title)+(told.n%2?'\u00a0':'');}   // (said again when it happens again: the QA bot)
 /** A short stir of one thing on the glass: 'gain', 'lack'. */
 const stirs={};
-function stir(id,how){const e=$(id);e.classList.remove('gain','lack');void e.offsetWidth;e.classList.add(how);clearTimeout(stirs[id]);stirs[id]=setTimeout(()=>e.classList.remove('gain','lack'),1100);}   // (it ends by the clock: with motion off no animation ends, and the red rim stayed: Gemini)
+function stir(id,how){const e=$(id);e.classList.remove('gain','lack');if(id==='shard-hud')shardT=0;void e.offsetWidth;e.classList.add(how);clearTimeout(stirs[id]);stirs[id]=setTimeout(()=>e.classList.remove('gain','lack'),1100);}   // (it ends by the clock: with motion off no animation ends, and the red rim stayed: Gemini)
 /** What was asked for is not there: the sign shakes its head, and so does the count of what is lacking. */
 let refused=0;
 function refuse(title,text,count=''){refused=75;stir('prompt','lack');if(count&&!$(count).hidden)stir(count,'lack');tell(title,text);}
@@ -420,7 +420,7 @@ function syncHud(){
   const most=duel&&!duel.done?5:heartsOf(save),heartsNow=health+100*most;if(lastHearts!==heartsNow){$('hearts').replaceChildren(...Array.from({length:most},(_,i)=>{const h=document.createElement('span'),full=i<health;h.className='heart'+(full?'':' empty')+(full&&lastHealth>=0&&i>=lastHealth?' back':!full&&i<lastHealth?' gone':'');h.style.setProperty('--n',Math.max(0,i-Math.max(0,lastHealth)));h.innerHTML=icon(full?'life':'spent');return h;}));lastHealth=health;$('hearts').setAttribute('aria-label',`체력 ${health} / ${most}`);lastHearts=heartsNow;}
   // in the long night the count is what the keeper still carries: a lantern costs a shard
   const held=(asleep?shardsHeld(save):save.gems.length)+flying.filter(f=>f.counted&&f.t<0).length;
-  if(lastGemCount!==held){if(lastGemCount>=0&&held>lastGemCount)stir('shard-hud','gain');$('shard-count').textContent=String(held).padStart(2,'0');lastGemCount=held;}
+  if(lastGemCount!==held){shardT=0;if(lastGemCount>=0&&held>lastGemCount)stir('shard-hud','gain');$('shard-count').textContent=String(held).padStart(2,'0');lastGemCount=held;}
   // (v5.3, the design bot) in the morning the map has something new to show, and the button wears the ring of the chronicle's until it is opened
   $('map-button').classList.toggle('fresh',far&&!mapLooked&&!save.lit.length&&!homeward(save)&&dawnWays(chart).length>0);
   if(far){if(lastLampCount!==save.lit.length){if(lastLampCount>=0)stir('lamp-hud','gain');$('lamp-pics').innerHTML=FAR_COURTS.map(g=>icon('beacon',{empty:!save.lit.includes(g)})).join('');$('lamp-count').textContent=`${save.lit.length}/${FAR_COURTS.length}`;lastLampCount=save.lit.length;}}
@@ -1087,8 +1087,8 @@ function dropShard(){
 }
 /** (v5.3) A light goes back to where it was found: to its place in this room, or out by the side its room lies on. */
 function flyHome(gem,wait=0,counted=false){
-  const [id,i]=gem.split(':'),L=layoutOf(),here=L[currentRoom],there=L[id],x=hero.body.x+5,y=hero.body.y+4;let to;
-  if(id===currentRoom){const k=gemIds.indexOf(gem);to=k>=0?gemAt[k]:room.gems?.[i];}
+  const [name,i]=gem.split(':'),k0=gemIds.indexOf(gem),id=k0>=0?currentRoom:(asleep?FALLEN:KEPT)[gem]?.[0]||name,L=layoutOf(),here=L[currentRoom],there=L[id],x=hero.body.x+5,y=hero.body.y+4;let to;
+  if(id===currentRoom)to=k0>=0?gemAt[k0]:room.gems?.[i];
   if(!to){let dx=here&&there?there.x+there.w/2-here.x-here.w/2:0,dy=here&&there?there.y+there.h/2-here.y-here.h/2:-1;if(!dx&&!dy)dy=-1;
     const k=Math.min(dx?(dx>0?LENS.x+VIEW.w-6-x:x-LENS.x-6)/Math.abs(dx):1e9,dy?(dy>0?FLOOR_Y-4-y:y-LENS.y-6)/Math.abs(dy):1e9);to=[x+dx*Math.max(0,k),y+dy*Math.max(0,k)];}
   flying.push({x,y,to:[to[0],to[1]],t:-wait,d:.85,counted});
@@ -1814,8 +1814,8 @@ function endTick(dt){
 }
 /** While one rests, or reads the end, Tab goes round what can be pressed there and does not wander into the play behind it. */
 window.addEventListener('keydown',e=>{
-  if(e.key!=='Tab'||keysOpen||creditsOpen)return;const P=endingOpen?$('ending'):paused?$('pause-panel'):null;if(!P)return;
-  const all=[...P.querySelectorAll('button,a[href]'),...$('frame-tools').querySelectorAll('button')].filter(b=>b.offsetParent&&!b.disabled),i=all.indexOf(document.activeElement);if(!all.length)return;
+  if(e.key!=='Tab'||keysOpen||creditsOpen)return;const P=endingOpen?$('ending'):paused?$('pause-panel'):mapOpen?$('map-panel'):journalOpen?$('journal-panel'):null;if(!P)return;
+  const all=[...P.querySelectorAll('button,a[href],[tabindex="0"]'),...(mapOpen||journalOpen?[]:$('frame-tools').querySelectorAll('button'))].filter(b=>b.offsetParent&&!b.disabled),i=all.indexOf(document.activeElement);if(!all.length)return;
   e.preventDefault();all[i<0?0:(i+(e.shiftKey?-1:1)+all.length)%all.length].focus();
 });
 /** The first key while the light runs brings it home, and does nothing else. */
@@ -1949,6 +1949,18 @@ function thinHud(){
   const k=PLACE.s/S/PLACE.ui,x=(hero.body.x+5-LENS.x)*S*k,y=(hero.body.y-10-LENS.y)*S*k,now=hudAt.some(([l,r,b])=>x>l-8&&x<r+8&&y<b);
   if(now!==thin){thin=now;$('hud').classList.toggle('thin',now);$('frame-tools').classList.toggle('thin',now);}
 }
+/** (v6.2, docs/decisions/0063) What is not needed to play rests: 2.5 s after the mouse last moved the tools fade out, and come back with
+ *  the mouse, the focus or something new behind them. Resting, the map and the chronicle are there until each was opened once; the
+ *  letter beside a button goes once that key was pressed (a click teaches no key), and is back when the keys are changed. The day's shards are counted when their number changes; by night they are what one spends. */
+const STILL=2.5,SHARDS=4;let stillT=0,shardT=0,stillWas='';
+function usedOnce(k){const u=settingsNow().used||{};if(u[k])return;keepSettings({used:{...u,[k]:1}});stillWas='';}
+function stillHud(dt){
+  stillT+=dt;shardT+=dt;const u=settingsNow().used||{},on=stillT>STILL,count=on&&!asleep&&!far&&shardT>SHARDS,now=[on,count,u.map,u.journal,u.rest,u.mapKey,u.journalKey,u.restKey].join();
+  if(now===stillWas)return;stillWas=now;
+  $('frame-tools').classList.toggle('still',on);$('hud').classList.toggle('still',on);$('shard-hud').classList.toggle('still',count);
+  for(const [id,k] of [['map-button','map'],['journal-button','journal'],['pause-button','rest']]){$(id).classList.toggle('known',!!u[k]);$(id).classList.toggle('typed',!!u[k+'Key']);}
+}
+window.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&(e.movementX||e.movementY))stillT=0;});
 /** The sign keeps its place in the room as the view moves: on whole px of the picture, and never off the glass. */
 let signWas='';
 function placeSign(){
@@ -2680,6 +2692,7 @@ const garden=(sceneApp)=>{
     },
     update(dt){
       const input=app.input;
+      if(padMenu(dt,input))return;
       if(words){                                                       // words on screen: nothing else moves
         if(paused){if(input.pressed('pause'))restBack();}
         else if(started&&!document.hidden)runWords(dt,input);
@@ -2690,9 +2703,9 @@ const garden=(sceneApp)=>{
         else if(started&&!document.hidden){if(play)runPlay(dt,input);else runOpening(dt,input);airTick(dt);}
         return;
       }
-      if(input.pressed('journal')&&started&&!endingOpen){toggleJournal();}
-      if(input.pressed('map')&&started&&!endingOpen){toggleMap();}
-      if(input.pressed('pause')&&started&&!endingOpen){if(truth&&!paused)truthEscape();else if(journalOpen)toggleJournal(false);else if(mapOpen)toggleMap(false);else if(paused)restBack();else togglePause();}
+      if(input.pressed('journal')&&started&&!endingOpen){toggleJournal();if(journalOpen)usedOnce('journalKey');}
+      if(input.pressed('map')&&started&&!endingOpen){toggleMap();if(mapOpen)usedOnce('mapKey');}
+      if(input.pressed('pause')&&started&&!endingOpen){if(truth&&!paused)truthEscape();else if(journalOpen)toggleJournal(false);else if(mapOpen)toggleMap(false);else if(paused)restBack();else{togglePause();if(paused)usedOnce('restKey');}}
       if(mapOpen&&!document.hidden)mapTick(dt,input);
       if(endingOpen&&!document.hidden){endTick(dt);return;}
       if(!started||paused||mapOpen||journalOpen||document.hidden)return;
@@ -2703,7 +2716,7 @@ const garden=(sceneApp)=>{
         sinceStart+=dt;
       }
       if(!toastTime)headingTime=Math.max(0,headingTime-dt);if(!headingTime)$('scene-heading').classList.add('subtle');
-      syncWhere(dt);
+      syncWhere(dt);stillHud(dt);
       // (v5.3) one who has never moved, and stands a while after the words are over, is shown three keys, once
       if(!stirred){
         if(hero.vx||!hero.grounded||attack>0||mode!=='day'||save.visited.length>1||far)stirred=true;
@@ -2779,26 +2792,51 @@ function drawVault(){
 }
 /** ESC while one rests: the question goes first, then the leaf. */
 function restBack(){if(!$('restart-confirm').hidden)$('cancel-restart').click();else togglePause(false);}
+/** (v6.2) One book, three pages: the map, the chronicle, the rest. The same three ribbons hang at the top of each; the page that
+ *  lies open has the long one. They come after the page itself, so that the first focus is still the page's own. */
+const LEAVES=[['map','map','지도'],['journal','book','기록서'],['rest','rest','쉼']],LEAF_PANEL={map:'map-panel',journal:'journal-panel',rest:'pause-panel'};
+const ribbons=document.createElement('div');ribbons.className='ribbons';ribbons.setAttribute('role','group');ribbons.setAttribute('aria-label','책의 쪽');
+for(const [leaf,pic,name] of LEAVES){const b=document.createElement('button');b.type='button';b.dataset.leaf=leaf;b.title=name;b.innerHTML=`${icon(pic)}<span>${name}</span>`;b.onclick=()=>turnLeaf(leaf);ribbons.append(b);}
+/** Is this a key the player gave to a page of the book? Then left and right do not take it for themselves (Codex); up and down stay the list's. */
+const turnsLeaf=e=>['map','journal','pause'].includes(actionOf(binds,normalCode(e.code)));
+const leafOpen=()=>mapOpen?'map':journalOpen?'journal':paused?'rest':'';
+function hangRibbons(){
+  const now=started&&!endingOpen?leafOpen():'';if(!now){ribbons.remove();return;}
+  if(ribbons.parentElement!==$(LEAF_PANEL[now]))$(LEAF_PANEL[now]).append(ribbons);
+  for(const b of ribbons.children){const on=b.dataset.leaf===now;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    b.disabled=!on&&b.dataset.leaf!=='rest'&&!!(words||scene_()||truth||duel||finale);}
+  usedOnce(now);
+}
+function turnLeaf(to){
+  if(to===leafOpen()||keysOpen)return;
+  if(to==='map')toggleMap(true);else if(to==='journal')toggleJournal(true);else togglePause(true);
+}
+ribbons.addEventListener('keydown',e=>{
+  if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight'||turnsLeaf(e))return;const all=[...ribbons.children].filter(b=>!b.disabled&&b.offsetParent),i=all.indexOf(document.activeElement);if(i<0)return;
+  e.preventDefault();e.stopPropagation();all[(i+(e.code==='ArrowRight'?1:-1)+all.length)%all.length].focus();
+});
 function togglePause(value=!paused){
   if(!started||endingOpen||keysOpen||creditsOpen)return;
   if(value){if(mapOpen)toggleMap(false);if(journalOpen)toggleJournal(false);}       // one panel at a time (the pause button is over none of them)
-  paused=value;if(armed){armed.classList.remove('armed');armed=null;}if(paused){if(far)$('world-note').innerHTML=homeward(save)?ROAD_NOTE:FAR_NOTE;$('pause-where').textContent=nameOf(currentRoom,room.name);$('pause-goal').textContent=$('objective').textContent;$('pause-pics').innerHTML=goalPics({hour:asleep?'night':far?'far':'day',seals:save.seals,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended});}
+  paused=value;if(armed){armed.classList.remove('armed');armed=null;}if(paused){if(far)$('world-note').innerHTML=homeward(save)?ROAD_NOTE:FAR_NOTE;$('pause-where').textContent=nameOf(currentRoom,room.name);$('pause-goal').textContent=$('objective').textContent;$('pause-pics').innerHTML=goalPics({hour:asleep?'night':far?'far':'day',seals:save.seals,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended})+(!far&&!asleep&&save.gems.length?`${icon('shard')}<b>${save.gems.length}</b>`:'');}
   $('pause-panel').hidden=!paused;if(paused)drawVault();audio.pause(paused);$('restart-confirm').hidden=true;document.querySelector('.leaf').style.minHeight='';
-  if(paused){app.input.script.releaseAll();touchActions.clear();$('resume').focus();}else $('view').focus({preventScroll:true});
+  if(paused){app.input.script.releaseAll();touchActions.clear();$('resume').focus();}else $('view').focus({preventScroll:true});hangRibbons();
 }
 /** The map (v4.5, atlas.js): the rooms as they are, as far as they were walked, on a sheet of the garden's own px, shown at a
  *  whole number of screen px. It has the keeper on it, what the keeper lit, and the marks the keeper sets; no goal, no list. */
 function fitMap(){
   // (the panels are magnified with the window, --ui: what counts here is the size on the screen)
   const c=$('atlas'),f=$('game-frame').getBoundingClientRect(),dpr=window.devicePixelRatio||1;c.style.width=c.style.height='100px';
-  const z=c.getBoundingClientRect().width/100||1,head=$('map-head').getBoundingClientRect().height+($('map-note').hidden?20:44)*z;
+  const z=c.getBoundingClientRect().width/100||1,head=$('map-head').getBoundingClientRect().height+($('map-note').hidden?20:44)*z+parseFloat(getComputedStyle($('map-panel')).paddingTop)*z;
   // the sheet is as large as the window lets it be; what was walked is shown on it as near as it fits, at a whole number,
   // and never smaller than can be read (v5.0: what does not fit is reached by going there: the arrows, or a drag)
-  const W=f.width*.94*dpr,H=Math.min((f.height-head)*dpr,W*.52),L=layoutOf(),known=Object.keys(L).filter(id=>chart.seen[id]);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  const room_=$('map-panel').getBoundingClientRect(),W=f.width*.94*dpr,H=Math.min((Math.max(f.height,room_.height>room_.width?Math.min(room_.height*.8,f.width*1.25):0)-head)*dpr,room_.height>room_.width?W*1.1:W*.52),L=layoutOf(),known=Object.keys(L).filter(id=>chart.seen[id]);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const id of known){const b=L[id];x0=Math.min(x0,b.x);x1=Math.max(x1,b.x+b.w);y0=Math.min(y0,b.y);y1=Math.max(y1,b.y+b.h);}
-  const k=Math.max(Math.max(1,Math.round(1.75*dpr)),Math.min(Math.floor(Math.min(W/(x1-x0+24),H/(y1-y0+26))),Math.max(1,Math.round(f.height*dpr/170)))),px=k/dpr;
+  // (v6.2) It opens near, about the keeper: a room is then as large as a room can be read. The whole of what is known is one press away.
+  const all=Math.max(1,Math.min(Math.floor(Math.min(W/(x1-x0+24),H/(y1-y0+26))),Math.max(1,Math.round(f.height*dpr/170)))),near=Math.max(all,Math.round(1.75*dpr),Math.round(f.height*dpr/210)),one=near===all||(x1-x0+18)*near<=W&&(y1-y0+18)*near<=H,k=mapFar&&!one?all:near,px=k/dpr;
+  $('map-far').hidden=one;if(one)mapFar=false;$('map-far').setAttribute('aria-pressed',String(mapFar));$('map-far').title=$('map-far').ariaLabel=mapFar?'가까이 보기':'모두 보기';
   mapView={w:Math.floor(W/k),h:Math.floor(H/k),x:0,y:0};mapEdge=[x0-12,y0-14,x1+12,y1+12];
-  c.width=mapView.w;c.height=mapView.h;c.style.width=mapView.w*px/z+'px';c.style.height=mapView.h*px/z+'px';$('map-sheet').style.fontSize=Math.max(11.5,Math.min(15,px*4.2))/z+'px';
+  c.width=mapView.w;c.height=mapView.h;c.style.width=mapView.w*px/z+'px';c.style.height=mapView.h*px/z+'px';$('map-sheet').style.fontSize=Math.max(12.9,Math.min(15,px*4.2))/z+'px';
   $('map-sheet').classList.toggle('small',px<1.5);
   // the rooms are drawn once, here: nothing of them changes while the map is open, and all of the garden is 40 ms of work
   mapGround??=document.createElement('canvas');mapGround.width=MAP.w;mapGround.height=MAP.h;
@@ -2809,11 +2847,12 @@ function fitMap(){
 function lookMap(x,y){
   const [x0,y0,x1,y1]=mapEdge,V=mapView,put=(c,a,b,n)=>b-a<=n?Math.round((a+b-n)/2):Math.round(Math.max(a,Math.min(b-n,c-n/2)));
   V.x=put(x,x0,x1,V.w);V.y=put(y,y0,y1,V.h);
-  const L=layoutOf();
-  for(const s of $('map-names').children){                          // over the middle of what is known of the room
+  const L=layoutOf(),names=[...$('map-names').children],to=V.w/(parseFloat($('atlas').style.width)||V.w);
+  for(const s of names)s.hidden=false;const wide=names.map(s=>Math.ceil(s.offsetWidth*to/2)+1),tall=(names[0]?.offsetHeight||0)*to;   // (as wide as they are written, in px of the sheet: one ran over the border. Codex)
+  for(const [n,s] of names.entries()){                          // over the middle of what is known of the room
     const id=s.dataset.room,b=L[id],C=MAP.column/MAP.scale;let a=99,e=-1;for(let i=0;i<31;i++)if(chart.seen[id]>>i&1){a=Math.min(a,i);e=i;}
-    const half=s.textContent.length*2.6+3,[mid,foot]=nameAt(chart,save,id,b.x+Math.min(b.w,(a+e+1)/2*C),half);
-    const X=mid-V.x,Y=foot-V.y;s.hidden=X<half||X>V.w-half||Y<3||Y>V.h-4;s.style.left=X/V.w*100+'%';s.style.top=Y/V.h*100+'%';
+    const half=wide[n],[mid,foot]=nameAt(chart,save,id,b.x+Math.min(b.w,(a+e+1)/2*C),half);
+    const X=mid-V.x,Y=foot-V.y;s.hidden=X<half+9||X>V.w-half-9||Y<tall+8||Y>V.h-10;s.style.left=X/V.w*100+'%';s.style.top=Y/V.h*100+'%';
   }
 }
 let mapEdge=[0,0,MAP.w,MAP.h];
@@ -2825,16 +2864,20 @@ const drawn=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.heigh
 mapPaper=drawn(256,256,put=>{for(let y=0;y<256;y+=1)for(let x=0;x<256;){const c=vellum(x,y);let n=1;while(x+n<256&&vellum(x+n,y)===c)n++;put(x,y,n,1,c);x+=n;}});
 document.documentElement.style.setProperty('--vellum',`url(${mapPaper.toDataURL()})`);document.documentElement.style.setProperty('--rim',`url(${drawn(60,60,put=>border(put,60,60,false)).toDataURL()})`);
 {const h=document.querySelector('#intro h2'),c=drawn(TITLE.w,TITLE.h,title);h.setAttribute('aria-label','LUMENFALL');h.textContent='';const i=document.createElement('i');i.className='title-name';i.style.cssText=`--w:${TITLE.w};--h:${TITLE.h};background-image:url(${c.toDataURL()})`;h.append(i);}
+for(const on of [0,1])document.documentElement.style.setProperty('--ribbon-'+on,`url(${drawn(20,20,put=>ribbon(put,!!on)).toDataURL()})`);
 for(const k of ['brass','lift','dark','near'])document.documentElement.style.setProperty('--plate-'+k,`url(${drawn(20,20,put=>plate(put,k)).toDataURL()})`);
 function mapSheet(){
   mapBorder??=document.createElement('canvas');mapBorder.width=mapView.w;mapBorder.height=mapView.h;border(mapRect(mapBorder.getContext('2d')),mapView.w,mapView.h);
 }
 function drawMap(){
-  const g=$('atlas').getContext('2d'),put=mapRect(g),V=mapView,rect=(x,y,w,h,c,a)=>put(x-V.x,y-V.y,w,h,c,a);g.globalAlpha=1;for(let y=-((V.y%256+256)%256);y<V.h;y+=256)for(let x=-((V.x%256+256)%256);x<V.w;x+=256)g.drawImage(mapPaper,x,y);g.drawImage(mapBorder,0,0);g.drawImage(mapGround,-V.x,-V.y);
+  const g=$('atlas').getContext('2d'),put=mapRect(g),V=mapView,rect=(x,y,w,h,c,a)=>put(x-V.x,y-V.y,w,h,c,a);g.globalAlpha=1;for(let y=-((V.y%256+256)%256);y<V.h;y+=256)for(let x=-((V.x%256+256)%256);x<V.w;x+=256)g.drawImage(mapPaper,x,y);g.save();g.beginPath();g.rect(9,9,V.w-18,V.h-18);g.clip();g.drawImage(mapGround,-V.x,-V.y);
   drawAtlas(rect,{part:'marks',chart,save,at:{id:currentRoom,x:hero.body.x+5,y:hero.body.y+18,f:hero.facing},blink:Math.floor(mapTicks/30),cursor:mapAt});
   // in the morning, until a far garden burns, the ways that were shut and are not are lit from their near end
   if(far&&!save.lit.length&&!homeward(save)){const k=Math.floor(mapTicks/8)%12;for(const [x,y,i] of dawnWays(chart))rect(x-1,y-1,3,3,INK.lit,k>=6||i<=k*2?.95:.35);}
-  g.globalAlpha=1;
+  g.restore();g.globalAlpha=1;g.drawImage(mapBorder,0,0);
+  // where the known garden goes on past the edge of the sheet, the edge says so
+  {const [x0,y0,x1,y1]=mapEdge,cx=V.w>>1,cy=V.h>>1,go=Math.floor(mapTicks/30)%2;for(const [on,x,y,dx,dy] of [[V.x>x0+4,4-go,cy,-1,0],[V.x+V.w<x1-4,V.w-5+go,cy,1,0],[V.y>y0+6,cx,4-go,0,-1],[V.y+V.h<y1-4,cx,V.h-5+go,0,1]])
+    if(on)for(const rim of [1,0])for(let i=-4;i<=4;i++){const a=Math.abs(i);put(x-dx*a+(dx?0:i)-rim,y-dy*a+(dy?0:i)-rim,(dx?2:1)+rim*2,(dy?2:1)+rim*2,rim?INK.paper:INK.keeper,1);}}
   const over=mapAt&&roomAt(chart,mapAt[0],mapAt[1])||null,id=over||currentRoom;$('map-where').textContent=nameOf(id,WORLD[id].name);
   for(const s of $('map-names').children)s.classList.toggle('here',s.dataset.room===id);
 }
@@ -2855,6 +2898,10 @@ for(const k of PIN_KINDS){
   const c=document.createElement('canvas');c.width=c.height=10;drawPin(mapRect(c.getContext('2d')),k,1,1);b.append(c);
   b.onclick=()=>{pinKind=k;syncPins();$('atlas').focus({preventScroll:true});};$('map-pins').append(b);
 }
+/** Near, or the whole of what is known. */
+function spanMap(to=!mapFar){if($('map-far').hidden||to===mapFar)return;mapFar=to;fitMap();drawMap();audio.play('step');}
+$('map-far').onclick=()=>{spanMap();$('atlas').focus({preventScroll:true});};
+$('atlas').addEventListener('wheel',e=>{e.preventDefault();if(Math.abs(e.deltaY)>3)spanMap(e.deltaY>0);},{passive:false});
 function pressMap(x,y,reach){
   const did=press(chart,x,y,pinKind,reach);audio.play(did==='set'?'save':did==='gone'?'heft':'deny');
   if(did==='set'||did==='gone'){persist();if(did==='set'&&settingsNow().pinned!==true)keepSettings({pinned:true});$('map-note').hidden=true;}
@@ -2862,9 +2909,44 @@ function pressMap(x,y,reach){
 }
 /** The arrows walk a cursor over the sheet, the key of looking or of the cut sets a mark or takes it away, the leap turns
  *  to the next sign: so the map is whole on a keyboard and on a pad. */
+/** Up is no key of the play, so it is heard here, while the map lies open and nothing else has the key (Codex: the rooms above
+ *  could not be come to). */
+const mapUp=new Set(),upKey=e=>(e.code==='ArrowUp'||e.code==='KeyW')&&!actionOf(binds,e.code);
+window.addEventListener('keydown',e=>{if(mapOpen&&!keysOpen&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&upKey(e)){mapUp.add(e.code);e.preventDefault();}});
+window.addEventListener('keyup',e=>mapUp.delete(e.code));window.addEventListener('blur',()=>mapUp.clear());
+/** A pad goes through the pages as the keys do (Codex): the cross walks from button to button, A presses, B goes back, the
+ *  shoulders turn the leaf; the button left of Start opens the map. On the map the cross is the cursor. */
+// (Shift is the wind's step, and half of Shift+Tab: it speaks when it is let go, if nothing came between)
+let shiftDown=false,shiftAlone=false;const isShift=e=>e.code==='ShiftLeft'||e.code==='ShiftRight';
+window.addEventListener('keydown',e=>{if(!mapOpen)return;if(!isShift(e))shiftAlone=false;else if(!e.repeat&&actionOf(binds,normalCode(e.code))==='dash')shiftDown=shiftAlone=true;},true);
+window.addEventListener('keyup',e=>{if(isShift(e)&&shiftAlone){shiftAlone=false;if(mapOpen)spanMap();}},true);
+let padHeld=0;
+function padMenu(dt,input){
+  if(input.lastDevice!=='gamepad'||document.hidden)return false;
+  const over=keysOpen||creditsOpen,leaf=started&&!endingOpen&&!over?leafOpen():'';
+  if(leaf&&(input.pressed('prev')||input.pressed('next'))){
+    const all=[...ribbons.children].filter(b=>!b.disabled),i=all.findIndex(b=>b.dataset.leaf===leaf);turnLeaf(all[(i+(input.pressed('next')?1:-1)+all.length)%all.length].dataset.leaf);return true;
+  }
+  const P=keysOpen?$('keys-panel'):creditsOpen?$('credits-panel'):!started?$('intro'):endingOpen?$('ending'):paused?$('pause-panel'):journalOpen?$('journal-panel'):null;
+  if(!P)return false;
+  const on=document.activeElement,way=(input.down('down')?1:0)-(input.down('up')?1:0),side=(input.down('right')?1:0)-(input.down('left')?1:0),go=way||side;
+  if(input.pressed('confirm')){if(endingOpen&&!over&&endSkip())return true;if(P.contains(on)&&on.matches('button,a[href]')){on.click();return true;}}
+  if(input.pressed('cancel')){if(keysOpen)closeKeys();else if(creditsOpen)$('close-credits').click();else if(paused)restBack();else if(journalOpen)toggleJournal(false);return true;}
+  if(!go){padHeld=0;return false;}
+  const first=!padHeld,again=padHeld>.4;padHeld+=dt;if(!first&&!again)return true;if(again)padHeld-=.11;
+  if(journalOpen&&!over){
+    const list=[...$('journal-list').querySelectorAll('.journal-entry')],i=list.indexOf(on),page=$('journal-page');
+    if(on===page){if(side<0)list.find(b=>b.classList.contains('current'))?.focus();else if(way)page.scrollTop+=way*48;}
+    else if(side>0&&first)page.focus({preventScroll:true});else if(way)list[Math.max(0,Math.min(list.length-1,i+way))]?.focus();
+    return true;
+  }
+  const all=[...P.querySelectorAll('button,a[href]')].filter(b=>b.offsetParent&&!b.disabled),i=all.indexOf(on);all[i<0?0:Math.max(0,Math.min(all.length-1,i+go))]?.focus({focusVisible:true});
+  return true;
+}
 function mapTick(dt,input){
-  if(document.activeElement?.closest?.('#map-pins')||document.activeElement===$('close-map')){if(!(++mapTicks%(far&&!save.lit.length?8:30)))drawMap();return;}
-  const dx=(input.down('right')?1:0)-(input.down('left')?1:0),dy=(input.down('down')?1:0)-(input.down('up')?1:0);
+  if(document.activeElement?.closest?.('#map-pins,#close-map,#map-far,.ribbons')){if(!(++mapTicks%(far&&!save.lit.length?8:30)))drawMap();return;}
+  const dx=(input.down('right')?1:0)-(input.down('left')?1:0),dy=(input.down('down')?1:0)-(input.down('up')||mapUp.size?1:0),pad=input.lastDevice==='gamepad';
+  if(pad&&input.pressed('cancel')){input.consume('dash');toggleMap(false);return;}
   if(dx||dy){
     const L=layoutOf()[currentRoom];if(!mapAt)mapAt=[L.x+Math.round((hero.body.x+5)/MAP.scale),L.y+Math.round((hero.body.y+9)/MAP.scale)];
     else if(!mapHeld||mapHeld>.22&&!(mapTicks%2)){
@@ -2874,8 +2956,9 @@ function mapTick(dt,input){
     }
     mapHeld+=dt;drawMap();
   }else mapHeld=0;
+  if(input.pressed(pad?'attack':'dash')){if(shiftDown)shiftDown=false;else spanMap();return;}
   if(input.pressed('jump')){pinKind=PIN_KINDS[(PIN_KINDS.indexOf(pinKind)+1)%PIN_KINDS.length];syncPins();audio.play('step');}
-  if(input.pressed('interact')||input.pressed('attack')){
+  if(input.pressed('interact')||!pad&&input.pressed('attack')){
     if(!mapAt){const L=layoutOf()[currentRoom];mapAt=[L.x+Math.round((hero.body.x+5)/MAP.scale),L.y+Math.round((hero.body.y+9)/MAP.scale)];}
     pressMap(mapAt[0],mapAt[1],5);
   }
@@ -2914,6 +2997,16 @@ function pageRead(b){
   clearTimeout(pageWait);if(!b.classList.contains('unread'))return;
   b.classList.remove('unread');b.removeAttribute('aria-description');turnPage(b.dataset.page);
 }
+/** (v6.2) How a memory that is missing can be reached, as a picture before its room: on the wing, on the way, for shards, once the room is awake. */
+const GATE_PIC={reach:'feather',touch:'walk',light:'shard',awake:'lamp'};
+/** There is more under the foot of the page: only then does it fade out there. */
+function pageMore(){const e=$('journal-page');e.classList.toggle('more',e.scrollHeight-e.scrollTop-e.clientHeight>6);}
+$('journal-page').addEventListener('scroll',pageMore);
+// from the list one goes right into the page, up and down in it, and left back to the list
+$('journal-page').addEventListener('keydown',e=>{
+  const d={ArrowDown:1,ArrowUp:-1}[e.code];if(!d&&(e.code!=='ArrowLeft'||turnsLeaf(e)))return;e.preventDefault();e.stopPropagation();
+  if(d)$('journal-page').scrollTop+=d*48;else $('journal-list').querySelector('.current')?.focus();
+});
 function drawJournal(){
   clearTimeout(pageWait);
   const pages=pagesRead(),unread2=id=>!pages.has(id);
@@ -2922,6 +3015,7 @@ function drawJournal(){
     pageEl.replaceChildren();pageEl.classList.toggle('dim',dim);
     const k=document.createElement('small');k.textContent=kicker;const h=document.createElement('h3');h.textContent=title;pageEl.append(k,h);
     for(const text of paras){const p=document.createElement('p');p.textContent=text;pageEl.append(p);}
+    pageEl.scrollTop=0;requestAnimationFrame(pageMore);
   };
   const entry=(label,found,show)=>{
     const b=document.createElement('button');b.type='button';b.className='journal-entry '+(found?'found':'missing');b.textContent=label;
@@ -2939,7 +3033,8 @@ function drawJournal(){
       // (v3.1) once the room's echo rests, what it kept back about that night opens under the night's memory
       const who=!e.far&&ECHOES[e.roomId]?PEOPLE[ECHOES[e.roomId].who].split(' · ')[0]:'',under=!e.far&&story.rested.includes(e.roomId)&&UNDER[e.id]?[`— ${who}가 감춰 둔 말 —`.replace('오린가','오린이').replace('타렌가','타렌이'),UNDER[e.id]]:[];
       const b=e.found?entry(e.title+(under.length?' ◦':''),true,()=>{page(`${ERA_NAME[e.era]} · ${e.room}`,e.title,[...(story.heard.includes(e.id)?[e.text,`“${REMARKS[e.id]}” — ${who}`]:[e.text]),...under]);if(under.length){const ps=pageEl.querySelectorAll('p');ps[ps.length-2].className='under-mark';ps[ps.length-1].className='under';}})
-        :entry(`${GATE_HINT[e.gate][0]} ${seen?e.room:'？'}`,false,()=>page(`${ERA_NAME[e.era]} · ${seen?e.room:'아직 가 보지 못한 곳'}`,'아직 돌아오지 않은 기억',[GATE_HINT[e.gate][1]],true));
+        :entry(seen?e.room:'？',false,()=>page(`${ERA_NAME[e.era]} · ${seen?e.room:'아직 가 보지 못한 곳'}`,'아직 돌아오지 않은 기억',[GATE_HINT[e.gate][1]],true));
+      if(!e.found)b.insertAdjacentHTML('afterbegin',icon(GATE_PIC[e.gate])+sr(GATE_HINT[e.gate][1]));
       if(e.found){b.dataset.page=e.id+(under.length?'+':'');if(unread2(b.dataset.page)){b.classList.add('unread');b.setAttribute('aria-description','아직 읽지 않음');}}
       if(e.found&&!first)first=b;
     }
@@ -2969,9 +3064,10 @@ function drawJournal(){
   return story.truth?last:first||list.querySelector('.journal-entry');
 }
 function toggleJournal(value=!journalOpen){
-  if(!started||endingOpen||words||scene_()||truth||duel||finale)return;if(paused)togglePause(false);if(mapOpen)toggleMap(false);
+  if(!started||endingOpen||keysOpen||creditsOpen||words||scene_()||truth||duel||finale)return;if(paused)togglePause(false);if(mapOpen)toggleMap(false);
   journalOpen=value;$('journal-panel').hidden=!value;
   if(value){const b=drawJournal();app.input.script.releaseAll();touchActions.clear();$('journal-button').classList.remove('fresh');pageByHand=false;b.focus();pageByHand=true;}else{clearTimeout(pageWait);$('view').focus({preventScroll:true});}
+  hangRibbons();
 }
 /** The line of the title that says how much of the garden's story has been remembered. */
 /** The keepers the chronicle lists: the four of the home garden, and the three far ones once the far road is open. */
@@ -2981,9 +3077,9 @@ function refreshChron(){
   $('intro-chron').textContent=story.truth?`✺ ${CHOICE[story.choice].title}${story.named?' · 이안':''} · 기억 ${story.memories.length} / ${MEMORY_TOTAL}`:`기록서 · 기억 ${story.memories.length} / ${MEMORY_TOTAL}`;
 }
 function toggleMap(value=!mapOpen){
-  if(!started||endingOpen||words||scene_()||truth||duel||finale)return;        // (its button can be clicked while words show: the QA bot)
+  if(value===mapOpen||!started||endingOpen||keysOpen||creditsOpen||words||scene_()||truth||duel||finale)return;        // (its button can be clicked while words show: the QA bot)
   if(paused)togglePause(false);if(journalOpen&&value)toggleJournal(false);if(value&&!mapOpen)rlog.map(currentRoom);mapOpen=value;$('map-panel').hidden=!value;
-  if(value){openMap();app.input.script.releaseAll();touchActions.clear();$('atlas').focus({preventScroll:true});}else $('view').focus({preventScroll:true});
+  hangRibbons();if(value){mapFar=false;openMap();app.input.script.releaseAll();touchActions.clear();$('atlas').focus({preventScroll:true});}else $('view').focus({preventScroll:true});
 }
 // ---------------------------------------------------------------------------------------------------------------
 // The far road (v3.0). One verb: carry the home fire to a dark lighthouse and keep it alive on the way. Each garden
@@ -3291,6 +3387,7 @@ function resetRun(){
   audio.pause(false);                                                // (a run left from the pause panel took the music's wall with it)
   tollKept={stage:0,lost:[0,0,0]};lastHearts=-1;lastHealth=-1;lastGemCount=-1;lastLampCount=-1;lastPrompt='';toastTime=0;afterglow=0;sight=78;lampDenied=-1;finale=null;lastRec=null;   // (a record held for a finale that was left belongs to no later ending)
   for(const id of ['pause-panel','map-panel','journal-panel','words','ending','toast','prompt'])$(id).hidden=true;
+  hangRibbons();
   app.input.script.releaseAll();touchActions.clear();syncGentle();syncStomp();
 }
 /** The save as another tab left it. */
@@ -3345,6 +3442,7 @@ function leaveToTitle(){
   if(cut)syncMood();if(homeHush){homeHush=false;audio.hush(false,.4);}if(loneHush>0){loneHush=0;audio.hush(false,.4);}
   persist();rlog.pause(time);started=false;paused=false;mapOpen=false;journalOpen=false;words=null;audio.pause(false);
   for(const id of ['pause-panel','map-panel','journal-panel','words','toast','prompt'])$(id).hidden=true;
+  hangRibbons();
   app.input.script.releaseAll();touchActions.clear();
   refreshTitle();$('intro').hidden=false;$('play').focus();
 }
@@ -3354,7 +3452,7 @@ function syncSound(){
 }
 
 try{
-  app=await createApp({canvas:$('view'),width:PX[0],height:PX[1],seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal'],extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
+  app=await createApp({canvas:$('view'),width:PX[0],height:PX[1],seed:11,pageContract:testMode,rendererOptions:{quality:'low',subpixel:false},scenes:{garden},initial:'garden',input:{preset:'platformer',extraActions:['map','journal','prev','next'],padButtons:{...INPUT_PRESETS.platformer.padButtons,4:['prev'],5:['dash','next'],8:['map']},extraKeys:{KeyM:['map'],KeyN:['journal'],ShiftRight:['dash']}}});
   // Analytic lighting carries this game's look; the compact tier avoids compiling
   // unused radiance-cascade variants during room transitions on Windows ANGLE.
   app.input.setKeys(engineKeys(binds));syncKeyText();
@@ -3465,7 +3563,7 @@ function drawKeys(){
   }
 }
 function setBinds(b){
-  binds=b;keysWarned=false;rlog.remapped(!sameAsDefault(b));
+  binds=b;keysWarned=false;{const u=settingsNow().used||{};keepSettings({used:{...u,map:0,journal:0,rest:0,mapKey:0,journalKey:0,restKey:0}});}stillWas='';rlog.remapped(!sameAsDefault(b));
   try{localStorage.setItem(BINDS_KEY,JSON.stringify(b));}catch{}
   app?.input.setKeys(engineKeys(b));syncKeyText();
 }
@@ -3568,6 +3666,7 @@ $('map-button').onclick=()=>toggleMap();$('close-map').onclick=()=>toggleMap(fal
 $('journal-button').onclick=()=>toggleJournal();$('close-journal').onclick=()=>toggleJournal(false);
 // in the chronicle the arrows walk the list (each entry shows its page when it takes the focus)
 $('journal-list').addEventListener('keydown',e=>{
+  if(e.code==='ArrowRight'){if(turnsLeaf(e))return;e.preventDefault();e.stopPropagation();$('journal-page').focus({preventScroll:true});return;}
   if(e.code!=='ArrowDown'&&e.code!=='ArrowUp')return;
   const all=[...$('journal-list').querySelectorAll('.journal-entry')],i=all.indexOf(document.activeElement);
   if(i<0)return;e.preventDefault();e.stopPropagation();all[Math.max(0,Math.min(all.length-1,i+(e.code==='ArrowDown'?1:-1)))].focus();
@@ -3622,7 +3721,7 @@ async function lookForNewer(){
 }
 lookForNewer();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)lookForNewer();});window.addEventListener('online',()=>lookForNewer());
-document.addEventListener('visibilitychange',()=>{if(document.hidden)rlog.flush();if(document.hidden&&started&&!endingOpen&&!keysOpen){toggleMap(false);if(journalOpen)toggleJournal(false);togglePause(true);persist();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)rlog.flush();if(document.hidden&&started&&!endingOpen){if(!paused&&!keysOpen&&!creditsOpen)togglePause(true);persist();}});
 window.addEventListener('blur',()=>{if(!started||endingOpen)return;app.input.script.releaseAll();touchActions.clear();if(!testMode&&!paused&&!mapOpen&&!journalOpen)togglePause(true);});
 window.addEventListener('pagehide',()=>{if(truth)finishTruth(true);persist();rlog.flush();});
 window.addEventListener('keydown',e=>{if(started&&!keysOpen)rlog.input('keys');if(started&&!paused&&!mapOpen&&!journalOpen&&!endingOpen&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.code==='Enter'&&!started&&!e.target.closest?.('button,a[href]'))start();});
