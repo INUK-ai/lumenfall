@@ -3,6 +3,8 @@
 // keeper's own wind; and (v4.7, 0037) buds that the wings' beat opens under the keeper. Pure rules, no drawing and no sound: main.js moves the keeper and the solids by them, art.js draws
 // them, tests/works.test.mjs proves them. Of the first journey alone. Nothing here hurts: a miss is only begun again.
 
+import { createRays, stepRays, mountRays, unmountRays, settleRays, strike } from './rays.js';
+
 /** The reach of a pinwheel's or a wheel's sails; how long a shutter takes to go up and to come down; how near its back opens it. */
 export const NUDGE=.3,VANE_R=11,WHEEL_R=13,SHUTTER={up:.22,down:.3,back:34,solidUnder:.55};
 /** The raft: its deck stands `ride` px over the water, `h` px thick. In the wind's step it goes with it at the same speed;
@@ -50,11 +52,12 @@ export function createWorks(id,room,save){
   const w=room.works;if(!w)return null;
   const done=save.works||[],flow=done.includes('flow');
   // (v6.0) `again`: nothing here is won for good. What was opened falls shut behind the keeper, and after the thorns all of it stands as it stood
-  const W={id,flow,again:!!w.again,t:0,drains:0,events:[],
+  const lit=!!w.rays&&done.includes(w.rays.own);
+  const W={id,flow,again:!!w.again,wide:room.width,rays:w.rays?createRays(w.rays,lit):null,t:0,drains:0,events:[],
     niches:w.niches||[],vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],gust:v[3]==='gust',breath:v[3]==='breath',left:0,turn:0,dir:1,nudge:0})),
     plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,warm:p.warm??-1,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
     stones:(w.stones||[]).map(s=>({x:s[0],top:s[1],by:s[2]||0,left:0,open:0,y:FOOT})),stand:w.stand||1.6,stays:!!w.stays&&done.includes(w.stays),staysBy:w.stays||null,
-    shutters:(w.shutters||[]).map((s,i)=>({...s,studs:(s.rung||[]).map(()=>0),latched:0,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow),side:0})),
+    shutters:(w.shutters||[]).map((s,i)=>({...s,studs:(s.rung||[]).map(()=>0),latched:0,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow||s.eye&&lit?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow)||!!s.eye&&lit,lit:false,side:0})),
     // (v5.10) a grate over a shaft: while its pinwheels turn it stands open, and a column of wind [x0, x1, top, bottom] rises out of it
     jar:w.jar?{...w.jar,broken:done.includes(w.jar.own),age:9}:null,vents:(w.vents||[]).map(v=>({wind:v.wind,by:v.by,hole:v.hole,at:v.at,open:0,age:9})),air:NO_AIR,
     wheels:(w.wheels||[]).map(v=>({x:v[0],y:v[1],kind:v[2],left:0,turn:0,dir:1,nudge:0})),
@@ -78,7 +81,7 @@ const blocked=(W,x,y,w,h)=>W.blocks.some(b=>hits(x,y,w,h,b.x,b.y,b.w,b.h))||W.sh
 /** The blade knocks at what only the wind can turn: a sixth of a turn, a click, and it stands again; a bud only shivers.
  *  @returns '', 'bud', 'wheel' or 'plate' */
 export function knock(W,meets,dir){
-  let met='';
+  let met=W.rays?strike(W.rays,meets,dir):'';if(met)return met;
   for(const v of W.buds)if(!v.on&&v.shy<=0&&meets([v.x,v.y])){v.shy=BUD.shy;v.dir=dir;met='bud';}
   for(const v of [...W.vanes,...W.wheels])if(v.left<=0&&v.nudge<=0&&!(v.kind&&W.water&&W.water.s<v.y-4)&&meets([v.x,v.y])){v.nudge=NUDGE;v.dir=dir;met='wheel';}
   for(const p of W.plates)if(p.soft<=0&&meets([p.x,p.y-2])){p.soft=RING.soft;met='plate';}
@@ -90,7 +93,7 @@ export const isDry=(W,s)=>!!s.wet&&!W.water;
 /** Does a pinwheel turn for a way that is not yet won? Then what lives on this ground lets it be; once the way stands open for good it does not (the design bot: one wind after another held a mole down for ever). */
 export const asking=W=>W.shutters.some(s=>!s.free&&(s.by||[]).some(i=>W.vanes[i].left>0));
 /** Do all the pinwheels of a shutter spin? */
-export const spinning=(W,s)=>s.latched>0||!!(s.by||s.rung)&&!s.latch&&(s.by||[]).every(i=>W.vanes[i].left>0)&&s.studs.every(v=>v>0);
+export const spinning=(W,s)=>s.eye?!!s.lit!==!!s.shade:s.latched>0||!!(s.by||s.rung)&&!s.latch&&(s.by||[]).every(i=>W.vanes[i].left>0)&&s.studs.every(v=>v>0);
 /** One tick. k: the keeper {x, y (the body's corner), px (its x a tick ago), dash (the wind's step is on), start (it began
  *  in this tick), dir, riding, swimming}. What happened is left in W.events: {type, ...}. The raft's step is raft.dx/dy. */
 export function stepWorks(W,dt,k){
@@ -285,6 +288,18 @@ export function mountWorks(W,world){
 export function unmountWorks(W,world){
   for(const s of [...W.shutters,...W.buds,...W.stones,...(W.raft?[W.raft]:[])])if(s.solid){world.removeSolid(s.solid);s.solid=null;}
   if(W.box){world.removeWater(W.box);W.box=null;}
+  if(W.rays)unmountRays(W.rays,world);
+}
+/** Nothing but the light of the room, while a scene holds all the rest still. */
+export function shineOnly(W,world,dt){leadLight(W,dt);mountRays(W.rays,world);}
+/** (v6.7) The rays of the room, before its gates ask who is lit. What ends one: rock, gates that are shut, the sides of the room. */
+function leadLight(W,dt){
+  const R=W.rays,eyes=W.shutters.filter(s=>s.eye);
+  stepRays(R,dt,[...W.blocks.map(p=>[p.x,p.y,p.w,p.h]),...W.shutters.filter(s=>s.solid).map(s=>[s.x,s.y,s.w,s.h]),[-9,0,9,340],[W.wide,0,9,340],[0,-9,W.wide,9],[0,320,W.wide,9]],eyes.map(s=>s.eye));
+  eyes.forEach((s,i)=>s.lit=R.lit[i]);
+  // the lid of the well has drawn back from the light, all of it: nothing here goes dark again
+  if(!R.done&&W.shutters.some(s=>s.lid&&s.open>=1)&&settleRays(R)){for(const s of eyes)s.free=true;R.events.push({type:'dawn',id:R.own});}
+  if(W.air!==R.air&&!W.vents.length)W.air=R.air;
 }
 /** (v6.0) They run a little longer for one who has come too late six times, and nobody is told. */
 export function easeWorks(W){W.slack=1.25;if(!W.steady)for(const v of W.vanes)v.hold*=1.25;}
@@ -292,9 +307,11 @@ export function easeWorks(W){W.slack=1.25;if(!W.steady)for(const v of W.vanes)v.
 export const riding=(W,hero)=>!!(W&&W.raft&&W.raft.solid&&hero.grounded&&hero.body.y+18===W.raft.solid.y&&hero.body.x+10>W.raft.solid.x&&hero.body.x<W.raft.solid.x+RAFT.w);
 /** One tick of the works before the keeper moves. `start`: the wind's step began now. @returns W.events */
 export function runWorks(W,world,hero,dt,{dash,start,flap=false,wings=false}){
-  const b=hero.body,on=riding(W,hero);
+  const b=hero.body,on=riding(W,hero),R67=W.rays;
+  if(R67)leadLight(W,dt);
   stepWorks(W,dt,{gust:W.gust||0,breath:W.breath,x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
   W.px=b.x;
+  if(R67){W.events.push(...R67.events);mountRays(R67,world);}
   for(const s of W.shutters){
     const want=shut(s);
     if(want&&!s.solid&&!hits(b.x,b.y,10,18,s.x,s.y,s.w,s.h))s.solid=world.addSolid(s.x,s.y,s.w,s.h);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { joinCharts, MAP, PIN_KINDS, PIN_ART, PIN_MAX, layoutOf, sanitizeChart, emptyChart, walk, press, pinAt, roomAt, fullMask, columnsOf, drawAtlas, wayPath, INK } from '../atlas.js';
+import { joinCharts, MAP, PIN_KINDS, PIN_ART, PIN_MAX, layoutOf, sanitizeChart, emptyChart, walk, press, pinAt, roomAt, fullMask, columnsOf, drawAtlas, wayPath, INK, spread, nameAt } from '../atlas.js';
 import { WORLD, sanitizeSave, defaultSave, fallNight } from '../world.js';
 
 const ink=()=>{const px=new Map();return {px,rect:(x,y,w,h,c)=>{assert.ok(Number.isInteger(x)&&Number.isInteger(y)&&Number.isInteger(w)&&Number.isInteger(h),'whole px');for(let j=0;j<h;j++)for(let i=0;i<w;i++)px.set((x+i)+','+(y+j),c);}};};
@@ -91,4 +91,15 @@ test('v5.0: at night the sheet shows where the day\'s shards were found, and onl
   const chart=sanitizeChart({v:1,seen:{garden:fullMask(WORLD.garden)}},['garden']),night=fallNight(sanitizeSave({gems:['garden:0','garden:1'],seals:['leaf','tide'],visited:['garden']}));
   const lit=save=>{const a=ink();drawAtlas(a.rect,{chart,save});return [...a.px.values()].filter(c=>c===INK.lit).length;};
   const bare=lit({...night,past:{...night.past,gems:[]}});assert.equal(lit(night)-bare,4);assert.equal(lit({...night,gems:['garden:0']})-bare,2);
+});
+test('(v6.7) names that would run into each other give way, over their own room or not at all',()=>{
+  const L=layoutOf(),a=L.silverhall,b=L.canopy,c=sanitizeChart({v:1,seen:{silverhall:0,canopy:0}},['silverhall','canopy']);walk(c,'silverhall',889);walk(c,'canopy',60);
+  const at=(id,mid)=>{const [x,y]=nameAt(c,defaultSave('day'),id,mid,24),q=L[id];return {x,y,half:24,lo:q.x,hi:q.x+q.w};};
+  const N=[at('silverhall',a.x+a.w-9),at('canopy',b.x+9)],was=N[0].x;assert.ok(Math.abs(N[0].x-N[1].x)<48,'side by side they would');spread(N,10);
+  assert.equal(N[0].x,was);assert.ok(N[1].x-N[0].x>=51&&N[1].x<=b.x+b.w);
+  assert.equal(spread([{x:50,y:9,half:20,lo:0,hi:90},{x:52,y:9,half:20,lo:40,hi:60}],10)[1].x,null);assert.equal(spread([{x:50,y:9,half:20,lo:0,hi:90},{x:52,y:30,half:20,lo:40,hi:60}],10)[1].x,52);
+});
+test('(v6.7) the way from the well down into the archive is on the sheet only once the light has come',()=>{
+  const seen={archive:fullMask(WORLD.archive),dawnwell:fullMask(WORLD.dawnwell)},chart=sanitizeChart({v:1,seen},Object.keys(seen)),save=defaultSave('day');
+  const n=works=>{const a=ink();drawAtlas(a.rect,{chart,save:{...save,works}});return [...a.px.values()].filter(c=>c===INK.way).length;};assert.ok(n(['dawnwell:light'])>n([]));
 });

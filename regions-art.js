@@ -10,6 +10,7 @@ import { shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, shapeCurve, for
 import { ROOM_HEIGHT, FLOOR } from './world.js';
 import { PROPS, stampMap } from './sprites.js';
 import { loose } from './dressing.js';
+import { silver } from './silver-art.js';
 
 const {STONE,MOSS,WOOD,TIMBER,BRONZE,WATER,GOLD,HAZE,VERDIGRIS}=RAMPS;
 const each=(from,to,step,fn)=>{for(let x=from,i=0;x<to;x+=step,i++)fn(x,i);};
@@ -366,6 +367,7 @@ export const KITS={
   bell:{...bell,hang:false,grass:.3,air:{c:0xe8c788,vx:.6,vy:3,a:1.15}},
   root:{...earthen,hang:false,grass:.8,air:{c:0xb7d48e,vx:.3,vy:-7,a:1.6}},
   glass:{...glass,hang:true,grass:1,air:{c:0xcbc5a7,vx:2.2,vy:2,a:1}},
+  silver:{...silver,hang:false,grass:0,air:{c:0xe8c788,vx:.3,vy:-1,a:.7}},
   salt:{...salt,hang:false,grass:1,air:{c:0xc9bf9c,vx:5,vy:0,a:1}},
   snow:{...snow,hang:false,grass:0,air:{c:0xeef6f2,vx:1.5,vy:9,a:1.4}},
   mint:{...mint,hang:true,grass:1,air:{c:0xa5d7bd,vx:1.6,vy:-1,a:1.1}},

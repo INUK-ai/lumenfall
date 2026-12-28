@@ -189,6 +189,22 @@ PIECES = {
         },
         "room": [2.2, .24, 2600],
     },
+    "silver": {                                                                  # (v6.7; stands last, so that the seeds of the others stay as they were)
+        "idea": "five in a bar that read the same from both ends; the keeper's tune goes down for eight bars, and its mirror comes up again", "tonic": "A", "beats": 5, "bpm": 92,
+        "chords": """Am: A3 C4 E4 A4 / A2 E3 | F: A3 C4 F4 A4 / F2 C3 | C: G3 C4 E4 G4 / C3 G2 | G: G3 B3 D4 G4 / G2 D3 | Dm: A3 D4 F4 A4 / D2 A2 | Am/C: A3 C4 E4 A4 / C3 A2 | F: A3 C4 F4 C5 / F2 C3 | Em: G3 B3 E4 G4 / E2 B2
+                     Em: G3 B3 E4 G4 / E2 B2 | F: A3 C4 F4 C5 / F2 C3 | Am/C: A3 C4 E4 A4 / C3 A2 | Dm: A3 D4 F4 A4 / D2 A2 | G: G3 B3 D4 G4 / G2 D3 | C: G3 C4 E4 G4 / C3 G2 | F: A3 C4 F4 A4 / F2 C3 | Am: A3 C4 E4 A4 / A2 E3""",
+        "lead": """E5:1.5 D5:.5 C5:1 r:2 | A4:1 C5:2 r:2 | G4:1 C5:1 E5:2 r:1 | D5:3 r:2 | F5:1.5 E5:.5 D5:1 A4:1 r:1 | C5:2 A4:2 r:1 | A4:1 C5:1 F5:2 r:1 | r:1 E5:3 r:1
+                   r:1 E5:3 r:1 | r:1 F5:2 C5:1 A4:1 | r:1 A4:2 C5:2 | r:1 A4:1 D5:1 E5:.5 F5:1.5 | r:2 D5:3 | r:1 E5:2 C5:1 G4:1 | r:2 C5:2 A4:1 | r:2 C5:1 D5:.5 E5:1.5""",
+        "voice": ["altorec", {"soft": .7, "lp": 2200}, .68],
+        "parts": [
+            ["viola", {"soft": 1}, .18, "pad"], ["wine", {}, .12, [[0, 2, 1, 4.8, 1]], [0, 3, 4, 7, 8, 11, 12, 15]],
+            ["bigharp", {"soft": .6, "lp": 2600}, .50, [[0, "r", 0, 4, 1], [1, 1, 0, 1, .6], [2, 2, 0, 1, .7], [2.5, 3, 0, 1, .8], [3, 2, 0, 1, .7], [4, 1, 0, 1, .6]]],
+            ["cellopizz", {"soft": .5}, .30, [[0, "r", 0, 2, 1], [2.5, "f", 0, 2, .6]]],
+            ["vibesbow", {}, .22, [[0, 3, 1, 4.6, 1]], [1, 5, 10, 14]],
+            ["glock", {"soft": .8, "lp": 2600}, .16, [[2.5, 0, 2, 2, 1]], [0, 2, 5, 7, 8, 10, 13, 15]],
+        ],
+        "room": [3.6, .40, 4200],
+    },
 }
 
 

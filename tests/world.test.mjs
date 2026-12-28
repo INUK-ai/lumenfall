@@ -307,7 +307,7 @@ test('v3.0: the far road\'s record cannot hold more than the gardens do, and end
   // the rules the other journeys share with it
   const far=sanitizeSave({visited:['snow'],lit:['snow'],outs:0},'far');
   assert.equal(shardsHeld(far),0);assert.equal(awake(far,'snow'),true);assert.equal(awake(far,'salt'),false);assert.equal(awake(far,'atrium'),true);
-  for(const r of Object.values(ROOMS))for(const d of r.doors)assert.equal(canEnter(d,far),true);
+  for(const r of Object.values(ROOMS))for(const d of r.doors)assert.equal(canEnter(d,far),!d.work,d.to);   // (v6.7: the well opens from within)
   assert.equal(gloomCount(FAR.mint,far),0);
   // and a save of another journey is not read as one of this
   assert.equal(sanitizeSave({mode:'far',lit:[...FAR_COURTS],ended:true},'night').mode,'night');
@@ -372,7 +372,7 @@ test('v5.0: morning: every way is free, the fifteen burn on, what either hour fo
   assert.equal(d.mode,'far');assert.equal(d.ended,false);assert.equal(d.gentle,true);assert.deepEqual(d.past,{day:812,gems:['canopy:0'],night:400,marks:[]});
   assert.equal(new Set(d.gems).size,d.gems.length);assert.ok(d.gems.includes('canopy:0')&&n.gems.every(g=>d.gems.includes(g)));
   assert.ok(every('lamps').every(l=>d.lamps.includes(l)));assert.equal(d.lit.length,0);
-  for(const r of Object.values(ROOMS))for(const w of r.doors)assert.ok(canEnter(w,d)&&!rooted(w,d));
+  for(const r of Object.values(ROOMS))for(const w of r.doors)assert.ok((w.work||canEnter(w,d))&&!rooted(w,d));
   assert.deepEqual(sanitizeSave(JSON.parse(JSON.stringify(d))),d);
 });
 test('v5.0: the three records of before are one, from the hour that was got furthest in, and nothing found in any is lost',()=>{

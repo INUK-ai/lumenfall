@@ -44,6 +44,12 @@ const BLOOM={
   'bud-shut':[['n',.11,.08,0,{f:1300,fEnd:520,q:1.4,room:.4}],[587.33,.16,'sine',.08,0,349.23,{fixed:true,room:.45}]],
   'sap-flow':[['n',.26,.1,0,{f:900,fEnd:1900,q:2.2,room:.55}],[440,.12,'sine',.08,0,587.33,{fixed:true,room:.55}],[587.33,.14,'sine',.08,.1,698.46,{fixed:true,room:.55,echo:.25}]],
   'shard-lone':[[587.33,1.1,'sine',.04,0,587.33,{fixed:true,cents:-14,room:.7,echo:.3}],[880,.9,'sine',.022,.02,880,{fixed:true,cents:17,room:.7}]],
+  // v6.7: glass that turns in brass; the same, only touched; the shell of what eats light, and its wings; what grows and what falls dry
+  'mirror-turn':[['n',.09,.07,0,{f:2400,fEnd:900,q:2.4,room:.4}],[880,.42,'sine',.06,.03,1174.66,{fixed:true,room:.6,echo:.25}],[1760,.3,'sine',.022,.05,1760,{fixed:true,cents:6,room:.65}]],
+  'mirror-ring':[[1174.66,.22,'sine',.035,0,1174.66,{fixed:true,room:.55}]],
+  'eater-off':[['n',.05,.1,0,{f:900,fEnd:500,q:2,room:.3}],['n',.32,.06,.05,{f:260,fEnd:420,q:6,room:.35}],[293.66,.1,'triangle',.06,0,220,{fixed:true,room:.3}]],
+  'ray-leaves':[['n',.42,.045,0,{f:1500,fEnd:3000,q:1.2,room:.5}],[587.33,.3,'sine',.035,.04,880,{fixed:true,room:.6,echo:.2}]],
+  'ray-wither':[['n',.5,.04,0,{f:1900,fEnd:600,q:1.1,room:.45}]],
   'shard-calm':[[583,.32,'triangle',.085,.04,587.33,{lp:1800,fixed:true,room:.65}],[888,.32,'sine',.06,.04,880,{fixed:true,room:.7}],[293.66,1.4,'sine',.07,.28,293.66,{fixed:true,room:.7}],[440,1.3,'sine',.055,.34,440,{fixed:true,room:.75,echo:.35}]],
 };
 export class GardenAudio {

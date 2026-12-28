@@ -105,9 +105,15 @@ function blown(r,A){
   return [...out];
 }
 function steps(s){
+  // (v6.7) the silver way: every stretch of it is passed by one with the leaf, both ways, and the light is let down at its end
+  // (tests/rays.test.mjs plays them); once it is down the lid of the well is open from both sides
+  if(GARDEN[s.room].silver){
+    const lit=s.has.includes('light'),out=GARDEN[s.room].doors.filter(d=>d.side!=='down'||lit).map(d=>{const b=GARDEN[d.to].doors.find(q=>q.to===s.room),g=under(GARDEN[d.to],...b.land);return {...s,room:d.to,on:places(d.to).findIndex(p=>p.y===g.y&&b.land[0]>p.x&&b.land[0]<p.x+p.w)};});
+    if(s.room==='dawnwell'&&!lit)out.push({...s,has:[...s.has,'light'].sort()});return out;
+  }
   const r=GARDEN[s.room],P=places(s.room),A=s.on===VAULT?{x:VAULTS[s.room][1],y:FLOOR,w:VAULTS[s.room][2]-VAULTS[s.room][1],h:48,kind:'ground'}:P[s.on],dash=s.has.includes('dash'),wing=s.has.includes('double'),glide=s.has.includes('glide')&&wing&&!r.deep,out=[];
   const gap=(a0,a1,b0,b1)=>Math.max(0,Math.max(a0,b0)-Math.min(a1,b1)),ok=(rise,g)=>rise<=42&&g<=72||dash&&rise<=36&&g<=152||wing&&(rise<=88&&g<=104||rise<=42&&g<=130||glide&&rise<=40&&g<=300);
-  const carry={abilities:s.has.filter(h=>['dash','double','stomp','heart','glide','seedheart'].includes(h)),seals:s.has.filter(h=>h==='leaf'||h==='tide')};
+  const carry={abilities:s.has.filter(h=>['dash','double','stomp','heart','glide','seedheart'].includes(h)),seals:s.has.filter(h=>h==='leaf'||h==='tide'),works:s.has.includes('light')?['dawnwell:light']:[]};
   // (v3.7) a room with rock in it: its floor is two places, before the wall and behind it; the slab joins them once broken
   const stomp=s.has.includes('stomp');
   if(VAULTS[s.room]){
@@ -158,7 +164,7 @@ test('v3.6: from every place the first journey can reach, with whatever is carri
     if(!s.has.includes('dash'))assert.ok(!['belfry','bellroot','culvert','canopy'].includes(s.room),`${key(s)}: past the gate without the wind's step`);
     if(!s.has.includes('double'))assert.ok(s.room!=='canopy'&&!GARDEN[s.room].high&&!s.has.includes('stomp')&&!s.has.includes('leaf'),`${key(s)}: over the beacon or on the terrace without the wings`);
     // (v4.0) nothing past the wall or over the bridge without the leaf; no seal without the chimes; the nest is never come to from below
-    if(!s.has.includes('glide'))assert.ok(!['mistspan','windnest'].includes(s.room)&&!s.has.includes('seedheart')&&!s.has.includes('chimed'),`${key(s)}: past the wind's wall without the leaf`);
+    if(!s.has.includes('glide'))assert.ok(!['mistspan','windnest','silverhall','dawnwell'].includes(s.room)&&!s.has.includes('light')&&!s.has.includes('seedheart')&&!s.has.includes('chimed'),`${key(s)}: past the wind's wall without the leaf`);
     if(s.has.includes('leaf'))assert.ok(s.has.includes('chimed'),`${key(s)}: the seal without its trial`);
     if(!s.has.includes('stomp'))assert.ok(!['deepdrain','echoheart','seedroot'].includes(s.room)&&!s.has.includes('tide'),`${key(s)}: in the deep without the stomp`);
   }

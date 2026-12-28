@@ -67,6 +67,12 @@ const KIND={
     for(const [x,k] of [[a+3,1],[b-3,-1]])out.push([poly([x-3,-D+3,x+3,-D+3,x+2,-D+20,x-2,-D+20],[-.4*k,-.2,.9]),VERDIGRIS,.1,.56],[ell(x,-D+22,2.6,2.6),BRONZE,.15,.6]);
     if(w>60)out.push(...string(a+r(14,w*.5),-D+12,r(8,15),r));return out;
   },
+  // (v6.7) the silver way: a thin black slab that a rod of brass carries, a small blind glass let into its middle
+  silver(r,s,a,b){
+    const out=[[bar(a,b,()=>8),STONE,.12,.6,{tex:(nx,ny,nz,u,v,x)=>hash(Math.floor(x/11),3,s)<.3?-1:0}],[bar(a+2,b-2,()=>5,1,-D+7),BRONZE,.1,.62,{steps:4}]],m=(a+b)/2;
+    for(const [x,k] of [[a+3.5,1],[b-3.5,-1]])out.push([ell(x,-D+10,3.4,3.4),BRONZE,.2,.8]);
+    out.push([ell(m,-D+13,7,6),BRONZE,.12,.7],[ell(m,-D+13,4.8,4),HAZE,.05,.3,{flat:1}],[poly([m-1,-D+10,m+2,-D+10,m-1,-D+16,m-3,-D+15]),FROST,.2,.4,{flat:1}]);return out;
+  },
   // salt: beds of it laid down and eaten away from under
   salt(r,s,a,b){
     const deep=x=>{const e=Math.min(x-a,b-x);return Math.min(14,6+e*.32)+Math.sin(x*.11+s)*2+Math.sin(x*.31+s*2)*1.2;};
