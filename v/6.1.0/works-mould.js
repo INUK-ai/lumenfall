@@ -73,6 +73,13 @@ export const grate=kept('grate',(w,open)=>{
     ...[...Array(n).keys()].map(i=>{const x=x0+s*i;return open?[poly([x+s*.5-.9,-13,x+s*.5+1.3,-13,x+s*.5+1.3,-2.6,x+s*.5-.9,-2.6],[-.4,-.4,.8]),VERDIGRIS,.1,.6,{tex:(nx,ny,nz,u,v)=>v<.2?1:0}]:[poly([x,-13,x+s+1.6,-13,x+s-.6,-2.4,x-2,-2.4],[-.25,-.6,.7]),VERDIGRIS,.02,.78,{tex:(nx,ny,nz,u,v)=>u<.16?1:u>.78?-2:v>.72?-1:0}];}),
     [beam(x0-5.6,-16.6,-x0+5.6,-12.4),CAST,.14,1,{tex:open?(nx,ny,nz,u,v,x)=>Math.abs(x)<w/2?null:0:(nx,ny,nz,u,v,x)=>Math.abs(x)<w/2-1?null:0}],[beam(x0-5,-3,-x0+5,0),CAST,.05,.5]]);
 });
+/** (v6.0) Where the wind comes out in the air: the mouth of a pipe, which nobody would take for a ledge. Its lip is round and dark, and
+ *  its lid of two leaves lies shut or stands open. */
+export const mouth=kept('mouth',open=>mould([
+  [poly([-9,-9,9,-9,6,4,-6,4]),VERDIGRIS,.02,.6,{steps:4,tex:worn(5,.2)}],[ell(0,-9,12,4.4),CAST,.08,.72],[ell(0,-10,8.6,2.4),HAZE,0,.04,{flat:1}],
+  ...(open?[[poly([-12,-11,-8.5,-11,-13.5,-20,-16,-18]),VERDIGRIS,.2,.8],[poly([12,-11,8.5,-11,13.5,-20,16,-18]),VERDIGRIS,.1,.6]]:[[poly([-9,-10.5,-.6,-13.5,-.6,-11,-8,-9]),VERDIGRIS,.2,.8],[poly([9,-10.5,.6,-13.5,.6,-11,8,-9]),VERDIGRIS,.1,.6]])]));
+/** The pipe that carries it, from the ground up. */
+export const riserPipe=kept('riser',h=>mould([[rod(-4,-h,4,0),VERDIGRIS,.0,.42,{steps:4,tex:worn(7,.25)}],...[...Array(Math.max(1,Math.floor(h/44))).keys()].map(i=>[beam(-7,-h+22+i*44,7,-h+27+i*44),CAST,.04,.5])]));
 /** A niche for a wheel that no hand should reach: a hollow with an arch of cut stone about it. Its bars are of the grilles'. */
 export const niche=kept('niche',(w,h)=>{
   const a=-w/2,b=w/2,arch=e=>({b:[a-e,-h-e,b+e,0],at(x,y){const R=w/2+e,cy=-h-e+R;if(Math.abs(x)>R||y<-h-e||y<cy&&Math.hypot(x,y-cy)>R)return null;const t=y<cy?Math.atan2(y-cy,x):0;return [y<cy?Math.cos(t)*.5:x/R*.5,y<cy?Math.sin(t)*.5:0,.75,y<cy?t:9,y];}});

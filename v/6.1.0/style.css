@@ -472,3 +472,80 @@ body{background:#060c0e}
 .game-frame.compact #intro .intro-copy{margin:5px 0}
 .game-frame.compact #intro .title-links{align-items:baseline}
 .game-frame.compact #intro .title-links>*{margin-top:0;margin-bottom:0}
+/* (v6.1, docs/decisions/0062) to rest is to sit down with a leaf of the same vellum, the garden clear beside it; what is pressed is a plate */
+.primary-button,.game-frame.compact .primary-button{border:0;background:none;box-shadow:none;border-style:solid;border-width:calc(var(--px)*6);border-image:var(--plate-brass) 6 fill/calc(var(--px)*6) stretch;image-rendering:pixelated;color:#241a12;padding:calc(var(--px)*1) calc(var(--px)*6)}
+.primary-button:hover,.primary-button:focus-visible{border-image-source:var(--plate-lift);background:none;color:#241a12}
+.primary-button:focus-visible{outline:var(--px) solid #ffe6ad;outline-offset:calc(var(--px)*2)}
+.primary-button:active,.tile:active{transform:translateY(var(--px))}
+.tile,.game-frame.compact .tile{border:0;background:none;border-style:solid;border-width:calc(var(--px)*5);border-image:var(--plate-dark) 6 fill/calc(var(--px)*6) stretch;image-rendering:pixelated;padding:calc(var(--px)*1) 2px 0}
+.tile:hover,.tile:focus-visible,.tile.armed{border-image-source:var(--plate-near);background:none}
+.tile:focus-visible{outline:var(--px) solid #e8c788;outline-offset:var(--px)}
+.tile.armed{animation:armed 1s steps(1) infinite}
+@keyframes armed{50%{filter:brightness(1.35)}}
+.tile .lit{right:0;top:0}
+#pause-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:#07111a8c;place-items:safe center end}
+.leaf{position:relative;margin-right:3%;background:#1a1e1c var(--vellum) 0 0/calc(256*var(--px)) auto;image-rendering:pixelated;box-shadow:0 0 0 var(--px) #0f1314,calc(var(--px)*3) calc(var(--px)*3) 0 #04090b80;overflow-x:hidden}
+.pause-panel.leaf{width:460px;padding:calc(var(--px)*7);text-align:center}
+.leaf .vault{display:block;margin:0 auto;image-rendering:pixelated}
+.pause-head{display:grid;grid-template-columns:1fr auto;align-items:end;text-align:left;padding:4px 4px 10px;border-bottom:var(--px) solid #3a4a40;margin-bottom:10px}
+.pause-head .eyebrow{grid-column:1}.pause-head h2,.game-frame.compact .pause-panel .pause-head h2{grid-column:1;margin:5px 0 0}
+.pause-head .pause-pics{grid-column:2;grid-row:1/3;margin:0;justify-content:flex-end}
+.pause-panel.leaf .primary-button{min-width:200px;margin:4px auto 10px}
+.leaf .controls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px 4px;justify-items:center;border-top:var(--px) solid #3a4a40}
+.leaf .ctl{flex-direction:column-reverse;justify-content:flex-start;gap:calc(var(--px)*3)}.leaf .keys{display:inline-flex;align-items:center;gap:calc(var(--px)*2);min-height:calc(var(--px)*13)}
+.game-frame:has(#pause-panel:not([hidden])) :is(.hud-right,#scene-heading,#prompt,#said,#beside,#hint){visibility:hidden}
+.leaf .pause-tiles{flex-wrap:nowrap;gap:6px}.leaf .tile{flex:0 1 auto;min-width:62px;padding-left:4px;padding-right:4px;white-space:nowrap}
+.leaf:has(#restart-confirm:not([hidden])) :is(.pause-tiles,.pause-say,.controls){display:none}
+#restart-confirm p{margin:6px 0 10px;font-size:12.5px;line-height:1.7;color:#d7c9a2}
+.confirm-row{display:flex;justify-content:center;gap:8px}.confirm-row .tile{min-width:120px;min-height:40px;justify-content:center;font-size:12px}
+.leaf .consent-ask{background:none;border:0}
+.game-frame.compact .pause-panel.leaf{width:71%;margin-right:1%;padding:6px 8px}
+.game-frame.compact .pause-head{padding:3px 2px 4px;margin-bottom:5px}.game-frame.compact .pause-pics .px{--px:var(--art)}.game-frame.compact .pause-head .pause-pics{min-height:0}
+.game-frame.compact .pause-panel .pause-head h2{font-size:15px;margin:2px 0 0}
+.game-frame.compact .pause-panel.leaf .primary-button{margin:3px auto 6px;min-width:150px}
+.game-frame.compact .leaf .tile{flex:1 1 0;min-height:40px}.game-frame.compact .pause-say{margin:3px 0 0!important;min-height:13px;font-size:9px}
+.game-frame.compact .pause-panel #save-state{margin:2px 0 0}.game-frame.compact .pause-panel #restart-confirm p{font-size:10px;margin:3px 0 5px}.game-frame.compact .confirm-row .tile{min-height:32px;font-size:10px}
+.game-frame.compact :is(.primary-button,.tile):focus-visible{outline-width:var(--art);outline-offset:var(--art)}
+.game-frame.compact :is(.primary-button,.tile){border-image-width:calc(var(--art)*6);border-width:calc(var(--art)*5)}
+/* the ending: the garden as it is, the fire burning in it, the name beside it as on the title, and the journey in the earth below */
+#ending{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(0deg,#050b0ef2 0,#050b0ed9 14%,#050b0e00 21%),linear-gradient(90deg,#07111af5 0,#07111ae0 30%,#07111a8c 42%,#07111a00 56%);place-items:safe center start;padding-bottom:calc(64*var(--art))}
+.game-frame:has(#ending:not([hidden])) :is(#hud,#scene-heading,#prompt,#said,#beside,#hint,#toast){visibility:hidden}
+.ending-panel{width:min(520px,48%);margin:30px 0 0 6.5%;text-align:left}
+.ending-panel .ending-title{margin:12px 0 12px}
+.ending-panel .intro-copy span{display:block}
+.ending-panel .primary-button{margin:14px 0 0;display:inline-flex;justify-content:center;gap:10px;min-width:210px}
+.primary-button .px{filter:brightness(.28)}
+.ending-panel .consent-ask{left:0;transform:none;justify-content:flex-start;margin:12px 0 0;max-width:100%}
+.ending-panel .ending-records{margin:0 0 0 16px}
+#end-stats{color:#c3cfc0}#end-stats .nb{display:inline-flex;align-items:center;white-space:nowrap}
+#ending.aside:not([hidden])~.frame-tools,.game-frame.compact #ending.aside:not([hidden])~.frame-tools{left:auto;right:2.4%;top:3.4%}#end-stats .px{margin-right:5px}#end-stats{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:0;justify-content:flex-start}#end-stats .nb{font-size:11px}.game-frame.compact #ending.aside #end-stats{justify-content:flex-start}.game-frame.compact #end-stats{justify-content:center;gap:2px 11px}.game-frame.compact #end-stats .nb{font-size:10px}
+.journey{position:absolute;left:var(--frame-x,0);bottom:calc(var(--frame-y,0px) + max(2px,16*var(--art) - 14px));z-index:0}
+.journey canvas{position:absolute;left:0;top:0;image-rendering:pixelated}.journey #journey-dark{position:relative;display:block}
+.journey-times{position:relative;height:14px;font-size:10px;color:#b8c5ae}
+.journey-times span{position:absolute;top:0;text-align:center;white-space:nowrap;opacity:.6;transition:opacity .5s steps(4)}.journey-times span.in{opacity:1}.journey-times b{font-weight:500;color:#e6d7a8}
+.game-frame.compact #ending:not(.aside){background:#07111ac7;place-items:safe center;padding-bottom:0}
+.game-frame.compact #ending:not(.aside) .ending-panel{width:96%;margin:0;text-align:center}
+.game-frame.compact #ending:not(.aside) .ending-panel .ending-title{margin:4px 0}
+.game-frame.compact #ending:not(.aside) .journey{position:relative;bottom:auto;margin:4px auto}
+.game-frame.compact #ending:not(.aside) .ending-panel .primary-button{margin:6px 0 0}
+.game-frame.compact #ending:not(.aside) .ending-panel .consent-ask{left:50%;transform:translateX(-50%);margin:4px 0 0}
+/* nothing blurs the picture any more: what lies over it darkens it */
+.modal-backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.game-frame.compact #intro{background:#07111ac7}
+.game-frame.compact #intro .primary-button{border-width:calc(var(--art)*3) calc(var(--art)*6);padding:0 4px}
+/* a phone on its side: the words in a narrower column, the fire still beside them */
+.game-frame.compact #ending.aside .ending-panel{width:50%;margin:0 0 0 4%}
+.game-frame.compact #ending.aside .ending-title{margin:3px 0 4px}.game-frame.compact #ending.aside .intro-copy{margin:0 0 4px;line-height:1.55}
+.game-frame.compact #ending.aside .primary-button{margin:6px 0 0;min-width:150px;height:auto}
+.game-frame.compact #ending.aside .consent-ask{margin:5px 0 0;padding:2px 0;background:none;border:0}
+.game-frame.compact #ending.aside{padding-bottom:calc(62*var(--art))}
+.game-frame.compact #ending.aside .px{--px:var(--art)}
+.game-frame.compact .pause-panel #save-state{font-size:9px;color:#9aa8a0}.leaf .consent-ask.small button{height:24px}.game-frame.compact .leaf .consent-ask.small button{height:22px;font-size:10px}
+.game-frame.compact .leaf .pause-foot,.game-frame.compact .leaf :is(.foot-link,.consent-what,.consent-ask.small){font-size:9.5px}
+#end-stats .sr+.nb{margin-left:0}
+#ending.aside:not([hidden])~.frame-tools{background:#07111a99;padding:0 calc(var(--px)*2)}
+@media(orientation:portrait){.game-frame.compact #pause-panel{place-items:safe center}.game-frame.compact .pause-panel.leaf{width:min(94%,520px);margin:0 auto}}
+@media(pointer:coarse) and (hover:none){#keys-open{display:none}}
+.confirm-row{margin-bottom:10px}
+.ending-panel .intro-copy{word-break:keep-all}
+.game-frame.compact #ending.aside{background:linear-gradient(0deg,#050b0ef2 0,#050b0ed9 16%,#050b0e00 24%),linear-gradient(90deg,#07111af5 0,#07111ae6 44%,#07111a99 54%,#07111a00 68%)}

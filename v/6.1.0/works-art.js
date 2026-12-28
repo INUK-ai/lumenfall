@@ -32,7 +32,7 @@ export function drawVane(r,v,t,i,foot){
   const last=v.left<1,on=spin&&(!last||Math.floor(v.left/.15)%2===0);
   fx.style(ADD);
   for(let j=0;j<4;j+=spin?1:2){
-    const a=(k/n+j)*Math.PI/2-.78,q=spin?on?.95:.3:.45;
+    const a=(k/n+j)*Math.PI/2-.78,q=spin?on?.95:.3:.65;
     fx.part(Math.round(v.x+Math.cos(a)*10.5)-1,Math.round(v.y+Math.sin(a)*10.5)-1,2,2,spin?PALE:DEW,q);
   }
   if(spin&&!last){const n=Math.floor(t*14);for(let j=0;j<5;j++){const a=n*.9+j*1.26;fx.part(Math.round(v.x+Math.cos(a)*13),Math.round(v.y+Math.sin(a)*13),2,1,DEW,.35);}}
@@ -47,10 +47,11 @@ export function drawThread(r,v,s){
   }
 }
 /** A grille of verdigris that goes up into its hood; on the hood a stud for each pinwheel that holds it. */
+const room8=n=>n>4?n*8+6:0;                                           // (v6.0: eight of them hung out over its sides)
 export function drawShutter(r,s,vanes,t,dry=false){
   const b=r.batch,x=s.x+s.w/2,H=RY(s.y+s.h)-RY(s.y),up=Math.round(H*s.open/2)*2,w=RX(s.x+s.w)-RX(s.x);
   b.style(styles.slab);if(up<H)set(b,M.grille(w,H),x,s.y+s.h,{dy:-up,from:up});
-  const by=s.by||[],n=Math.max(1,by.length+s.studs.length);set(b,M.hood(w+6,n),x,s.y);
+  const by=s.by||[],n=Math.max(1,by.length+s.studs.length);set(b,M.hood(Math.max(w+6,room8(n)),n),x,s.y);
   for(let k=0;k<n;k++){
     const dx=Math.round((-n*3+3+k*6)*S),v=k<by.length?vanes[by[k]]:null,on=!s.free&&!dry&&v&&v.left>0&&(v.left>.8||Math.floor(v.left/.13)%2===0),X=x-n*3+1+k*6,Y=s.y-8;
     if(s.free||k>=by.length){b.style(styles.slab);dot(b,x,s.y,dx,-8,s.free?2:4,s.free?2:4,s.free?PATINA[3]:REST);}
@@ -75,7 +76,12 @@ function drawJar(r,j,t){
 /** (v5.10) A grate set in the ground over a shaft, of the stuff the shutters are of. Shut, its slats lie flat; while its pinwheels
  *  turn they stand on edge, and one sees the dark they were over and the pale air coming up. A stud at its rim for each. */
 function drawVent(r,v,vanes,t){
-  const b=r.batch,[x0,x1,,foot]=v.wind,y=Math.min(272,foot),w=x1-x0,open=v.open>=.5,x=(x0+x1)/2,W=RX(x1)-RX(x0);
+  const b=r.batch,[x0,x1,,end]=v.wind,foot=v.hole?284:end,y=Math.min(272,foot),w=x1-x0,open=v.open>=.5,x=v.at||(x0+x1)/2,W=RX(x1)-RX(x0);
+  if(foot<268||v.hole){                                              // (v6.0) out of the ground's reach, or down among thorns, it is the mouth of a pipe: a grate over a hole was taken for a plank (Codex)
+    b.style(styles.slab);set(b,M.riserPipe(RY(v.hole?306:284)-RY(foot)),x,v.hole?306:284);set(b,M.mouth(open),x,foot);v.by.forEach((i,k)=>{const V=vanes[i],on=V.left>0&&(V.left>.8||Math.floor(V.left/.13)%2===0),dx=(k-(v.by.length-1)/2)*8;b.style(styles.slab);dot(b,x,foot,dx,6,6,6,PATINA[0]);b.style(on?styles.spriteGlow:styles.slab);dot(b,x,foot,dx,6,4,4,on?DEW:PATINA[2]);});   // (one for each that holds it: how many are still wanting is seen)
+   
+    if(!open){const q=(t*.35)%1;r.fx.style(ADD);r.fx.rect(x-3+(Math.floor(t*.35)*5)%6,Math.round(foot-14-q*12),2,2,DEW,.3*(1-q));}return;
+  }
   b.style(styles.slab);set(b,M.grate(W,open),x,y-2,{dy:16});
   v.by.forEach((i,k)=>{const V=vanes[i],dx=(k&1?1:-1)*(W/2+2.5)+.5,on=V.left>0&&(V.left>.8||Math.floor(V.left/.13)%2===0);b.style(on?styles.spriteGlow:styles.slab);dot(b,x,y-2,dx,9,4,4,on?DEW:PATINA[1]);dot(b,x,y-2,dx,9,2,2,on?PALE:PATINA[0]);});
   if(!open){const q=(t*.35)%1;r.fx.style(ADD);r.fx.rect(x0+4+(Math.floor(t*.35)*11)%Math.max(1,w-8),Math.round(y-4-q*10),2,2,DEW,.3*(1-q));}   // (a breath gets through: there is air under it)

@@ -29,6 +29,7 @@ import { creature, eyeOf } from './foe-art.js';
 import { prop } from './props-art.js';
 import { landmark, clearOf, carry, closeBy, undercroft, loose } from './dressing.js';
 import { KEEPER_INK } from './keeper-art.js';
+import { crownRuin, crownWall, crownPrints, crownPane, palm, drawPane as paneAt } from './crown-art.js';
 import { tickKeeper, resetKeeper, drawKeeper, hoodTip, lampAt, handAt } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
 import { IAN_LIT, IAN_RAMP, drawIanFigure } from './ian.js';
@@ -321,7 +322,7 @@ export function foliage(pb,x,y,w,h,z,seed,body=5,detail=1){
 export const brushAt=(pb,z,emis=0)=>pb.brush({z,occ:0,emis,nx:0,ny:0});
 /** What grows on the stone of a place (v4.4, the lore bot): moss only where the garden is; frost-pale lichen in the high rooms,
  *  a dull lichen on the bronze and the dark stone of the deep; the salt and the snow have their own cover (farDressing). */
-const COVER={glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
+const COVER={glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,pipeway:RIME,stair:RIME,pane:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
 export const coverOf=room=>COVER[room.theme]||MOSS;
 /** Where nothing hangs or grows of its own: salt and snow lie there instead. */
 export const BARE=new Set(['salt','snow']);
@@ -382,7 +383,8 @@ function groundDetail(p,g,seed,C=MOSS){
 /** (v3.7) Living rock in the middle of a room: a cap to walk on, coursed blocks, a chipped underside with roots. */
 function massDetail(p,g,seed,C=MOSS){
   const r=rng(seed*19+5);
-  if(g.w>=32&&g.y>0){
+  if(g.flush);                                                       // (v6.0: hung from the stone over it: no top, no moss, nothing to stand on)
+  else if(g.w>=32&&g.y>0){
     const cap=shapeRect(g.x,g.y+3,g.w,8);surface(p,cap,{...stone(seed+40,9),pattern:patternOf('courses',{cell:[26,8],jitter:.3,seed:seed+40,relief:2}),occ:255},.416,formBevel(cap,{width:1}));
     brushAt(p,.414);p.rect(g.x,g.y+10,g.w,2,STONE[4]);crest(p,g.x,g.y,g.w,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);
   }
@@ -446,18 +448,19 @@ const BIG={atrium:['URN','DRUM','STATUE_HEAD','CAPITAL'],garden:['URN_BROKEN','S
   salt:['DRUM','CAPITAL','URN_BROKEN'],snow:['DRUM','CAPITAL','URN'],mint:['URN','URN_BROKEN','STATUE_HEAD'],
   bellpit:['CAPITAL','DRUM','SKULL'],deepdrain:['DRUM','URN_BROKEN','CAPITAL'],echoheart:['DRUM','STATUE_HEAD','CAPITAL'],seedroot:['URN','URN_BROKEN','SKULL'],
   cellar:['URN_BROKEN','URN','BOOKS','SKULL'],culvert:['DRUM','CAPITAL','URN_BROKEN'],bellroot:['SKULL','DRUM','CAPITAL'],
-  glassroof:['URN_BROKEN','CAPITAL','URN'],mistspan:['CAPITAL','DRUM'],windnest:['DRUM','CAPITAL'],seedloft:['URN','BOOKS','URN_BROKEN']};
+  glassroof:['URN_BROKEN','CAPITAL','URN'],mistspan:['CAPITAL','DRUM'],windnest:['DRUM','CAPITAL'],seedloft:['URN','BOOKS','URN_BROKEN'],pipeway:['DRUM','URN_BROKEN'],stair:['CAPITAL','DRUM'],pane:['DRUM']};
 const FLORA={atrium:['FERN_A','FLOWER_A','TUFT','FERN_B'],garden:['FLOWER_A','FERN_A','FLOWER_B','REEDS','FERN_B'],archive:['FERN_B','TUFT','FLOWER_A'],
   aqueduct:['REEDS','FERN_B','TUFT','FERN_A'],belfry:['TUFT','FERN_B','FLOWER_B'],canopy:['FLOWER_B','FLOWER_A','FERN_A','FERN_B','REEDS'],depths:['REEDS','FERN_B','TUFT'],
   salt:['REEDS','TUFT','REEDS','FERN_B'],snow:['TUFT','TUFT'],mint:['FLOWER_B','FERN_A','FLOWER_A','FERN_B','TUFT'],
   bellpit:['TUFT','FERN_B'],deepdrain:['REEDS','TUFT'],echoheart:['TUFT','FERN_B'],seedroot:['FERN_A','FLOWER_B','FERN_B','TUFT'],
   cellar:['FERN_B','TUFT','FERN_A'],culvert:['REEDS','TUFT','FERN_B'],bellroot:['TUFT','FERN_B'],
-  glassroof:['FERN_A','TUFT','FLOWER_B'],mistspan:['TUFT','REEDS'],windnest:['TUFT','FERN_B','FLOWER_A'],seedloft:['FLOWER_B','FERN_A','FLOWER_A','TUFT']};
+  glassroof:['FERN_A','TUFT','FLOWER_B'],mistspan:['TUFT','REEDS'],windnest:['TUFT','FERN_B','FLOWER_A'],seedloft:['FLOWER_B','FERN_A','FLOWER_A','TUFT'],pipeway:['TUFT','FERN_B'],stair:['TUFT','FLOWER_A'],pane:['TUFT']};
 function clutter(p,room,g,seed){
   const r=rng(seed*41+9),T=room.theme,keep=[];                       // stretches that stay clear: what the player reads or uses
   for(const d of room.doors)if(d.y===g.y)keep.push([d.x-26,d.x+26]);
   for(const c of room.chimes||[])if(c[1]===g.y)keep.push([c[0]-14,c[0]+14]);
   for(const e of room.enemies)if((e.kind==='pod'||e.kind==='bellow')&&e.y===g.y)keep.push([e.x-14,e.x+14]);
+  for(const P of room.crown?room.works.plates||[]:[])keep.push([P.x-34,P.x+34]);
   if(room.checkpoint)keep.push([room.checkpoint[0]-22,room.checkpoint[0]+22]);
   if(room.beacon)keep.push([room.beacon[0]-46,room.beacon[0]+46]);
   for(const it of [room.upgrade,room.second,room.seal])if(it&&it.y===g.y)keep.push([it.x-32,it.x+32]);
@@ -877,7 +880,7 @@ function shaftUp(p,d,seed){
  *  gauge of the old water; the shards of the bell that fell through, and its chain. All of it darker than the rooms. */
 // ---- the high rooms (v4.0; the art bot's ramps, the world bot's place: no open sky, but the closed space between the
 // greenhouse's broken roof and the great outer pane, frosted, with a little of a cold morning behind it)
-const SKYTONE={canopy:[3,5,2],glassroof:[2,4,3],mistspan:[3,5,4],windnest:[4,5,3],seedloft:[1,2,2]};
+const SKYTONE={canopy:[3,5,2],glassroof:[2,4,3],mistspan:[3,5,4],windnest:[4,5,3],seedloft:[1,2,2],pipeway:[1,3,2],stair:[2,3,2],pane:[3,4,3]};
 export function highFar(p,room){
   const T=room.theme,seed=room.seed,r=rng(seed*7+1),[base,lit,rib]=SKYTONE[T],all=shapeRect(0,0,p.w,p.h);
   surface(p,all,plain(HAZE,base,{detail:.3,vary:.5,seed,pattern:patternOf('streaks',{cell:15,along:'v',amount:.4,seed:seed+4})}),.955,formFlat());
@@ -900,6 +903,7 @@ export function highFar(p,room){
   }
 }
 export function highRuin(p,room){
+  if(room.crown){crownRuin(p,room);return;}
   const T=room.theme,seed=room.seed,r=rng(seed*5+3);
   if(T==='mistspan'){                                                 // the bridge that was: high piers and what is left of their arches
     for(let x=-40,i=0;x<p.w+120;x+=164,i++){
@@ -924,6 +928,7 @@ export function highRuin(p,room){
   vines(p,rng(seed*3+8),.794,seed,null,{step:130,reach:32,leaf:[5,3],body:2});
 }
 function highWall(p,room,FL){
+  if(room.crown){crownWall(p,room,FL);return;}
   const T=room.theme,seed=room.seed,r=rng(seed+10);
   if(T==='glassroof'){                                                // the greenhouse's own ridge: ribs that rose here once, and panes fallen on edge
     for(const [x,h] of [[34,150],[214,176],[360,118],[588,190],[742,140],[900,168]]){surface(p,shapeCurve([[x,FL+18],[x+4,FL-h*.5],[x+34,FL-h]],{width:[7,3][0],closed:false,tension:.5}),plain(VERDIGRIS,2,{wear:.3,seed:seed+x}),.65,formFlat());foliage(p,x+6,FL-4,40,20,.636,seed+x,4);}
@@ -1067,7 +1072,7 @@ function paintSolid(p,room,g,seed,C,i=seed-room.seed){
   const form=formRelief({shape:sh,round:4,ledges:8,seed,depth:3});
   if(!(g.kind==='ground'&&kit.ground))surface(p,sh,{...stone(seed,room.works&&g.kind==='mass'?8:7),occ:g.oneWay?OCC_CAST:255},.42,form);
   // the top is its own surface facing up, so the key and the lamps catch it
-  surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
+  if(!g.flush)surface(p,shapeRect(g.x,g.y,g.w,3),plain(STONE,9,{pattern:patternOf('streaks',{cell:12,along:'u',seed:i})}),.408,formPlane({pitch:65}));
   if(g.kind==='ground'&&kit.ground){kit.ground(p,g,seed,room);brushAt(p,.4075);crest(p,g.x,g.y,g.w,STONE[11]);mossCap(p,g.x,g.y,g.w,seed+5,.407,3,C);}
   else if(g.kind==='mass'){massDetail(p,g,seed,C);if(room.works)builtWall(p,g,room,seed);}
   else groundDetail(p,g,seed,C);
@@ -1172,12 +1177,17 @@ export function bakeRoom(room){
     {name:'walkable masonry',paint(ctx){
       const p=sheet(ctx.layers.play),C=BARE.has(T)?null:coverOf(room),kit=KITS[regionOf(room)];
       for(const [i,g] of geometry(room).entries()){
+        if(room.crown&&g.kind==='mass')g.flush=geometry(room).some(q=>q!==g&&q.kind==='mass'&&q.y+q.h===g.y&&q.x<=g.x&&q.x+q.w>=g.x+g.w);
         if(g.kind!=='ground')carry(p,room,g,room.seed+i);
         paintSolid(p,room,g,room.seed+i,C,i);
         if(g.kind==='ground')undercroft(p,room,g,room.seed+i);
         if(g.kind==='ledge'&&g.w>=56&&(room.seed+i)%3&&!BARE.has(T)&&kit.hang){const m=prop(['TUFT','FLOWER_A','FERN_B'][(room.seed+i)%3],i);stampMap(p,m,RAMPS,g.x+10+((room.seed*7+i*13)%(g.w-28)),g.y+1,{z:.404,flip:i%2===0,emis:90});}
         if(g.kind!=='ledge'&&g.kind!=='mass')clutter(p,room,g,room.seed+i);
-        if(T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32)&&(g.kind==='ledge'?kit.hang:kit.grass===1||(room.seed+i)%10<kit.grass*10))grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
+        if(!g.flush&&T!=='snow'&&T!=='salt'&&!(g.kind==='mass'&&g.w<32)&&(g.kind==='ledge'?kit.hang:kit.grass===1||(room.seed+i)%10<kit.grass*10)){
+          const on=room.crown?(room.works.plates||[]).find(P=>P.x>g.x&&P.x<g.x+g.w):null;   // (over the glass nothing grows on a plate: it is to be seen)
+          if(!on)grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
+          else for(const [a,b] of [[g.x+4,on.x-26],[on.x+26,g.x+g.w-4]])if(b-a>20)grass(p,a,g.y,b-a,room.seed+i*11+a,.405,C);
+        }
         if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
       }
       const pools=T==='atrium'?[[420,274,185,9]]:T==='archive'?[[80,274,190,9]]:[];
@@ -1199,6 +1209,8 @@ export function bakeRoom(room){
         brushAt(p,.3962);p.rect(item.x-4,item.y-16,2,5,STONE[4]);p.rect(item.x+2,item.y-16,2,5,STONE[4]);p.rect(item.x-4,item.y-13,8,1,STONE[4]);
         mossCap(p,item.x-25,item.y-7,18,item.x,.3955);});
       }
+      if(room.prints)crownPrints(p,room);
+      if(room.pane)crownPane(p,room);
       if(room.beacon)around(...room.beacon,()=>beaconBase(p,room.beacon[0],room.beacon[1],room.seed));
       if(room.checkpoint){const L=relic('REST_LANTERN');stampRuns(p.sheet||p,L,RX(room.checkpoint[0])-L.w/2,RY(room.checkpoint[1]),{z:.455,emis:130});mossCap(p,room.checkpoint[0]-8,room.checkpoint[1]-3,6,room.seed+77,.4545,1,C);}
       if(T==='aqueduct'){brokenSpan(p,room,room.seed);crestPlate(p,T);}
@@ -1234,14 +1246,14 @@ export function bakeRoom(room){
       if(T==='snow')return;                                            // (no leaves hang into the court of first snow)
       brushAt(p,.14);
       if(!room.lighthouse){                                            // (and nothing hangs out of an open sky)
-      frameLeaves(p,{x:-4,y:-4,dir:[.9,.7],reach:120,droop:16,clusters:6,leaf:[10,4],leaves:7,ramp:MOSS,body:1,seed:room.seed+1});
+      if(!room.pane)frameLeaves(p,{x:-4,y:-4,dir:[.9,.7],reach:120,droop:16,clusters:6,leaf:[10,4],leaves:7,ramp:MOSS,body:1,seed:room.seed+1});
       frameLeaves(p,{x:p.w+4,y:-4,dir:[-.9,.6],reach:110,droop:18,clusters:6,leaf:[10,4],leaves:7,ramp:MOSS,body:1,seed:room.seed+2});
       }
       for(let fx=-6;fx<p.w+10;fx+=fx<0?70:150+Math.floor(r()*170)){
         brushAt(p,.135);
         bladeFan(p,fx,p.h+6,{n:9,len:[22,38],width:4,spread:2.2,droop:.45,ramp:MOSS,body:1,midline:true,seed:room.seed+Math.round(fx)});
       }
-      if(!room.lighthouse)root(p,[[-15,0],[50,14],[105,4]],[10,4],.142,1,WOOD,1);
+      if(!room.lighthouse&&!room.pane)root(p,[[-15,0],[50,14],[105,4]],[10,4],.142,1,WOOD,1);
     }},
     {name:'the light behind',paint(ctx){
       const plan=planOf(room);if(!plan)return;
@@ -1280,6 +1292,10 @@ export function environment(room,ended=false,night=false,dark=0){
     mistspan:{top:[.062,.100,.116],bottom:[.150,.214,.214],key:0xdceae8,fog:[0x23444c,.55,0x93b8bc,.50],amb:[.096,.132,.138],morning:[0xe6ece0,1.08]},
     windnest:{top:[.052,.082,.084],bottom:[.128,.150,.122],key:0xe8e2c0,fog:[0x21403e,.5,0x86a69a,.38],amb:[.092,.122,.112],morning:[0xf0e6bc,1.05]},
     seedloft:{top:[.007,.015,.030],bottom:[.022,.042,.062],key:0xa8c4e0,fog:[0x0c1a2a,.5,0x35546c,.26],amb:[.060,.086,.110],morning:[0xb8d0e2,.9]},
+    // over the glass (v6.0): lead and rime by the pipe, old bronze on the stair, and the morning itself behind the pane
+    pipeway:{top:[.018,.036,.046],bottom:[.062,.108,.112],key:0xc4dcdc,fog:[0x142a34,.5,0x5c8890,.40],amb:[.078,.110,.118],morning:[0xd6e4dc,1]},
+    stair:{top:[.026,.040,.044],bottom:[.090,.112,.096],key:0xdcdcc0,fog:[0x1b3236,.5,0x64807a,.24],amb:[.084,.112,.108],morning:[0xe8e2bc,1]},
+    pane:{top:[.050,.078,.086],bottom:[.138,.162,.146],key:0xe8e2c8,fog:[0x203e46,.5,0x86a09a,.36],amb:[.088,.118,.122],morning:[0xf0e2bc,1]},
     bellpit:{top:[.014,.012,.011],bottom:[.060,.042,.024],key:0xd6b07a,fog:[0x2e241d,.5,0x534f3b,.34],amb:[.092,.080,.060]},
     deepdrain:{top:[.004,.011,.024],bottom:[.012,.038,.064],key:0x82aec4,fog:[0x07111a,.8,0x16323c,.7],amb:[.044,.086,.108]},
     echoheart:{top:[.012,.012,.017],bottom:[.056,.044,.034],key:0xdcc08a,fog:[0x2b2f28,.46,0x494b3c,.36],amb:[.094,.084,.070]},
@@ -1569,7 +1585,11 @@ export function drawAnswers(r,room,t,ages,open){
 const HOME_LIGHT={x:0,y:0,color:LAMP,radius:26,intensity:1,kind:'point',name:'home-beacon',important:true};
 function drawHomeFire_(r,x,y,t,age,n){
   const b=r.batch,cy=y-55;
-  if(age>=.9){drawBeacon(r,x,y,t,['leaf','tide'],true);return;}
+  if(age>=.9){                                                       // settled: the garden's own beacon, with a flame over it as tall as what was brought
+    drawBeacon(r,x,y,t,['leaf','tide'],true);const h=5+n*2+(Math.floor(t*7)%2);b.style(styles.glow);
+    b.rect(x-3,cy+5-h,6,h,0xffc782);b.rect(x-2,cy+4-h,4,h,0xffe6ad);b.rect(x-1,cy+2-h,2,h,0xfffbe8);
+    HOME_LIGHT.radius=70+n*16;HOME_LIGHT.intensity=.5+n*.14;HOME_LIGHT.x=x;HOME_LIGHT.y=cy;r.addLight(HOME_LIGHT);return;
+  }
   b.style(styles.glow);
   if(age<0){                                                         // the lantern room is cold: what is left of the fire is in his hands (drawIanPerson)
     r.fx.style(FX_ADD);for(let i=0;i<2;i++){const p=(t*.5+i*.5)%1;r.fx.rect(x+(i?1:-1),Math.round(cy-3-p*14),1,1,0x5c7b7d,.5*(1-p));}
@@ -2004,6 +2024,12 @@ function drawDart(r,e,t,solid){
   if(S==='stuck'){for(let k=0;k<3;k++){const q=(t*1.3+k*.33)%1;fx.rect(X+(k-1)*5+(right?3:-3),Math.round(Y+2-q*8),2,2,IVORY[4],.8*(1-q));}if(Math.floor(t*6)%2)fx.star(X-(right?6:-6),Y-12,4,FROST[7],.8,2);}
 }
 /** (v4.0, the art bot) Columns of rising wind: a thin band of frost, seven streaks climbing in it and leaves riding up. */
+const PANE_DAY={x:62,y:52,color:hexToLinear(0xffdc9a),radius:150,intensity:0,kind:'point',name:'the-pane',gi:0},PANE_DEEP={...PANE_DAY,color:hexToLinear(0x7fa8d8),radius:110};
+const FX_VEIL={blend:'alpha',lit:false,z:.39};
+export function drawPane(r,at,open,near=1,left=false){
+  if(at<0){if(left)palm(r,open,false);return;}const L=open?PANE_DAY:PANE_DEEP;L.intensity=(open?1.5:.8)*Math.min(1,at/2.8);r.addLight(L);
+  paneAt(r,at,open,FX_WIND,FX_VEIL,near);if(left&&at>1)palm(r,open,true);
+}
 export function drawWinds(r,winds,t){
   const fx=r.fx;
   for(const [x0,x1,top,bottom] of winds){

@@ -49,13 +49,14 @@ export function swept(px,x,y,cx,cy,r){
 export function createWorks(id,room,save){
   const w=room.works;if(!w)return null;
   const done=save.works||[],flow=done.includes('flow');
-  const W={id,flow,t:0,drains:0,events:[],
+  // (v6.0) `again`: nothing here is won for good. What was opened falls shut behind the keeper, and after the thorns all of it stands as it stood
+  const W={id,flow,again:!!w.again,t:0,drains:0,events:[],
     niches:w.niches||[],vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],gust:v[3]==='gust',breath:v[3]==='breath',left:0,turn:0,dir:1,nudge:0})),
     plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,warm:p.warm??-1,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
     stones:(w.stones||[]).map(s=>({x:s[0],top:s[1],by:s[2]||0,left:0,open:0,y:FOOT})),stand:w.stand||1.6,stays:!!w.stays&&done.includes(w.stays),staysBy:w.stays||null,
     shutters:(w.shutters||[]).map((s,i)=>({...s,studs:(s.rung||[]).map(()=>0),latched:0,id:`${id}:${i}`,open:done.includes(`${id}:${i}`)||s.flow&&flow?1:0,free:done.includes(`${id}:${i}`)||!!(s.flow&&flow),side:0})),
     // (v5.10) a grate over a shaft: while its pinwheels turn it stands open, and a column of wind [x0, x1, top, bottom] rises out of it
-    jar:w.jar?{...w.jar,broken:done.includes(w.jar.own),age:9}:null,vents:(w.vents||[]).map(v=>({wind:v.wind,by:v.by,open:0,age:9})),air:NO_AIR,
+    jar:w.jar?{...w.jar,broken:done.includes(w.jar.own),age:9}:null,vents:(w.vents||[]).map(v=>({wind:v.wind,by:v.by,hole:v.hole,at:v.at,open:0,age:9})),air:NO_AIR,
     wheels:(w.wheels||[]).map(v=>({x:v[0],y:v[1],kind:v[2],left:0,turn:0,dir:1,nudge:0})),
     blocks:room.platforms.filter(p=>!p.oneWay),water:null,raft:null,flower:w.flower?{...w.flower,on:done.includes(w.flower.own),open:done.includes(w.flower.own)?1:0,age:9}:null,
     buds:(w.buds||[]).map(b=>({x:b[0],y:b[1],vine:b[2]??-1,on:false,open:0,shy:0,lean:0,ready:false,dir:1,age:9})),beat:-1,still:true,sap:null,period:w.tremor?.period||TREMOR.period,eased:w.tremor?.eased||TREMOR.eased,shuts:0,fullBy:w.full||null,steady:!!w.steady};
@@ -118,7 +119,7 @@ export function stepWorks(W,dt,k){
     // gone through in the pinwheels' own time it stays up for good (over water: once the raft is through); to one who comes
     // from its back it only gives way, and falls shut again
     const through=s.raft?!!W.raft&&(W.raft.x>s.x+s.w)===(s.back<0?false:true):s.side&&side!==s.side&&side===(s.back||side)&&at&&Math.abs(mid-cx)<60&&!shut(s)&&(spinning(W,s)||s.byWind);
-    if(!s.free&&through){s.free=true;E.push({type:'free',id:s.id});}
+    if(!s.free&&through&&!W.again){s.free=true;E.push({type:'free',id:s.id});}
     s.side=side;
     const behind=!!s.back&&at&&side===s.back&&Math.abs(mid-cx)<SHUTTER.back,wind=spinning(W,s)&&!isDry(W,s),want=s.free||behind||wind,was=s.open;
     // (still on its way down from the wind it lets through, and that counts: Gemini)
@@ -280,6 +281,13 @@ export function mountWorks(W,world){
   if(W.water)W.box=world.addWater({x:W.water.x0,y:Math.round(W.water.s),w:W.water.x1-W.water.x0,h:340-Math.round(W.water.s)});
   if(W.raft)W.raft.solid=world.addSolid(W.raft.x,W.raft.y,RAFT.w,RAFT.h,{oneWay:true});
 }
+/** Take them out of it again, every solid and all of the water: what is left behind by an old set of works stands for ever. */
+export function unmountWorks(W,world){
+  for(const s of [...W.shutters,...W.buds,...W.stones,...(W.raft?[W.raft]:[])])if(s.solid){world.removeSolid(s.solid);s.solid=null;}
+  if(W.box){world.removeWater(W.box);W.box=null;}
+}
+/** (v6.0) They run a little longer for one who has come too late six times, and nobody is told. */
+export function easeWorks(W){W.slack=1.25;if(!W.steady)for(const v of W.vanes)v.hold*=1.25;}
 /** Does the keeper stand on the raft? */
 export const riding=(W,hero)=>!!(W&&W.raft&&W.raft.solid&&hero.grounded&&hero.body.y+18===W.raft.solid.y&&hero.body.x+10>W.raft.solid.x&&hero.body.x<W.raft.solid.x+RAFT.w);
 /** One tick of the works before the keeper moves. `start`: the wind's step began now. @returns W.events */
