@@ -24,6 +24,7 @@ export const F={
     check(`${name}: the page does not scroll`,document.documentElement.scrollHeight<=h&&document.documentElement.scrollWidth<=w,[document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
     quiet();warp('atrium',390);quiet();
     const hit=id=>{const r=rect($(id)),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&$(id).contains(e);};
+    window.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',movementX:4,movementY:0,bubbles:true}));__px.step(2);   // (v6.2: they rest until the mouse stirs)
     const ids=['sound','fullscreen','pause-button','map-button','journal-button'];
     check(`${name}: sound, full screen, rest, map and chronicle can each be pressed`,ids.every(hit),ids.filter(i=>!hit(i)));
     const p=rect($('prompt')),head=at(S().x,272-30)[1],over=at(W.ROOMS.atrium.checkpoints?.[0]?.x??S().x,0)[0],fr=frame();

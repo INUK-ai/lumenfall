@@ -52,11 +52,11 @@
   for(const bad of ['{','[]','{"v":1,"seen":{"atrium":"x"},"pins":[{"r":"nowhere"}],"read":7}']){__lumen.leaveToTitle();localStorage.setItem('lumenfall.qa.one.v1.chart',bad);__lumen.start('day');step(3);map();const ok=S().mapOpen;map();check('a damaged map is no harm: '+bad.slice(0,12),ok&&S().room==='garden',{chart:__lumen.chart});}
   // every room of all three journeys, whole
   const every=Object.fromEntries(Object.entries(W.WORLD).map(([id,r])=>[id,A.fullMask(r)]));__lumen.leaveToTitle();
-  localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({room:'garden',checkpoint:[812,254],abilities:['dash','double'],seals:[],gems:[],visited:Object.keys(every),ended:false,seconds:90,rev:2e7}));localStorage.setItem('lumenfall.qa.one.v1.chart',JSON.stringify({v:1,seen:every}));__lumen.start('day');step(3);map();
+  localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({room:'garden',checkpoint:[812,254],abilities:['dash','double'],seals:[],gems:[],visited:Object.keys(every),ended:false,seconds:90,rev:2e7}));localStorage.setItem('lumenfall.qa.one.v1.chart',JSON.stringify({v:1,seen:every}));__lumen.start('day');step(3);map();$('map-far').click();step(2);   // (v6.2: it opens near; the whole is one press away)
   const inView=(b,V)=>b.x>=V.x&&b.x+b.w<=V.x+V.w&&b.y>=V.y&&b.y+b.h<=V.y+V.h,known=()=>Object.entries(A.layoutOf()).filter(([id])=>seen()[id]).map(v=>v[1]);
   check('by day the whole garden is on the sheet at one look',known().length===18&&known().every(b=>inView(b,__lumen.map.view))&&$('map-names').children.length===18,{view:__lumen.map.view,n:known().length});map();
   __lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});__lumen.start('far');step(3);const last=JSON.parse(localStorage.getItem('lumenfall.qa.one.v1'));__lumen.leaveToTitle();
-  localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({...last,visited:Object.keys(every),rev:3e7}));localStorage.setItem('lumenfall.qa.one.v1.chart',JSON.stringify({v:1,laid:2,seen:every}));__lumen.start();step(3);map();
+  localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({...last,visited:Object.keys(every),rev:3e7}));localStorage.setItem('lumenfall.qa.one.v1.chart',JSON.stringify({v:1,laid:2,seen:every}));__lumen.start();step(3);map();$('map-far').click();step(2);
   const q=document.querySelector('.chart').getBoundingClientRect(),VV=__lumen.map.view,LL=known();
   // the panel keeps to the frame; whatever of the garden does not fit on it at once is walked to with the arrows (v5.0)
   const sawn=new Set(),look=()=>{const V=__lumen.map.view;LL.forEach((b,i)=>{if(inView(b,V))sawn.add(i);});};look();const whole=sawn.size,ticks=[];
