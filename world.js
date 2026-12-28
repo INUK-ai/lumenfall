@@ -75,8 +75,9 @@ export const PATHS = {
     lore:[{x:112,y:272,text:'일곱 방 밖의 뿌리 움이에요. 누군가 등불 하나를 여기까지 들고 내려와 걸어 두었어요.'}],lamps:[[404,208]],
     nightLore:{x:112,y:FLOOR,text:'위에서 켠 불빛이 흙틈으로 스며요. 긴 밤에도 뿌리 길은 빛을 기억해요.'}},
   culvert: {name:'숨은 지하 물길',english:'THE HIDDEN CONDUIT',width:1600,seed:149,theme:'culvert',path:true,map:[2,2],span:2,spawn:[1059,254],
+    // (v6.3, docs/decisions/0064: the room's question lies in the west, where nothing did: the bed there, a shard in it, and the wheel beyond)
     // (its hole lies past the aqueduct's own gate of thorns, so whoever falls here has the wind's step: the design bot)
-    platforms:[floor(0,232),floor(296,288),floor(640,640),floor(1432,168),ledge(376,232,96),...stairs(640,40)],
+    platforms:[floor(0,216),floor(368,216),floor(640,640),floor(1432,168),ledge(376,232,96),...stairs(640,40)],
     doors:[west('depths','잠긴 저수조',{shortcut:'tide'}),east('bellroot','메아리 뿌리굴'),down([584,640],'deepdrain','깊은 돌수로',[544,272],{crack:0}),up([800,896],40,'aqueduct','마른 수로',[1056,272])],
     checkpoint:[968,272],gems:[],enemies:[{x:780,y:272,min:690,max:870,kind:'skim'},{x:1190,y:272,min:1160,max:1216,kind:'skim'},{x:560,y:190,min:500,max:600,fly:true}],
     lore:[{x:1136,y:272,text:'등불 하나로 이어진 긴 물길이에요. 물이 떠난 자리에는 가시가 먼저 들어와 살았어요.'}],lamps:[[1216,208]],
@@ -265,9 +266,9 @@ export const GEM_TOTAL=Object.values(ROOMS).reduce((n,r)=>n+r.gems.length,0);
 /** (v5.0, the design bot) Where the light went when the night fell: the shards that lay by a hole of the floor, and the
  *  one the water had, are found under it at night. {shard: [room, [x, y]]} */
 export const FALLEN={'archive:2':['cellar',[246,238]],'archive:3':['cellar',[600,97]],'aqueduct:0':['culvert',[424,217]],'belfry:0':['bellroot',[72,232]],'belfry:1':['bellroot',[704,236]]};
-/** (v5.8, docs/decisions/0051) And by day three of them lie behind what their rooms ask. Their names stay, and with them every
+/** (v5.8, docs/decisions/0051) And by day most of them lie behind what their rooms ask. Their names stay, and with them every
  *  record there is; at night they are where they always were at night. */
-export const KEPT={'garden:1':['garden',[904,184]],'canopy:0':['culvert',[1356,290]],'belfry:1':['bellroot',[40,130]],
+export const KEPT={'garden:1':['garden',[904,184]],'archive:1':['archive',[716,152]],'canopy:0':['culvert',[292,290]],'belfry:1':['bellroot',[40,130]],
   // (v5.10, docs/decisions/0053) and four over the greenhouse
   'canopy:6':['glassroof',[256,96]],'belfry:5':['mistspan',[728,96]],'archive:5':['seedloft',[562,182]],'canopy:4':['windnest',[560,44]]};
 /** The shards that lie in a room at this hour: [{id, at: [x, y]}]. */
@@ -298,14 +299,18 @@ export const DAY={
   // hole, and a gate up in the east. (Its floor is stone: no wings come up through it)
   garden:{platforms:[floor(0,440),floor(496,464),ledge(168,232,80),ledge(312,200,64),ledge(640,232,64),ledge(760,200,88),mass(848,0,16,160),mass(848,200,112,16)],
     works:{vanes:[[468,232,4]],shutters:[{x:848,y:160,w:16,h:40,by:[0],back:1}]}},
-  // the thorns of the east hold a shard in plain sight. The wheel beyond them gives that one bed its water back, for good
-  culvert:{works:{wheels:[[1544,250,'fill']],water:{x0:1280,x1:1432,low:330,high:276,up:40,down:40,drift:-96,own:'culvert:flood'}}},
+  // the thorns of the west hold a shard in plain sight. The wheel beyond them, by a sluice that does not open yet, gives that
+  // one bed its water back, for good. (it comes with a rush: the wind that turns the wheel can carry one on to the bed, and there is water there by then. The map bot)
+  // (152 wide: legs come over 120 at the most; no current, for one swims out by either bank)
+  culvert:{works:{wheels:[[120,250,'fill']],water:{x0:216,x1:368,low:330,high:276,up:160,down:40,own:'culvert:flood'}}},
   // the one that hangs here comes down on bronze, and bronze rings, whoever strikes it. (The wall goes so far down that no
   // wind under it and no beat of the wings behind it come up to the ledge: the map bot, Gemini)
   bellroot:{platforms:[...PATHS.bellroot.platforms,mass(128,0,16,200),mass(0,0,128,16),ledge(16,148,56)],
     works:{plates:[{x:160,y:272,line:[[160,282],[104,282],[16,282]]}],stones:[[104,184]],stand:2.4}},
+  // the shelves of the east are the way up (the long one is over the reach of legs), and one stands too far off for them: what
+  // lies there is seen first, and come by with the wind (v6.3).
   // the relic lies behind a wall one gets over and does not get back over: the wind it gives is the way out
-  archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(424,240,104),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],
+  archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(688,168,56),ledge(584,232,64),ledge(504,200,40),ledge(424,208,64),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],gems:ROOMS.archive.gems.map((g,i)=>i===2?[456,192]:i===5?[716,152]:g),lamps:[[120,208],[616,176]],
     doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
     works:{vanes:[[116,250,3.2]],shutters:[shutter(320,[0])]}},
   // two pinwheels for the way east: the far one's time is only enough for one who takes the wind it gives back, in the air

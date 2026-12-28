@@ -31,10 +31,10 @@ export function makeWind(a){
   const down=()=>{for(let i=0;i<6&&a.feet<272;i++){const f=a.feet;a.tick({down:1});until(()=>{a.tick({down:1,jump:1});},.05);until(()=>{a.tick({});return a.grounded;},1.5);if(a.feet===f)until(()=>{a.tick({right:1});return a.feet>f;},.3);until(()=>{a.tick({});return a.grounded;},1.5);}   // (a plate is not dropped through: off its side)
    return a.feet===272;};
 
-  /** The archive: over the wall to the relic (nothing but legs). */
+  /** The archive: up the shelves of the east and over the wall to the relic (nothing but legs). */
   function archiveIn(){
     for(let i=0;i<4;i++){
-      if(hop(476,476,240)&&hop(428,372,208)&&hop(340,300,176)){until(()=>{a.tick({left:1});return a.x<232&&a.grounded;},3);return down();}
+      if(hop(616,616,232)&&hop(590,524,200)&&hop(512,476,208)&&hop(430,372,208)&&hop(340,300,176)){until(()=>{a.tick({left:1});return a.x<232&&a.grounded;},3);return down();}
       if(a.feet<272)down();
     }
     return false;

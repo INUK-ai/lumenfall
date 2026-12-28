@@ -2,7 +2,7 @@ import {
   createApp, createTilemap, parseGrid, createMoverWorld, createPlatformer, createCamera,
   font, FONT_TINY, hexToLinear, createEmitterSwitch, blendEnv, createVirtualInput, INPUT_PRESETS,
 } from './engine/pixelcore.js';
-import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME, GIFTS, inNook } from './world.js';
+import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, findsOf, ROOMS, WORLD, JOURNEYS, joinJourneys, fallNight, breakDawn, rooted, homeLamps, defaultSave, sanitizeSave, makeGrid, canEnter, can, returnOpen, shardsHeld, litIn, awake, bladeReaches, objective, ROOM_HEIGHT, LAMP_TOTAL, GEM_TOTAL, gemsIn, KEPT, FALLEN, LAMP_SAFE , gloomCount, lightOf, pitsOf, THORN_TOUCH, WALL, FLOOR, FAR, FAR_COURTS, EMBER, farSpawn, MEETING, DUEL_LAYERS, DUEL_HEAVY, DUEL_GENTLE_AFTER, FAR_DARK, emberFor, homeward, WAY_HOME, GIFTS, inNook } from './world.js';
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
 import { REGION, regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
@@ -1087,8 +1087,8 @@ function dropShard(){
 }
 /** (v5.3) A light goes back to where it was found: to its place in this room, or out by the side its room lies on. */
 function flyHome(gem,wait=0,counted=false){
-  const [id,i]=gem.split(':'),L=layoutOf(),here=L[currentRoom],there=L[id],x=hero.body.x+5,y=hero.body.y+4;let to;
-  if(id===currentRoom){const k=gemIds.indexOf(gem);to=k>=0?gemAt[k]:room.gems?.[i];}
+  const [name,i]=gem.split(':'),k0=gemIds.indexOf(gem),id=k0>=0?currentRoom:(asleep?FALLEN:KEPT)[gem]?.[0]||name,L=layoutOf(),here=L[currentRoom],there=L[id],x=hero.body.x+5,y=hero.body.y+4;let to;
+  if(id===currentRoom)to=k0>=0?gemAt[k0]:room.gems?.[i];
   if(!to){let dx=here&&there?there.x+there.w/2-here.x-here.w/2:0,dy=here&&there?there.y+there.h/2-here.y-here.h/2:-1;if(!dx&&!dy)dy=-1;
     const k=Math.min(dx?(dx>0?LENS.x+VIEW.w-6-x:x-LENS.x-6)/Math.abs(dx):1e9,dy?(dy>0?FLOOR_Y-4-y:y-LENS.y-6)/Math.abs(dy):1e9);to=[x+dx*Math.max(0,k),y+dy*Math.max(0,k)];}
   flying.push({x,y,to:[to[0],to[1]],t:-wait,d:.85,counted});

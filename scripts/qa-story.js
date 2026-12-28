@@ -129,7 +129,7 @@
   const dusk=state().vision,held=state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'&&e.gloom!=='away');
   check('v2.9: in a dark room a vision keeps the dark, shows its figure as an ember, and its light throws the gloom back and holds it',dusk&&dusk.id==='archive:b'&&!dusk.lit&&dusk.ember&&held.length>0&&held.every(e=>e.gloom==='stun'&&Math.hypot(e.x-(state().x+5),e.y-(state().y+9))>=100&&e.x>=12&&e.x<=ROOMS.archive.width-12)&&state().dark>.5,{dusk,held,x:state().x,dark:state().dark});
   check('... and is taken by walking to it',S().memories.includes('archive:b')&&S().toast===mem('archive:b').title&&/그날 밤의 기억/.test(S().body),{memories:S().memories,toast:S().toast});
-  __px.step(330);warp('archive',601);__px.step(8);tap('interact');
+  __px.step(330);warp('archive',525);__px.step(8);tap('interact');
   const again2=state().vision,calm=state().enemies.filter(e=>e.gloom&&e.gloom!=='gone'&&e.gloom!=='away');
   check('seeing it again in the dark leaves the gloom alone: the place is no shelter',again2&&again2.again&&again2.id==='archive:b'&&calm.length>0&&calm.every(e=>e.gloom!=='stun'),{again2,calm});
   strike('archive',0);

@@ -135,9 +135,8 @@
       const G=lying(id).map(g=>g.at),dark=light===false?[]:ROOMS[id].lamps.map((_,i)=>i).filter(i=>ROOMS[id].lamps[i][0]>=x0&&ROOMS[id].lamps[i][0]<x1&&!s.lamps.includes(`${id}:${i}`));
       const loose=G.map((_,i)=>i).filter(i=>G[i][0]>=x0&&G[i][0]<x1&&G[i][1]>141&&floorAt(id,G[i][0])&&!save().gems.includes(lying(id)[i].id));   // those a jump from the floor reaches
       const near=(list,pts)=>list.sort((a,b)=>Math.abs(pts[a][0]-s.x)-Math.abs(pts[b][0]-s.x))[0];
-      // (v5.0: nothing lies on the low shelf of the archive at night, but the way over its hole is still from there)
       const next=loose.length?G[near(loose,G)]:dark.length&&s.held>0?ROOMS[id].lamps[near(dark,ROOMS[id].lamps)]:null;
-      if(id==='archive'&&S().x>430&&next&&next[0]<430&&walkTo(472,4)&&S().y===254){leap(false);land();}
+      if(id==='archive'&&S().x>430&&next&&next[0]<430&&walkTo(456,4)&&S().y===254){leap(true);land();}   // (the way over its hole is from the long shelf: v6.3)
       if(loose.length){collect(id,near(loose,G));continue;}
       if(!dark.length)return true;
       if(s.held<=0)return true;                                      // nothing in hand: this room waits for light from elsewhere

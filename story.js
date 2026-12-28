@@ -317,7 +317,7 @@ export const VISIONS={
   'garden:b':{cast:[['mir',868,FLOOR,'raise']],marks:['embers'],light:0x6a7cc0,dim:true},
   'garden:c':{cast:[['folk',310,FLOOR,'stand'],['child',327,FLOOR,'stand']],marks:['rise'],light:0xd8eea0},
   'archive:a':{cast:[['mir',112,FLOOR,'walk']],event:true,marks:['rise'],light:0xc8e8e0},
-  'archive:b':{cast:[['mir',606,FLOOR,'raise']],marks:['close'],light:0x8088a8,dim:true},
+  'archive:b':{cast:[['mir',530,FLOOR,'raise']],marks:['close'],light:0x8088a8,dim:true},
   'archive:c':{cast:[['mir',172,FLOOR,'stand']],marks:['rise'],light:0xf0c070},
   'aqueduct:a':{cast:[['worker',520,118,'walk'],['child',552,118,'walk']],event:true,marks:['drops'],light:0x9fd0c8,spot:[528,FLOOR]},
   'aqueduct:b':{cast:[['orin',514,118,'raise']],marks:['embers','cut'],light:0x7088a0,dim:true,spot:[548,FLOOR]},
