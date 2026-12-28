@@ -1,0 +1,119 @@
+// v6.6, one way of writing (docs/decisions/0067). __U.look(tag): every page of the game in the window as it is, and what does not
+// belong to the specification. __U.keys(): a key is introduced once, by key and not by thing. __U.again(): nor after a reload.
+const $=id=>document.getElementById(id),step=n=>__px.step(n),S=()=>__px.state(),I=__px.input,frame=()=>$('game-frame');
+const W=await import('/world.js'),ST=await import('/story.js');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const warp=(room,x,y=254)=>{I.releaseAll();__px.set({warp:{room,x,y}});step(1);},tap=(a,n=2)=>{I.tap(a,n);step(n+1);};
+const SIZE={Galmuri:10,GalmuriText:12,GalmuriTitle:15};
+const rgb=h=>`rgb(${[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ')})`;
+const NAMES=['--ink','--dim','--off','--gold','--warn','--cap-ink','--tag'];
+const LACKS=/[⌖✕✦✧✹✺❂]/;                                                 // (what the letters of the game do not have: scripts/fonts.py says so)
+const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true});
+function faults(tag){
+  const out=[],root=getComputedStyle(document.documentElement),colours=new Set(NAMES.map(n=>rgb(root.getPropertyValue(n).trim()))),F=frame().getBoundingClientRect(),dpr=devicePixelRatio;
+  const say=(what,e,more='')=>out.push(`${tag} · ${what} · ${e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+e.className} "${(e.textContent||'').trim().slice(0,18)}" ${more}`);
+  let read=0;const sheet=[...document.querySelectorAll('.sheet')].filter(shown).pop(),box=sheet&&sheet.getBoundingClientRect();
+  for(const e of frame().querySelectorAll('*')){
+    const r=e.getBoundingClientRect();if(r.width<=2||r.height<=2||!shown(e)||e.closest('.sr'))continue;const c=getComputedStyle(e);
+    if(c.borderTopLeftRadius!=='0px')say('round corner',e);
+    const own=[...e.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>n.textContent).join('');
+    if(!own||parseFloat(c.fontSize)===0)continue;read++;
+    const fam=c.fontFamily.split(',')[0].replace(/"/g,''),px=parseFloat(c.getPropertyValue('--px')),fs=parseFloat(c.fontSize);
+    if(!SIZE[fam])say('another letter',e,fam);else if(Math.abs(fs/px-SIZE[fam])>.02)say('another size',e,`${fam} ${fs}px at ${px}`);
+    if(Math.abs(px*dpr-Math.round(px*dpr))>.03&&!(px<1.15))say('a px that is not whole on the glass',e,px);
+    if(fs<11)say('too small to read',e,fs);
+    if(!colours.has(c.color))say('another colour',e,c.color);
+    if(c.fontWeight!=='400'||c.letterSpacing!=='normal')say('another weight or spacing',e,c.fontWeight+' '+c.letterSpacing);
+    if(LACKS.test(own))say('a sign the letters lack',e);
+    if(e.closest('.row')&&e.scrollWidth>e.clientWidth+1&&c.textOverflow!=='ellipsis'&&c.display!=='inline')say('does not fit its row',e);
+    if(box&&sheet.contains(e)){const scroll=e.closest('.scroll,.rows,.page,.sheet-body'),q=scroll&&scroll.scrollHeight>scroll.clientHeight+1;if(r.left<box.left-1||r.right>box.right+1||!q&&(r.top<box.top-1||r.bottom>box.bottom+1))say('off the sheet',e,[r,box].map(v=>[v.left,v.top,v.right,v.bottom].map(Math.round)).join(' / '));}
+    else if(!e.closest('#map-names')&&(r.left<F.left-1&&r.left<-1||r.right>Math.max(F.right,innerWidth)+1))say('off the glass',e,[r.left,r.right].map(Math.round));
+  }
+  // one cap, one close, one row
+  const same=(sel,props)=>{const seen=new Map();for(const e of frame().querySelectorAll(sel))if(shown(e)){const c=getComputedStyle(e),px=parseFloat(c.getPropertyValue('--px')),k=props.map(p=>/px/.test(c[p])?c[p].replace(/([\d.]+)px/g,(_,n)=>(n/px).toFixed(1)):c[p]).join('|');seen.set(k,e);}if(seen.size>1)say(`${sel}: ${seen.size} looks`,[...seen.values()].pop(),[...seen.keys()].join('  '));};
+  same('kbd',['height','backgroundColor','color','fontSize']);same('.close',['width','height','top','right']);
+  for(const b of frame().querySelectorAll('button,a'))if(shown(b)&&b.title)say('a grey box of the browser',b);
+  // a name never runs into its keys or its value
+  for(const b of frame().querySelectorAll('.ctl b,.keys-label,.row b')){const k=b.closest('.ctl')?.querySelector('.caps')||b.closest('.keys-row')?.querySelector('.key-slot')||b.closest('.row')?.querySelector('.val');if(k&&shown(b)&&b.getBoundingClientRect().right>k.getBoundingClientRect().left)say('runs into its key',b);}
+  // nothing pressable lies on another
+  const all=[...frame().querySelectorAll('button,a.row')].filter(b=>shown(b)&&!b.disabled&&!b.closest('.touch-controls')).map(b=>[b,b.getBoundingClientRect()]);
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const [a,p]=all[i],[b,q]=all[j],x=Math.min(p.right,q.right)-Math.max(p.left,q.left),y=Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top);
+    if(x>3&&y>3&&a.closest('.modal-backdrop')===b.closest('.modal-backdrop')&&![a,b].some(e=>e.closest('[style*=overflow],.rows.journal-list,#pause-tiles')))say('lies on another',a,`and ${b.id||b.textContent.trim()}`);}
+  if(document.documentElement.classList.contains('thumbs-qa'))for(const [b,r] of all)if(r.height<32&&!b.closest('.credits-list,.ribbons'))say('too low for a thumb',b,Math.round(r.height));
+  return {out,read};
+}
+const visit={
+  title(){__lumen.start('day');step(3);__lumen.leaveToTitle();},
+  credits(){$('title-credits').click();},
+  keys(){$('close-credits').click();if($('title-keys').offsetParent)$('title-keys').click();},
+  play(){if(!$('keys-panel').hidden)$('close-keys').click();__lumen.start('day');step(3);$('confirm-restart').click();step(200);},
+  sign(){__px.set({abilities:['dash','double','stomp','glide']});warp('atrium',905);step(90);},
+  map(){tap('map');},journal(){$('close-map').click();$('journal-button').click();step(3);},
+  rest(){$('close-journal').click();step(2);tap('pause');},
+  restart(){$('restart').click();},
+  card(){$('cancel-restart').click();tap('pause');warp('atrium',360);I.hold('left');for(let k=0;k<400&&!S().story.toast;k++)step(1);I.releaseAll();step(10);},
+  choice(){const ALL=ST.MEMORIES.map(m=>m.id),K='lumenfall.qa.one.v1',R=Object.entries(W.ROOMS);
+    __lumen.setStory({memories:ALL.slice(1),heard:ALL,rested:Object.keys(ST.ECHOES),met:[],seen:['dayPrologue','nightPrologue'],ended:{day:true,night:true}});__lumen.leaveToTitle();__lumen.start('night');step(2);__lumen.leaveToTitle();
+    const s=JSON.parse(localStorage.getItem(K));localStorage.setItem(K,JSON.stringify({...s,mode:'night',room:'atrium',checkpoint:[390,254],gems:R.flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`)),lamps:R.flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),met:true,rev:(s.rev||0)+1,ended:false,duelWon:true,duelSeen:15}));
+    __lumen.start('night');step(3);warp('atrium',495);step(8);tap('interact');for(let k=0;k<600&&!(S().truth&&S().truth.asking);k++)step(1);tap('left');step(10);},
+  nightrest(){tap('pause');step(2);if(!S().paused)tap('pause');},
+  ending(){__lumen.setStory({...__lumen.story,truth:true,choice:'answer',ended:{day:true,night:true},seen:['dayPrologue','nightPrologue','farPrologue','farEpilogue']});__lumen.leaveToTitle();__lumen.start('far');step(3);
+    for(const g of W.FAR_COURTS){const [x,y]=W.FAR[g].lighthouse;warp(g,x-14,y-18);step(4);tap('interact');step(4);}
+    __px.set({way:'atrium'});__px.set({teleport:[481,254],ember:90});step(20);tap('interact');for(let k=0;k<1600&&$('ending').hidden;k++)step(1);step(60);},
+};
+const sweep=()=>{for(const k of Object.keys(localStorage))if(k.startsWith('lumenfall.'))localStorage.removeItem(k);};
+window.__U={
+  thumbs(){document.documentElement.classList.add('thumbs-qa');Object.defineProperty(window,'devicePixelRatio',{get:()=>3,configurable:true});
+    const walk=l=>{for(const r of l)if(r.media){r.media.mediaText=r.media.mediaText.replace('not all and (pointer: coarse)','(max-width: 1px)').replace(/\(pointer: coarse\)|\(hover: none\)/g,'(min-width: 0px)');walk(r.cssRules);}};
+    for(const sh of document.styleSheets)walk(sh.cssRules);dispatchEvent(new Event('resize'));},
+  async look(tag){
+    __px.pause(true);await document.fonts.ready;dispatchEvent(new Event('resize'));const out=[],seen=[];
+    for(const [name,go] of Object.entries(visit)){go();await wait(90);const f=faults(`${tag} ${name}`);out.push(...f.out);seen.push(`${name} ${f.read}`);}
+    const open={ending:!$('ending').hidden};if(open.ending)$('keep-exploring').click();
+    const letters=[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,''));
+    return {results:[
+      {name:`${tag}: every page is written in the one hand: three letters at whole px, the named colours, one cap, one close, nothing off its sheet or on another`,pass:out.length===0,evidence:{n:out.length,out:out.slice(0,14)}},
+      {name:`${tag}: the letters are the game's own, and every page was really there`,pass:['Galmuri','GalmuriText','GalmuriTitle'].every(f=>letters.includes(f))&&open.ending&&seen.length===13&&seen.every(s=>s.startsWith('sign')||+s.split(' ')[1]>0),evidence:{letters,seen}}]};
+  },
+  async keys(){
+    const results=[],check=(name,pass,evidence)=>results.push({name,pass:!!pass,evidence});
+    __px.pause(true);const caps=e=>e.hidden||!shown(e)?[]:[...e.querySelectorAll('kbd')].map(k=>k.textContent),hint=()=>caps($('hint')),sign=()=>caps($('prompt')),known=()=>Object.keys(__lumen.settings?.keys||JSON.parse(localStorage.getItem('lumenfall.qa.settings.v1')||'{}').keys||{});
+    const begin=()=>{__lumen.leaveToTitle();__lumen.start('day');step(2);$('confirm-restart').click();step(200);};
+    begin();check('at the first step nothing is taught',hint().length===0&&known().length===0,{hint:hint(),known:known()});
+    let at=0;for(;at<900&&!hint().length;at++)step(1);
+    check('who stands still for eight seconds is shown the first keys, and only them',hint().join()==='←,→,Space,J'&&at>150,{hint:hint(),at});
+    I.hold('right');step(20);I.releaseAll();step(4);tap('jump',6);step(50);tap('attack');step(40);
+    check('done once, they are known, and the line is gone at once',['move','jump','attack'].every(k=>known().includes(k))&&$('hint').hidden,{known:known(),hint:hint()});
+    for(let k=0;k<1500&&!$('hint').hidden;k++)step(1);warp('atrium',390);step(40);const first=sign();tap('interact');step(260);const kept=known().includes('interact');
+    const later=[];for(const [r,x] of [['atrium',390],['garden',812],['atrium',905],['atrium',495]]){warp(r,x);step(60);later.push(...sign());}
+    check('the key of looking stands on the first thing it is for, and on nothing after it was pressed',first.join()==='E'&&kept&&later.length===0,{first,kept,later});
+    // every other cap that comes up in three minutes of standing about, page by page
+    const seen={};let last='';for(let t=0;t<60*180;t+=6){step(6);if(t%1800===0)warp(['atrium','garden','canopy','archive'][t/1800%4],420);const now=caps($('beckon')).join();if(now&&now!==last)seen[now]=(seen[now]||0)+1;last=now;}
+    check('the map, the chronicle and the rest show their key once each, for a while, and never again',Object.values(seen).every(n=>n===1)&&hint().length===0,{seen,hint:hint()});
+    begin();let more=0;for(let k=0;k<1200;k+=10){step(10);more+=hint().length+sign().length+caps($('beckon')).length;}
+    check('a new journey does not teach them again',more===0,{more});
+    __lumen.everySign=true;warp('atrium',390);step(30);const all=sign();__lumen.everySign=false;check('(the check itself can see a cap)',all.length>0,{all});
+    return {results};
+  },
+  async again(){
+    __px.pause(true);const caps=()=>[...document.querySelectorAll('#hint kbd,#prompt kbd,#beckon kbd')].filter(shown).map(k=>k.textContent);let more=[];
+    __lumen.start('day');for(let k=0;k<1200;k+=10){step(10);more.push(...caps());}warp('atrium',390);step(60);more.push(...caps());
+    sweep();return {results:[{name:'nor does the page after it was closed and opened',pass:more.length===0,evidence:{more:more.slice(0,8)}}]};
+  },
+  async walker(){                                                    // who never stands still: the one key not learned is shown where it is needed
+    __px.pause(true);const results=[],check=(name,pass,evidence)=>results.push({name,pass:!!pass,evidence}),caps=()=>[...document.querySelectorAll('#hint kbd')].filter(shown).map(k=>k.textContent);
+    __lumen.leaveToTitle();sweep();__lumen.start('day');step(2);$('confirm-restart').click();step(200);
+    let foe=null;for(const id of ['garden','canopy','archive','aqueduct']){warp(id,300);const e=S().enemies.find(e=>e.hp>0);if(e){foe=[id,e];break;}}
+    I.hold('right');step(10);I.releaseAll();warp(foe[0],Math.max(30,Math.round(foe[1].x)-70),Math.round(foe[1].y??254));let hit=[];for(let k=0;k<200&&!hit.length;k++){I.hold(k%40<20?'left':'right');step(1);if(k%20===19)I.releaseAll();hit=caps();}I.releaseAll();
+    check('near the first enemy the key of the blade is shown to who has not used it',hit.join()==='J',{hit,foe:foe[0]});
+    for(let k=0;k<900&&caps().length;k++)step(1);warp('atrium',495);const after=new Set();for(let k=0;k<1500;k++){step(1);for(const c of caps())after.add(c);}
+    check('and who then stands still is shown the leap, not the blade again',after.has('Space')&&!after.has('J'),{after:[...after]});sweep();
+    return {results};
+  },
+  async pace(){
+    __px.pause(true);const caps=()=>[...document.querySelectorAll('#hint kbd')].filter(shown).map(k=>k.textContent);
+    __lumen.leaveToTitle();sweep();location.search.includes('fresh')||0;__lumen.start('day');step(2);$('confirm-restart').click();step(200);
+    let got=[],at=0;for(;at<60*40&&!got.length;at++){if(at%30===0){I.releaseAll();I.hold(at%60?'left':'right');}step(1);got=caps();}I.releaseAll();sweep();
+    return {results:[{name:'who only walks to and fro is told of the leap too',pass:got.includes('Space')&&!got.includes('←'),evidence:{got,at}}]};
+  },
+};

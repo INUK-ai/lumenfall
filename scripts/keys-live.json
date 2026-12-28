@@ -11,5 +11,5 @@
   {"eval":"(()=>JSON.stringify({panelOpen:!document.getElementById('keys-panel').hidden,intro:!document.getElementById('intro').hidden,focus:document.activeElement.id}))()"},
   {"eval":"(()=>{document.getElementById('title-keys').click();document.getElementById('keys-reset').click();return 1;})()"},
   {"key":"Escape"},
-  {"eval":"(()=>{const ok=document.getElementById('keys-panel').hidden&&document.getElementById('intro-keys').textContent.includes('Space');localStorage.removeItem('lumenfall.keys.v1');return ok;})()"}
+  {"eval":"(()=>{const ok=document.getElementById('keys-panel').hidden&&document.querySelector('#keys-grid .key-slot[data-act=jump]').textContent.includes('Space');localStorage.removeItem('lumenfall.keys.v1');return ok;})()"}
 ]

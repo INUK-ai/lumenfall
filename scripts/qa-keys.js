@@ -22,7 +22,7 @@
   rest();
   const restBefore=S().paused;
   $('keys-open').click();__px.step(1);
-  check('the panel opens from rest, its first line says how it works, and the focus is on the jump\'s first key',restBefore&&__lumen.keysOpen&&!$('keys-panel').hidden&&document.activeElement===slot('jump',0)&&/새 키를 누르세요/.test(status())&&/잠시 쉬기 · 닫기 · 건너뛰기/.test(document.querySelector('.keys-fixed').textContent),
+  check('the panel opens from rest, its first line says how it works, and the focus is on the jump\'s first key',restBefore&&__lumen.keysOpen&&!$('keys-panel').hidden&&document.activeElement===slot('jump',0)&&/새 키를 누르세요/.test(status())&&/ESC.*쉼 · 건너뛰기/.test($('controls').textContent),
     {restBefore,open:__lumen.keysOpen,focus:document.activeElement?.getAttribute('aria-label'),status:status()});
   $('keys-reset').click();
   check('the default layout is the v3.1 one: three keys for the jump, the left and right hands included',JSON.stringify(B().jump)==='["Space","KeyZ","KeyK"]'&&JSON.stringify(B().dash)==='["ShiftLeft","KeyC","KeyL"]'&&slot('jump',2).textContent.trim()==='K',B());
@@ -66,7 +66,7 @@
   check('taking the only key of another action trades: the map gets N and the chronicle gets M',JSON.stringify(B().map)==='["KeyN"]'&&JSON.stringify(B().journal)==='["KeyM"]'&&/넘겼어요/.test(traded)&&!$('keys-status').classList.contains('warn'),{traded,map:B().map,journal:B().journal});
   key('Escape');$('resume').click();__px.step(2);
   press('KeyN');const mapOpen=S().mapOpen;press('KeyN');press('KeyM');const journalOpen=!$('journal-panel').hidden;press('KeyM');__px.step(2);
-  check('in play N opens the map and M the chronicle, and the buttons under the frame say so',mapOpen&&journalOpen&&$('map-button').textContent.trim()==='N'&&$('journal-button').textContent.trim()==='M',{mapOpen,journalOpen,map:$('map-button').textContent,journal:$('journal-button').textContent});
+  check('in play N opens the map and M the chronicle, and the buttons under the frame say so',mapOpen&&journalOpen&&$('map-button').ariaLabel==='지도 N'&&$('journal-button').ariaLabel==='기록서 M',{mapOpen,journalOpen,map:$('map-button').ariaLabel,journal:$('journal-button').ariaLabel});
 
   // ---- keys that are never taken, emptying, and closing with an action left without a key
   rest();$('keys-open').click();
@@ -80,8 +80,8 @@
   slot('map',0).click();key('Backspace');
   const emptied=status();
   check('Backspace empties the slot, and an action left without a key is marked',B().map.length===0&&emptied==='지도의 키 1을 비웠어요 · 지도에 쓸 키가 없어요'&&document.querySelector('#keys-grid .keys-row[data-act="map"]').classList.contains('empty')&&!document.querySelector('#keys-grid .keys-row[data-act="map"] .keys-tag').hidden,{emptied,map:B().map});
-  $('keys-done').click();const warnedOpen=__lumen.keysOpen,warnLine=status();
-  $('keys-done').click();
+  $('close-keys').click();const warnedOpen=__lumen.keysOpen,warnLine=status();
+  $('close-keys').click();
   check('closing with an action without a key warns once, and a second close closes',warnedOpen&&/한 번 더 닫으세요/.test(warnLine)&&!__lumen.keysOpen,{warnedOpen,warnLine});
 
   // ---- what the Korean keyboard sends, either Shift, and keys held across a change
@@ -100,19 +100,19 @@
   //      a message on screen when the keys change, Delete, a key already there
   {
     rest();$('keys-open').click();slot('right',0).click();key('KeyF');                 // F is captured and still held
-    $('keys-done').click();$('resume').click();__px.step(2);
+    $('close-keys').click();$('resume').click();__px.step(2);
     const xa=S().x;key('KeyF','keydown',{repeat:true});__px.step(12);const xb=S().x;key('KeyF','keyup');__px.step(20);const xc=S().x;
     key('KeyF');__px.step(12);const xd=S().x;key('KeyF','keyup');__px.step(30);
     check('a key held through the close never walks the keeper: its repeat and its release stay with the panel, and a new press walks',B().right[0]==='KeyF'&&xb===xa&&xc===xa&&xd>xc+4,{xa,xb,xc,xd,right:B().right});
     // (Codex, second look) the release of a captured key never arrives; a new press of it walks, and its release stops
-    rest();$('keys-open').click();slot('right',0).click();key('KeyG');$('keys-done').click();$('resume').click();__px.step(2);
+    rest();$('keys-open').click();slot('right',0).click();key('KeyG');$('close-keys').click();$('resume').click();__px.step(2);
     key('KeyG');__px.step(12);const ga=S().x;key('KeyG','keyup');__px.step(3);const gb=S().x;__px.step(20);const gc=S().x;
     check('a captured key whose release was lost: the next press walks and its release stops the keeper',B().right[0]==='KeyG'&&gc===gb&&ga>xd,{ga,gb,gc});
     rest();$('keys-open').click();key('Escape');key('Escape','keydown',{repeat:true});__px.step(3);key('Escape','keyup');__px.step(2);
     check('ESC held to close the panel does not also end the rest',!__lumen.keysOpen&&S().paused,{paused:S().paused});
     $('keys-open').click();
     const inertBehind=!!$('resume').closest('[inert]')&&!!$('view').closest('[inert]')&&!$('keys-panel').closest('[inert]');
-    $('keys-done').click();
+    $('close-keys').click();
     check('while the panel is open everything behind it is inert, and nothing is after it closes',inertBehind&&!document.querySelector('[inert]'),{inertBehind,left:document.querySelectorAll('[inert]').length});
     $('keys-open').click();give('map',0,'ArrowDown');key('Escape');$('resume').click();__px.step(2);
     press('KeyM');__px.step(2);                                                       // M is the chronicle's again? (the map took ↓ from the descent)
@@ -137,7 +137,7 @@
   check('the layout is kept in this browser, apart from the journeys',stored&&JSON.stringify(stored)===JSON.stringify(B())&&!('jump' in __lumen.save),stored);
   rest();$('keys-open').click();$('keys-reset').click();
   const back=B();key('Escape');$('resume').click();__px.step(2);
-  check('back to the default: the panel says so, the one-hand layouts show again and the list under the frame names E',status()==='모든 키를 기본 배치로 되돌렸어요'&&JSON.stringify(back.interact)==='["KeyE","Enter"]'&&$('controls').textContent.includes('E살펴보기'),{status:status(),back});
+  check('back to the default: the panel says so, the one-hand layouts show again and the list under the frame names E',status()==='모든 키를 기본 배치로 되돌렸어요'&&JSON.stringify(back.interact)==='["KeyE","Enter"]'&&$('map-button').ariaLabel==='지도 M',{status:status(),back});
   localStorage.removeItem(__lumen.bindsKey);
   return {pass:results.every(r=>r.pass),results};
 })()

@@ -4,6 +4,9 @@ import { sanitizeLog, buildPayload, consentPatch, consentState, createLog } from
 import { WORLD, FAR_COURTS, LAMP_TOTAL, MEETING } from './world.js';
 import { CHOICE } from './story.js';
 import { VERSION } from './version.js';
+import { layPaper } from './sheet-art.js';
+
+layPaper();
 
 const testMode = new URLSearchParams(location.search).has('test');
 const LOG_KEY = testMode ? 'lumenfall.qa.log.v1' : 'lumenfall.log.v1';

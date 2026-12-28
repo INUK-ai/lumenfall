@@ -56,7 +56,7 @@
   const leap=()=>{I.hold('jump');step(14);I.tap('attack',2);step(24);I.releaseAll();step(30);};for(let k=0;k<4&&!S().lamps.length;k++)leap();const lit=S().lamps.length;
   warp('atrium',W.ROOMS.atrium.lamps[2][0]-8);const quiet=!up();
   let refusedPics='';for(let k=0;k<4&&!refusedPics;k++){I.hold('jump');step(14);I.tap('attack',2);for(let j=0;j<40;j++){step(1);if(up()&&!refusedPics)refusedPics=pics($('prompt'));}I.releaseAll();step(20);}step(90);
-  check('once one lantern is lit the next shows nothing, until the blade is refused: then the shard it lacks, with a cross, for a moment',cost==='shard'&&lit===1&&quiet&&refusedPics==='shard-,lost'&&!up(),{cost,lit,quiet,refusedPics,after:up()});
+  check('once one lantern is lit the next shows nothing, until the blade is refused: then the shard it lacks, with a cross, for a moment',cost==='jump,blade,shard'&&lit===1&&quiet&&refusedPics==='shard-,lost'&&!up(),{cost,lit,quiet,refusedPics,after:up()});
   // a way: named until its far side was seen
   __px.set({journey:'day'});step(3);$('confirm-restart').click();step(3);warp('atrium',W.ROOMS.atrium.width-40);const named=up()&&$('prompt').textContent,to=W.ROOMS.atrium.doors.find(d=>d.side==='right').to;warp(to,60);warp('atrium',W.ROOMS.atrium.width-40);
   check('a way is named until its far side has been seen',!!named&&!up(),{named,to});

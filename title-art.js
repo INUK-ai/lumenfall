@@ -10,8 +10,21 @@ const CUT={
   A:[15,[6,0,2,1],[5,1,1,4],[4,5,1,4],[3,9,1,3],[2,12,1,3],[0,15,5,1],[6,1,3,3],[7,4,3,4],[8,8,3,4],[9,12,3,3],[8,15,6,1],[4,10,5,1]]};
 const TONE=[0xfff4d2,0xfff4d2,0xffe9bd,0xffe9bd,0xffe6ad,0xffdf9f,0xf7d38d,0xf2c680,0xecbd77,0xe4b26c,0xdba764,0xd29c5b,0xc89153,0xbd864c,0xb27b46,0xe0b06a];
 const NAME='LUMENFALL',GAP=4;
-export const TITLE={w:[...NAME].reduce((n,c)=>n+CUT[c][0]+GAP,2-GAP),h:30};
+const W=[...NAME].reduce((n,c)=>n+CUT[c][0]+GAP,2-GAP),H=30;
+export const TITLE={w:W*2,h:H*2};
+/** (v6.6, docs/decisions/0067) Twice as large as it was cut, in px of the picture and not in doubled ones: each px of the letters becomes
+ *  four, and a corner that a slant leaves is taken off or filled from its two neighbours. */
 export function title(rect){
+  const G=new Int32Array(W*H).fill(-1),A=new Float32Array(W*H);
+  carve((x,y,w,h,c,a)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(i>=0&&j>=0&&i<W&&j<H){G[j*W+i]=c;A[j*W+i]=a;}});
+  const at=(x,y)=>x<0||y<0||x>=W||y>=H?-1:G[y*W+x],solid=c=>c<0||c===0x07111a?-1:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const c=at(x,y),u=at(x,y-1),d=at(x,y+1),l=at(x-1,y),r=at(x+1,y),same=(p,q)=>solid(p)===solid(q)&&solid(p)!==solid(c);
+    const four=[same(l,u)&&solid(l)!==solid(d)&&solid(u)!==solid(r)?u:c,same(u,r)&&solid(u)!==solid(l)&&solid(r)!==solid(d)?u:c,same(d,l)&&solid(d)!==solid(r)&&solid(l)!==solid(u)?d:c,same(r,d)&&solid(r)!==solid(u)&&solid(d)!==solid(l)?d:c];
+    four.forEach((q,k)=>{if(q>=0)rect(x*2+k%2,y*2+(k>>1),1,1,q,q===0x07111a?.8:c===q?A[y*W+x]:1);});
+  }
+}
+function carve(rect){
   let x=1;const at=[];
   for(const c of NAME){at.push(x);x+=CUT[c][0]+GAP;}
   [...NAME].forEach((c,k)=>{for(const [a,b,w,h] of CUT[c].slice(1))rect(at[k]+a+1,b+2,w,h,0x07111a,.8);});

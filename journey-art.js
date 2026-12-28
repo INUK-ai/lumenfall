@@ -87,21 +87,11 @@ export function journey(rect,o){
   });
   return [W,BAND];
 }
-/** What is pressed: a plate, 20 by 20 px, cut in nine (6 px of rim). `brass` for the one thing that is asked first, `dark` for the rest. */
-const PLATE={brass:[0x241a12,0xf2dba6,0xcfa66a,0xb98f57,0x956c3e,0x6d4c2d],lift:[0x241a12,0xfff6da,0xf2d194,0xdcb677,0xb98b52,0x8a6338],dark:[0x070f12,0x41615a,0x1b3032,0x152729,0x101f21,0x0b1719],near:[0x070f12,0xe8c788,0x25403f,0x1d3334,0x162829,0x8f744a]};
 /** (v6.2) The ribbon of a page of the book, 20 x 20 for a border of 6: cloth that hangs from the edge of the glass, its hem cut in teeth.
  *  `on` is the page that lies open. */
 export function ribbon(rect,on){
-  const [o,a,b,c,s]=on?[0x1a120c,0xd9ac68,0xb98a4c,0x8f6a3a,0xffe6ad]:[0x0b1416,0x35524a,0x263d38,0x1b2d2a,0x5f8272],N=20;
+  const [o,a,b,c,s]=on?[0x0f1314,0x5b6e5e,0x2c312a,0x1f2421,0xe8c788]:[0x0b1416,0x35524a,0x263d38,0x1b2d2a,0x5f8272],N=20;
   rect(0,0,N,N-3,o,1);rect(1,0,N-2,N-4,b,1);rect(1,0,1,N-4,a,1);rect(N-2,0,1,N-4,c,1);rect(1,0,N-2,1,c,1);
   for(let x=3;x<N-3;x+=2)rect(x,N-7,1,1,s,1);                        // (the thread along the hem)
   rect(1,N-5,N-2,1,c,1);for(let x=1;x<N-1;x+=4){rect(x,N-4,2,2,o,1);rect(x,N-4,2,1,b,1);}
-}
-export function plate(rect,kind){
-  const [o,hi,a,b,c,lo]=PLATE[kind],N=20;
-  rect(2,0,N-4,N,o,1);rect(0,2,N,N-4,o,1);rect(1,1,N-2,N-2,o,1);
-  rect(2,2,N-4,N-4,b,1);rect(2,2,N-4,2,a,1);rect(2,N-4,N-4,2,c,1);
-  rect(3,1,N-6,1,hi,1);rect(1,3,1,N-6,kind==='near'?hi:a,1);rect(N-2,3,1,N-6,kind==='near'?hi:lo,1);rect(3,N-2,N-6,1,lo,1);
-  for(const [x,y] of [[2,2],[N-3,2],[2,N-3],[N-3,N-3]])rect(x,y,1,1,o,1);
-  if(kind==='brass'||kind==='lift')for(const [x,y] of [[4,4],[N-6,4],[4,N-6],[N-6,N-6]]){rect(x,y,2,2,lo,1);rect(x,y,1,1,hi,1);}
 }

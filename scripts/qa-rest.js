@@ -14,13 +14,13 @@
   for(const [mode,room] of [['day','archive'],['day','belfry'],['night',null],['far','salt']]){
     begin(mode);if(room){__px.set({warp:{room,x:300,y:200},health:5});step(60);}
     rest();const v=$('pause-vault');check(`${mode} ${room||''}: the leaf has the land one rests in at its head`,on()&&drawn(v)>=4&&rect(v).width<=rect(document.querySelector('.leaf')).width,{tones:drawn(v),w:v.width});
-    const lane=[...document.querySelectorAll('#pause-tiles .tile')].filter(shown).map(rect);check(`${mode} ${room||''}: its plates stand in one row`,lane.length>=4&&lane.every(q=>Math.abs(q.top-lane[0].top)<1),lane.map(q=>Math.round(q.top)));
+    const lane=[...document.querySelectorAll('#pause-tiles .tile')].filter(shown).map(rect);check(`${mode} ${room||''}: its rows stand in one column`,lane.length>=4&&lane.every((q,i)=>Math.abs(q.left-lane[0].left)<1&&(!i||q.top>=lane[i-1].bottom-1)),lane.map(q=>Math.round(q.top)));
     if(room==='archive'){
-      check('what belongs to play goes, the hearts stay',!shown(document.querySelector('.hud-right'))&&shown($('hearts')),'');
+      check('what belongs to play goes, the hearts stay',!shown(document.querySelector('.hud-right'))&&shown($('pause-hearts'))&&$('pause-hearts').children.length>0,'');
       $('restart').focus();$('restart').click();
       check('the question takes the place of the plates, and what is safe is under the finger',!shown($('pause-tiles'))&&shown($('confirm-restart'))&&document.activeElement===$('cancel-restart'),document.activeElement.id);
       I.tap('pause');step(3);check('ESC takes the question back and one still rests',on()&&$('restart-confirm').hidden&&shown($('pause-tiles'))&&document.activeElement===$('restart'),{on:on(),at:document.activeElement.id});
-      const last=$('frame-tools').querySelectorAll('button'),L=[...last].filter(shown).pop();L.focus();const kept=press('Tab');check('Tab comes round to the leaf again',kept&&document.activeElement.closest('#pause-panel')!==null,document.activeElement.id);
+      const L=[...$('pause-panel').querySelectorAll('button,a[href]')].filter(shown).pop();L.focus();const kept=press('Tab');check('Tab comes round to the leaf again',kept&&document.activeElement.closest('#pause-panel')!==null,document.activeElement.id);
       I.tap('pause');step(3);check('ESC once more goes back to the garden',!S().paused&&$('pause-panel').hidden,'');
     }
   }

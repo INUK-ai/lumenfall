@@ -27,13 +27,13 @@
   const s1=settings();
   check('yes is kept with a random player number, beside the shake setting',s1.consent==='yes'&&/^[a-z0-9-]{8,36}$/i.test(s1.player||'')&&s1.noShake===noShake&&typeof noShake==='boolean',s1);
   const logRun=()=>{const l=JSON.parse(localStorage.getItem(LOG)||'null');return l&&l.runs[l.runs.length-1];};
-  check('after the answer the foot says what it is and, apart, what a press does',$('pause-consent').hidden&&!$('pause-share').hidden&&$('pause-share-state').textContent==='기록 보태기: 켜짐'&&$('pause-share').textContent==='끄기',{state:$('pause-share-state').textContent,button:$('pause-share').textContent});
+  check('after the answer its row says what it is, and to who hears the page what a press does',$('pause-consent').hidden&&!$('pause-share').hidden&&$('pause-share').querySelector('b').textContent==='기록 보태기'&&$('pause-share').querySelector('.val').textContent==='켬'&&/보태지 않기/.test($('pause-share').dataset.say),{button:$('pause-share').textContent});
   check('the keyboard is not left on the question that went',document.activeElement===$('pause-share'),document.activeElement&&document.activeElement.id);
   check('the run in hand is from now on one that may be sent, under that number',logRun()&&logRun().share===s1.player,logRun()&&logRun().share);
   $('shake').click();const s2=settings();
   check('changing shake keeps the answer',s2.consent==='yes'&&s2.player===s1.player&&s2.noShake===!noShake,s2);
   $('pause-share').click();const s3=settings();
-  check('turning it off drops the number but keeps it among those to forget',s3.consent==='no'&&s3.player===null&&Array.isArray(s3.forget)&&s3.forget.includes(s1.player)&&$('pause-share-state').textContent==='기록 보태기: 꺼짐'&&$('pause-share').textContent==='켜기',s3);
+  check('turning it off drops the number but keeps it among those to forget',s3.consent==='no'&&s3.player===null&&Array.isArray(s3.forget)&&s3.forget.includes(s1.player)&&$('pause-share').querySelector('.val').textContent==='끔',s3);
   check('and the run in hand is no longer one to send',logRun()&&logRun().share===null,logRun()&&logRun().share);
   $('shake').click();if($('shake').textContent!==shake0)$('shake').click();
   check('nothing is fetched from another site after an answer either',foreign().length===0,foreign());
@@ -49,6 +49,7 @@
   $('resume').click();__px.step(2);
 
   // ---- the first minutes: ↑ says which key jumps, once
+  for(let k=0;k<900&&!$('hint').hidden;k++)__px.step(1);               // (the first keys have their say before: one line at a time)
   __lumen.forgetHint('upJump');
   window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp',key:'ArrowUp',bubbles:true}));
   check('↑ says once which key jumps',!$('hint').hidden&&/점프는/.test($('hint').textContent)&&/Space/.test($('hint').textContent),$('hint').textContent);

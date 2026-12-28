@@ -4,7 +4,7 @@
   const I=__px.input,S=()=>__px.state(),$=id=>document.getElementById(id),results=[],step=(n=1)=>__px.step(n),wait=ms=>new Promise(r=>setTimeout(r,ms));
   const check=(name,condition,evidence)=>{results.push({name,pass:!!condition,evidence});},A=await import('/atlas.js'),W=await import('/world.js');
   const press=(code,key=code)=>{const e=new KeyboardEvent('keydown',{key,code,bubbles:true,cancelable:true});(document.activeElement||document.body).dispatchEvent(e);(document.activeElement||document.body).dispatchEvent(new KeyboardEvent('keyup',{key,code,bubbles:true}));return e.defaultPrevented;};
-  const used=()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/settings/.test(k))||'')||'{}').used||{};
+  const known=()=>JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k=>/settings/.test(k))||'')||'{}').keys||{},T3=['map-button','journal-button','pause-button'],thumbs=matchMedia('(pointer:coarse)').matches;
   __px.pause(true);for(const k of Object.keys(localStorage))if(k.startsWith('lumenfall.'))localStorage.removeItem(k);
   const begin=(mode='day')=>{__lumen.forgetStory();__lumen.leaveToTitle();__lumen.setStory(mode==='day'?{memories:['atrium:a','garden:b','archive:a']}:{ended:{day:true}});__lumen.start(mode);step(3);$('confirm-restart').click();step(5);__px.set({abilities:['dash','double','stomp','glide'],health:3});I.releaseAll();};
   const open=()=>S().paused&&!$('pause-panel').hidden?'rest':!$('map-panel').hidden?'map':!$('journal-panel').hidden?'journal':'',ribs=()=>[...document.querySelectorAll('.ribbons button')],rib=l=>ribs().find(b=>b.dataset.leaf===l),lit=()=>ribs().filter(b=>b.classList.contains('on')).map(b=>b.dataset.leaf).join();
@@ -12,36 +12,35 @@
   const F=$('game-frame'),compact=F.classList.contains('compact');
 
   // ---- quiet play
-  begin();step(60);await wait(600);
-  check('at first the buttons of the map, the chronicle and the rest are there, with their keys',['map-button','journal-button','pause-button'].every(k=>seen($(k))!=='0'&&$(k).querySelector('span').offsetParent),{o:['map-button','journal-button','pause-button'].map(k=>seen($(k)))});
+  begin();window.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',movementX:4,movementY:0,bubbles:true}));step(60);await wait(600);
+  check('at first the buttons of the map, the chronicle and the rest are there: three pictures and no letter',T3.every(k=>seen($(k))!=='0'&&!$(k).textContent.trim())&&!$('sound').offsetParent&&!$('fullscreen').offsetParent,{o:['map-button','journal-button','pause-button'].map(k=>seen($(k)))});
   step(200);await wait(600);
-  check('left alone, sound and full screen fade out, what was never opened stays',seen($('sound'))==='0'&&seen($('fullscreen'))==='0'&&seen($('map-button'))!=='0'&&seen($('pause-button'))!=='0'&&seen($('hearts'))!=='0',{sound:seen($('sound'))});
+  check('left alone, the buttons fade out and the hearts stay',(thumbs||T3.every(k=>seen($(k))==='0'||seen($('frame-tools'))==='0'))&&seen($('hearts'))!=='0',{o:T3.map(k=>seen($(k))),t:seen($('frame-tools'))});
   check('and the count of the day rests with them',seen($('shard-hud'))==='0',{});
   window.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',movementX:4,movementY:0,bubbles:true}));step(2);await wait(600);
-  check('the mouse brings them back',+seen($('sound'))>.5&&seen($('shard-hud'))==='1',{sound:seen($('sound'))});
-  $('sound').focus();step(260);await wait(600);
+  check('the mouse brings them back',T3.every(k=>+seen($(k))>.5)&&seen($('shard-hud'))==='1',{o:T3.map(k=>seen($(k)))});
   $('view').focus();
 
   // ---- the ribbons
   $('map-button').click();step(3);const where={};for(const b of ribs())where[b.dataset.leaf]=Math.round(b.getBoundingClientRect().left);
   check('the map has the three ribbons, its own is the lit one, and the first focus is the sheet',ribs().length===3&&lit()==='map'&&document.activeElement===$('atlas')&&ribs().every(hit),{lit:lit(),hit:ribs().map(hit),n:ribs().length});
-  check('a click on the button teaches no key: the letter stays',!!used().map&&!used().mapKey,{u:used()});
+  check('a click on the button teaches no key',!known().map,{u:known()});
   rib('journal').click();step(3);
   check('from the map to the chronicle in one press',open()==='journal'&&lit()==='journal'&&document.activeElement.classList.contains('journal-entry'),{o:open(),a:document.activeElement.className});
   rib('rest').click();step(3);const same=ribs().every(b=>Math.abs(where[b.dataset.leaf]-b.getBoundingClientRect().left)<=3);
   check('from the chronicle to the rest, and the ribbons did not move under the hand',open()==='rest'&&lit()==='rest'&&same&&document.activeElement===$('resume'),{o:open(),same});
   const id0=S().tick;step(5);check('the garden waits meanwhile',S().paused,{id0});
   I.tap('map');step(3);check('the key of the map goes straight across',open()==='map'&&lit()==='map'&&!S().paused,{o:open()});
-  check('and is known from then on: its letter goes',!!used().mapKey,{u:used()});
+  check('and is known from then on',!!known().map,{u:known()});
   rib('journal').focus();const at0=JSON.stringify(__lumen.map.at||0);press('ArrowRight');const a1=document.activeElement===rib('rest');press('ArrowRight');const a2=document.activeElement===rib('map');I.hold('right');step(20);I.releaseAll();step(1);
   check('the arrows walk the ribbons and leave the cursor of the map alone',a1&&a2&&JSON.stringify(__lumen.map.at||0)===at0,{a1,a2,at:__lumen.map.at});
   I.tap('pause');step(3);check('ESC closes the book',open()===''&&!document.querySelector('.ribbons'),{o:open()});
   step(200);await wait(600);
-  check('what was opened once rests too',matchMedia('(pointer:coarse)').matches||seen($('map-button'))==='0'&&seen($('journal-button'))==='0'&&seen($('pause-button'))==='0',{m:seen($('map-button')),j:seen($('journal-button')),p:seen($('pause-button'))});
+  check('and the buttons rest again',thumbs||T3.every(k=>seen($(k))==='0'||seen($('frame-tools'))==='0'),{m:seen($('map-button')),j:seen($('journal-button')),p:seen($('pause-button'))});
   I.tap('pause');step(3);$('keys-open').click();step(3);
   check('the keys lie over the rest, which is out of sight and has no ribbons to press',!$('keys-panel').hidden&&getComputedStyle($('pause-panel')).visibility==='hidden',{});
   document.querySelector('.key-slot[data-act=map]').click();window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyB',key:'b',bubbles:true,cancelable:true}));window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyB',key:'b',bubbles:true}));step(2);
-  check('a key that was changed is shown again',!used().mapKey&&$('map-button').querySelector('span').textContent==='B',{u:used(),t:$('map-button').textContent});
+  check('a key that was changed is named by its button, and is not introduced again',!!known().map&&$('map-button').ariaLabel==='지도 B'&&($('beckon').hidden||!/>B</.test($('beckon').innerHTML)),{u:known(),t:$('map-button').ariaLabel});
   // (Codex: a page put on an arrow is still that page's key, whatever has the focus)
   document.querySelector('.key-slot[data-act=map]').click();window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight',key:'ArrowRight',bubbles:true,cancelable:true}));window.dispatchEvent(new KeyboardEvent('keyup',{code:'ArrowRight',key:'ArrowRight',bubbles:true}));step(1);$('close-keys').click();if(!$('keys-panel').hidden)$('close-keys').click();$('resume').click();step(3);
   I.tap('journal');step(3);press('ArrowRight');step(3);const over=open();I.tap('pause');step(3);check('a page put on an arrow key opens from the list all the same',over==='map',{over,t:$('map-button').textContent});I.tap('pause');step(3);$('keys-open').click();step(2);

@@ -79,7 +79,7 @@
   const book=[...document.querySelectorAll('#journal-list .journal-entry')];book[0].focus();const page0=$('journal-page').textContent;
   const seraEntry=book.find(b=>b.textContent==='세라');seraEntry.focus();
   const face=document.querySelector('#journal-page .portrait canvas'),page1=$('journal-page').textContent;
-  check('the chronicle keeps what the echo said under the memory, gives the keeper a face and her words, and counts the echoes at rest',page0.includes(ST.REMARKS['atrium:a'])&&!!face&&face.width===56&&face.height===56&&page1.includes(ST.CLOSING.atrium)&&page1.includes(ST.REMARKS['atrium:b'])&&!document.querySelector('#journal-page .portrait.gold')&&/쉬게 된 잔상 1 \/ 7/.test($('journal-foot').textContent),{page0,face:!!face,page1,foot:$('journal-foot').textContent});
+  check('the chronicle keeps what the echo said under the memory, gives the keeper a face and her words, and counts the echoes at rest',page0.includes(ST.REMARKS['atrium:a'])&&!!face&&face.width===56&&face.height===56&&page1.includes(ST.CLOSING.atrium)&&page1.includes(ST.REMARKS['atrium:b'])&&!document.querySelector('#journal-page .portrait.gold')&&/쉬게\s된\s잔상\s1\/7/.test($('journal-foot').textContent),{page0,face:!!face,page1,foot:$('journal-foot').textContent});
   tap('journal');
   __lumen.setStory({memories:['atrium:a','atrium:b'],heard:['atrium:a','atrium:b'],met:['sera']});__px.step(2);
 
@@ -87,7 +87,7 @@
   __px.step(420);tap('journal');
   const entries=[...document.querySelectorAll('#journal-list .journal-entry')],panel=$('journal-panel').textContent;
   const leaks=ST.MEMORIES.filter(m=>!S().memories.includes(m.id)&&(panel.includes(m.title)||panel.includes(m.text))).map(m=>m.id);
-  check('N opens the chronicle: every memory has a place, the found ones are named and the first is open to read',S().journal&&!$('journal-panel').hidden&&entries.length===26&&document.querySelectorAll('#journal-list .journal-entry.found').length===3&&$('journal-page').textContent.includes(mem('atrium:a').text)&&document.activeElement===entries[0]&&/기억 2 \/ 21/.test($('journal-foot').textContent),{entries:entries.length,found:document.querySelectorAll('#journal-list .journal-entry.found').length,page:$('journal-page').textContent,foot:$('journal-foot').textContent});
+  check('N opens the chronicle: every memory has a place, the found ones are named and the first is open to read',S().journal&&!$('journal-panel').hidden&&entries.length===26&&document.querySelectorAll('#journal-list .journal-entry.found').length===3&&$('journal-page').textContent.includes(mem('atrium:a').text)&&document.activeElement===entries[0]&&/기억\s2\/21/.test($('journal-foot').textContent),{entries:entries.length,found:document.querySelectorAll('#journal-list .journal-entry.found').length,page:$('journal-page').textContent,foot:$('journal-foot').textContent});
   check('what was not found is not told: no title, no text, only how it can be found',leaks.length===0&&entries[2].classList.contains('missing')&&/밤이 내린 뒤/.test((entries[2].focus(),$('journal-page').textContent))&&$('journal-page').classList.contains('dim'),{leaks,third:entries[2].textContent,page:$('journal-page').textContent});
   entries[0].focus();entries[0].dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}));
   check('the arrows walk the list and each entry opens its page',document.activeElement===entries[1]&&$('journal-page').textContent.includes(mem('atrium:b').text)&&entries[1].classList.contains('current')&&!entries[0].classList.contains('current'),{page:$('journal-page').textContent});
@@ -249,7 +249,7 @@
   for(let k=0;k<2400&&state().mode==='night';k++)__px.step(1);__px.step(30);
   const dawnScene=__lumen.play&&__lumen.play.id;for(let k=0;k<1200&&__lumen.play;k++)__px.step(1);__px.step(2);   // (v5.5: the morning is a scene)
   const T1=ST.CHOICE.answer.title;
-  check('v3.4: then the morning, in place; the answer is kept: the flower open, all twelve far lights, the title carries its name',state().mode==='far'&&$('ending').hidden&&S().truth&&dawnScene==='farPrologue'&&!__lumen.play&&S().choice==='answer'&&state().truth===null&&state().bloom===4&&S().far===12&&$('intro-chron').textContent.startsWith('✺ '+T1)&&$('words').hidden&&!$('words').classList.contains('caption'),{copy:$('ending-copy').textContent,chron:$('intro-chron').textContent,far:S().far});
+  check('v3.4: then the morning, in place; the answer is kept: the flower open, all twelve far lights, the title carries its name',state().mode==='far'&&$('ending').hidden&&S().truth&&dawnScene==='farPrologue'&&!__lumen.play&&S().choice==='answer'&&state().truth===null&&state().bloom===4&&S().far===12&&$('intro-chron').textContent.startsWith(T1)&&$('words').hidden&&!$('words').classList.contains('caption'),{copy:$('ending-copy').textContent,chron:$('intro-chron').textContent,far:S().far});
   check('the scene leaves the room as it found it: its light to the last digit, the view back on the keeper, and the journey\'s clock did not run',state().lightAll===lightBefore&&Math.abs(state().cam.y-50)<1&&clockThen===clock0&&!state().paused,{light:state().lightAll,lightBefore,cam:state().cam,clockThen,clock0});
   __px.step(600);tap('journal');
   check('v3.4: the chronicle\'s last chapter holds the duel as it was said, the question, the answer and the twelve gardens that answered',S().journal&&$('journal-page').textContent.includes(T1)&&$('journal-page').textContent.includes(plain(ST.DUEL.start))&&ST.DUEL.layers.every(l=>$('journal-page').textContent.includes(l.accuse))&&$('journal-page').textContent.includes(plain(ST.DUEL.question))&&$('journal-page').textContent.includes(plain(ST.TRUTH_END.answer))&&$('journal-page').textContent.includes(ST.FAR_GARDENS[11][0]),{page:$('journal-page').textContent.slice(0,300)});
@@ -334,11 +334,11 @@
   tap('journal');
   const entries=[...document.querySelectorAll('#journal-list .journal-entry.found')],night=entries.find(b=>b.textContent.startsWith(mem('atrium:b').title));
   night.click();const under=$('journal-page').textContent,marked=!!document.querySelector('#journal-page p.under');
-  check('with every echo at rest, what each kept back about that night is under the night\'s memory, in the keeper\'s own words, and the chronicle counts all seven',/ ◦$/.test(night.textContent)&&under.includes(ST.UNDER['atrium:b'])&&marked&&entries.filter(b=>/ ◦$/.test(b.textContent)).length===7&&/감춰 둔 말 7 \/ 7/.test($('journal-foot').textContent),{night:night.textContent,foot:$('journal-foot').textContent});
+  check('with every echo at rest, what each kept back about that night is under the night\'s memory, in the keeper\'s own words, and the chronicle counts all seven',/ ◦$/.test(night.textContent)&&under.includes(ST.UNDER['atrium:b'])&&marked&&entries.filter(b=>/ ◦$/.test(b.textContent)).length===7&&/감춰\s둔\s말\s7\/7/.test($('journal-foot').textContent),{night:night.textContent,foot:$('journal-foot').textContent});
   tap('journal');
   __lumen.setStory({...__lumen.story,rested:Object.keys(ST.ECHOES).filter(r=>r!=='belfry')});tap('journal');
   const bell=[...document.querySelectorAll('#journal-list .journal-entry.found')].find(b=>b.textContent.startsWith(mem('belfry:b').title));bell.click();
-  check('an echo not yet at rest keeps it back',!/ ◦$/.test(bell.textContent)&&!$('journal-page').textContent.includes(ST.UNDER['belfry:b'])&&/감춰 둔 말 6 \/ 7/.test($('journal-foot').textContent),{bell:bell.textContent,foot:$('journal-foot').textContent});
+  check('an echo not yet at rest keeps it back',!/ ◦$/.test(bell.textContent)&&!$('journal-page').textContent.includes(ST.UNDER['belfry:b'])&&/감춰\s둔\s말\s6\/7/.test($('journal-foot').textContent),{bell:bell.textContent,foot:$('journal-foot').textContent});
   tap('journal');
   // the answer is the chronicle's: another tab cannot change it, a forged one is read as the night the keepers chose
   localStorage.setItem(__lumen.storyKey,JSON.stringify({...stored(),choice:'answer'}));window.dispatchEvent(new StorageEvent('storage',{key:__lumen.storyKey}));__px.step(2);

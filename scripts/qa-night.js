@@ -209,7 +209,7 @@
   await lightAll();D=await toDawn();await breathe();hr=state().records.nightHarsh||{};
   check('a harsh night to dawn without one fall earns the unbroken wick, and the journey remembers it',hr.runs===2&&hr.wick===true&&D.F===0&&D.marks.includes('wick'),{D,records:state().records});
   __lumen.leaveToTitle();
-  check('the title keeps the mark of the wick',/✹ 꺼지지 않은 심지/.test(document.getElementById('play').title),document.getElementById('play').title);
+  check('the title keeps the mark of the wick',/꺼지지 않은 심지/.test(document.getElementById('play').getAttribute('aria-description')),document.getElementById('play').getAttribute('aria-description'));
   __lumen.start('night');__px.step(3);
   check('a new night starts as the ordinary one, with no fall counted',!state().harsh&&state().falls===0&&!harshB.hidden,{harsh:state().harsh,falls:state().falls});
   __px.set({gems:allGems.slice(0,1)});__px.step(1);harshB.click();__px.step(2);

@@ -7,7 +7,7 @@
   "timeout": 60000
  },
  {
-  "eval": "(()=>{const b=document.getElementById('sound');b.style.cssText='position:fixed;left:8px;top:8px;width:40px;height:40px;z-index:99999';return [__lumen.audio.enabled,!!__lumen.audio.ctx]})()"
+  "eval": "(()=>{const b=document.getElementById('sound');b.style.cssText='position:fixed;left:8px;top:8px;width:40px;height:40px;z-index:99999;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important';return [__lumen.audio.enabled,!!__lumen.audio.ctx]})()"
  },
  {
   "wait": 2800

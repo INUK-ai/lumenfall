@@ -193,7 +193,7 @@
   for(const g of W.FAR_COURTS)light(g);home();
   check('a road on which the fire never went out earns its mark',state().records.home.unbroken===true&&state().records.home.runs===ranBefore+2,state().records.home);
   for(let k=0;k<700&&$('ending').hidden;k++)__px.step(1);
-  check('and the ending says so',/❂ 꺼지지 않은 불/.test($('end-stats').textContent),$('end-stats').textContent);
+  check('and the ending says so',/꺼지지 않은 불/.test($('end-stats').textContent),$('end-stats').textContent);
   $('keep-exploring').click();__px.step(3);
   // --- (v3.4, Q8:C) the road after the window was opened again: darker, and the fire cools faster
   {const runs=state().records.home.runs;

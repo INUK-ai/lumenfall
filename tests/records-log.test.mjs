@@ -114,7 +114,7 @@ test('the version is one: version.js, package.json and the title say the same', 
   const { VERSION } = await import('../version.js');
   const root = new URL('../', import.meta.url);
   assert.equal(JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).version, VERSION);
-  assert.ok(readFileSync(new URL('index.html', root), 'utf8').includes(`ADVENTURE · v${VERSION}<`));
+  assert.ok(readFileSync(new URL('index.html', root), 'utf8').includes(`note version">v${VERSION}<`));
 });
 
 test('v3.8: the page knows the version folder it was loaded from, and which of two versions is newer', async () => {

@@ -38,7 +38,8 @@ const SHAPES = [
   [/client_secret|refresh_token|access_token"?\s*[:=]/gi, 'a credential field'],
 ];
 /** Addresses that are meant to be seen. */
-const ALLOWED = [/^noreply@anthropic\.com$/i, /^\d+\+[A-Za-z0-9-]+@users\.noreply\.github\.com$/i, /@example\.(com|org)$/i];
+// (the last one: the maker of the font Galmuri, in the copyright line its licence asks to be kept; allowed by the owner, 2026-12-28)
+const ALLOWED = [/^noreply@anthropic\.com$/i, /^\d+\+[A-Za-z0-9-]+@users\.noreply\.github\.com$/i, /@example\.(com|org)$/i, /^quiple@quiple\.dev$/i];
 
 async function files(dir, base = dir) {
   const out = [];
