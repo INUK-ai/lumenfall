@@ -33,8 +33,8 @@ Both are reduced to the glyphs the game shows (`scripts/fonts.py`), under the SI
 
 - **Noto Sans KR** — Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
   Licence: `fonts/OFL-NotoSansKR.txt`.
-- **Cormorant Garamond** — Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant).
-  Licence: `fonts/OFL-CormorantGaramond.txt`.
+- **Galmuri** 9, 11 and 14 — Copyright 2019-2025 Lee Minseo, no reserved font name (npm `galmuri` 2.40.3).
+  Licence: `fonts/OFL-Galmuri.txt`.
 
 ## Sounds — `audio/`
 
