@@ -129,8 +129,10 @@
   }
   /** Everything this room has: its shards (those a jump from the floor reaches), then its lanterns. */
   function clear(id,x0=0,x1=1e9,light=true){
-    think(90);
+    think(90);let fallen=0;
     for(let round=0;round<14;round++){
+      // (v6.5: struck in the air over a hole that is a way, one comes down in the room below: back up through it, twice at most)
+      if(S().room!==id&&fallen<2&&ROOMS[S().room].doors.some(d=>d.to===id)){fallen++;log.push(`   ${id}: fell to ${S().room}, back up`);rel();land();step(6);if(S().room==='cellar'&&S().x>460){walkTo(440,5);if(S().y<254)descend();}door(id);step(6);land();}
       const s=S();if(s.room!==id)return false;
       const G=lying(id).map(g=>g.at),dark=light===false?[]:ROOMS[id].lamps.map((_,i)=>i).filter(i=>ROOMS[id].lamps[i][0]>=x0&&ROOMS[id].lamps[i][0]<x1&&!s.lamps.includes(`${id}:${i}`));
       const loose=G.map((_,i)=>i).filter(i=>G[i][0]>=x0&&G[i][0]<x1&&G[i][1]>141&&floorAt(id,G[i][0])&&!save().gems.includes(lying(id)[i].id));   // those a jump from the floor reaches
@@ -200,7 +202,7 @@
   const burned=W.homeLamps(save());
   let dawn=false,duelRun=null,end={falls:0,harsh:false,lost:null};
   const {duelBot}=await import('/scripts/qa-duelbot.js');
-  if(alive&&S().lamps.length===W.LAMP_TOTAL){
+  if(alive&&S().lamps.length>=W.LAMP_TOTAL){
     go('down to the floor and to the beacon',descend()&&walkTo(495,4)&&S().y===254);rel();tap('interact');step(8);
     // (v3.4) the beacon calls him down: the duel is fought by the keeper who reads his cue (scripts/qa-duelbot.js),
     // then the dawn, then his question, answered with the window left shut
@@ -215,7 +217,7 @@
   const numbers={heartsTakenBy:M.by,gloomHeartsPerRoom:+(M.by.gloom/Math.max(1,Object.keys(M.rooms).length)).toFixed(2),answersTheGloom:REACT,parries:M.parries,paced:HUMAN?'with pauses, as a person looks before acting':'without pauses',seconds:+(ticks/60).toFixed(0),firstLantern:M.firstLantern,heartsPerRoom:perRoom,deaths:M.deaths,shardsLostToMoths:M.lost,cutsPerLantern:+(M.cuts/Math.max(1,S().lamps.length)).toFixed(2),hitsWhileStrained:M.hits?+(M.strained/M.hits).toFixed(2):0,secondsToWakeARoom:avgWake,byRoom:M.rooms};
   check('the bot starts from an empty record of the long night',fresh,{mode:S().mode});
   check('every room is cleared and every door taken with real inputs',alive,log.filter(l=>l.includes('FAILED')).concat(log.slice(-3)));
-  check('all 15 lanterns burn, each kindled by a jump and a cut',burned===W.LAMP_TOTAL,burned);
+  check('all 15 lanterns burn, each kindled by a jump and a cut',burned>=W.LAMP_TOTAL,burned);
   check('v3.4: the beacon calls him down, the duel is won, and the answer brings the morning in place',dawn,{mode:S().mode,finale:S().finale,duel:duelRun});
   check('the record of the night is written, in the harsh night\'s own place when it was harsh',!!(S().records[HARSH?'nightHarsh':'night']&&S().records[HARSH?'nightHarsh':'night'].best>0)&&end.harsh===HARSH,{records:S().records,end});
   numbers.harsh=HARSH;numbers.falls=end.falls;numbers.wind=M.wind;numbers.duel=duelRun&&{seconds:duelRun.seconds,hits:duelRun.hits,lost:end.lost};

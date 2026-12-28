@@ -28,6 +28,23 @@
    "gain": 0.072,
    "fixed": false
   },
+  "scuff": {
+   "files": [
+    "sfx/scuff-1.m4a",
+    "sfx/scuff-2.m4a",
+    "sfx/scuff-3.m4a"
+   ],
+   "gain": 0.064,
+   "fixed": false
+  },
+  "blade-stone": {
+   "files": [
+    "sfx/blade-stone-1.m4a",
+    "sfx/blade-stone-2.m4a"
+   ],
+   "gain": 0.135,
+   "fixed": false
+  },
   "step": {
    "files": [
     "sfx/step.m4a"

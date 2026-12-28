@@ -164,7 +164,7 @@
   {
   const man=await(await fetch('/audio/manifest.json')).json(),credits=await(await fetch('/audio/CREDITS.md')).text(),dec=new OfflineAudioContext(2,1,RATE);
   let bytes=0;const grab=async path=>{const raw=await(await fetch('/audio/'+path)).arrayBuffer();bytes+=raw.byteLength;return dec.decodeAudioData(raw);};
-  const SYNTH=Object.fromEntries(SOUNDS.map(s=>[s[0],s[1]])),sfx={},notes={},bad=[],QUIET=['foot','foot-wet','foot-earth'];
+  const SYNTH=Object.fromEntries(SOUNDS.map(s=>[s[0],s[1]])),sfx={},notes={},bad=[],QUIET=['foot','foot-wet','foot-earth','scuff'];
   await Promise.all([...Object.entries(man.sfx).map(async([id,e])=>{
     sfx[id]={takes:await Promise.all(e.files.map(grab)),gain:e.gain,fixed:e.fixed};
     sfx[id].takes.forEach((b,k)=>{const x=b.getChannelData(0),m=measure(x);let first=0;while(first<x.length&&Math.abs(x[first])<.01)first++;

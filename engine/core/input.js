@@ -463,6 +463,9 @@ export function createInput(opts = {}) {
       return age[i] < seconds * STEPS_PER_SECOND - 1e-6;
     },
 
+    /** (LUMENFALL v6.5) The game stands still in this step (a blow has landed): no press grows older by it. */
+    still() { for (let i = 0; i < N; i++) if (age[i] > 0 && age[i] < NEVER) age[i]--; },
+
     consume(action) {
       const i = index[action];
       if (i !== undefined) age[i] = NEVER;

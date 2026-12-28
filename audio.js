@@ -144,9 +144,9 @@ export class GardenAudio {
     src.start(t,this.rand()*.5);src.stop(t+duration+.03);src.onended=()=>{src.disconnect();gain.disconnect();};
   }
   /** A file that stands in for an effect; where there are several takes, never the same one twice running. */
-  sample(id){
+  sample(id,scale=1){
     const ctx=this.ctx,src=ctx.createBufferSource(),gain=ctx.createGain();
-    const f=this.files[id],k=f.takes.length;if(k>1)f.last=((f.last??0)+1+Math.floor(this.rand()*(k-1)))%k;src.buffer=f.takes[f.last??0];src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain;
+    const f=this.files[id],k=f.takes.length;if(k>1)f.last=((f.last??0)+1+Math.floor(this.rand()*(k-1)))%k;src.buffer=f.takes[f.last??0];src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain*scale;
     src.connect(gain);gain.connect(this.fx);src.start();src.onended=()=>{src.disconnect();gain.disconnect();};
   }
   /** The cracked toll's own sounds (v3.8). */
@@ -254,7 +254,7 @@ export class GardenAudio {
     if(!this.enabled||!this.ctx)return;
     // no two plays are quite alike: 4 % of pitch and of level, from a seeded coin (the tuned sounds keep their pitch)
     this.pitch=1+(this.rand()-.5)*.08;this.gain=1+(this.rand()-.5)*.08;
-    if(this.files[id]){this.sample(id);if(id==='hit'||id==='kindle'||id==='stomp')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
+    if(this.files[id]){this.sample(id,stage>0&&stage<1?stage:1);if(id==='hit'||id==='kindle'||id==='stomp')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
     const T={fixed:true};                                              // tuned: these stay in the music's key
     if(id.startsWith('dark-')){this.road(id,stage);return;}
     if(id.startsWith('amb-')){this.ambient(id);return;}

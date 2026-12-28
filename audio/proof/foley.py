@@ -97,6 +97,10 @@ SOUNDS = {
     "foot": (.0112, False, [[L("tiny:boots-leather-step-01", 0, 1, s, lp=800, keep=.11), L("wood:wood_hit_09", 0, .55, 1.05 * s, lp=240, keep=.09), L(g, .014, .20, .85 + .1 * i, lp=2400, hp=400, keep=.09)] for i, (s, g) in enumerate([(.96, "two:footstep_01"), (1.08, "two:footstep_02"), (.88, "two:footstep_01"), (1.02, "two:footstep_02")])]),
     "foot-wet": (.0112, False, [[L("tiny:boots-leather-step-01", 0, .9, s, lp=700, keep=.11), L(g, 0, .34, .9, lp=1900, hp=250, keep=.17)] for s, g in [(1.0, "two:footstep_wet_01"), (1.1, "two:footstep_wet_02"), (.94, "two:footstep_wet_03")]]),
     "foot-earth": (.0112, False, [[L("tiny:boots-leather-step-01", 0, 1, s, lp=480, keep=.12), L("tiny:soil-steps-01", .004, .42, t, lp=2100, hp=200, keep=.15, cue=c)] for s, t, c in [(.86, .9, .60), (.95, 1.05, .60), (.8, .8, .62)]]),
+    # (v6.5) the sole drags as the keeper stops or turns: grit under leather, and no beat in it
+    "scuff": (.0100, False, [[L("tiny:soil-steps-01", 0, 1, t, lp=2600, hp=350, keep=.15, arc=.25, cue=c), L("two:stones_02", .01, .34, s, lp=2300, hp=500, keep=.13, arc=.3), L("tiny:boots-leather-step-01", 0, .3, .8, lp=420, keep=.09)] for t, s, c in [(1.25, .9, .60), (1.4, 1.0, .62), (1.12, .84, .60)]]),
+    # (v6.5) the point of the blade on stone: a thin edge that skips off, and the stone's own dull knock
+    "blade-stone": (.021, False, [[L("tiny:metal-hammer-hit-01", 0, .55, s, lp=6000, hp=1500, keep=.12, hold=.012), L("wood:wood_hit_08", 0, .8, 1.25, lp=900, keep=.07), L("two:stones_02", .008, .30, 1.1, lp=3000, hp=500, keep=.10, arc=.15)] for s in (1.15, 1.28)]),
     "step": (.02, False, [[L("wood:wood_hit_05", 0, 1, 1.5, lp=2600, keep=.06)]]),
     # the mantle takes the air as the keeper leaves the ground; it settles when they are back
     "jump": (.026, False, [[L(c, 0, 1, s, lp=2400, hp=160, keep=.22, swell=.035), L("two:air_01", 0, .30, .55, to=1.0, lp=2600, hp=300, keep=.24, arc=.4, cue=.2), L("tiny:boots-leather-jump-01", 0, .26, 1.1, lp=500, keep=.09)] for c, s in [("rpg:inventory/cloth", 1.25), ("tiny:cloth-pouch-shake-02", 1.05), ("rpg:inventory/cloth", 1.42)]]),

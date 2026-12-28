@@ -72,3 +72,50 @@ export const thrust={meta:meta('Thrust'),create(o){
       ps.draw(p);},
   };
 }};
+
+// ---- where the blade meets something (v6.5, docs/decisions/0066). Until then every blow had the same round star over the middle of
+// what was struck. Now it is seen where the edge comes in and which way it goes on: a hair of light through the place along the way of
+// the stroke, that is drawn out at its far end as it goes, and sparks flung on in the same direction. How long it is tells what it did:
+// turned off a shell, bitten, the last one.
+/** The way of each stroke where it meets what is ahead (radians, y down, looking right). */
+export const AIM={down:.72,rise:-.86,thrust:0,air:.42,stomp:Math.PI/2};
+const MARKS={shell:{L:9,back:5,n:4,cone:1.1,turn:Math.PI-.5},hit:{L:14,back:8,n:6,cone:.34,turn:0},last:{L:26,back:14,n:10,cone:.42,turn:0},wall:{L:5,back:3,n:4,cone:.9,turn:Math.PI-.3}};
+function contact(o){
+  const C=fit(o.palette,7),G=new Rng(o.seed),ps=new Particles({rng:G,ground:()=>o.floor,sparks:o.sparks}),M=MARKS[o.weight],a=o.aim,c=Math.cos(a),s=Math.sin(a),HOLD=.05,GO=o.weight==='last'?.13:.09;let t=0;
+  for(let i=0;i<M.n;i++){const q=a+M.turn*(c<0?-1:1)+G.range(-M.cone,M.cone),v=G.range(110,o.weight==='last'?330:250);ps.spawn(P.SPARK,c*2,s*2,Math.cos(q)*v,Math.sin(q)*v-20,G.range(.12,o.weight==='last'?.34:.24));}
+  return {
+    update(dt){t+=dt;ps.update(dt);},
+    draw(p){
+      const k=smooth(HOLD,HOLD+GO,t),x0=-M.back+(M.back+M.L)*k,w=(o.weight==='last'?2.4:1.7)*(1-k);
+      if(k<1){
+        for(let d=x0;d<=M.L;d+=.5){
+          const u=d<0?-d/M.back:d/M.L,h=w*Math.pow(1-Math.min(1,u),1.3),ink=k<.05&&u<.35?WHITE:u<.6?C[6]:C[5];
+          p.dot(Math.round(c*d),Math.round(s*d),ink,1);if(u<.7)p.dot(Math.round(c*d-s),Math.round(s*d+c),ink,1);   // (two px, as every mark in this garden)
+          if(h>.5)for(let e=.5;e<=h;e+=.5)for(const g of [-e,e])p.dot(Math.round(c*d-s*g),Math.round(s*d+c*g),k<.05&&e<1?WHITE:C[5],1);
+        }
+        p.glowLine(c*x0,s*x0,c*M.L,s*M.L,o.weight==='last'?9:6,C[4],.3*(1-k));
+      }
+      ps.draw(p);},
+  };
+}
+export const mark={meta:{...meta('Contact',.4),size:[120,120],origin:[60,60],options:{palette:PALETTE,sparks:SPARKS,seed:2,aim:0,weight:'hit',floor:400}},create:contact};
+
+/** (v6.5) A creature that has had its last blow comes apart into what it was made of: scraps of moss and shell thrown on the way of the
+ *  blow, that fall and lie a moment, and a few small lights that were in it and go up. (Until then a white cloud with stars in it, out of
+ *  another kind of story.) `skin`: its own colours, dark to light. */
+export const scatter={meta:{...meta('Scatter',1.15),size:[170,130],origin:[85,112],options:{palette:PALETTE,sparks:SPARKS,skin:PALETTE,seed:2,high:0}},create(o){
+  const G=new Rng(o.seed),bits=[],motes=[],M=fit(o.palette,6),skin=fit(o.skin,o.skin.length),up=o.high;let t=0;
+  for(let i=0;i<26;i++){                                               // (as wide and as high as it was: it is the body that comes apart, not a cloud over it)
+    const big=i<9,x=G.range(-19,19),a=G.range(-1.3,.3),v=G.range(20,big?85:130),w=big?G.pick([4,5,6]):G.pick([2,3,4]),n=Math.min(skin.length-1,Math.floor(G.range(0,skin.length)));
+    bits.push({x,y:-up-G.range(2,19),vx:Math.max(12,Math.cos(a)*v+x*1.6),vy:Math.sin(a)*v-46,w,h:big?G.pick([3,4]):2,c:skin[n],top:skin[Math.min(skin.length-1,n+1)],lie:G.range(.35,.72)});
+  }
+  for(let i=0;i<6;i++)motes.push({x:G.range(-9,9),y:-up-G.range(8,20),v:G.range(16,34),w:G.range(0,TAU),at:G.range(0,.16),life:G.range(.5,.75)});
+  return {
+    update(dt){t+=dt;for(const b of bits){if(b.on)continue;b.vy+=520*dt;b.vx*=1-2.2*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(!up&&b.y>=-1){b.y=-1;b.on=true;}}},
+    draw(p){
+      for(const b of bits){const k=(t-b.lie)/.18;if(k>=1)continue;const w=k>0?Math.max(2,b.w-3):b.w,h=k>0?1:b.on?Math.min(3,b.h):b.h,X=Math.round(b.x-w/2),Y=Math.round(b.y);
+        for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!(w>3&&(j===h-1||h>3&&j===0)&&(i===0||i===w-1)))p.dot(X+i,Y-j,h>2&&j>=h-2?b.top:b.c,1);}
+      for(const m of motes){const q=(t-m.at)/m.life;if(q<0||q>=1)continue;const X=Math.round(m.x+Math.sin(m.w+t*4)*3),Y=Math.round(m.y-m.v*(t-m.at)*(1.4-.4*q)),n=2;for(let j=0;j<n;j++)for(let i=0;i<n;i++)p.dot(X+i,Y-j,M[q<.25?5:q<.6?4:3],1);if(q<.6)p.glowLine(X,Y,X+1,Y,5,M[4],.3*(1-q));}
+    },
+  };
+}};

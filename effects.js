@@ -24,12 +24,15 @@ const KINDS={
   // (v4.1) a cut leaves the mark of its own motion
   down:{mod:cuts.down,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},rise:{mod:cuts.rise,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},
   air:{mod:cuts.air,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},thrust:{mod:cuts.thrust,opts:{light:.8},light:[COOL,54,.24,.16],follow:true},
+  // (v6.5) where the blade meets something: it is seen while the blow holds the world still (`now`), or the stillness looks like a fault
+  mark:{mod:cuts.mark,opts:{light:.8},light:[WARM,40,1.1,.12],now:true},
   spark:{mod:hitSpark,opts:{palette:GOLD,height:10,light:.9},light:[WARM,44,1.3,.14]},
   // v3.4 (the art bot): a layer of his cloak torn open by a parry, in the cloak's own dark blues to the bronze and a
   // point of gold (hit-spark, recoloured: never a poof of smoke, which reads as a thing made of dark going up in fire)
   tear:{mod:hitSpark,opts:{palette:['#07111a','#16323c','#24484f','#3b6664','#6ea692','#e8c788','#fff4c2'],height:14,light:.8},light:[COOL,68,1.6,.22]},
   // v3.7: the stomp: the floor dents, two rings of dust roll out, pebbles hop (heavy-landing, in the garden's own dust)
   slam:{mod:heavyLanding,opts:{palette:['#17313a','#30535b','#5c7b7d','#9ab1a3','#c9d3bd','#e3e2b9'],stone:'#30535b'},light:[WARM,60,1.5,.2]},
+  scatter:{mod:cuts.scatter,opts:{light:.8},light:[WARM,36,.5,.3]},
   poof:{mod:poof,opts:{palette:DUST,stars:GOLD,light:.7}},
   collect:{mod:collectBurst,opts:{palette:GOLD,light:.7},light:[WARM,56,1.2,.3]},
   heal:{mod:heal,opts:{palette:GOLD,light:.8},light:[WARM,80,1.4,.9]},
@@ -47,9 +50,9 @@ export const KEEPER=(()=>{
   return {mask:{w,h,data},pixels:null,x:at[0],y:at[1],w,h,k:2,head:[0,-h],chest:[0,-Math.round(h*.6)]};
 })();
 /** A live effect of a kind, its origin at (x, y); an effect that wraps a character wraps the keeper. */
-export function makeFx(kind,x,y,flip=false,seed=1){
+export function makeFx(kind,x,y,flip=false,seed=1,more=null){
   const k=KINDS[kind];if(!k)return null;
-  return createFx(k.mod,{...k.opts,...(k.mod.meta?.actor?{actor:KEEPER}:null),x:Math.round(x),y:Math.round(y),flip,seed});
+  return createFx(k.mod,{...k.opts,...more,...(k.mod.meta?.actor?{actor:KEEPER}:null),x:Math.round(x),y:Math.round(y),flip,seed});
 }
 /** @type {{fx:any,kind:any,x:number,y:number,flip:boolean,age:number}[]} */
 const live=[];
@@ -60,20 +63,23 @@ const STYLE_FRONT={blend:'alpha',lit:false,z:0},STYLE_FRONT_GLOW={blend:'add',li
 const LIGHT={x:0,y:0,color:WARM,intensity:1,radius:40,kind:'point',gi:0,name:'effect'};
 
 /** Play an effect with its origin (the feet, or the floor under a floating thing) at world (x, y). */
-export function spawnFx(kind,x,y,flip=false){
+export function spawnFx(kind,x,y,flip=false,more=null){
   x=RX(x);y=RY(y);                                                    // (from the units of the room to the px of the picture)
   const k=KINDS[kind];if(!k)return;
   if(live.length>=12)live.shift();
-  live.push({fx:makeFx(kind,x,y,flip,(++serial*7)%97+1),kind:k,x:Math.round(x),y:Math.round(y),flip,age:0});
+  live.push({fx:makeFx(kind,x,y,flip,(++serial*7)%97+1,more),kind:k,x:Math.round(x),y:Math.round(y),flip,age:0});
 }
-export function updateFx(dt){
-  for(let i=live.length-1;i>=0;i--){const e=live[i];e.fx.update(dt);e.age+=dt;if(e.fx.done())live.splice(i,1);}
+/** still: a blow holds the world, and only the mark of the blow goes on. */
+export function updateFx(dt,still=false){
+  for(let i=live.length-1;i>=0;i--){const e=live[i];if(still&&!e.kind.now)continue;e.fx.update(dt);e.age+=dt;if(e.fx.done())live.splice(i,1);}
 }
 /** (v4.2) The light of a cut stays with the blade: left where it began, a running keeper ran through it. */
 export function followFx(x,y,flip){
   x=RX(x);y=RY(y);
   for(const e of live)if(e.kind.follow){const o=e.fx.options;e.x=o.x=Math.round(x);e.y=o.y=Math.round(y);e.flip=o.flip=flip;}
 }
+/** (v6.5) The light of the stroke comes on with the blade that has bitten. */
+export function hastenFx(s){if(s>0)for(const e of live)if(e.kind.follow)e.fx.update(s);}
 /** The keeper is put down somewhere else: the light of a cut does not come along. */
 export function dropCutFx(){for(let i=live.length-1;i>=0;i--)if(live[i].kind.follow)live.splice(i,1);}
 export function clearFx(){live.length=0;}

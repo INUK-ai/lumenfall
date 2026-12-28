@@ -75,7 +75,8 @@ export function createPlatformer(world, x, y, opts = {}) {
   let coyote = 0, canCut = false, climbing = false, peakY = body.y, wasGrounded = false;
   let sliding = false, walling = false, wallSide = 0, wallTimer = 0, wallLock = 0, lockDir = 0;
   const onHitX = () => { pl.vx = 0; };
-  const onHitY = (/** @type {number} */ dir) => { if (dir < 0 || pl.vy > 0) pl.vy = 0; };
+  let hitV = 0;                                             // (LUMENFALL v6.5) how fast it was falling as the ground stopped it: `vy` is 0 by the time 'land' is told
+  const onHitY = (/** @type {number} */ dir) => { if (dir > 0 && pl.vy > 0) hitV = pl.vy; if (dir < 0 || pl.vy > 0) pl.vy = 0; };
 
   /** @type {PlatformerAnim} */
   const anim = { state: 'idle', x: 0, y: 0, vx: 0, vy: 0, facing: 1, grounded: false, landTick: -1, jumpTick: -1, fall: 0, tick: 0, slope: 0,
@@ -289,12 +290,13 @@ export function createPlatformer(world, x, y, opts = {}) {
     if (!g && body.y < peakY) peakY = body.y;
     if (g && !wasGrounded && !onLadder) {
       const fall = body.y - peakY;
-      const speed = Math.max(0, pl.vy);
+      const speed = Math.max(0, pl.vy, hitV);
       if (pl.vy > 0) pl.vy = 0;
       anim.landTick = anim.tick;
       anim.fall = fall;
       emit('land', { x: body.x + body.w / 2, y: body.y + body.h, fall, speed, hard: fall >= F.HARD_LANDING_PX, mat: body.groundMat });
     }
+    hitV = 0;
     if (g) peakY = body.y;
     else anim.fall = Math.max(0, body.y - peakY);
     wasGrounded = g;

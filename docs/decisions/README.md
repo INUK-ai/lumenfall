@@ -95,6 +95,7 @@ LUMENFALL의 설계 결정과 위험 목록입니다. 각 결정은 한 파일�
 | D47 | 책은 한 권이고, 노는 화면은 비어 있다(v6.2) | [0063](0063-one-book-and-a-quiet-picture.md) |
 | D48 | 비어 있던 끝이 무엇을 묻는다(v6.3) | [0064](0064-the-empty-ends-ask-something.md) |
 | D49 | 땅마다 제 노래가 있다(v6.4) | [0065](0065-every-land-has-its-own-song.md) |
+| D50 | 몸이 하는 일이 그대로 보인다(v6.5) | [0066](0066-the-body-says-it.md) |
 
 영어(처음 계획의 v3.5.1)와 모두의 기록(v3.5.2)은 이 버전 뒤로 미룹니다.
 

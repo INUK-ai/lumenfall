@@ -30,7 +30,7 @@ import { prop } from './props-art.js';
 import { landmark, clearOf, carry, closeBy, undercroft, loose } from './dressing.js';
 import { KEEPER_INK } from './keeper-art.js';
 import { crownRuin, crownWall, crownPrints, crownPane, palm, drawPane as paneAt } from './crown-art.js';
-import { tickKeeper, resetKeeper, drawKeeper, hoodTip, lampAt, handAt } from './keeper.js';
+import { tickKeeper, strikeNow, resetKeeper, drawKeeper, faceNow, hoodTip, lampAt, handAt } from './keeper.js';
 import { ARCS, CUT_TO, sweep } from './cuts.js';
 import { IAN_LIT, IAN_RAMP, drawIanFigure } from './ian.js';
 import { drawMothFigure } from './moth.js';
@@ -176,6 +176,16 @@ export function resetExplorer(x,y,facing){
  * weight forward, 0.12 s back to rest. The dash is a low lunge on fixed feet. A hit throws the trunk back.
  * @param {number} attackLeft the game's attack timer (it jumps up when a cut begins) @param {boolean} dashing
  */
+// how far each stroke has come where the blade meets what stands ahead, s
+const BITE={down:.083,rise:.055,thrust:.1,air:.066};
+/** (v6.5) The blade has met something in the first tick it can, and the world holds still: with the arm still up over the hood it held the
+ *  drawing before the blow. The stroke is brought to where it bites, at once. Answers by how much, for the light that goes with it. */
+export function bite(){
+  const T=BITE[cutKind];if(!(SWING.t>=0&&SWING.t<T))return 0;
+  const ahead=T-SWING.t,A=ARCS[cutKind],e=sweep(T);SWING.t=T;SWING.k=1;
+  if(A){const a=cutKind==='rise'?A.a0-Math.max(0,A.span*e-.9):A.a0+A.dir*A.span*e;SWING.x=A.cx+Math.cos(a)*(A.R-2);SWING.y=-A.cy-Math.sin(a)*(A.R-2)*A.sy;}else{SWING.x=mix(24,50,e);SWING.y=24;}
+  strikeNow(explorer,cutKind);return ahead;
+}
 let restT=-1;
 /** (v4.5) At a lantern the keeper bows to it for a moment: down in seven ticks, held, up again. */
 export function restPose(){restT=0;}
@@ -1373,7 +1383,7 @@ export const drawBud=held(drawBud_,(t,bloom)=>[explorer.x,explorer.y],native);
 /** The blade of light: rigid in the free hand, aimed by the angle of the cut (raised behind, then through, then low ahead). */
 function drawBlade_(r){
   if(SWING.k<=0)return;
-  const face=explorer.R.pose.turn<0?-1:1,hx=handAt[0],hy=handAt[1];
+  const face=faceNow(),hx=handAt[0],hy=handAt[1];
   if(!SWING.down&&(hx-explorer.x)*face<0)return;                        // (v5.1) the fist is still behind the hood: only the light goes over it
   let x0=hx,y0=hy,dx=Math.cos(SWING.th)*face,dy=-Math.sin(SWING.th),L=12;
   if(!SWING.down){dx=Math.round(explorer.x)+face*SWING.x-x0;dy=Math.round(explorer.y)-SWING.y-y0;const d=Math.hypot(dx,dy)||1;dx/=d;dy/=d;L=Math.min(d-2,31)*SWING.k;if(L<2)return;x0=Math.round(hx+dx*2);y0=Math.round(hy+dy*2);}   // (out of the fist, not over it)
@@ -2611,7 +2621,7 @@ const FX_HEAVY={blend:'alpha',lit:false,z:.37},FX_BLADE={blend:'alpha',lit:false
  *  left). It lights up, a star at its point, as it is light again (glint: seconds left), and a last few grains fall until
  *  the misses are forgotten (settle: 1..0). Light, there is nothing to see: the blade is there only in the stroke, as everywhere. */
 function drawBladeHand_(r,t,heavy,glint,tug=0,settle=0){
-  const fx=r.fx,face=explorer.R.pose.turn<0?-1:1,x=Math.round(explorer.x)-face*12,y=Math.round(explorer.y)-11,floor=Math.round(explorer.y)-1;
+  const fx=r.fx,face=faceNow(),x=Math.round(explorer.x)-face*12,y=Math.round(explorer.y)-11,floor=Math.round(explorer.y)-1;
   if(heavy){
     const m=SINK[heavy],L=Math.round(15/Math.hypot(1,m)),lift=tug>0?2*Math.sin(Math.PI*tug/.16):0;
     const at=i=>Math.min(floor,y+Math.round(i*m))-Math.round(lift*i/L);

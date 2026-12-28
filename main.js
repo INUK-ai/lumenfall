@@ -6,9 +6,12 @@ import { NIGHT_SWIFT, ABILITIES, withSky, lidOf, slabsOf, sealFree, heartsOf, fi
 import { CHASE, ROAD, newChase, paceFor, carryChase, stepChase, holdChase, fallChase, nearness, roadDrain, cellsOf } from './chase.js';
 import { REGION, regionOf } from './regions.js';
 import { KITS } from './regions-art.js';
-import { drawPane, drawBorne, drawGifts, drawFlock, spriteOf, drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawTaken, FAR_NIGHT, AIRS, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
+import { bite, drawPane, drawBorne, drawGifts, drawFlock, spriteOf, drawExplorer, drawLid, drawLeaf, drawWinds, drawChimes, drawSealWind, drawSlabGrain, drawReturn, drawCage, drawSeed, bakeRoom, drawWays, environment, dawnEnvironment, drawWake, drawStele, drawDew, coverOf, inSolid, darkness, easeDark, explorer, poseExplorer, restPose, setCut, resetExplorer, setGroundProbe, drawLantern, drawLamp, drawGloom, drawBlade, drawBladeHand, drawBud, drawRoomFx, drawEnemy, drawShard, drawTaken, FAR_NIGHT, AIRS, drawCheckpoint, drawBeacon, drawPickup, drawEcho, drawMemory, drawFarLights, drawShade, drawVisionMarks, drawArcs, visionEnvironment, truthEnvironment, shadeHeight, drawCrestLight, RAMPS, COLORS, styles, rng , drawFarRoom, drawEmber, drawOpenWindow, drawIan, drawIanGlimpse, drawScrap, drawIanPerson, drawFrost, drawColdDrift, drawDark, drawAnswers, drawHomeFire } from './art.js';
 import { drawBellFight, drawBell, warmBell } from './bell-art.js';
-import { keeperBox, FIRST, TOUCH, FOOT, stand, lampAt as keeperLamp } from './keeper.js';
+import { stir as stirDust, settle, puffs, drawPuffs } from './dust.js';
+import { AIM } from './cuts.js';
+import { MOSS, BRONZE, HAZE, FROST, IVORY, VERDIGRIS, TIMBER } from './ramps.js';
+import { keeperBox, FIRST, TOUCH, FOOT, WILL, GAIT, HARD, faceNow, flinch, heldStill, stand, lampAt as keeperLamp } from './keeper.js';
 import { PLAYS, LOOK, WINGS, wingAt, shadowAt, raisedAt } from './scenes.js';
 import { OPENING, paneFirst, lightAt, lampAtTime, sparkAt, sleepingLight, wakingLight } from './opening.js';
 import { toUnit } from './grow.js';
@@ -27,7 +30,7 @@ import { createWorks, mountWorks, unmountWorks, easeWorks, runWorks, carried, mo
 import { drawWorks, drawWater, drawWindBack, drawTremor, drawLone, drawPetals, drawHush } from './works-art.js';
 import { BELL, createBell, stepBell, stompOn, stompBeside, ringingShard, hurting as bellHurts } from './bell.js';
 import { createDuel, stepDuel, resetDuel, setRules, cueing, swingReady, nextMisses, weight } from './duel.js';
-import { spawnFx, followFx, dropCutFx, updateFx, drawFx, clearFx, activeFx } from './effects.js';
+import { spawnFx, followFx, hastenFx, dropCutFx, updateFx, drawFx, clearFx, activeFx } from './effects.js';
 import { ACTIONS, SLOTS, defaultBinds, sanitizeBinds, assignKey, clearKey, emptyActions, sameAsDefault, engineKeys, keyLabel, actionOf, normalCode, usable } from './keys.js';
 import { createLiving } from './living.js';
 import { S, PX, lens, free as roomPx, inPx, drift } from './grow.js';
@@ -91,7 +94,7 @@ function makeCamera(){
   c.setScene({pxW:room.width,pxH:ROOM_HEIGHT-(room.way?0:Math.min(VIEW_MAX[1]-VIEW.h,SOIL_CUT))});return c;
 }
 /** The keeper is not drawn on this frame: every other twentieth of a second after a hit. */
-const blinked=()=>started&&hurt>1&&Math.floor(hurt*20)%2===0;
+const blinked=()=>started&&hurt>1&&hurt<1.42&&Math.floor(hurt*20)%2===0;   // (seen as they are thrown back, before they flicker: Gemini)
 // (v4.2) What the picture is drawn from: the camera, on whole art px. Every plane then lies on one grid (the wall's px used
 // to sit a third of a px off the keeper's), and the keeper, who is on whole px too, no longer trembles against the glass:
 // running, the two were rounded apart and the figure stepped back and forth in 69 of 170 ticks, now in 5.
@@ -401,9 +404,74 @@ const CHAIN=.6,CUT_SOUND={down:'swing',rise:'swing-rise',thrust:'swing-thrust',a
 let cutStep=0,cutAge=9,cutAir=false,dashAge=9,lastCut='';           // (ages in played seconds: the record's clock stands still in the duel: Codex)
 /** The light goes with the blade as it is drawn: turning about, the body takes three ticks longer than the keys (Codex). */
 /** What a cut meets, px from the middle of the body: 39 ahead, 9 behind, 26 up and down (v5.2: the rooms have grown to the keeper, and the reach over them is again what it was). */
-const inCut=(dx,dy)=>Math.abs(dx)<39&&dy>-26&&dy<26&&dx*hero.facing>-9;
-function followCut(){followFx(explorer.x,explorer.y,explorer.R.pose.turn<0);}
-function resetCuts(){dropCutFx();cutStep=0;cutAge=9;dashAge=9;setCut('down');}
+const inCut=(dx,dy)=>Math.abs(dx)<39&&dy>-26&&dy<26&&dx*bladeFace()>-9;
+/** (v6.5, docs/decisions/0066) A stroke keeps the way it began: the keys may already lead the feet back, as one who strikes and steps away does. */
+let cutFace=1;const bladeFace=()=>attack>0?cutFace:hero.facing;
+function followCut(){followFx(explorer.x,explorer.y,faceNow()<0);}
+/** (v6.5) A key pressed a little too early is not lost: so many ticks, the one of the press among them, it waits for the end of
+ *  what is under way (the last of a stroke, the last of a dash). While a blow holds the world still it does not grow old
+ *  (`input.still`). Short, or the first bud of the glasshouse opens by itself: the balance bot. Where the weight of the blade is
+ *  the fight (`foe()`), nothing waits. What was pressed in a scene, a menu or another room is not heard here. */
+const EARLY={attack:5,dash:4,jump:3},early={stomp:false,dash:false,jump:false};let heardAt=-9,heardFor=0;
+const asked=(input,a)=>input.buffered(a,(foe()?1:Math.min(EARLY[a],heardFor))/60);
+function listen(input,still=false){
+  const on=input.frame===heardAt+1;heardFor=on?heardFor+(still?0:1):1;heardAt=input.frame;
+  if(!on)for(const a in EARLY)if(!input.pressed(a))input.consume(a);  // (words closed with the leap key, a leaf closed with B: the keeper hopped or dashed after them. The design bot, Codex)
+  if(input.pressed('attack'))early.stomp=input.down('down')&&!hero.grounded&&!hero.swimming&&!foe()&&!arrive?.rise&&can(save,'stomp');   // (what was asked for is what is done: a stomp asked for too late is no cut on the ground)
+  if(input.pressed('dash'))early.dash=!dashUsed||hero.grounded;      // (one already spent in the air is not kept for the next gift of wind)
+  if(input.pressed('jump'))early.jump=!hero.grounded&&(still||dash>0);
+  if(still&&input.pressed('jump')&&input.down('down'))input.consume('jump');   // (down through a ledge is one deed: kept by halves it would be a leap. The balance bot)
+  if(still)input.still();
+}
+// ---- (v6.5) a blow that lands. How long it holds the world tells what it did: turned off a shell, bitten, the last one. One stroke
+// through two of them holds it once, as long as the heavier asks. What is struck shakes where it stood, is thrown back after it (the
+// rules move it at once), and one that has had its last is still there until the stillness is over.
+const HOLD={shell:2,hit:3,last:5},SHOVE=[1,.6,.3],blows=[];
+let push=null,holdOf=-1,heldFor=0,metAt=-1;
+function halt(n){if(holdOf!==attackSerial){holdOf=attackSerial;heldFor=0;}const more=Math.max(0,n-heldFor);hitstop=Math.max(hitstop,Math.min(n,hitstop+more));heldFor+=more;}
+/** weight: 'shell', 'hit' or 'last'; was: where it stood and what it did as it was struck {x,y,state}; gone: what is seen of it once it is over. */
+function landed(e,weight,was,y,gone=null,how=lastCut){
+  const d=cutFace,dive=how==='stomp';if(how==='thrust')y-=5;if(dive)hitstop=Math.max(hitstop,HOLD[weight]);else{metAt=attackSerial;halt(HOLD[weight]);hastenFx(bite());}e.flash=0;
+  const at=blows.findIndex(b=>b.e===e);if(at>=0)blows.splice(at,1);
+  blows.push({e,...was,t:0,still:true,shift:e.x-was.x,gone});
+  spawnFx('mark',was.x-(dive?0:d*(weight==='shell'?9:6)),y,d<0,{aim:AIM[how]??0,weight,floor:e.fly||e.gloom||e.kind==='hang'?400:(e.y-y)*S-1});
+  push=dive?{x:0,y:2,t:0}:{x:d*(weight==='last'?3:weight==='hit'?2:1),y:weight==='shell'?0:how==='down'?1:how==='rise'?-1:0,t:0};
+}
+/** What each of them is made of, for the moment it comes apart. */
+const hexes=(...r)=>r.map(c=>'#'+c.toString(16).padStart(6,'0')),MOSSY=hexes(MOSS[3],MOSS[5],MOSS[7],MOSS[8],BRONZE[3],BRONZE[5]),PALE=hexes(HAZE[7],FROST[3],IVORY[2],IVORY[3],MOSS[6]);
+const SKIN={shell:hexes(VERDIGRIS[2],VERDIGRIS[4],BRONZE[4],BRONZE[6],MOSS[5]),mole:hexes(TIMBER[4],TIMBER[6],TIMBER[8],MOSS[5]),dart:hexes(FROST[3],FROST[4],FROST[6],HAZE[8]),hang:hexes(BRONZE[3],BRONZE[5],BRONZE[7],TIMBER[6])};
+function undone(e,was){const feet=e.fly||e.kind==='hang'?was.y+8:was.y;spawnFx('scatter',was.x,feet,cutFace<0,{skin:SKIN[e.kind]||(e.fly?PALE:MOSSY),high:e.fly||e.kind==='hang'?1:0});}
+function thaw(){
+  for(let i=blows.length-1;i>=0;i--){const b=blows[i];
+    if(b.still){b.still=false;b.t=0;if(b.gone){b.gone();b.gone=null;}}else b.t++;
+    if(b.t>4||b.e.hp<=0||b.e.state==='gone')blows.splice(i,1);}
+}
+/** One of them as it is seen: white for the first three ticks, and carried back over four. */
+function seen(r,e,t,draw){
+  const b=blows.find(q=>q.e===e);if(!b){draw(r,e,t);return;}
+  const {x,y,hp,state,flash}=e;
+  if(b.still){e.x=b.x+(noShake?0:b.t&1?.75:-.75);e.y=b.y;e.state=b.state;if(hp<=0)e.hp=1;e.flash=b.t<3?1:0;}
+  else e.x=x-b.shift*Math.pow(1-Math.min(1,(b.t+1)/5),2);
+  try{draw(r,e,t);}finally{e.x=x;e.y=y;e.hp=hp;e.state=state;e.flash=flash;}
+}
+/** The world stands still under a blow: only what tells of the blow goes on. */
+function holdTick(dt){for(const b of blows)b.t++;updateFx(dt,true);heldStill();shake();}
+/** What the picture does under it: pushed the way of the blow and back within three ticks, whole px. */
+function shake(){
+  const q=push&&push.t<SHOVE.length?SHOVE[push.t++]:0;if(!q)push=null;
+  cam.shakeX=noShake?0:Math.round(Math.sin(ticks*5)*trauma)+(q?Math.round(push.x*q)*.75:0);cam.shakeY=noShake?0:Math.round(Math.cos(ticks*4)*trauma*.5)+(q?Math.round(push.y*q)*.75:0);
+}
+/** (v6.5) The point of the blade on stone: heard and seen a little, once a stroke, and only if it met nothing else. It holds nothing. */
+function tapStone(){
+  if(metAt===attackSerial||attack>.17||attack<.1||foe()||toll)return;metAt=attackSerial;
+  const d=cutFace,mid=hero.body.x+5,y=hero.body.y+(lastCut==='rise'?3:lastCut==='down'?10:6);let at=0;
+  for(let k=8;k<=30&&!at;k+=2){const x=mid+d*k,side=x<WALL?'left':x>room.width-WALL?'right':'',way=side&&room.doors.find(q=>q.side===side);
+    if(world.collideRect(x-1,y-1,2,2)||side&&!(way&&canEnter(way,save)&&!(way.over!==undefined&&hero.body.y+18<=way.over)))at=x;}
+  if(at){audio.play('blade-stone');spawnFx('mark',at-d,y,d<0,{aim:AIM[lastCut]??0,weight:'wall',floor:hero.grounded?(hero.body.y+18-y)*S-1:400});}
+}
+/** What the boots stir here; over water and in the air there is nothing to stir. */
+function dust(kind,dir=hero.facing,x=hero.body.x+5,y=hero.body.y+18){if(!hero.body.inWater)stirDust(kind,x,y,dir,regionOf(room));}
+function resetCuts(){heardAt=-9;blows.length=0;puffs.length=0;push=null;dropCutFx();cutStep=0;cutAge=9;dashAge=9;setCut('down');}
 function nextCut(){
   const on=cutAge<CHAIN&&cutAir===!hero.grounded;cutAge=0;cutAir=!hero.grounded;
   // while he is in the room there is one motion: what changes on the blade there is its weight, and nothing else (the design bot)
@@ -467,12 +535,12 @@ function syncStory(){
 /** A memory is taken: only its title rises here; the chronicle keeps the rest (the design bot). */
 function remember(m){
   if(m.far){                                                         // another keeper's day: it has no vision of this garden's past
-    story.farMem.push(m.id);keepStory();syncStory();audio.play('memory');hitstop=5;memFlash={x:m.x,y:m.y,life:.45};
+    story.farMem.push(m.id);keepStory();syncStory();audio.play('memory');hitstop=Math.max(hitstop,5);memFlash={x:m.x,y:m.y,life:.45};
     notify('A MEMORY OF ANOTHER GARDEN',m.title,m.text,7,2);return;
   }
   story.memories.push(m.id);keepStory();syncStory();
   const n=story.memories.length;
-  audio.play('memory');hitstop=5;memFlash={x:m.x,y:m.y,life:.45};startVision(m);
+  audio.play('memory');hitstop=Math.max(hitstop,5);memFlash={x:m.x,y:m.y,life:.45};startVision(m);
   rings.push({x:m.x,y:m.y,r0:4,r1:44,life:.55,max:.55,w:1,a:.8,c:0xa5d7bd},{x:m.x,y:m.y,r0:4,r1:30,life:.75,max:.75,w:1,a:.5,c:0xe6fff0});
   for(let i=0;i<10;i++){const a=i*.628+.3;particles.push({x:m.x,y:m.y,vx:Math.cos(a)*44,vy:Math.sin(a)*44,life:.5,max:1,color:0xe6fff0,size:2,g:0});}
   if(n===MEMORY_TOTAL)notify('THE LAST PAGE GLOWS','마지막 장이 빛난다',story.truth?'기억이 모두 모였습니다. 고요한 등대의 봉화에서 그의 이름을 불러 줄 수 있어요.':'기억이 모두 모였습니다. 장미창 아래에서 그를 만나면, 그의 이름을 불러 줄 수 있어요.',7,2);
@@ -855,14 +923,14 @@ function duelTick(dt,input){
   if(D.cap){D.capAge+=dt;if(D.capAge>=D.capT||D.capAge>.5&&input.pressed('interact'))nextCap();}
   d.hold=!!D.cap;
   if(D.wonAt>=0){if(!D.cap&&D.t-D.wonAt>.8)winDuel();return;}
-  const k={hx:hero.body.x+5,hy:hero.body.y+9,facing:hero.facing,cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,safe:hurt>0};
+  const k={hx:hero.body.x+5,hy:hero.body.y+9,facing:bladeFace(),cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,safe:hurt>0};
   for(const e of stepDuel(d,dt,k)){
     if(e.type==='fold')audio.play(e.move==='m2'?'duel-fold-high':e.move==='m3'?'duel-fold-beacon':e.late?'duel-fold-late':'gloom');
     else if(e.type==='fold2')audio.play('duel-fold-back');
-    else if(e.type==='parry'){rlog.duelEvent('parry');swingHit=true;hitstop=4;trauma=1.4;audio.play('hit');spawnFx('spark',d.x,d.y+10,hero.facing<0);scraps(d.x,d.y,3);}
-    else if(e.type==='nudge'){hitstop=2;audio.play('clink');}
+    else if(e.type==='parry'){rlog.duelEvent('parry');swingHit=true;hitstop=Math.max(hitstop,4);trauma=1.4;audio.play('hit');spawnFx('spark',d.x,d.y+10,bladeFace()<0);scraps(d.x,d.y,3);}
+    else if(e.type==='nudge'){hitstop=Math.max(hitstop,2);audio.play('clink');}
     else if(e.type==='peel'){
-      rlog.duelEvent('peel',e.layer);syncMood();hitstop=7;trauma=2.2;audio.play('duel-peel-'+e.layer);spawnFx('tear',d.x,d.y+14,hero.facing<0);scraps(d.x,d.y,8);
+      rlog.duelEvent('peel',e.layer);syncMood();hitstop=Math.max(hitstop,7);trauma=2.2;audio.play('duel-peel-'+e.layer);spawnFx('tear',d.x,d.y+14,bladeFace()<0);scraps(d.x,d.y,8);
       rings.push({x:d.x,y:d.y,r0:10,r1:44,life:.38,max:.38,w:1,a:.75,c:0xa5d7bd});
       app.input.reset();                                             // (Codex: what was held through the gap is let go)
       const bit=1<<e.layer,L=DUEL.layers[e.layer-1];
@@ -920,11 +988,11 @@ function meetTick(dt){
   const M=meet,d=M.d;M.t+=dt;
   if(!M.said&&M.t>.5){M.said=true;audio.play('encounter-appear');notify('A NEIGHBOUR, HALF FORGOTTEN',IAN.veiled,ENCOUNTER.meet,4.6,2,'ianveiled');}
   if(M.left>=0){M.left+=dt;d.x+=(M.door-d.x)*Math.min(1,dt*2.2);d.y+=(90-d.y)*Math.min(1,dt*2);if(M.left>1.8)meet=null;return;}
-  const k={hx:hero.body.x+5,hy:hero.body.y+9,facing:hero.facing,cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,safe:hurt>0};
+  const k={hx:hero.body.x+5,hy:hero.body.y+9,facing:bladeFace(),cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,safe:hurt>0};
   for(const e of stepDuel(d,dt,k)){
     if(e.type==='fold'){audio.play('gloom');}
-    else if(e.type==='parry'){swingHit=true;hitstop=5;trauma=1.6;audio.play('hit');spawnFx('tear',d.x,d.y+14,hero.facing<0);scraps(d.x,d.y,6);M.parried=true;}
-    else if(e.type==='nudge'){hitstop=2;audio.play('clink');}
+    else if(e.type==='parry'){swingHit=true;hitstop=Math.max(hitstop,5);trauma=1.6;audio.play('hit');spawnFx('tear',d.x,d.y+14,bladeFace()<0);scraps(d.x,d.y,6);M.parried=true;}
+    else if(e.type==='nudge'){hitstop=Math.max(hitstop,2);audio.play('clink');}
     else if(e.type==='hit'){if(!sheltered(0))damage(d.x,false,true,1);}   // (Codex: the light is resolved before his touch, D4)
     else if(e.type==='won'||e.type==='retreat'){leaveMeet(e.type==='won');return;}
   }
@@ -964,7 +1032,7 @@ function runFinale(dt){
   if(f.t>=2.4&&!f.broke){
     for(const s of f.shades){s.r=Math.max(64,s.r-95*dt);s.a+=dt*.9;}
     if(f.t>=3.6){
-      f.broke=true;hitstop=6;trauma=2.2;audio.play('wake');rings.push({x:f.x,y:f.y,r1:260,life:.6,max:.6});
+      f.broke=true;hitstop=Math.max(hitstop,6);trauma=2.2;audio.play('wake');rings.push({x:f.x,y:f.y,r1:260,life:.6,max:.6});
       for(const s of f.shades)gloomBreak(f.x+Math.cos(s.a)*s.r,f.y+Math.sin(s.a)*s.r*.7);
       rings.push({x:f.x,y:f.y,r1:140,life:.65,max:.65,w:2,a:.85},{x:f.x,y:f.y,r1:140,life:.95,max:.95,w:2,a:.6});   // the light breaks them: two rings
     }
@@ -1024,7 +1092,7 @@ function kindle(i){
     const [x,y]=room.lamps[i],lit=litIn(save,currentRoom),first=save.lamps.length-homeLamps(save)===1;
     save.checkpoint=farSpawn(save,currentRoom);
     living.kindle(i);if(sconceSwitch)sconceSwitch.setAll(()=>lit/room.lamps.length*.6);
-    hitstop=3;trauma=1;audio.play('kindle');spawnFx('spark',x,y+8);burst(x,y-4,COLORS.gold,14);
+    hitstop=Math.max(hitstop,3);trauma=1;audio.play('kindle');spawnFx('spark',x,y+8);burst(x,y-4,COLORS.gold,14);
     rings.push({x,y:y-4,r1:LAMP_SAFE,life:.4,max:.4});living.impact(x,y,70,200);lampAge[i]=0;
     for(const e of enemies)if(e.gloom&&e.state==='sit'&&Math.hypot(e.x-x,e.y-(y-4))<LAMP_SAFE)letGo(e);   // a moth sitting where the new light falls is let go by it
     for(const e of enemies)if(e.gloom&&e.state!=='gone'&&e.state!=='away'&&e.state!=='sit'){const dx=e.x-x,dy=e.y-(y-4),d=Math.hypot(dx,dy)||1;e.x+=dx/d*32;e.y+=dy/d*32;e.state='stun';e.timer=3.5;e.flash=.12;}
@@ -1165,10 +1233,11 @@ function updateGloom(e,dt){
   if(e.state==='form')return;
   if(works&&e.state!=='sit'&&e.state!=='stun'&&drawnTo(works,e.x,e.y)){settleMoth(e);return;}
   if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(ex,ey)){
-    e.hitSerial=attackSerial;e.hp--;if(far&&e.state==='fold')e.hp=0;e.marked=false;e.flash=.12;hitstop=3;trauma=1.2;audio.play('hit');spawnFx('spark',e.x,e.y+10,hero.facing<0);
+    const was={x:e.x,y:e.y,state:e.state};e.hitSerial=attackSerial;e.hp--;if(far&&e.state==='fold')e.hp=0;e.marked=false;audio.play('hit');
     if(e.hp<=0&&far)letGo(e);                                         // let go: it does not gather again
-    else if(e.hp<=0){e.state='gone';gloomBreak(e.x,e.y);}   // cut twice: gone until the keeper comes into the room again (v3.3, the user; said once: the design bot)
-    else if(e.state!=='sit'){e.x+=hero.facing*36;keepOut(e);e.state='stun';e.timer=.7;e.cool=1.6;}   // (one of the hill's that still sits has two awake already: it takes the cut and sits on, Codex)
+    else if(e.hp<=0)e.state='gone';   // cut twice: gone until the keeper comes into the room again (v3.3, the user; said once: the design bot)
+    else if(e.state!=='sit'){e.x+=cutFace*36;keepOut(e);e.state='stun';e.timer=.7;e.cool=1.6;}   // (one of the hill's that still sits has two awake already: it takes the cut and sits on, Codex)
+    landed(e,e.hp<=0?'last':'hit',was,was.y,e.hp<=0&&!far?()=>gloomBreak(was.x,was.y):null);
   }else if(e.state!=='stun'&&(!far||e.state==='charge')&&Math.abs(ex)<14&&Math.abs(ey)<17&&!dashTick&&hurt<=0){
     damage(e.x,false,true,save.harsh&&e.marked?2:1);e.state='orbit';e.cool=rest(G);e.angle+=Math.PI;
     if(save.harsh)e.marked=true;
@@ -1230,8 +1299,8 @@ function loadRoom(id,from=null,position=null){
   dropping=!!room.way&&!!came&&came.side==='up';
   hero=createPlatformer(world,in0,from0,{feel:{BODY_W:10,BODY_H:18,RUN_MAX:150,RUN_ACCEL:1500,RUN_DECEL:1800,RUN_TURN:2100,JUMP_SPEED:300,GRAVITY:950,COYOTE_TIME:.11,INPUT_BUFFER:.12,MAX_FALL:330,STEP_UP:1,...SWIM},onEvent(type,e){
     if(type==='water'&&works&&works.water&&entered>.1&&e.speed>70){audio.play(e.on?'works-in':'works-out');for(const c of [0xc9ecd6,0x8eaa8a])burst(e.x,works.water.s-1,c,e.on?7:4);}
-    if(type==='jump'){jumpedOff=true;audio.play('jump');burst(e.x,e.y,COLORS.mint,5);}
-    if(type==='land'&&e.speed>100){audio.play('land');burst(e.x,e.y,0x92aa88,5);if(e.hard)trauma=.7;if(living)living.impact(e.x,e.y,22,e.speed);}
+    if(type==='jump'){jumpedOff=true;audio.play('jump');dust('jump',1,e.x,e.y);}
+    if(type==='land'){WILL.met=e.speed;}if(type==='land'&&e.speed>100){if(!hero.body.inWater)audio.play('land',e.speed>=HARD?1:.55);landedAt=ticks;dust(e.speed>=HARD?'hard':'soft',1,e.x,e.y);if(e.fall>90)push={x:0,y:1,t:0};if(living)living.impact(e.x,e.y,22,e.speed);}
   }});
   hero.facing=came?(came.side==='left'?1:came.side==='up'?lastFacing:dir):from?(spawn[0]<room.width/2?1:-1):1;
   if(came){                                                          // the step, the fall or the leap that brought them goes on
@@ -1396,7 +1465,7 @@ function holdBack(seconds){
 function damage(sourceX,pit=false,gloom=false,amount=1){
   if(duel&&!duel.done){
     if(hurt>0&&!pit)return;
-    health=Math.max(0,health-1);hurt=1.5;trauma=2.5;audio.play('hurt');burst(hero.anim.x,hero.body.y+8,0xceb284,15);dash=0;attack=0;
+    health=Math.max(0,health-1);hurt=1.5;trauma=2.5;audio.play('hurt');burst(hero.anim.x,hero.body.y+8,0xceb284,15);dash=0;attack=0;if(!pit&&health>0){hitstop=Math.max(hitstop,7);flinch();}
     hero.vx=(hero.anim.x<sourceX?-1:1)*160;hero.vy=-160;syncHud();
     if(health<=0||pit)loseDuel('fall');
     return;
@@ -1404,11 +1473,13 @@ function damage(sourceX,pit=false,gloom=false,amount=1){
   if(toll&&!toll.over&&health<=amount){if(hurt>0)return;loseToll();return;}
   if(hurt>0&&!pit||transitionTime>0)return;                          // (one who is already on the way out is not struck any more: Codex)
   health-=amount;hurt=1.5;struck=pit?0:.15;trauma=2.5;audio.play('hurt');
+  if(!pit&&health>0){hitstop=Math.max(hitstop,7);flinch();}           // (v6.5) what strikes the keeper holds the world longer than any blow of the blade (the design bot)
   if(room.way)ember=Math.max(1,ember-ROAD.fall*(save.gentle?.5:1));
   if(far&&room.lighthouse&&darkTarget>0)ember=Math.max(1,ember-(gloom?emberFor(story.choice).mothHit:EMBER.hit)*(save.gentle?.5:1));   // (a hit never puts it out by itself: the next second may)
   burst(hero.anim.x,hero.body.y+8,0xceb284,15);
   if(asleep&&gloom&&!save.gentle)dropShard();                        // (the moths of the mint hill take fire, not shards: Gemini)
   dash=0;attack=0;stomp=0;gliding=false;wingbeat=false;
+  if(pit||health<=0)resetCuts();                                     // (what was asked for before the fall is not done after it: Codex)
   if(room.way&&health<=0){fallen++;save.falls=(save.falls||0)+1;rlog.mark('fall',time,currentRoom);health=heartsOf(save);emberOut('fall');return;}   // (v3.9: the last heart is the fire going out)
   if(pit||health<=0){
     const cp=health<=0&&!room.crown?save.checkpoint:safe;                // (v6.0: over the glass every stretch is its own beginning, whatever is left of the hearts: the design bot)
@@ -1984,14 +2055,16 @@ function simulate(dt,input){
   // (v4.6) wet, the keeper has no wind until they stand on something dry again
   if(hero.grounded||hero.swimming){airJump=false;dashUsed=!hero.grounded;airTicks=0;jumpedOff=false;}else airTicks++;
   let dashFrom=false;
+  listen(input);
   // (v3.4, the balance and design bots) with him in the room the blade has weight: a stroke that parried nothing leaves
   // the next one R.whiff after its press, and a press inside that time is dropped, not kept for later
-  const F=foe();
+  const F=foe();thaw();
   // (v3.7) down and a cut in the air is the stomp: it is asked before the cut
-  if(!stomp&&dash<=0&&attack<=0&&!hero.grounded&&!hero.swimming&&!F&&!arrive?.rise&&input.down('down')&&input.pressed('attack')&&can(save,'stomp')){stomp=1;stompT=0;hero.vx=0;hero.vy=0;audio.play('stomp-draw');input.consume('attack');}
-  if(!stomp&&input.pressed('attack')&&attack<=0&&dash<=0&&(!F||swingReady(F,F.t-swingAt,swingHit,misses))){const cut=lastCut=nextCut();setCut(cut);attack=.25;attackSerial++;audio.play(CUT_SOUND[cut]);spawnFx(cut,hero.body.x+5,hero.body.y+18,hero.facing<0);if(F){misses=nextMisses(F,F.t-swingAt,swingHit,misses);swingAt=F.t;swingHit=false;whiffed=false;bladeGlint=0;tugHeard=false;}}
+  if(!stomp&&dash<=0&&attack<=0&&!hero.grounded&&!hero.swimming&&!F&&early.stomp&&asked(input,'attack')){stomp=1;stompT=0;hero.vx=0;hero.vy=0;audio.play('stomp-draw');input.consume('attack');}
+  if(!stomp&&(input.pressed('attack')||!F&&!early.stomp&&asked(input,'attack'))&&attack<=0&&dash<=0&&(!F||swingReady(F,F.t-swingAt,swingHit,misses))){const cut=lastCut=nextCut();setCut(cut);attack=.25;const to=input.axisX();if(to)hero.facing=Math.sign(to);cutFace=hero.facing;input.consume('attack');attackSerial++;audio.play(CUT_SOUND[cut]);spawnFx(cut,hero.body.x+5,hero.body.y+18,hero.facing<0);if(F){misses=nextMisses(F,F.t-swingAt,swingHit,misses);swingAt=F.t;swingHit=false;whiffed=false;bladeGlint=0;tugHeard=false;}}
   // (the design bot) pressed while it is heavy, the blade answers: its point stirs and falls back; heard once a miss
-  else if(F&&bladeHeavy&&input.pressed('attack')){bladeTug=.16;if(!tugHeard){tugHeard=true;audio.play('heft');}}
+  if(F&&attack<.25)input.consume('attack');                          // (dropped is dropped: it does not come out when the meeting is over. Codex)
+  if(F&&bladeHeavy&&attack<.25&&input.pressed('attack')){bladeTug=.16;if(!tugHeard){tugHeard=true;audio.play('heft');}}
   if(F&&!swingHit&&!whiffed&&attack<.05){
     whiffed=true;if(duel)rlog.duelEvent('whiff');audio.play('whiff',Math.min(2,misses));
   }
@@ -2011,8 +2084,8 @@ function simulate(dt,input){
     if(afterglow>0){afterglow=Math.max(0,afterglow-dt);hero.feel.RUN_MAX=afterglow>0?180:150;}
   }
   if(hero.swimming&&input.pressed('dash')&&can(save,'dash')&&dashCool<=0){dashCool=.3;audio.play('works-wet');burst(hero.body.x+5,hero.body.y+8,0x8eaa8a,5);}
-  if(!stomp&&!arrive?.rise&&input.pressed('dash')&&can(save,'dash')&&dashCool<=0&&!dashUsed){
-    dashFrom=true;arrive=null;dash=.2;dashCool=afterglow>0?.3:.55;dashUsed=true;hero.vy=0;if(input.axisX())hero.facing=Math.sign(input.axisX());audio.play('dash');burst(hero.body.x+5,hero.body.y+10,COLORS.mint,12);
+  if(!stomp&&!arrive?.rise&&early.dash&&asked(input,'dash')&&can(save,'dash')&&dashCool<=0&&!dashUsed){
+    input.consume('dash');dashFrom=true;arrive=null;dash=.2;dashCool=afterglow>0?.3:.55;dashUsed=true;hero.vy=0;if(input.axisX())hero.facing=Math.sign(input.axisX());if(attack>0&&cutFace!==hero.facing)attack=0;audio.play('dash');if(hero.grounded)dust('dash');else burst(hero.body.x+5,hero.body.y+10,COLORS.mint,7);
   }
   const dashing=dash>0;dashTick=dashing;if(dashing)dashAge=0;
   if(works)worksTick(dt,dashing,dashFrom);else wingbeat=false;
@@ -2031,8 +2104,8 @@ function simulate(dt,input){
   }else{
     // After a ground jump the next press is the air jump at once; after walking off a ledge the first 7 ticks
     // still belong to the coyote jump, so the air jump is not spent by accident.
-    if(input.pressed('jump')&&!hero.grounded&&(jumpedOff||airTicks>7)&&!airJump&&can(save,'double')){
-      airJump=true;hero.vy=-315;input.consume('jump');wingbeat=true;audio.play('double');burst(hero.body.x+5,hero.body.y+18,COLORS.mint,14);
+    if((input.pressed('jump')||early.jump&&asked(input,'jump'))&&!hero.grounded&&(jumpedOff||airTicks>7)&&!airJump&&can(save,'double')){
+      airJump=true;hero.vy=-315;input.consume('jump');wingbeat=true;audio.play('double');burst(hero.body.x+5,hero.body.y+18,COLORS.mint,9);
     }
     const from=hero.body.x,fy=hero.body.y,stood=hero.body.onGround;glideTick(dt,input);hero.update(dt,heard(works,hero,led(input)));
     if(stompLag>0&&hero.grounded){hero.body.place(from,hero.body.y);hero.vx=0;}
@@ -2053,7 +2126,9 @@ function simulate(dt,input){
     if(x<lo||x>hi){hero.body.place(x<lo?lo:hi,hero.body.y);hero.vx=x<lo?Math.max(0,hero.vx):Math.min(0,hero.vx);if(dash>0)dash=0;}
   }
   explorer.update(dt,hero.anim);
+  Object.assign(WILL,{on:true,face:bladeFace(),ax:input.axisX(),vx:hero.vx,vy:hero.vy,ground:hero.grounded});
   poseExplorer(attack,dashing,time,dt,hurt>1.2,stomp>0||stompLag>.05,gliding,hero.vx,!!hero.swimming);followCut();
+  if(GAIT.said)dust(GAIT.said,GAIT.dir);if((GAIT.said==='stop'||GAIT.said==='turn')&&!hero.body.inWater)audio.play('scuff',GAIT.said==='turn'?1:.7);
   if(paneAge>=0)paneTick(dt);
   stageTick();
   slabTick(dt);if(room.winds||trial||encore||works&&works.vents.length)updraftTick(dt);if(room.windchimes)trialTick(dt);if(encore)encoreTick(dt);
@@ -2101,20 +2176,20 @@ function simulate(dt,input){
   if(vision)runVision(dt);
   if(far)farTick(dt);
   // (v4.6) and at a pinwheel or a wheel it only knocks: a click, a sixth of a turn (everyone tries the blade first: the design bot)
-  if(works&&attack>=.05&&attack<=.2&&worksHit!==attackSerial&&(knocked=knock(works,p=>bladeReaches(p,hero.body.x,hero.body.y,hero.facing),hero.facing))){worksHit=attackSerial;swingHit=true;audio.play(knocked==='bud'?'bud-quiver':knocked==='plate'?'plate-tap':'works-knock');}
+  if(works&&attack>=.05&&attack<=.2&&worksHit!==attackSerial&&(knocked=knock(works,p=>bladeReaches(p,hero.body.x,hero.body.y,cutFace),cutFace))){worksHit=metAt=attackSerial;swingHit=true;audio.play(knocked==='bud'?'bud-quiver':knocked==='plate'?'plate-tap':'works-knock');}
   // the water that was sent on is heard far off, louder toward it, until its own channel has been crossed
   if(FAR_WATER[currentRoom]&&save.works.includes('flow')&&!save.works.includes('aqueduct:0')&&(farWater-=dt)<=0){farWater=1.5;audio.play('works-far',FAR_WATER[currentRoom]*(.6+.4*hero.body.x/room.width));}
   murmur(dt);
   // The blade reaches a lantern (the same window in which it cuts). In the long night it kindles one that is out; any
   // lantern it strikes swings on its chain, on either journey. One stroke moves a lantern once.
   if(attack>=.05&&attack<=.2)for(let i=0;i<lampHit.length;i++){
-    if(lampHit[i]===attackSerial||!bladeReaches(room.lamps[i],hero.body.x,hero.body.y,hero.facing))continue;
-    lampHit[i]=attackSerial;
+    if(lampHit[i]===attackSerial||!bladeReaches(room.lamps[i],hero.body.x,hero.body.y,cutFace))continue;
+    lampHit[i]=metAt=attackSerial;
     const was=!night||lampLit[i];
     if(!was)kindle(i);
     swingHit=true;                                                   // (a lantern struck is not a stroke into air)
     if(far&&!was&&!lampLit[i])continue;                                // (no fire to spare: the lantern is not struck)
-    living.strike(i,hero.facing,!was&&lampLit[i]);                   // wide for the one that just caught
+    living.strike(i,cutFace,!was&&lampLit[i]);                   // wide for the one that just caught
     if(was){audio.play('clink');living.impact(room.lamps[i][0],room.lamps[i][1],30,120);}
   }
   const windTurns=!!works&&asking(works);             // (v5.8: while a pinwheel turns nothing on this ground goes for anyone: the way of a puzzle is its own)
@@ -2131,17 +2206,18 @@ function simulate(dt,input){
     // (one that has had the keeper on its way has no strength left for the glass: it only rings)
     if(said==='stuck'&&e.kind==='dart'&&e.bit&&inJar(works,e.x,e.y)){works.jar.age=0;audio.play('clink');}
     else if(said==='stuck'&&e.kind==='dart'&&inJar(works,e.x,e.y)&&breakJar(works)){
-      const j=works.jar;if(!save.works.includes(j.own)){save.works.push(j.own);persist();}rlog.mark('works',time,j.own);audio.play('ring-chord');hitstop=5;trauma=Math.max(trauma,1.4);
+      const j=works.jar;if(!save.works.includes(j.own)){save.works.push(j.own);persist();}rlog.mark('works',time,j.own);audio.play('ring-chord');hitstop=Math.max(hitstop,5);trauma=Math.max(trauma,1.4);
       burst(j.x+12,j.y+8,0xe6fff0,22);burst(j.x+12,j.y+16,0xbcd6d4,14);spawnFx('spark',j.x+12,j.y+14);
     }
     if(said==='stuck'&&e.kind==='dart'){living.impact(e.x,e.y,22,160);burst(e.x,e.y,0xbcd6d4,6);}
     const dx=e.x-(hero.body.x+5),dy=(e.fly?e.y:e.kind==='hang'?e.y-12:e.y-7)-(hero.body.y+9);
     if(buried(e))continue;                                             // (the blade goes over a mound)
-    if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(dx,dy)&&shielded(e,hero.facing)){
-      e.hitSerial=attackSerial;pushFoe(e,hero.facing);hitstop=2;trauma=.8;audio.play('clink');spawnFx('spark',e.x-hero.facing*8,e.y,hero.facing<0);hero.vx=-hero.facing*90;
+    if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(dx,dy)&&shielded(e,cutFace)){
+      const was={x:e.x,y:e.y,state:e.state};e.hitSerial=attackSerial;pushFoe(e,cutFace);landed(e,'shell',was,e.y-7);audio.play('clink');hero.vx=-cutFace*90;
       if(can(save,'stomp'))wall('shell',5,'공중에서 {stomp}');
     }else if(attack>=.05&&attack<=.2&&e.hitSerial!==attackSerial&&inCut(dx,dy)){
-      e.hitSerial=attackSerial;if(e.kind!=='bellow')e.hp--;e.flash=.12;staggerFoe(e,hero.facing);hitstop=3;trauma=1.2;audio.play('hit');living.impact(e.x,e.y-6,26,140);spawnFx('spark',e.x,e.fly?e.y+10:e.y,hero.facing<0);if(e.hp<=0)spawnFx('poof',e.x,e.fly?e.y+24:e.y);
+      const was={x:e.x,y:e.y,state:e.state};e.hitSerial=attackSerial;if(e.kind!=='bellow')e.hp--;staggerFoe(e,cutFace);
+      landed(e,e.hp<=0?'last':'hit',was,dy+hero.body.y+9,e.hp<=0?()=>undone(e,was):null);audio.play('hit');living.impact(e.x,e.y-6,26,140);
       if(e.hp<=0&&health<heartsOf(save)){health++;syncHud();}
     }else if(e.state==='lunge'&&Math.abs(dx)<(e.kind==='hang'?13:17)&&Math.abs(dy)<(e.kind==='skim'?14:19)&&!dashTick&&e.kind!=='pod'&&e.kind!=='bellow'&&!restful(e,hero.body.x+5)&&!(stomp===2&&Math.abs(dx)<=15)){e.bit=true;damage(e.x);}   // (only the leap hurts, and it is always told: the balance bot)
   }
@@ -2152,7 +2228,8 @@ function simulate(dt,input){
   if(glimpseIn>0&&(glimpseIn-=dt)<=0)showGlimpse();
   if(glimpse&&(glimpse.t+=dt)>=2.6)glimpse=null;
   if(glimpse&&glimpse.t<2&&(Math.abs(hero.body.x+5-glimpse.x)<36||attack>0))glimpse.t=2;   // (the art bot: come within 36 px, or cut, and he is gone)
-  cam.update(dt,hero.body);cam.shakeX=noShake?0:Math.round(Math.sin(ticks*5)*trauma);cam.shakeY=noShake?0:Math.round(Math.cos(ticks*4)*trauma*.5);
+  tapStone();
+  cam.update(dt,hero.body);shake();
 }
 /** (v4.6, docs/decisions/0036) What the wind's step moves here (works.js has its rules): what it does is heard, and what it
  *  opens for good is kept. Nothing is said of how. */
@@ -2311,12 +2388,12 @@ function trialTick(dt){
   }
   if(attack>=.05&&attack<=.2)for(let i=0;i<room.windchimes.length;i++){
     const [cx,cy]=room.windchimes[i];
-    if(chimeHit[i]===attackSerial||Math.abs(cx-x)>TRIAL.reachX||Math.abs(cy-y)>TRIAL.reachY||(cx-x)*hero.facing<-12)continue;
-    chimeHit[i]=attackSerial;swingHit=true;
+    if(chimeHit[i]===attackSerial||Math.abs(cx-x)>TRIAL.reachX||Math.abs(cy-y)>TRIAL.reachY||(cx-x)*bladeFace()<-12)continue;
+    chimeHit[i]=metAt=attackSerial;swingHit=true;
     const said=trial?strikeChime(trial,i,hero.grounded):'free';
     if(encore&&!save.works.includes(room.encore.own)&&strikeEncore(encore,i,hero.grounded))audio.play('updraft',1);
     if(!said){if(i>=trial.rung){audio.play('clink');if(hero.grounded&&i===trial.rung)wall('trial-air',2,'땅을 디딘 채로는 울리지 않아요');}continue;}
-    chimeAge[i]=0;audio.play('sky-chime-'+i);hitstop=3;trauma=.6;rings.push({x:cx,y:cy,r0:5,r1:64,life:.7,max:.7,w:1,a:.8,c:0xeddfb6});spawnFx('spark',cx,cy+8);
+    chimeAge[i]=0;audio.play('sky-chime-'+i);hitstop=Math.max(hitstop,3);trauma=.6;rings.push({x:cx,y:cy,r0:5,r1:64,life:.7,max:.7,w:1,a:.8,c:0xeddfb6});spawnFx('spark',cx,cy+8);
     if(!hero.grounded&&hero.vy>-TRIAL.bounce){hero.vy=-TRIAL.bounce;jumpedOff=true;}
     if(said==='act'||said==='done')rlog.mark('trial',time,said==='act'?'act-1':'act-2');
     if(said==='done')endTrial();
@@ -2335,7 +2412,7 @@ function encoreTick(dt){
 }
 function endTrial(){
   trial=null;windNear=null;save.chimed=true;sealFall=0;freeView({blend:1.6});audio.play('sky-chime-done');syncMood();persist();
-  hitstop=6;const s=room.seal;rings.push({x:s.x,y:s.y-120,r0:8,r1:170,life:1.4,max:1.4,w:1,a:.85,c:0xeddfb6});living.impact(s.x,s.y,240,220);
+  hitstop=Math.max(hitstop,6);const s=room.seal;rings.push({x:s.x,y:s.y-120,r0:8,r1:170,life:1.4,max:1.4,w:1,a:.85,c:0xeddfb6});living.impact(s.x,s.y,240,220);
   notify('FIVE CHIMES, ONE TUNE','다섯 풍경이 한 가락으로 울렸습니다','인장을 감은 바람이 풀려 내려와요.',4);trialView=false;   // (told up between the hearts and the count, off the chimes: the art bot)
 }
 /** Coming down: a breath in the air, then straight down until something stops it. */
@@ -2362,10 +2439,10 @@ function stompTick(dt){
     if(stomp)for(const e of enemies){
       if(e.hp<=0||e.gloom||buried(e))continue;const top=e.y-(e.fly?8:e.kind==='hang'?20:e.kind==='pod'||e.kind==='bellow'?19:12);
       if(Math.abs(e.x-mid)>15||feet<top||y0>e.y+2)continue;
-      if(e.kind!=='bellow')e.hp--;e.flash=.12;if(!flipFoe(e))staggerFoe(e,hero.facing);
+      const was={x:e.x,y:e.y,state:e.state};if(e.kind!=='bellow')e.hp--;if(!flipFoe(e))staggerFoe(e,hero.facing);
       // (from its back, not from the floor it stands on: a tick on the floor gave the wings and the wind back. The balance bot)
       stomp=0;stopped=false;hero.body.place(hero.body.x,Math.max(y0,Math.min(feet,top))-18);hero.spring(300);jumpedOff=true;hero.body.updateContacts();
-      hitstop=4;trauma=1.6;audio.play('hit');audio.play('stomp-bounce');spawnFx('spark',e.x,e.y);if(e.hp<=0){spawnFx('poof',e.x,e.fly?e.y+24:e.y);if(health<heartsOf(save)){health++;syncHud();}}
+      landed(e,e.hp<=0?'last':'hit',was,top+2,e.hp<=0?()=>undone(e,was):null,'stomp');audio.play('hit');audio.play('stomp-bounce');if(e.hp<=0){if(health<heartsOf(save)){health++;syncHud();}}
       break;
     }
     if(stopped&&stomp)stompLand();
@@ -2373,7 +2450,7 @@ function stompTick(dt){
   hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=hero.vy;hero.anim.facing=hero.facing;hero.anim.grounded=hero.body.onGround;
 }
 function stompLand(){
-  const mid=hero.body.x+5,feet=hero.body.y+18;stomp=0;stompLag=STOMP.lag;hero.vy=0;hitstop=3;trauma=3;
+  const mid=hero.body.x+5,feet=hero.body.y+18;stomp=0;stompLag=STOMP.lag;hero.vy=0;hitstop=Math.max(hitstop,3);trauma=3;
   // (v4.8) on a plate it is the plate that sounds, and it throws the keeper up as a creature's back does
   // (v5.9) a warm stone struck so gives its warmth to the ground and not to the keeper; one that lies cold has none to give
   const plate=plateAt(works,mid,feet),stone=plate>=0?works.plates[plate].warm:-1,spent=stone>=0&&!!stoneCold[stone];
@@ -2383,7 +2460,7 @@ function stompLand(){
   for(const e of enemies)if(e.hp>0&&!e.gloom&&!e.fly&&Math.abs(e.x-mid)<=STOMP.reach&&Math.abs(e.y-feet)<=4)flipFoe(e);
   const s=slabs.find(s=>feet===s[1]&&mid>s[0]-4&&mid<s[0]+s[2]+4);
   if(s){
-    slabs.splice(slabs.indexOf(s),1);world.removeSolid(s.solid);living.breakSlab(s[4]);save.broken.push(s[4]);persist();audio.play('slab');hitstop=6;trauma=4;stompLag=0;hero.body.updateContacts();
+    slabs.splice(slabs.indexOf(s),1);world.removeSolid(s.solid);living.breakSlab(s[4]);save.broken.push(s[4]);persist();audio.play('slab');hitstop=Math.max(hitstop,6);trauma=4;stompLag=0;hero.body.updateContacts();
     const random=rng(ticks);for(let k=0;k<44;k++)particles.push({x:s[0]+random()*s[2],y:s[1]+random()*s[3],vx:(random()-.5)*110,vy:-30-random()*90,g:420,life:.5+random()*.5,max:1,color:[0x5c7b7d,0x30535b,0x466f7a,0x9ab1a3][k%4],size:k%3?1:2});
   }
   if(rung){stompLag=0;hero.spring(300);jumpedOff=true;hero.body.updateContacts();return;}
@@ -2425,7 +2502,7 @@ function tollTick(dt){
   // the piece that goes on ringing is heard, not only seen (the sound bot)
   if(ringingShard(d)&&!T.over){if((T.hum-=dt)<=0){T.hum=1.7;audio.play('chime-hum');}}else T.hum=.15;
   curtain=T.over?Math.max(0,curtain-dt*1.6):Math.min(1,curtain+dt*2.2);
-  const k={x:hero.body.x+5,y:hero.body.y+18,facing:hero.facing,cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,diving:stomp===2,safe:hurt>0};
+  const k={x:hero.body.x+5,y:hero.body.y+18,facing:bladeFace(),cut:attack>=.05&&attack<=.2?attackSerial:-1,dodge:dashTick,diving:stomp===2,safe:hurt>0};
   for(const e of stepBell(d,dt,k)){
     const y=e.type;
     if(y==='tell'){audio.play(TOLL_TELL[e.move]);}
@@ -2435,19 +2512,19 @@ function tollTick(dt){
     else if(y==='burst')burst(e.x,e.y,0x7fe0d0,5);
     else if(y==='sweep')audio.play('boss-root');
     else if(y==='toss')audio.play('boss-orb-throw');
-    else if(y==='back'){hitstop=2;trauma=.8;audio.play('seed-back');burst(e.x,e.y,0xfff6cc,7);}
-    else if(y==='struck'){hitstop=4;trauma=1.8;audio.play('hit');spawnFx('spark',d.x,d.y-24);}
-    else if(y==='shard'){hitstop=4;audio.play('chime-still');rings.push({x:e.x,y:FLOOR-8,r0:4,r1:44,life:.5,max:.5,w:1,a:.8,c:0xf7d98c});}
+    else if(y==='back'){hitstop=Math.max(hitstop,2);trauma=.8;audio.play('seed-back');burst(e.x,e.y,0xfff6cc,7);}
+    else if(y==='struck'){hitstop=Math.max(hitstop,4);trauma=1.8;audio.play('hit');spawnFx('spark',d.x,d.y-24);}
+    else if(y==='shard'){hitstop=Math.max(hitstop,4);audio.play('chime-still');rings.push({x:e.x,y:FLOOR-8,r0:4,r1:44,life:.5,max:.5,w:1,a:.8,c:0xf7d98c});}
     else if(y==='open'){audio.play('boss-open');}
     else if(y==='shut'){T.shut++;wall('toll-open',3,'기운 종 위에서 {stomp}');}
     else if(y==='slide')audio.play('heft');
-    else if(y==='clink'){audio.play('clink');spawnFx('spark',e.x,e.y,hero.facing<0);hero.vx=-hero.facing*60;hitstop=1;}
+    else if(y==='clink'){audio.play('clink');spawnFx('spark',e.x,e.y,bladeFace()<0);hero.vx=-bladeFace()*60;hitstop=Math.max(hitstop,1);}
     else if(y==='roll'){audio.play('boss-roll');trauma=1;}
-    else if(y==='wall'){audio.play('boss-wall');trauma=3.4;hitstop=3;living.impact(e.x,FLOOR-20,120,320);burst(e.x,FLOOR-24,0x8eaa8a,14);}
+    else if(y==='wall'){audio.play('boss-wall');trauma=3.4;hitstop=Math.max(hitstop,3);living.impact(e.x,FLOOR-20,120,320);burst(e.x,FLOOR-24,0x8eaa8a,14);}
     else if(y==='missed'){if(e.stage===0){T.missed++;wall('toll-shard',4,'우는 조각 위에서 {stomp}');}if(e.stage===2)wall('toll-turn',3,'벽에 박힌 종 위에서 {stomp}');}
-    else if(y==='turn'){audio.mood('boss-end');hitstop=5;trauma=2.6;audio.play('boss-open');audio.play('stomp-bounce');spawnFx('slam',d.x,FLOOR);}
+    else if(y==='turn'){audio.mood('boss-end');hitstop=Math.max(hitstop,5);trauma=2.6;audio.play('boss-open');audio.play('stomp-bounce');spawnFx('slam',d.x,FLOOR);}
     else if(y==='dim'||y==='stage'){
-      hitstop=6;trauma=2.4;audio.play('stomp');audio.play('boss-crack-'+d.stage);spawnFx('spark',d.x,FLOOR-30);rings.push({x:d.x,y:FLOOR-24,r0:8,r1:74,life:.6,max:.6,w:1,a:.8,c:0xeddfb6});
+      hitstop=Math.max(hitstop,6);trauma=2.4;audio.play('stomp');audio.play('boss-crack-'+d.stage);spawnFx('spark',d.x,FLOOR-30);rings.push({x:d.x,y:FLOOR-24,r0:8,r1:74,life:.6,max:.6,w:1,a:.8,c:0xeddfb6});
       if(y==='stage'){
         if(!T.replay)tollKept.stage=d.stage;audio.mood(TOLL_MOOD[d.stage]);
         if(health<heartsOf(save)){health++;syncHud();}                 // (as every creature that is answered gives one back)
@@ -2464,7 +2541,7 @@ function tollTick(dt){
 /** The fight is put away, however it ended (the score, held back for the last stroke, comes forward again). */
 function dropToll(){if(!toll)return;if(toll.over)audio.hush(false,2.2);toll=null;syncMood();}   // (and the place's own music with it: Codex heard the fight go on over the title)
 function winToll(){
-  const T=toll;T.over=true;T.t=0;hitstop=9;trauma=3;hurt=Math.max(hurt,2);
+  const T=toll;T.over=true;T.t=0;hitstop=Math.max(hitstop,9);trauma=3;hurt=Math.max(hurt,2);
   audio.play('stomp');audio.play('boss-still');audio.hush(true,.4,-13);freeView({blend:1.4});   // (the day's tune waits until the quiet is over: dropToll)
   rings.push({x:T.d.x,y:T.d.y-28,r0:8,r1:150,life:1.3,max:1.3,w:1,a:.85,c:0xeddfb6});
   if(T.replay)notify('AT REST AGAIN','마지막 울림이 멎었습니다','잠시 깨어났던 여운이 다시 조용히 잠들었어요.',4.5);
@@ -2498,11 +2575,11 @@ function seedTick(dt){
   for(let i=seeds.length-1;i>=0;i--){
     const q=seeds[i],said=stepSeed(q,dt,(x,y)=>world.collideRect(x-1,y-1,2,2)&&(q.age>.12));
     if(!q.back&&attack>=.05&&attack<=.2&&inCut(q.x-hx,q.y-hy)){
-      returnSeed(q);hitstop=2;trauma=.8;audio.play('seed-back');burst(q.x,q.y,0xbbe4ce,6);continue;
+      returnSeed(q);hitstop=Math.max(hitstop,2);trauma=.8;audio.play('seed-back');burst(q.x,q.y,0xbbe4ce,6);continue;
     }
     if(said==='home'){
-      const e=q.from;e.hp-=SEED.home;e.flash=.12;staggerFoe(e,hero.facing);audio.play('hit');spawnFx('spark',e.x,e.y);hitstop=3;
-      if(e.hp<=0){spawnFx('poof',e.x,e.y);if(health<heartsOf(save)){health++;syncHud();}}
+      const e=q.from;e.hp-=SEED.home;e.flash=.05;staggerFoe(e,hero.facing);audio.play('hit');spawnFx('spark',e.x,e.y);hitstop=Math.max(hitstop,3);
+      if(e.hp<=0){undone(e,{x:e.x,y:e.y});if(health<heartsOf(save)){health++;syncHud();}}
     }else if(!said&&!q.back&&Math.abs(q.x-hx)<9&&Math.abs(q.y-hy)<12&&hurt<=0&&!dashTick){damage(q.x);burst(q.x,q.y,0xe07b42,7);}
     else if(!said)continue;
     else{burst(q.x,q.y,q.back?0xbbe4ce:0xe07b42,6);audio.play('seed-burst');}
@@ -2597,7 +2674,7 @@ function render(r){
   if(opening&&opening.spark)drawSpark(r,opening,OPENING);             // the ember hidden in the dead lantern, on its way to the keeper's
   if(play&&play.spark)drawSpark(r,play,play.T,play.pale?.6:1);        // a little of the home fire (paler where the window was opened: the lore bot)
   if(memFlash){r.fx.style(FX_RING);r.fx.rect(memFlash.x-1,memFlash.y-38,2,40,0xe6fff0,.8*memFlash.life/.45);}
-  for(const e of enemies){if(e.gloom)drawGloom(r,e,t);else drawEnemy(r,e,t);}
+  for(const e of enemies)seen(r,e,t,e.gloom?drawGloom:drawEnemy);
   for(const q of seeds)drawSeed(r,q,t);
   // him: in the duel by the layer of cloak he still has; in the meeting; at the first lantern; and once the cloak is gone
   if(duel&&!duel.done)drawIan(r,duel.d,t,{cue:cueing(duel.d),debug:DUEL_BOX});
@@ -2636,13 +2713,14 @@ function render(r){
     r.fx.rect(g.x-(g.face>0?len-4:-4),g.y+9,len-4,1,0x9acbb3,g.life*2.4);
     r.fx.rect(g.x-(g.face>0?len-2:-2),g.y+14,len-2,1,0xe8c788,g.life*2);
   }
+  drawPuffs(r);
   // the explorer blinks for half a second after a hit
-  if(truth||!blinked()){
+  if(truth||hitstop>0||!blinked()){
     if(!play||play.T!==PLAYS.look)drawExplorer(r,night||!!opening&&opening.k<.5);if(windBack)drawWindBack(r,Math.round(hero.anim.x),Math.round(hero.anim.y)-12,t);drawLeaf(r,t,hero.facing,gliding&&!!windNear&&windNear[4]===0);drawBud(r,t,truth?truth.bloom:story.truth?4:0);drawBlade(r);const F=foe();if(F&&attack<=0)drawBladeHand(r,t,bladeHeavy?1+Math.min(2,misses):0,bladeGlint,bladeTug,
       // (the balance bot: why the next one is heavy again) light, but a miss now would still add to the last: its ash is not down yet
       !bladeHeavy&&!swingHit&&whiffed&&nextMisses(F,F.t-swingAt,false,misses)?1-(F.t-swingAt-weight(F,misses))/DUEL_HEAVY.calm:0);
   }
-  if((!opening||!FIRST.out)&&!(play&&play.T===PLAYS.look))drawLantern(r,night||asleepYet?sight:0,truth||!(started&&hurt>1&&Math.floor(hurt*20)%2===0));   // (Gemini: no lantern left alone in the air while the keeper blinks)
+  if((!opening||!FIRST.out)&&!(play&&play.T===PLAYS.look))drawLantern(r,night||asleepYet?sight:0,truth||hitstop>0||!blinked());   // (Gemini: no lantern left alone in the air while the keeper blinks)
   if(far&&(room.lighthouse||homeward(save))&&darkTarget>0)drawEmber(r,ember,t,gustState>0&&!inLee?room.wind||-1:0);   // (the flame leans from the second of warning on: a keeper in the open can see what is coming)
   if(works)drawWater(r,works,t);                                      // (before the keeper and what has gone under, behind the front grass)
   living.draw(r,1);living.sync(r);
@@ -2726,17 +2804,17 @@ const garden=(sceneApp)=>{
       if(!(ticks%12)&&hero)walk(chart,currentRoom,hero.body.x+5);
       // (the design bot) the line that the record is not kept used to stand over the frame: now it is said, once
       if(!storageWorks&&!toldUnsaved&&!toastTime&&!words&&!duel&&!truth&&!finale){toldUnsaved=true;notify('NOT SAVED','기록을 저장할 수 없어요','이 창을 닫으면 이번 탐험이 사라집니다. 브라우저의 저장 공간 설정을 확인해 주세요.',7);}
-      if(hitstop>0){hitstop--;return;}
+      if(hitstop>0){hitstop--;if(hero){listen(input,true);holdTick(dt);}return;}
       const ground=currentRoom;
       if(truth)runTruth(dt,input);else if(finale)(finale.dusk?runDusk:runFinale)(dt);else simulate(dt,input);
-      if(FOOT.n!==feet){feet=FOOT.n;if(ground===currentRoom)audio.play(GROUNDS[regionOf(room)]||'foot');}   // (v6.4) boots on stone, on wet stone, on earth: in the tick they touch it, or not at all
+      if(FOOT.n!==feet){feet=FOOT.n;if(ground===currentRoom&&ticks-landedAt>8)audio.play(GROUNDS[regionOf(room)]||'foot');}   // (v6.4) boots on stone, on wet stone, on earth: in the tick they touch it, or not at all
       airTick(dt);
       if(frost>0)frost=Math.max(0,frost-dt);
       if(scrap&&scrap.fall<1)scrap.fall=Math.min(1,scrap.fall+dt/.7);
       // the first time the keeper stands on it, a line: a bronze thread, as from the bell's rope (the design bot); nothing else
       if(scrap&&!scrap.read&&scrap.fall>=1&&scrap.room===currentRoom&&asleep&&!save.ended&&!truth&&!finale&&!duel&&!meet&&Math.abs(hero.body.x+5-scrap.x)<9&&hero.body.y>FLOOR_Y-48){
         scrap.read=true;if(save.scrap){save.scrap.read=true;persist();}notify('LEFT BEHIND','망토 조각',ENCOUNTER.scrap,6,1);}
-      updateFx(dt);
+      updateFx(dt);settle();
       for(const g of ghosts)g.life-=dt;prune(ghosts);
       if(memFlash&&(memFlash.life-=dt)<=0)memFlash=null;
       if(homing&&(homing.t+=dt)>=.9){homing=null;rings.push({x:echo.x,y:echo.y-10,r0:4,r1:40,life:.6,max:.6,w:1,a:.7,c:0xffe6ad});}
@@ -2784,7 +2862,7 @@ const garden=(sceneApp)=>{
 /** The music follows the place's light: the first journey, a dark room, a woken room, the morning after. */
 /** (v5.6) By day the piece belongs to the region; the night, the dawn and the road have their own, whatever the place. */
 const ZONES={water:'zone-water',bell:'zone-bell',root:'zone-root',glass:'sky',salt:'salt',snow:'snow',mint:'mint'},MURMUR={water:['amb-water',3.6,5.5],root:['amb-root',4.2,6.5],glass:['amb-glass',4.5,7],bell:['amb-bell',5,7]};
-let feet=0;const GROUNDS={water:'foot-wet',root:'foot-earth'};
+let feet=0,landedAt=-99;const GROUNDS={water:'foot-wet',root:'foot-earth'};
 const landOf=r=>r&&!r.way?ZONES[regionOf(r)]:null;                 // (v6.4) every land has a piece of its own; the court and the archive beside it share the garden's
 /** Asleep, the whole garden breathes one slow bed; the land's own piece comes back with its last lantern, and in the morning it is
  *  still there, while the court's is lifted into the dawn. */
@@ -3184,7 +3262,7 @@ function homeFire(){
   const d=env.dark;env=dawnEnvironment(room);env.dark=d;env.darkFar=d*FAR_NIGHT;app.renderer.setEnvironment(env);
   for(let i=0;i<lampLit.length;i++){lampLit[i]=true;living.kindle(i);}
   if(sconceSwitch)sconceSwitch.setAll(()=>1);
-  hitstop=6;trauma=1.6;audio.play('home-beacon');burst(x,y-50,COLORS.gold,14+n*10);spawnFx('spark',x,y-36);
+  hitstop=Math.max(hitstop,6);trauma=1.6;audio.play('home-beacon');burst(x,y-50,COLORS.gold,14+n*10);spawnFx('spark',x,y-36);
   for(let i=0;i<n;i++)rings.push({x,y:y-52,r0:8,r1:70+i*44,life:.7+i*.22,max:.7+i*.22,w:i?1:2,a:.8});   // (the more fire brought, the further its light runs)
   wakeAge=0;living.wake();afterglow=6;syncStory();
   persist();syncHud();recordRun();lastRec=recordRun('journey',Math.max(1,Math.round(wholeTime())));syncGentle();
@@ -3263,12 +3341,12 @@ function curtains(hx,hy){
   if(attack>=.05&&attack<=.2)for(let i=0;i<bushHp.length;i++){
     if(bushHp[i]<=0||bushHit[i]===attackSerial)continue;
     const dx=room.stems[i][0]-hx,dy=room.stems[i][1]-14-hy;
-    if(Math.abs(dx)>=36||Math.abs(dy)>=40||dx*hero.facing<=-10)continue;
-    bushHit[i]=attackSerial;
+    if(Math.abs(dx)>=36||Math.abs(dy)>=40||dx*bladeFace()<=-10)continue;
+    bushHit[i]=metAt=attackSerial;
     // while a moth hangs at the keeper's side the vines wind shut again under the blade: the moths are answered first
     // (after the bot that never cut one walked the hill on its second try: the design bot's gate, made a rule)
     if(mothNear){audio.play('deny');burst(room.stems[i][0],room.stems[i][1]-18,0x3f6f5a,5);wall('mothHold',3,'나방의 빛이 닿는 동안 덩굴은 다시 감겨요');continue;}
-    bushHp[i]--;hitstop=2;audio.play('mint-cut');burst(room.stems[i][0],room.stems[i][1]-18,0xa5d7bd,bushHp[i]?8:18);
+    bushHp[i]--;hitstop=Math.max(hitstop,2);audio.play('mint-cut');burst(room.stems[i][0],room.stems[i][1]-18,0xa5d7bd,bushHp[i]?8:18);
     if(bushHp[i]<=0){save.cut.push(`${currentRoom}:${i}`);rings.push({x:room.stems[i][0],y:room.stems[i][1]-20,r1:38,life:.4,max:.4,w:1,a:.6});persist();}
   }
 }
@@ -3304,7 +3382,7 @@ function lightFar(){
   for(let i=0;i<lampLit.length;i++){lampLit[i]=true;living.kindle(i);}
   if(sconceSwitch)sconceSwitch.setAll(()=>1);
   for(const e of enemies)if(e.gloom&&!e.lure&&e.state!=='gone'){if(e.state!=='away')gloomBreak(e.x,e.y);e.state='gone';e.hp=0;}
-  hitstop=6;trauma=1.6;burst(x,y-44,COLORS.gold,28);spawnFx('spark',x,y-36);audio.play('far-light-'+currentRoom);
+  hitstop=Math.max(hitstop,6);trauma=1.6;burst(x,y-44,COLORS.gold,28);spawnFx('spark',x,y-36);audio.play('far-light-'+currentRoom);
   wakeAge=0;living.wake();afterglow=6;syncMood();syncStory();
   if(!last)notify('A FAR LIGHT BURNS AGAIN',`${room.name}, 다시 타오르다`,FAR_WAKE[currentRoom]+'',6);
   // (v3.9) the third does not end it: the dark driven out of the three gardens runs for home, where the fire is going out

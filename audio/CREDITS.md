@@ -41,6 +41,11 @@ folders are used, `render.py` plays the scores on them, `foley.py` lays the effe
 | `audio/sfx/foot-earth-1.m4a` | effect `foot-earth` | boots-leather-step-01 (fantasy-sound-effects-tinysized-sfx), soil-steps-01 (fantasy-sound-effects-tinysized-sfx) |
 | `audio/sfx/foot-earth-2.m4a` | effect `foot-earth` | boots-leather-step-01 (fantasy-sound-effects-tinysized-sfx), soil-steps-01 (fantasy-sound-effects-tinysized-sfx) |
 | `audio/sfx/foot-earth-3.m4a` | effect `foot-earth` | boots-leather-step-01 (fantasy-sound-effects-tinysized-sfx), soil-steps-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/scuff-1.m4a` | effect `scuff` | soil-steps-01 (fantasy-sound-effects-tinysized-sfx), stones_02 (100-cc0-sfx-2), boots-leather-step-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/scuff-2.m4a` | effect `scuff` | soil-steps-01 (fantasy-sound-effects-tinysized-sfx), stones_02 (100-cc0-sfx-2), boots-leather-step-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/scuff-3.m4a` | effect `scuff` | soil-steps-01 (fantasy-sound-effects-tinysized-sfx), stones_02 (100-cc0-sfx-2), boots-leather-step-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/blade-stone-1.m4a` | effect `blade-stone` | metal-hammer-hit-01 (fantasy-sound-effects-tinysized-sfx), wood_hit_08 (100-cc0-metal-and-wood-sfx), stones_02 (100-cc0-sfx-2) |
+| `audio/sfx/blade-stone-2.m4a` | effect `blade-stone` | metal-hammer-hit-01 (fantasy-sound-effects-tinysized-sfx), wood_hit_08 (100-cc0-metal-and-wood-sfx), stones_02 (100-cc0-sfx-2) |
 | `audio/sfx/step.m4a` | effect `step` | wood_hit_05 (100-cc0-metal-and-wood-sfx) |
 | `audio/sfx/jump-1.m4a` | effect `jump` | cloth (rpg-sound-pack), air_01 (100-cc0-sfx-2), boots-leather-jump-01 (fantasy-sound-effects-tinysized-sfx) |
 | `audio/sfx/jump-2.m4a` | effect `jump` | cloth-pouch-shake-02 (fantasy-sound-effects-tinysized-sfx), air_01 (100-cc0-sfx-2), boots-leather-jump-01 (fantasy-sound-effects-tinysized-sfx) |
