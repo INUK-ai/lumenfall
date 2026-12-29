@@ -23,6 +23,7 @@ export const PLAYS={
   salt: {piece:'salt',mix:{bed:1,voice:.95}},
   snow: {piece:'snow',mix:{bed:1,voice:.9}},
   mint: {piece:'mint',mix:{bed:1,voice:.9}},
+  'zone-silver':{piece:'silver',mix:{bed:1,voice:.9}},
   duel: {piece:'ian',mix:{one:1}},
   duel2:{piece:'ian',mix:{one:1,two:.85}},
   duel3:{piece:'ian',mix:{one:1,two:.95,three:.95}},

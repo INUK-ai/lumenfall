@@ -424,6 +424,24 @@
      "samples": 1944576
     }
    }
+  },
+  "silver": {
+   "seconds": 52.175238,
+   "bpm": 92,
+   "beats": 5,
+   "bars": 16,
+   "tonic": "A",
+   "pad": 0.09287981859410431,
+   "stems": {
+    "bed": {
+     "file": "music/silver-bed.m4a",
+     "samples": 2309120
+    },
+    "voice": {
+     "file": "music/silver-voice.m4a",
+     "samples": 2433024
+    }
+   }
   }
  },
  "notes": {

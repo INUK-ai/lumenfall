@@ -89,6 +89,9 @@ export const PLANS={
   stair:{air:'glass',color:0x9aa684,marks:[far(250,110,200,110,.62),far(840,160,200,110,.45),beam(700,268,34,120,.3,.5),roof(100,-.75),{band:[320,200,-.7],on:ALL},near(110,200,130,140,-.7),near(560,220,130,120,-.6),near(1010,220,120,120,-.6)]},
   pane:{air:'pale',color:0xa4a88c,marks:[far(480,150,210,150,.6),far(980,130,150,110,.4),beam(500,268,50,140,.2,.4),near(60,220,110,150,-.7),near(1010,220,130,130,-.6),{band:[320,215,-.5],on:ALL}]},
   seedloft:{air:'water',color:0x6e93aa,marks:[far(560,130,180,120,.85),far(180,140,130,110,.6),beam(96,262,34,80,.24,.5),roof(60,-.7),near(380,210,130,130,-.75),near(740,210,110,130,-.75)]},
+  // the silver way: one cold breath of indigo behind the glass; what is warm there is the ray and nothing else
+  silverhall:{air:'silver',color:0x545f8c,marks:[far(674,130,190,120,.8),far(174,170,140,100,.6),mid(444,110,110,90,.35),roof(90,-.6),near(564,220,110,120,-.7),near(94,200,110,130,-.7),near(884,210,100,120,-.6)]},
+  dawnwell:{air:'silver',color:0x586391,marks:[far(520,120,230,130,.8),far(1000,170,160,100,.5),far(180,190,130,110,.7),beam(232,300,40,96,0,.5),roof(80,-.6),near(720,220,130,120,-.7),near(1080,200,120,130,-.7),near(400,220,90,110,-.6)]},
   // the far gardens lie open: the light is the sky's own, low over the sea, over the snow, behind the hill
   salt:{air:'pale',color:0xb8ac86,shade:.5,marks:[far(480,150,260,90,.6),far(1330,150,280,90,.6),near(900,220,220,110,-.6),near(200,230,150,90,-.6)]},
   snow:{air:'pale',color:0xa9c4d6,shade:.5,marks:[far(520,120,240,110,.6),near(200,220,150,110,-.55),near(800,220,150,110,-.55)]},

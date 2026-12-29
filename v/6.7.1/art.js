@@ -51,7 +51,7 @@ registerPalette('garden',GARDEN);
 // (v5.10) What the light behind the play plane is made of: from the dark of a far wall to the colour of the light, and a step over it. The
 // garden's palette had none of these, and a pool broke up into blue streaks and yellow patches. Every air has its own ramp and gives up as
 // many of the garden's near-twins for it; everything else keeps its colours from room to room.
-const HUES={court:[0x20383a,0x86b09c],book:[0x2a2c26,0xa89468],water:[0x16303c,0x7fb0ba],bell:[0x2c2a22,0xb09c70],root:[0x1e3026,0x86a266],glass:[0x26423e,0x9cc4b4],pale:[0x2c4650,0xa4c4cc]};
+const HUES={court:[0x20383a,0x86b09c],book:[0x2a2c26,0xa89468],water:[0x16303c,0x7fb0ba],bell:[0x2c2a22,0xb09c70],root:[0x1e3026,0x86a266],glass:[0x26423e,0x9cc4b4],pale:[0x2c4650,0xa4c4cc],silver:[0x161b30,0x7480ac]};
 export const AIRS=Object.keys(HUES).map(n=>'garden-'+n);
 {const lin=c=>hexToLinear(c),srgb=v=>Math.max(0,Math.min(255,Math.round((v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055)*255))),keep=new Set([...KEEPER_INK,...STONE,...MOSS,...WOOD,...GOLD,...BRONZE,...IVORY,...BLADE,...IAN_RAMP]);
 const labs=GARDEN.map(hexToOklab),pairs=[];for(let i=0;i<GARDEN.length;i++)for(let j=0;j<i;j++)pairs.push([Math.hypot(labs[i][0]-labs[j][0],labs[i][1]-labs[j][1],labs[i][2]-labs[j][2]),i,j]);pairs.sort((a,b)=>a[0]-b[0]);
@@ -332,7 +332,7 @@ export function foliage(pb,x,y,w,h,z,seed,body=5,detail=1){
 export const brushAt=(pb,z,emis=0)=>pb.brush({z,occ:0,emis,nx:0,ny:0});
 /** What grows on the stone of a place (v4.4, the lore bot): moss only where the garden is; frost-pale lichen in the high rooms,
  *  a dull lichen on the bronze and the dark stone of the deep; the salt and the snow have their own cover (farDressing). */
-const COVER={glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,pipeway:RIME,stair:RIME,pane:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
+const COVER={silverhall:LICHEN,dawnwell:LICHEN,glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,pipeway:RIME,stair:RIME,pane:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
 export const coverOf=room=>COVER[room.theme]||MOSS;
 /** Where nothing hangs or grows of its own: salt and snow lie there instead. */
 export const BARE=new Set(['salt','snow']);
@@ -458,13 +458,13 @@ const BIG={atrium:['URN','DRUM','STATUE_HEAD','CAPITAL'],garden:['URN_BROKEN','S
   salt:['DRUM','CAPITAL','URN_BROKEN'],snow:['DRUM','CAPITAL','URN'],mint:['URN','URN_BROKEN','STATUE_HEAD'],
   bellpit:['CAPITAL','DRUM','SKULL'],deepdrain:['DRUM','URN_BROKEN','CAPITAL'],echoheart:['DRUM','STATUE_HEAD','CAPITAL'],seedroot:['URN','URN_BROKEN','SKULL'],
   cellar:['URN_BROKEN','URN','BOOKS','SKULL'],culvert:['DRUM','CAPITAL','URN_BROKEN'],bellroot:['SKULL','DRUM','CAPITAL'],
-  glassroof:['URN_BROKEN','CAPITAL','URN'],mistspan:['CAPITAL','DRUM'],windnest:['DRUM','CAPITAL'],seedloft:['URN','BOOKS','URN_BROKEN'],pipeway:['DRUM','URN_BROKEN'],stair:['CAPITAL','DRUM'],pane:['DRUM']};
+  glassroof:['URN_BROKEN','CAPITAL','URN'],mistspan:['CAPITAL','DRUM'],windnest:['DRUM','CAPITAL'],seedloft:['URN','BOOKS','URN_BROKEN'],pipeway:['DRUM','URN_BROKEN'],stair:['CAPITAL','DRUM'],pane:['DRUM'],silverhall:['CAPITAL','URN_BROKEN'],dawnwell:['URN','DRUM']};
 const FLORA={atrium:['FERN_A','FLOWER_A','TUFT','FERN_B'],garden:['FLOWER_A','FERN_A','FLOWER_B','REEDS','FERN_B'],archive:['FERN_B','TUFT','FLOWER_A'],
   aqueduct:['REEDS','FERN_B','TUFT','FERN_A'],belfry:['TUFT','FERN_B','FLOWER_B'],canopy:['FLOWER_B','FLOWER_A','FERN_A','FERN_B','REEDS'],depths:['REEDS','FERN_B','TUFT'],
   salt:['REEDS','TUFT','REEDS','FERN_B'],snow:['TUFT','TUFT'],mint:['FLOWER_B','FERN_A','FLOWER_A','FERN_B','TUFT'],
   bellpit:['TUFT','FERN_B'],deepdrain:['REEDS','TUFT'],echoheart:['TUFT','FERN_B'],seedroot:['FERN_A','FLOWER_B','FERN_B','TUFT'],
   cellar:['FERN_B','TUFT','FERN_A'],culvert:['REEDS','TUFT','FERN_B'],bellroot:['TUFT','FERN_B'],
-  glassroof:['FERN_A','TUFT','FLOWER_B'],mistspan:['TUFT','REEDS'],windnest:['TUFT','FERN_B','FLOWER_A'],seedloft:['FLOWER_B','FERN_A','FLOWER_A','TUFT'],pipeway:['TUFT','FERN_B'],stair:['TUFT','FLOWER_A'],pane:['TUFT']};
+  glassroof:['FERN_A','TUFT','FLOWER_B'],mistspan:['TUFT','REEDS'],windnest:['TUFT','FERN_B','FLOWER_A'],seedloft:['FLOWER_B','FERN_A','FLOWER_A','TUFT'],pipeway:['TUFT','FERN_B'],stair:['TUFT','FLOWER_A'],pane:['TUFT'],silverhall:['TUFT'],dawnwell:['TUFT']};
 function clutter(p,room,g,seed){
   const r=rng(seed*41+9),T=room.theme,keep=[];                       // stretches that stay clear: what the player reads or uses
   for(const d of room.doors)if(d.y===g.y)keep.push([d.x-26,d.x+26]);
@@ -1137,7 +1137,7 @@ export function bakeRoom(room){
     }},
     {name:'wall architecture',paint(ctx){
       const p=sheet(ctx.layers.wall),r=rng(room.seed+10),FL=258;
-      if(room.high){highWall(p,room,FL);bakeOcclusion(p,{reach:4,strength:.3});return;}
+      if(room.high&&!room.silver){highWall(p,room,FL);bakeOcclusion(p,{reach:4,strength:.3});return;}
       const keepOut={atrium:[410,590],archive:[125,325],canopy:null,garden:[325,495],belfry:[470,590],depths:[315,485]}[T]||clearOf(room);
       const kit=KITS[regionOf(room)];if(kit.wall)kit.wall(p,room,FL,keepOut);
       else loose(-30,p.w+30,154,room.seed+4,(x,i)=>{
@@ -1198,7 +1198,7 @@ export function bakeRoom(room){
           if(!on)grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
           else for(const [a,b] of [[g.x+4,on.x-26],[on.x+26,g.x+g.w-4]])if(b-a>20)grass(p,a,g.y,b-a,room.seed+i*11+a,.405,C);
         }
-        if(g.w>150)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
+        if(g.w>150&&T!=='silverhall'&&T!=='dawnwell')mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
       }
       const pools=T==='atrium'?[[420,274,185,9]]:T==='archive'?[[80,274,190,9]]:[];
       for(const [x,y,w,h]of pools){                                                           // a still inlay that mirrors the room
@@ -1306,6 +1306,8 @@ export function environment(room,ended=false,night=false,dark=0){
     pipeway:{top:[.018,.036,.046],bottom:[.062,.108,.112],key:0xc4dcdc,fog:[0x142a34,.5,0x5c8890,.40],amb:[.078,.110,.118],morning:[0xd6e4dc,1]},
     stair:{top:[.026,.040,.044],bottom:[.090,.112,.096],key:0xdcdcc0,fog:[0x1b3236,.5,0x64807a,.24],amb:[.084,.112,.108],morning:[0xe8e2bc,1]},
     pane:{top:[.050,.078,.086],bottom:[.138,.162,.146],key:0xe8e2c8,fog:[0x203e46,.5,0x86a09a,.36],amb:[.088,.118,.122],morning:[0xf0e2bc,1]},
+    silverhall:{top:[.012,.015,.034],bottom:[.034,.042,.080],key:0xb4bcd8,fog:[0x141a2e,.5,0x3a4468,.34],amb:[.066,.078,.112],morning:[0xe4dcc4,1]},
+    dawnwell:{top:[.018,.022,.046],bottom:[.030,.036,.072],key:0xb8bed4,fog:[0x141a2e,.5,0x424c72,.36],amb:[.066,.078,.110],morning:[0xecdcb4,1]},
     bellpit:{top:[.014,.012,.011],bottom:[.060,.042,.024],key:0xd6b07a,fog:[0x2e241d,.5,0x534f3b,.34],amb:[.092,.080,.060]},
     deepdrain:{top:[.004,.011,.024],bottom:[.012,.038,.064],key:0x82aec4,fog:[0x07111a,.8,0x16323c,.7],amb:[.044,.086,.108]},
     echoheart:{top:[.012,.012,.017],bottom:[.056,.044,.034],key:0xdcc08a,fog:[0x2b2f28,.46,0x494b3c,.36],amb:[.094,.084,.070]},

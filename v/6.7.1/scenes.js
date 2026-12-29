@@ -4,7 +4,7 @@
  * plays them with the room, the keeper and the lights as they are; each is seen once, and never again.
  */
 /** What the chronicle remembers of them beside the prologues (story.seen). */
-export const SCENES=['bell','duel','bellpit','glassroof','salt','snow','mint'];
+export const SCENES=['bell','duel','bellpit','glassroof','silverhall','salt','snow','mint'];
 /** s. `beats`: where a key goes on to; `ready`: from here on the first key gives the keeper back, or `wait` does. */
 export const PLAYS={
   // the lights go out as they always did (DUSK in main.js, 6.4 s): the line comes with the light that flies home, the wings
@@ -17,7 +17,7 @@ export const PLAYS={
 };
 /** The one thing of a new land that is looked at first: the middle of the view that holds it, units of the room. (It stands on
  *  the wall behind, which moves .72 of the view: a thing at x is in the middle of the view at (x - 240) / .72 + 240.) */
-export const LOOK={bellpit:365,glassroof:300,salt:781,snow:615,mint:504};
+export const LOOK={bellpit:365,glassroof:300,silverhall:644,salt:781,snow:615,mint:504};
 /** How many wings gather under the shut window. */
 export const WINGS=8;
 const FLIGHT=1.5,APART=.2;

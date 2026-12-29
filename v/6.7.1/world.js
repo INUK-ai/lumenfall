@@ -179,6 +179,26 @@ export const HIGH={
     checkpoint:[688,272],upgrade:{id:'seedheart',needs:'glide',asleep:['잠든 별씨 살펴보기','NOT YET AWAKE','별씨는 아직 잠들어 있어요','바람에 몸을 맡겨 본 적 없는 손에는 깨어나지 않아요.'],x:88,y:144,name:'별씨의 온기',label:'A HEART STILL WARM',text:'말려 둔 별씨 하나가 아직 따뜻해요.'},gems:[],
     enemies:[{x:380,y:84,min:350,max:410,fly:true,kind:'dart'},{x:608,y:272,min:608,max:608,kind:'bellow'}],
     lore:[{x:744,y:272,text:'서리 낀 천장빛을 머금은 별씨를 말려 두던 다락이에요. 그중 하나는 아직 따뜻해요.'}]},
+  // (v6.7, docs/decisions/0068) The silver way: the light of the greenhouse was led down to the archive here, from mirror to mirror. One ray had come
+  // in before the pipe was cut and has wandered between them since. Six stretches, one thing more in each; every place was tried
+  // tick by tick with its answer taken away. `after`: how the mirrors stood for each way it was led; once it has come to the ground it lies in all of them.
+  silverhall:{name:'거울 회랑',english:'THE SILVER GALLERY',width:928,seed:271,theme:'silverhall',map:[1.4,0],silver:true,spawn:[889,254],
+    platforms:[floor(0,360),floor(512,416),mass(0,0,928,16),mass(608,152,24,120),mass(328,152,24,120),mass(328,16,24,72),mass(272,16,24,192),mass(48,48,24,224),mass(128,16,16,48),ledge(16,200,32),ledge(24,128,24)],
+    doors:[west('dawnwell','아침 우물',{land:[32,FLOOR]}),east('canopy','유리 온실')],
+    works:{again:true,shutters:[{x:332,y:88,w:16,h:64,back:-1,eye:[608,240]}],
+      rays:{own:'dawnwell:light',after:[[0,0,0,1],[0,1,1,1]],sources:[[744,16,'D'],[544,16,'D'],[328,240,'L']],mirrors:[[744,240,1],[544,240,0],[184,240,1],[184,128,0]],bowls:[[184,272,148]]}},
+    views:[[620,448,928],[340,240,720],[0,0,504]],viewY:[18,288],
+    checkpoint:[872,272],gems:[],enemies:[],
+    lore:[{x:824,y:272,text:'온실의 아침을 아래 저장고로 나누던 은거울 사이에, 하늘이 닫히던 날의 빛 한 줄기가 아직 길을 잃고 맴돌아요.'}]},
+  dawnwell:{name:'아침 우물',english:'THE MORNING WELL',width:1160,seed:277,theme:'dawnwell',map:[.6,0],silver:true,spawn:[1121,254],
+    platforms:[floor(0,200),floor(264,896),mass(0,0,1160,16),mass(800,152,24,120),mass(896,16,32,200),mass(488,152,24,120),mass(488,16,24,72),mass(640,16,16,200),mass(360,16,8,136)],
+    doors:[east('silverhall','거울 회랑'),down([200,264],'archive','이슬 저장고',[296,272])],
+    works:{again:true,shutters:[{x:492,y:88,w:16,h:64,back:-1,eye:[514,240],shade:true},{x:360,y:248,w:8,h:24,back:0,eye:[364,240],shade:true},{x:200,y:272,w:64,h:16,back:0,eye:[232,272],lid:true},{x:360,y:152,w:8,h:80,back:0,eye:[364,240],shade:true}],
+      rays:{own:'dawnwell:light',after:[[0]],sources:[[1130,240,'L'],[800,240,'L'],[488,240,'L']],mirrors:[[232,240,1]],
+        eaters:[{at:[[1024,240],[1072,240],[1100,150]],i:1},{at:[[600,240],[690,152],[760,240]],i:2},{at:[[384,240],[440,160]],i:1}]}},
+    views:[[812,680,1160],[500,412,892],[0,16,496]],viewY:[18,288],
+    checkpoint:[1120,272],gems:[],enemies:[],
+    lore:[{x:312,y:272,text:'미르는 이 우물로 내린 아침을 병마다 담아 두곤 했지만, 마지막 한 줄기만은 끝내 바닥에 닿지 못했대요.',after:'마지막 한 줄기가 바닥에 닿았어요. 우물은 이제 비어 있지 않아요.',of:'dawnwell:light'}]},
 };
 for(const r of Object.values(HIGH)){r.path=true;r.high=true;r.lamps=[];r.gloom=0;}
 /** (v6.0, docs/decisions/0061) Over the glass: the way to the outer pane that the four keepers cut behind them on the night they
@@ -311,7 +331,9 @@ export const DAY={
   // lies there is seen first, and come by with the wind (v6.3).
   // the relic lies behind a wall one gets over and does not get back over: the wind it gives is the way out
   archive:{platforms:[floor(0,368),floor(416,384),mass(320,176,16,56),ledge(688,168,56),ledge(584,232,64),ledge(504,200,40),ledge(424,208,64),ledge(336,208,72),ledge(240,176,80),ledge(16,176,80)],gems:ROOMS.archive.gems.map((g,i)=>i===2?[456,192]:i===5?[716,152]:g),lamps:[[120,208],[616,176]],
-    doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272])],enemies:[],
+    doors:[west('salt','소금바람 뜰',{dawn:true,over:184}),east('garden','이끼 묘상'),down([368,416],'cellar','묵은 뿌리 움',[456,272]),up([128,192],40,'dawnwell','아침 우물',[296,272],{work:'dawnwell:light',day:true})],enemies:[],
+    // (v6.7) once the light has come down the well it falls through the roof here, and what it warms rises: [x0, x1, top, bottom, while]
+    warm:[136,184,24,272,'dawnwell:light'],
     works:{vanes:[[116,250,3.2]],shutters:[shutter(320,[0])]}},
   // two pinwheels for the way east: the far one's time is only enough for one who takes the wind it gives back, in the air
   // (the design bot); three for the nook in the west, in one flight
@@ -344,8 +366,8 @@ export const DAY={
   // the greenhouse asks for a plan. A vine has sap for one of its two buds. The pinwheel over the west holds the shutter in the
   // east, and a pane shuts the high way between: whoever comes under it has time for one leaf, not for two (3.85 s and a breath while the shutter falls; with
   // both still to open the quickest of 13,000 tries took 4.1, with the upper one open 2.3), so that one has to stand open beforehand
-  canopy:{platforms:[floor(0,40),floor(120,760),ledge(376,120,72),mass(496,0,16,200),mass(744,0,16,80),mass(744,120,136,16)],
-    doors:[down([40,120],'atrium','고요한 등대',[168,272]),up([784,856],76,'glassroof','유리 속지붕',[820,120],{requires:'double',day:true})],checkpoint:[184,272],spawn:[179,254],pedestal:[780,120],
+  canopy:{platforms:[floor(0,64),floor(120,760),ledge(376,120,72),mass(496,0,16,200),mass(744,0,16,80),mass(744,120,136,16)],
+    doors:[west('silverhall','거울 회랑',{requires:'glide',day:true}),down([64,120],'atrium','고요한 등대',[168,272]),up([784,856],76,'glassroof','유리 속지붕',[820,120],{requires:'double',day:true})],checkpoint:[184,272],spawn:[179,254],pedestal:[780,120],
     gems:[[148,240],[248,212],[320,172],[412,100],[688,212],[616,172],[840,240]],enemies:[],
     lore:[{...ROOMS.canopy.lore[0],x:780,y:120}],shortcut:[860,120,'atrium','leaf'],
     works:{buds:[[248,232,0],[320,192,0],[688,232,1],[616,192,1]],full:'canopy:0',vanes:[[328,32,3.85]],steady:true,shutters:[{x:744,y:80,w:16,h:40,by:[0],back:1}]}},
@@ -505,7 +527,7 @@ export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].
 /** Everything the first journey can carry. */
 export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(WORLD).filter(([,r])=>!r.works?.again).flatMap(([id,r])=>[...(r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own].filter(Boolean)])]);
+export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.again?[]:r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own,r.works?.rays?.own].filter(Boolean)])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
@@ -607,7 +629,7 @@ export function sanitizeSave(raw,hour){
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
+  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='dawnwell:light'?'glide':v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
   if(!day&&!works.includes('archive:0'))works.push('archive:0');      // (v5.0: nobody has the wind's step without having been through that gate)
   if(!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them
@@ -642,7 +664,7 @@ export function can(save,ability){return save.abilities.includes(ability);}
 /** (v5.0) Roots lie over a way that is not of this hour: out to the far gardens until the morning, and at night down to the
  *  deep and up to the glass, where there is no lantern to light. */
 export const rooted=(door,save)=>!!door.dawn&&save.mode!=='far'||!!door.day&&save.mode==='night';
-export function canEnter(door,save){return !rooted(door,save)&&(!door.requires||save.abilities.includes(door.requires))&&(!door.shortcut||save.seals.includes(door.shortcut));}
+export function canEnter(door,save){return !rooted(door,save)&&(!door.requires||save.abilities.includes(door.requires))&&(!door.shortcut||save.seals.includes(door.shortcut))&&(!door.work||save.works.includes(door.work));}
 /** The way back to the beacon from a seal's ledge: opened by that seal. */
 export function returnOpen(room,save){return !!room.shortcut&&save.seals.includes(room.shortcut[3]);}
 /** Shards found and not yet spent on a lantern. */

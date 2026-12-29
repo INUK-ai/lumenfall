@@ -121,3 +121,5 @@ folders are used, `render.py` plays the scores on them, `foley.py` lays the effe
 | `audio/music/toll-one.m4a` | the piece "toll", part "one" | cellotrem (VSCO 2 CE), bass (VSCO 2 CE), bigdrum (VCSL), tubular (VCSL) |
 | `audio/music/toll-three.m4a` | the piece "toll", part "three" | timpani (VCSL), brake (VCSL), trombone (VSCO 2 CE), violaspic (VSCO 2 CE) |
 | `audio/music/toll-two.m4a` | the piece "toll", part "two" | cellospic (VSCO 2 CE), frame (VCSL) |
+| `audio/music/silver-bed.m4a` | the piece "silver", part "bed" | viola (VSCO 2 CE), wine (VCSL), bigharp (VCSL), cellopizz (VSCO 2 CE), vibesbow (VCSL), glock (VCSL) |
+| `audio/music/silver-voice.m4a` | the piece "silver", part "voice" | altorec (VCSL) |

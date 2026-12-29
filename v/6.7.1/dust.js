@@ -3,10 +3,10 @@
 // the body did: behind who sets off, ahead of who stops, to the old side of who turns, to both sides under who comes down.
 import { inPx } from './grow.js';
 import { makeStyle } from './engine/pixelcore.js';
-import { STONE, MOSS, TIMBER, FROST, IVORY, WATER, BRONZE } from './ramps.js';
+import { STONE, MOSS, TIMBER, FROST, IVORY, WATER, BRONZE, HAZE } from './ramps.js';
 
 /** The ground of each region as dust: in the air, and thinned. */
-export const GROUND={court:[STONE[11],STONE[8]],book:[IVORY[2],IVORY[0]],water:[WATER[7],WATER[5]],bell:[BRONZE[5],BRONZE[3]],root:[TIMBER[7],TIMBER[5]],glass:[STONE[12],STONE[9]],salt:[IVORY[2],IVORY[0]],snow:[FROST[6],FROST[3]],mint:[MOSS[6],MOSS[4]]};
+export const GROUND={court:[STONE[11],STONE[8]],book:[IVORY[2],IVORY[0]],water:[WATER[7],WATER[5]],bell:[BRONZE[5],BRONZE[3]],root:[TIMBER[7],TIMBER[5]],glass:[STONE[12],STONE[9]],salt:[IVORY[2],IVORY[0]],snow:[FROST[6],FROST[3]],mint:[MOSS[6],MOSS[4]],silver:[HAZE[7],HAZE[5]]};
 GROUND.road=GROUND.court;
 // one puff: how it is drawn from the moment it is stirred until it has settled: [dx, dy, w, h, shade] in px, ahead is +; lit from above
 const SHAPES=[

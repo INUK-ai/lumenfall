@@ -4,6 +4,7 @@
 import { styles } from './art.js';
 import { S, RX, RY, held } from './grow.js';
 import { RAFT, BUD, TREMOR, RING, along, rested, shut, isDry } from './works.js';
+import { drawRays } from './rays-art.js';
 import * as M from './works-mould.js';
 
 const BRONZE=[0x2b2019,0x523c2a,0x7a5b3e,0x8c735a],PATINA=[0x12302e,0x285850,0x3d7166,0x6ea692],STONE=[0x17313a,0x30535b,0x5c7b7d];
@@ -53,7 +54,7 @@ export function drawShutter(r,s,vanes,t,dry=false){
   b.style(styles.slab);if(up<H)set(b,M.grille(w,H),x,s.y+s.h,{dy:-up,from:up});
   const by=s.by||[],n=Math.max(1,by.length+s.studs.length);set(b,M.hood(Math.max(w+6,room8(n)),n),x,s.y);
   for(let k=0;k<n;k++){
-    const dx=Math.round((-n*3+3+k*6)*S),v=k<by.length?vanes[by[k]]:null,on=!s.free&&!dry&&v&&v.left>0&&(v.left>.8||Math.floor(v.left/.13)%2===0),X=x-n*3+1+k*6,Y=s.y-8;
+    const dx=Math.round((-n*3+3+k*6)*S),v=k<by.length?vanes[by[k]]:null,on=!s.free&&!dry&&(s.eye?!!s.lit!==!!s.shade:v&&v.left>0&&(v.left>.8||Math.floor(v.left/.13)%2===0)),X=x-n*3+1+k*6,Y=s.y-8;
     if(s.free||k>=by.length){b.style(styles.slab);dot(b,x,s.y,dx,-8,s.free?2:4,s.free?2:4,s.free?PATINA[3]:REST);}
     const lit=(c,q,halo)=>{b.style(styles.spriteGlow);dot(b,x,s.y,dx,-8,6,4,c);dot(b,x,s.y,dx,-8,4,6,c);dot(b,x,s.y,dx,-8,2,2,q);r.fx.style(ADD);r.fx.rect(X-2,Y-2,8,8,c,.24);r.fx.rect(X-1,Y-4,6,12,halo,.14);};
     if(on)lit(DEW,PALE,DEW);
@@ -331,7 +332,7 @@ export function drawWorks(r,W,t){
   if(W.water&&W.water.drift){r.fx.style(BED);r.fx.rect(W.water.x0,Math.round(W.water.s)+2,W.water.x1-W.water.x0,60,0x12363c,.78);}
   if(W.plates.length){drawStems(r,W,t);W.stones.forEach((s,i)=>drawStone(r,s,i,t,W.stays));for(const P of W.plates)if(P.warm<0)drawPlate(r,P);}
   for(const v of W.vents){drawVent(r,v,W.vanes,t);for(const i of v.by)drawThread(r,W.vanes[i],{x:(v.wind[0]+v.wind[1])/2-8,w:16,y:Math.min(272,v.wind[3])});}
-  for(const s of W.shutters){drawShutter(r,s,W.vanes,t,isDry(W,s));for(const i of s.free||isDry(W,s)?[]:s.by||[])drawThread(r,W.vanes[i],s);}
+  for(const s of W.shutters){if(s.lid)continue;drawShutter(r,s,W.vanes,t,isDry(W,s));for(const i of s.free||isDry(W,s)?[]:s.by||[])drawThread(r,W.vanes[i],s);}
   for(const n of W.niches)drawNiche(r,n,false);
   for(let i=0;i<W.vanes.length;i++)drawVane(r,W.vanes[i],t,i,W.vanes[i].y>240?272:0);
   for(const n of W.niches)drawNiche(r,n,true);
@@ -340,5 +341,6 @@ export function drawWorks(r,W,t){
   if(W.raft)drawRaft(r,W.raft,W.water,t,Math.abs(W.raft.v)>90?1:0);
   if(W.jar)drawJar(r,W.jar,t);
   if(W.flower)drawBloom(r,W.flower,t);
+  if(W.rays)drawRays(r,W,t);
 }
 export { shut };

@@ -27,6 +27,7 @@ const PLACES={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],bel
   cellar:[-120,2],depths:[828,2],culvert:[2130,2],bellroot:[3930,2],seedroot:[-120,3],echoheart:[900,3],deepdrain:[2080,3],bellpit:[3830,3],
   outerglass:[1500,-2],riser:[2690,-2],crosspipe:[3880,-2],
   seedloft:[330,-1],glassroof:[1230,-1],mistspan:[2290,-1],windnest:[4120,-1],
+  silverhall:[985,0],dawnwell:[-185,0],
   salt:[-1920,1],mint:[4800,1],snow:[354,-2],windway:[-2140,4],frostway:[-760,4],mistway:[620,4]};
 export const placesOf=()=>PLACES;
 let layout=null;
@@ -116,7 +117,7 @@ function waysOf(){
     if(!L[d.to]||done.has(d.to+'>'+id))continue;done.add(id+'>'+d.to);
     const back=G[d.to].doors.find(e=>e.to===id);
     const from=mouth(id,d),to=back?mouth(d.to,back):L[d.to].y===L[id].y?{x:L[d.to].x,y:L[d.to].y+fy,dx:-1,dy:0,wx:0}:{x:L[d.to].x+L[d.to].w-8,y:L[d.to].y+L[d.to].h,dx:0,dy:1,wx:G[d.to].width-90};   // (a way that cannot be walked back has no mouth of its own there)
-    out.push({a:id,b:d.to,from,to,shut:d.shortcut||null,arrive:!!d.arrive||!!back?.arrive,dawn:!!d.dawn||!!back?.dawn,day:!!d.day||!!back?.day,back:!!back,crack:d.crack!==undefined?`${id}:${d.crack}`:back?.crack!==undefined?`${d.to}:${back.crack}`:null});
+    out.push({a:id,b:d.to,from,to,shut:d.shortcut||null,arrive:!!d.arrive||!!back?.arrive,dawn:!!d.dawn||!!back?.dawn,day:!!d.day||!!back?.day,work:d.work||back?.work||null,back:!!back,crack:d.crack!==undefined?`${id}:${d.crack}`:back?.crack!==undefined?`${d.to}:${back.crack}`:null});
   }
   return out;
 }
@@ -157,6 +158,7 @@ function waysKnown(chart,save){
   for(const w of waysOf()){
     // under a floor that is whole, or a pane that is shut, no way is known yet (Gemini)
     if(w.crack&&!(save.broken||[]).includes(w.crack))continue;
+    if(w.work&&!(save.works||[]).includes(w.work))continue;
     if(w.from.dy>0&&lidOf(G[w.a],save)||w.to.dy>0&&lidOf(G[w.b],save))continue;
     const ka=chart.seen[w.a]&&knows(chart,w.a,G[w.a],w.from.wx),kb=w.back&&chart.seen[w.b]&&knows(chart,w.b,G[w.b],w.to.wx);
     if(!ka&&!kb)continue;
@@ -179,6 +181,17 @@ export function nameAt(chart,save,id,mid,half){
   const over=m=>busy.filter(x=>Math.abs(x-m)<half+2).length;let best=mid,least=over(mid);
   for(let d=1;least&&d<b.w;d++)for(const m of [mid-d,mid+d]){if(m<b.x+Math.min(half,b.w/2)-4||m>b.x+b.w-Math.min(half,b.w/2)+4)continue;const n=over(m);if(n<least){least=n;best=m;}}
   return least?[mid,b.y+11]:[best,b.y];                                              // (a roof that is all passage: it is written under it, in the room itself)
+}
+/** Names that would run into each other give way: [{x, y, half, lo, hi}], the first of the list keeps its place. Each stays over its own
+ *  room (lo to hi) or is left out: {x} becomes null. `tall`: the height of a line. */
+export function spread(list,tall){
+  const set=[];
+  for(const n of list){
+    const hits=x=>set.find(q=>Math.abs(q.y-n.y)<tall&&Math.abs(q.x-x)<q.half+n.half+3),free=x=>x>=n.lo&&x<=n.hi&&!hits(x);
+    if(hits(n.x)){let to=null;for(let d=1;to===null&&d<=n.hi-n.lo;d++)for(const x of [n.x-d,n.x+d])if(free(x)){to=x;break;}n.x=to;}
+    if(n.x!==null)set.push(n);
+  }
+  return list;
 }
 function drawGround(rect,chart,save){
   const L=layoutOf(),G=WORLD,S=MAP.scale;
