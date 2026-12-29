@@ -14,9 +14,9 @@
   // ---- walked
   const seen=()=>__lumen.chart.seen;step(20);
   const m0=seen().atrium;check('a new journey knows only the ground about the keeper',Object.keys(seen()).join()==='atrium'&&m0>0&&m0<A.fullMask(W.ROOMS.atrium),{seen:seen()});
-  map();const f=$('game-frame').getBoundingClientRect(),p=document.querySelector('.chart').getBoundingClientRect(),cv=$('atlas').getBoundingClientRect(),V=__lumen.map.view,scale=cv.width*devicePixelRatio/V.w;
+  map();const f=$('game-frame').getBoundingClientRect(),p=document.querySelector('#map-panel .leaf').getBoundingClientRect(),cv=$('atlas').getBoundingClientRect(),V=__lumen.map.view,scale=cv.width*devicePixelRatio/V.w;
   check('the map lies whole in the picture, each of its px a whole number of screen px',!$('map-panel').hidden&&p.left>=f.left-1&&p.right<=f.right+1&&p.top>=f.top-1&&p.bottom<=f.bottom+1&&Math.abs(scale-Math.round(scale))<.02&&scale>=1,{scale,panel:[p.width,p.height],frame:[f.width,f.height]});
-  check('it names the room one is in and no other, asks for nothing and lists nothing',$('map-where').textContent===W.ROOMS.atrium.name&&$('map-names').children.length===1&&!/인장|조각|목표|세요/.test(document.querySelector('.chart').innerText.replace($('map-note').innerText,'')),{text:document.querySelector('.chart').innerText});
+  check('it names the room one is in and no other, asks for nothing and lists nothing',$('map-where').textContent===W.ROOMS.atrium.name&&$('map-names').children.length===1&&!/인장|조각|목표|세요/.test(document.querySelector('#map-panel .leaf').innerText.replace($('map-note').innerText,'')),{text:document.querySelector('#map-panel .leaf').innerText});
   const few=px()['23302d']||0;map();
   __px.set({invulnerable:true});for(const x of [60,240,420,600,780,900])warp('atrium',x);step(20);map();const more=px()['23302d']||0;map();
   check('walking on makes more of the room known, and the sheet draws it',seen().atrium===A.fullMask(W.ROOMS.atrium)&&more>0,{few,more,seen:seen()});
@@ -57,7 +57,7 @@
   check('by day the whole garden is on the sheet at one look',known().length===25&&known().every(b=>inView(b,__lumen.map.view))&&$('map-names').children.length===25,{view:__lumen.map.view,n:known().length});map();
   __lumen.setStory({ended:{day:true,night:true},truth:true,choice:'answer'});__lumen.start('far');step(3);const last=JSON.parse(localStorage.getItem('lumenfall.qa.one.v1'));__lumen.leaveToTitle();
   localStorage.setItem('lumenfall.qa.one.v1',JSON.stringify({...last,visited:Object.keys(every),rev:3e7}));localStorage.setItem('lumenfall.qa.one.v1.chart',JSON.stringify({v:1,laid:2,seen:every}));__lumen.start();step(3);map();$('map-far').click();step(2);
-  const q=document.querySelector('.chart').getBoundingClientRect(),VV=__lumen.map.view,LL=known();
+  const q=document.querySelector('#map-panel .leaf').getBoundingClientRect(),VV=__lumen.map.view,LL=known();
   // the panel keeps to the frame; whatever of the garden does not fit on it at once is walked to with the arrows (v5.0)
   const sawn=new Set(),look=()=>{const V=__lumen.map.view;LL.forEach((b,i)=>{if(inView(b,V))sawn.add(i);});};look();const whole=sawn.size,ticks=[];
   for(const d of ['left','right','down','up']){I.hold(d);let k=0,at='';for(;k<900;k+=30){step(30);look();const n=JSON.stringify(__lumen.map.view)+JSON.stringify(__lumen.map.at||0);if(n===at)break;at=n;}ticks.push(k);I.releaseAll();step(2);}

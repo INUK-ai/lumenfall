@@ -159,7 +159,7 @@
   document.getElementById('confirm-restart').click();__px.step(2);
   check('(QA) the night begins anew: no lantern, no shard, the abilities there',state().mode==='night'&&state().lamps.length===0&&state().held===0&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).abilities.includes('dash'),{lamps:state().lamps});
   __px.set({gems:['atrium:0','atrium:1']});document.getElementById('gentle').click();
-  check('the gentler night is a choice kept in the night\'s own record',state().gentle&&state().eased&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).gentle===true&&/끄기/.test(document.getElementById('gentle').textContent),{gentle:state().gentle});
+  check('the gentler night is a choice kept in the night\'s own record',state().gentle&&state().eased&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).gentle===true&&/켬/.test(document.getElementById('gentle').textContent),{gentle:state().gentle});
   warp('atrium',560);__px.step(110);const hp=state().health,had=state().held;
   __px.set({gloom:{x:605,y:250,state:'orbit',cool:0,angle:0}});__px.step(130);
   check('in the gentler night the gloom still strikes but takes no shard',state().health===hp-1&&state().held===had,{hp,now:state().health,had,held:state().held});
@@ -176,7 +176,7 @@
   const toDawn=async()=>{warp('atrium',495);__px.step(200);tap('interact');const w=await duelBot();let R=null,F=0,H=false;for(let k=0;k<3600&&state().mode==='night';k++){F=state().falls;H=state().harsh;__px.step(1);const T=state().truth;if(T&&T.asking){tap('left');tap('attack',2);}}__px.step(5);return {...w,R:structuredClone(state().records),F,H,mode:state().mode,lit:state().lamps.length,duel:!!state().duel,marks:__lumen.save.past.marks||[]};};
   const ranBefore=state().records.night?state().records.night.runs:0;
   warp('garden',300);__px.step(3);const lone=moths().length;
-  check('the harsh night is offered before the first lantern burns',!harshB.hidden&&/켜기/.test(harshB.textContent)&&!state().harsh&&lone===1,{hidden:harshB.hidden,text:harshB.textContent,lone});
+  check('the harsh night is offered before the first lantern burns',!harshB.hidden&&/끔/.test(harshB.textContent)&&!state().harsh&&lone===1,{hidden:harshB.hidden,text:harshB.textContent,lone});
   harshB.click();__px.step(2);
   check('chosen, it is kept in the night\'s record, the page says so, and a second moth gathers in the room',state().harsh&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).harsh===true&&moths().length===2&&document.getElementById('chapter-title').textContent==='THE HARSH NIGHT',{harsh:state().harsh,moths:moths().length,title:document.getElementById('chapter-title').textContent});
   const twos=Object.keys(ROOMS).map(id=>{warp(id,ROOMS[id].spawn[0]);__px.step(2);const m=moths();return m.length===2&&Math.abs(m[0].x-m[1].x)>60;});
@@ -201,7 +201,7 @@
   __px.set({health:1,glooms:[{x:state().x+55,y:250,state:'orbit',cool:0,angle:0,marked:false},{x:120,y:60,state:'stun',timer:60}]});__px.step(150);
   check('a fall is counted in the night\'s own record',state().falls===1&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).falls===1&&state().health===5,{falls:state().falls,health:state().health});
   __px.set({gems:allGems.slice(0,4)});strike('atrium',0);
-  check('once a lantern burns the harsh night can only be left',state().lamps.length===1&&!harshB.hidden&&/그만두기/.test(harshB.textContent),{lamps:state().lamps.length,text:harshB.textContent});
+  check('once a lantern burns the harsh night can only be left',state().lamps.length===1&&!harshB.hidden&&/켬/.test(harshB.textContent)&&/다시 켤 수 없어요/.test(harshB.dataset.say),{lamps:state().lamps.length,text:harshB.textContent});
   await lightAll();let D=await toDawn();await breathe();
   let hr=state().records.nightHarsh||{};
   check('a harsh night that reaches the dawn after a fall writes its own record, without the wick',state().mode==='far'&&!!hr&&hr.best>0&&hr.runs===1&&hr.wick!==true&&D.F===1&&(state().records.night?state().records.night.runs:0)===ranBefore&&D.marks.includes('harsh')&&!D.marks.includes('wick'),{records:state().records,D});
@@ -211,7 +211,7 @@
   __lumen.leaveToTitle();
   check('the title keeps the mark of the wick',/꺼지지 않은 심지/.test(document.getElementById('play').getAttribute('aria-description')),document.getElementById('play').getAttribute('aria-description'));
   __lumen.start('night');__px.step(3);
-  check('a new night starts as the ordinary one, with no fall counted',!state().harsh&&state().falls===0&&!harshB.hidden,{harsh:state().harsh,falls:state().falls});
+  document.getElementById('settings-open').click();document.getElementById('close-settings').click();check('a new night starts as the ordinary one, with no fall counted',!state().harsh&&state().falls===0&&!harshB.hidden,{harsh:state().harsh,falls:state().falls});
   __px.set({gems:allGems.slice(0,1)});__px.step(1);harshB.click();__px.step(2);
   check('once a shard is in hand the harsh night can no longer be chosen',!state().harsh,{harsh:state().harsh});
   document.getElementById('confirm-restart').click();__px.step(2);

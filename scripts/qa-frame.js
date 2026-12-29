@@ -25,18 +25,18 @@ export const F={
     quiet();warp('atrium',390);quiet();
     const hit=id=>{const r=rect($(id)),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!e&&$(id).contains(e);};
     window.dispatchEvent(new PointerEvent('pointermove',{pointerType:'mouse',movementX:4,movementY:0,bubbles:true}));__px.step(2);   // (v6.2: they rest until the mouse stirs)
-    const ids=['pause-button','map-button','journal-button'];
-    check(`${name}: rest, map and chronicle can each be pressed`,ids.every(hit),ids.filter(i=>!hit(i)));
+    const ids=['pause-button','map-button',...($('journal-button').classList.contains('fresh')?['journal-button']:[])];
+    check(`${name}: rest and map can each be pressed, and the chronicle while something in it is new`,ids.every(hit),ids.filter(i=>!hit(i)));
     const p=rect($('prompt')),head=at(S().x,272-30)[1],over=at(W.ROOMS.atrium.checkpoints?.[0]?.x??S().x,0)[0],fr=frame();
     check(`${name}: (v5.3) the sign is up, inside the frame, over the thing and over the keeper's head`,!$('prompt').hidden&&p.left>=fr.left&&p.right<=fr.right+1&&p.bottom<=fr.bottom+1&&p.bottom<=head&&Math.abs((p.left+p.right)/2-over)<30*U/dpr,{sign:[p.left,p.right,p.top,p.bottom].map(Math.round),head:Math.round(head),over:Math.round(over)});
     const hud=rect(document.querySelector('.hud-right')),tools=rect($('frame-tools')),hearts=rect($('hearts'));
     check(`${name}: the icons are under the hearts and nothing of the HUD leaves the frame`,tools.top>=hearts.bottom-Math.max(3.1,U/dpr)&&tools.left>=fr.left&&tools.right<hud.left&&hud.right<=fr.right+1,{tools:[tools.left,tools.top,tools.right],hearts:hearts.bottom,hud:[hud.left,hud.right]});
     $('pause-button').click();__px.step(2);
-    const pp=rect(document.querySelector('.pause-panel'));
-    check(`${name}: the pause panel is whole: where, what is asked, and it fits or scrolls`,S().paused&&$('pause-goal').textContent===$('objective').textContent&&$('pause-where').textContent===$('location-label').textContent&&pp.top>=-1&&pp.bottom<=h+1&&pp.left>=0&&pp.right<=w+1,{panel:[pp.top,pp.bottom]});
-    {const tiles=[...document.querySelectorAll('#pause-tiles .tile')].filter(e=>!e.hidden).map(rect);
+    const pp=rect($('rest'));
+    check(`${name}: the rest is whole: where, what is asked, and it fits`,S().paused&&$('pause-goal').textContent===$('objective').textContent&&$('pause-where').textContent===$('location-label').textContent&&pp.top>=-1&&pp.bottom<=h+1&&pp.left>=0&&pp.right<=w+1,{panel:[pp.top,pp.bottom]});
+    $('settings-open').click();{const tiles=[...document.querySelectorAll('#pause-tiles .tile')].filter(e=>!e.hidden).map(rect);
      const end=[...document.querySelectorAll('#pause-tiles .tile')].filter(e=>!e.hidden).pop();end.scrollIntoView({block:'nearest'});const e1=rect(end),seenEnd=e1.top>=0&&e1.bottom<=h&&end.contains(document.elementFromPoint(e1.x+e1.width/2,e1.y+e1.height/2));$('pause-tiles').scrollTop=0;
-     check(`${name}: (v6.6) every row of the rest can be come to and pressed, and none lies on another`,tiles.length>=4&&seenEnd&&tiles[0].top>=0&&tiles.every(t=>t.left>=0&&t.right<=w)&&tiles.every((a,i)=>tiles.every((b,j)=>i===j||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),tiles.map(t=>[t.left,t.top,t.right,t.bottom].map(Math.round)));}
+     check(`${name}: (v6.6) every row of the settings can be come to and pressed, and none lies on another`,tiles.length>=4&&seenEnd&&tiles[0].top>=0&&tiles.every(t=>t.left>=0&&t.right<=w)&&tiles.every((a,i)=>tiles.every((b,j)=>i===j||a.right<=b.left+1||b.right<=a.left+1||a.bottom<=b.top+1||b.bottom<=a.top+1)),tiles.map(t=>[t.left,t.top,t.right,t.bottom].map(Math.round)));}
     $('resume').click();__px.step(2);return results.length;
   },
   /** On every ledge and at both ends of every room the keeper is inside what is seen, and the floor is not far under it. */
@@ -100,10 +100,10 @@ export const F={
   /** (Codex) in a window lower than a panel its first and last things can both be reached. */
   low(){
     const name=`${innerWidth}x${innerHeight}`,ok=[];
-    const reach=(panel,first,last)=>{const P=$(panel),box=P.querySelector('.pause-panel')||P;P.scrollTop=0;box.scrollTop=0;const a=rect($(first)).top>=-1;P.scrollTop=9999;box.scrollTop=9999;const z=rect($(last)).bottom<=innerHeight+1;ok.push([panel,a,z]);};
-    __px.input.tap('pause');__px.step(3);reach('pause-panel','chapter-name','save-state');$('resume').click();__px.step(2);
+    const reach=(panel,first,last)=>{const come=id=>{$(id).scrollIntoView({block:'nearest'});const r=rect($(id));return !!r.height&&r.top>=-1&&r.bottom<=innerHeight+1;};ok.push([panel,come(first),come(last)]);};
+    __px.input.tap('pause');__px.step(3);reach('pause-panel','resume','switch-journey');$('settings-open').click();reach('settings-panel','close-settings','restart');$('resume').click();__px.step(2);
     __px.input.tap('map');__px.step(3);reach('map-panel','close-map','atlas');$('close-map').click();__px.step(2);
-    __lumen.leaveToTitle();reach('intro','play','title-keys');ok.push(['title',(()=>{$('intro').scrollTop=0;return rect(document.querySelector('#intro h2')).top>=-1;})(),true]);__lumen.start('night');__px.step(3);
+    __lumen.leaveToTitle();reach('intro','play','title-settings');ok.push(['title',(()=>{$('intro').scrollTop=0;return rect(document.querySelector('#intro h2')).top>=-1;})(),true]);__lumen.start('night');__px.step(3);
     check(`${name}: every panel can be read from its first line to its last`,ok.every(o=>o[1]&&o[2]),ok);return results.length;
   },
   end(){return JSON.stringify({pass:results.every(r=>r.pass),results});},

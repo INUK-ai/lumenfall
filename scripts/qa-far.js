@@ -157,7 +157,7 @@
   {const m=(await import('/story.js')).FAR_MEMORIES.find(m=>m.room==='mint');warp('mint',m.x-5,m.y-9);__px.step(6);}
   check('a far garden keeps one memory of its own, and the chronicle has a fifth chapter for it',__lumen.story.farMem.join()==='mint:m'&&$('toast-title').textContent==='안개 속의 빌린 씨앗',{farMem:__lumen.story.farMem,toast:$('toast-title').textContent});
   __lumen.toggleJournal(true);
-  check('the chronicle shows the fifth chapter and the three far keepers',[...document.querySelectorAll('#journal-list h3')].some(h=>/제5장/.test(h.textContent)&&/1 \/ 3/.test(h.textContent))&&[...document.querySelectorAll('#journal-list h3')].some(h=>/지키던 이들/.test(h.textContent)&&/\/ 7/.test(h.textContent)),[...document.querySelectorAll('#journal-list h3')].map(h=>h.textContent));
+  check('the chronicle shows the fifth chapter and the three far keepers',(()=>{const under=re=>{let h=[...document.querySelectorAll('#journal-list h3')].find(h=>re.test(h.textContent)),f=0,m=0;for(let e=h?.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)e.matches('.yet')?m+=e.children.length:f++;return [f,m];},[f,m]=under(/제5장/),[a,b]=under(/지키던 이들/);return f===1&&m===2&&a+b===7;})(),[...document.querySelectorAll('#journal-list h3')].map(h=>h.textContent));
   __lumen.toggleJournal(false);
 
   // --- the other two lighthouses, and the end
@@ -174,7 +174,7 @@
   const kept=JSON.parse(localStorage.getItem('lumenfall.qa.one.v1'));
   check('the end is in the stored record and survives being read back',kept.ended===true&&W.sanitizeSave(kept,'far').ended===true&&kept.way===5&&W.sanitizeSave({...kept,lit:['salt']},'far').ended===false,{ended:kept.ended,lit:kept.lit,way:kept.way});
   __lumen.leaveToTitle();
-  check('the title says the journey is done, with its time',/^다시 이어진 빛 · /.test($('play-sub').textContent)&&/최고 \d+:\d\d/.test($('play-sub').textContent),$('play-sub').textContent);
+  check('the title says the journey is done, with its time',/^다시 이어진 빛 · /.test($('play-sub').textContent)&&/최고 \d+:\d\d/.test($('play').getAttribute('aria-description')||$('play').getAttribute('aria-label')||''),[$('play-sub').textContent,$('play').getAttribute('aria-label'),$('play').getAttribute('aria-description')]);
   __lumen.start('far');__px.step(3);
   check('an ending that was shown is not shown again',$('ending').hidden&&state().records.home.runs===ranBefore+1,{hidden:$('ending').hidden,runs:state().records.home.runs});
   check('the far road is as it was left',state().mode==='far'&&state().done&&F().lit.length===3,{mode:state().mode,done:state().done});

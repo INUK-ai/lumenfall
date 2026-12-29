@@ -1,6 +1,6 @@
 // v5.15 (docs/decisions/0059): the sheet of the map, its washes and the title. How they look is judged by eye; here is what must hold.
 import test from 'node:test';import assert from 'node:assert/strict';
-import { WASH, toneAt, greatAt, vellum, border } from '../chart-art.js';
+import { WASH, toneAt, greatAt } from '../chart-art.js';
 import { TITLE, title } from '../title-art.js';
 import { MAP, INK, layoutOf } from '../atlas.js';
 import { regionOf } from '../regions.js';
@@ -20,13 +20,8 @@ test('each room is drawn as its region is built, whole and always the same',()=>
     if(g!==null)assert.ok(g>0&&g<room.width,id);
   }
 });
-test('the vellum comes round without a seam, and stays darker than all that is drawn on it',()=>{
-  for(let i=0;i<256;i+=5){assert.equal(vellum(i,3),vellum(i+256,3));assert.equal(vellum(9,i),vellum(9,i-256));}
-  for(let y=0;y<256;y+=3)for(let x=0;x<256;x+=3)assert.ok(light(vellum(x,y))<.16);
-});
-test('the border and the title keep to their boxes, in whole px',()=>{
+test('the title keeps to its box, in whole px',()=>{
   const inside=(w,h)=>(x,y,a,b)=>assert.ok([x,y,a,b].every(Number.isInteger)&&x>=0&&y>=0&&x+a<=w&&y+b<=h,`${x},${y} ${a}x${b} in ${w}x${h}`);
-  for(const [w,h] of [[60,60],[159,70],[320,152]])for(const worn of [true,false])border(inside(w,h),w,h,worn);
   title(inside(TITLE.w,TITLE.h));
 });
 test('no name lies on a passage of the sheet, and none on another room', async () => {

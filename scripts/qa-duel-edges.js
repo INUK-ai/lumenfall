@@ -57,7 +57,7 @@
   const d0=atBeacon();
   const lose=await duelBot(150*60,{bot:'idle',stop:(d,s)=>s.night.lost>=3});
   const offer=$('toast-title').textContent;
-  tap('pause');const offered=state().paused!==false&&!$('gentle').hidden&&/켜기/.test($('gentle').textContent);
+  tap('pause');$('settings-open').click();const offered=state().paused!==false&&!$('gentle').hidden&&/끔/.test($('gentle').textContent);
   const before={beacon:D().beacon,rules:D().rules};
   $('gentle').click();$('resume').click();__px.step(2);
   const switched=until(()=>D()&&D().rules==='gentle',900);

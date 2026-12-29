@@ -23,7 +23,7 @@ test('the empty places of the two seals differ in shape, not only in hue (the QA
   const a=lit('leaf'),b=lit('tide');let apart=0;for(const [k,v] of a)if(b.get(k)!==v)apart++;assert.ok(apart>=12,`${apart} px`);
 });
 test('every pose a strip shows is a drawing of the keeper, and fits',()=>{
-  const names=new Set([...readFileSync(new URL('../signs.js',import.meta.url),'utf8').matchAll(/pose\('(\w+)'\)/g),...main.matchAll(/P\('(\w+)'\)/g)].map(m=>m[1]));assert.ok(names.size>=8);
+  const names=new Set([...readFileSync(new URL('../signs.js',import.meta.url),'utf8').matchAll(/pose\('(\w+)'\)/g),...main.matchAll(/P\('(\w+)'\)/g)].map(m=>m[1]));assert.ok(names.size>=3);
   for(const n of names){const s=posePx(n);for(let k=0;k<s.px.length;k+=3)assert.ok(s.px[k]>=0&&s.px[k]<s.w&&s.px[k+1]>=0&&s.px[k+1]<s.h,`${n} leaves its place`);assert.ok(s.px.length/3>90,n);}
 });
 test('every help that is given has its strip, every skill its motion, every find its picture',()=>{

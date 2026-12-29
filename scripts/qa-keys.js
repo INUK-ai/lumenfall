@@ -11,23 +11,23 @@
   const status=()=>$('keys-status').textContent;
   /** In the open panel: wait on act's key i, then press `code`. */
   const give=(act,i,code,extra={})=>{slot(act,i).focus();slot(act,i).click();key(code,'keydown',extra);key(code,'keyup');return status();};
-  const rest=()=>{if(!S().paused){press('Escape');}};
+  const rest=()=>{if(!S().paused){press('Escape');}if($('settings-panel').hidden)$('settings-open').click();};   // (v6.10: the keys lie in the settings)
   /** The prompt hides while a message is up: wait it out (and the prompt's own 5-tick update). */
   const seen=e=>{const c=e.cloneNode(true);c.querySelectorAll('.sr').forEach(x=>x.remove());return c.textContent;};   // (v5.3: what is on the glass; the words for whoever only hears it are .sr)
   const quiet=()=>{for(let i=0;i<600&&!$('toast').hidden;i++)__px.step(1);__px.step(6);};
   __px.pause(true);
   $('confirm-restart').click();__px.step(2);
 
-  // ---- the panel opens from rest, starts on the jump's first key, and ESC closes it without leaving rest
+  // ---- the panel opens from the settings of the rest, starts on the jump's first key, and ESC closes it without leaving rest
   rest();
   const restBefore=S().paused;
   $('keys-open').click();__px.step(1);
-  check('the panel opens from rest, its first line says how it works, and the focus is on the jump\'s first key',restBefore&&__lumen.keysOpen&&!$('keys-panel').hidden&&document.activeElement===slot('jump',0)&&/새 키를 누르세요/.test(status())&&/ESC.*쉼 · 건너뛰기/.test($('controls').textContent),
+  check('the panel opens from the settings of the rest, its first line says how it works, and the focus is on the jump\'s first key',restBefore&&__lumen.keysOpen&&!$('keys-panel').hidden&&document.activeElement===slot('jump',0)&&/새 키를 누르세요/.test(status())&&/쉼.*ESC/.test($('controls').textContent),
     {restBefore,open:__lumen.keysOpen,focus:document.activeElement?.getAttribute('aria-label'),status:status()});
   $('keys-reset').click();
   check('the default layout is the v3.1 one: three keys for the jump, the left and right hands included',JSON.stringify(B().jump)==='["Space","KeyZ","KeyK"]'&&JSON.stringify(B().dash)==='["ShiftLeft","KeyC","KeyL"]'&&slot('jump',2).textContent.trim()==='K',B());
   key('Escape');__px.step(3);
-  check('ESC closes the panel and the keeper is still at rest (the game behind it heard nothing)',!__lumen.keysOpen&&$('keys-panel').hidden&&S().paused&&!$('pause-panel').hidden&&document.activeElement===$('keys-open'),{open:__lumen.keysOpen,paused:S().paused,focus:document.activeElement?.id});
+  check('ESC closes the panel and the keeper is still at rest (the game behind it heard nothing)',!__lumen.keysOpen&&$('keys-panel').hidden&&S().paused&&!$('pause-panel').hidden&&!$('settings-panel').hidden&&document.activeElement===$('keys-open'),{open:__lumen.keysOpen,paused:S().paused,focus:document.activeElement?.id});
 
   // ---- the jump on Q: Q jumps, Space no longer does
   $('keys-open').click();
@@ -53,10 +53,10 @@
   check('a hint names the key last pressed for its action (Enter, the look key 2)',promptEnter.includes('<kbd>Enter</kbd>'),promptEnter);
   __px.set({abilities:['dash']});press('KeyK',3);__px.step(60);
   __lumen.gifts(true);warp('belfry',699);__px.step(2);press('Enter');for(let k=0;k<90&&!__lumen.gift;k++)__px.step(1);
-  const abilityLine=$('gift-name').textContent,abilityKeys=seen($('gift-keys'));await new Promise(r=>setTimeout(r,650));$('gift-on').click();__lumen.gifts(false);__px.step(2);   // (v6.9: on the page of the gift)
+  const abilityLine=$('gift-name').textContent,abilityKeys=seen($('gift-keys'));await new Promise(r=>setTimeout(r,1050));$('gift-on').click();__lumen.gifts(false);__px.step(2);   // (v6.9: on the page of the gift)
   check('the page of a gift names the key last pressed (K for the jump)',abilityLine==='새벽의 날개'&&abilityKeys==='K',{abilityLine,abilityKeys});
   __lumen.gifts(true);warp('archive',205);__px.set({abilities:[]});__px.step(1);press('Enter');for(let k=0;k<90&&!__lumen.gift;k++)__px.step(1);
-  check('the dash ability names the dash key',seen($('gift-keys'))==='Shift',seen($('gift-keys')));await new Promise(r=>setTimeout(r,650));$('gift-on').click();__lumen.gifts(false);__px.step(2);
+  check('the dash ability names the dash key',seen($('gift-keys'))==='Shift',seen($('gift-keys')));await new Promise(r=>setTimeout(r,1050));$('gift-on').click();__lumen.gifts(false);__px.step(2);
 
   // ---- taking and trading
   rest();$('keys-open').click();
@@ -122,11 +122,10 @@
     key('ArrowDown');__px.step(3);key('ArrowDown','keyup');__px.step(2);
     check('↓ in the chronicle\'s list moves through it and does not open the map over it (the map is on ↓)',!S().mapOpen&&!$('journal-panel').hidden,{map:S().mapOpen,journal:!$('journal-panel').hidden,mapKeys:B().map});
     key('Escape');__px.step(3);key('Escape','keyup');__px.step(2);
-    __px.set({abilities:['dash']});rest();
-    const before=seen($('pause-gift').querySelector('.strip'));
-    $('keys-open').click();give('dash',0,'KeyV');key('Escape');
-    const after=seen($('pause-gift').querySelector('.strip'));$('resume').click();__px.step(2);
-    check('what is on the page is written again when its key changes (the dash key → V)',before.length>0&&before!=='V'&&after==='V',{before,after});
+    __px.set({abilities:['dash']});const shows=()=>{__lumen.toggleJournal(true,'held');const t=seen($('held-one').querySelector('.strip'));__lumen.toggleJournal(false);__px.step(2);return t;},before=shows();rest();
+    $('keys-open').click();give('dash',0,'KeyV');key('Escape');$('resume').click();__px.step(2);
+    const after=shows();
+    check('the page of what one carries names the key as it now is (the dash key → V)',before.length>0&&before!=='V'&&after==='V',{before,after});
     rest();$('keys-open').click();
     const del=give('jump',2,'Delete');const same=give('left',2,'ArrowLeft');
     check('Delete is a key like any other, and a key already on the action says so and changes nothing',B().jump[2]==='Delete'&&del==='Del 키를 점프에 넣었어요'&&same==='← 키는 이미 왼쪽으로 걷기에 있어요'&&JSON.stringify(B().left)==='["ArrowLeft","KeyD"]',{del,same,jump:B().jump,left:B().left});

@@ -56,20 +56,3 @@ export function toneAt(id,region,x,y,F,seed,mid){
 }
 /** Where the great thing of a room stands, in units of the world, or null. */
 export const greatAt=(id,room)=>GREAT[id]?GREAT[id][0]:room.lighthouse?room.lighthouse[0]:null;
-/** Old vellum: the tone of a px of the sheet. It comes round every 256 px both ways. */
-const VELLUM=[0x171b1a,0x1a1e1c,0x1e2220,0x23261f];
-const swell=(x,y)=>{const T=Math.PI*2/256;return Math.sin(x*T*3+Math.sin(y*T*2)*2)+Math.sin(y*T*4+Math.sin(x*T*3)*1.6)+Math.sin((x+y)*T*7)*.5;};
-export function vellum(x,y){
-  const X=mod(x,256)>>1,Y=mod(y,256)>>1,fold=mod(x,128)<1||mod(mod(y,256),96)<1&&mod(x,256)<200;
-  const v=swell(X*2,Y*2)*.5+(h2(X>>1,Y,5)-.5)*.9;return fold?VELLUM[mod(x,128)<1&&h2(X,Y,1)>.2||h2(X,Y,2)>.3?0:1]:VELLUM[v>1.05?3:v>.25?2:v>-.75?1:0];
-}
-/** The border of the sheet, w by h px: two ruled lines, a sprig in each corner, the edge worn. Drawn over the paper, under the rooms. */
-export function border(rect,w,h,worn=true){
-  const line=0x3a4a40,pale=0x5b6e5e,leaf=0x3f6f5a;
-  if(worn){for(let i=0;i<w;i+=2)for(const [y,s] of [[0,1],[h-1,2]]){const d=h2(i,s,9)>.6?2:1;rect(i,s===1?0:h-d,Math.min(2,w-i),d,0x0f1314,1);}
-  for(let i=0;i<h;i+=2)for(const s of [1,2]){const d=h2(i,s,8)>.6?2:1;rect(s===1?0:w-d,i,d,Math.min(2,h-i),0x0f1314,1);}}
-  rect(14,4,w-28,1,line,1);rect(14,h-5,w-28,1,line,1);rect(4,14,1,h-28,line,1);rect(w-5,14,1,h-28,line,1);
-  rect(18,6,w-36,1,line,.5);rect(18,h-7,w-36,1,line,.5);rect(6,18,1,h-36,line,.5);rect(w-7,18,1,h-36,line,.5);
-  const S=['.....##.....','....#..#....','...#.##.#...','...#.#..#.##','.##.##.#.#.#','#..#..#..#.#','#.##.#.##.#.','.#...##..#..','..###..##...','...##.......','..#.#.......','...##.......'];
-  for(const [fx,fy] of [[0,0],[1,0],[0,1],[1,1]])S.forEach((r,j)=>{for(let i=0;i<12;i++)if(r[i]==='#')rect(fx?w-4-i:3+i,fy?h-4-j:3+j,1,1,(i+j)%5?pale:leaf,1);});
-}

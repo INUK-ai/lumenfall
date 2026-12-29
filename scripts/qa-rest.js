@@ -13,16 +13,27 @@
   // ---- the leaf
   for(const [mode,room] of [['day','archive'],['day','belfry'],['night',null],['far','salt']]){
     begin(mode);if(room){__px.set({warp:{room,x:300,y:200},health:5});step(60);}
-    rest();const v=$('pause-vault');check(`${mode} ${room||''}: the leaf has the land one rests in at its head`,on()&&drawn(v)>=4&&rect(v).width<=rect(document.querySelector('.leaf')).width,{tones:drawn(v),w:v.width});
-    const lane=[...document.querySelectorAll('#pause-tiles .tile')].filter(shown).map(rect);check(`${mode} ${room||''}: its rows stand in one column`,lane.length>=4&&lane.every((q,i)=>Math.abs(q.left-lane[0].left)<1&&(!i||q.top>=lane[i-1].bottom-1)),lane.map(q=>Math.round(q.top)));
+    rest();
+    // (v6.10, 0072) three words over the darkened garden, and they keep out of the light the keeper stands in
+    const words=[...$('rest-rows').querySelectorAll('.row')].filter(shown).map(rect),P=getComputedStyle($('pause-panel')),k=['--kx','--ky','--kr'].map(n=>parseFloat(P.getPropertyValue(n))),near=q=>Math.hypot(Math.max(q.left-k[0],0,k[0]-q.right),Math.max(q.top-k[1],0,k[1]-q.bottom));
+    check(`${mode} ${room||''}: the rest is three words, one under another, out of the keeper's light`,on()&&words.length===3&&words.every((q,i)=>!i||q.top>=words[i-1].bottom-1)&&words.every(q=>near(q)>k[2]*.75&&q.top>=0&&q.bottom<=innerHeight),{words:words.map(q=>[q.left,q.top,q.right,q.bottom].map(Math.round)),light:k.map(Math.round)});
+    check(`${mode} ${room||''}: nothing else of the page is over the garden`,!shown($('hearts'))&&!shown(document.querySelector('.hud-right'))&&![...$('frame-tools').children].some(shown),'');
+    $('settings-open').focus();$('settings-open').click();
+    const lane=[...document.querySelectorAll('#pause-tiles .tile')].filter(shown).map(rect);check(`${mode} ${room||''}: the rows of the settings stand in one column`,lane.length>=8&&lane.every((q,i)=>Math.abs(q.left-lane[0].left)<1&&(!i||q.top>=lane[i-1].bottom-1)),lane.map(q=>Math.round(q.top)));
     if(room==='archive'){
-      check('what belongs to play goes, the hearts stay',!shown(document.querySelector('.hud-right'))&&shown($('pause-hearts'))&&$('pause-hearts').children.length>0,'');
-      $('restart').focus();$('restart').click();
-      check('the question takes the place of the plates, and what is safe is under the finger',!shown($('pause-tiles'))&&shown($('confirm-restart'))&&document.activeElement===$('cancel-restart'),document.activeElement.id);
-      I.tap('pause');step(3);check('ESC takes the question back and one still rests',on()&&$('restart-confirm').hidden&&shown($('pause-tiles'))&&document.activeElement===$('restart'),{on:on(),at:document.activeElement.id});
-      const L=[...$('pause-panel').querySelectorAll('button,a[href]')].filter(shown).pop();L.focus();const kept=press('Tab');check('Tab comes round to the leaf again',kept&&document.activeElement.closest('#pause-panel')!==null,document.activeElement.id);
+      // the arrows walk the rows, round and round, and the page
+      const seenRows=new Set();for(let n=0;n<lane.length;n++){seenRows.add(document.activeElement.id);press('ArrowDown');}
+      check('the arrows walk every row of the settings and come round',seenRows.size===lane.length&&document.activeElement===$('pause-sound'),[...seenRows]);
+      press('ArrowUp');check('... and up from the first is the last',document.activeElement===$('restart'),document.activeElement.id);
+      $('restart').click();
+      check('the question takes the place of the rows, and what is safe is under the finger',!shown($('pause-tiles'))&&shown($('confirm-restart'))&&document.activeElement===$('cancel-restart'),document.activeElement.id);
+      I.tap('pause');step(3);check('ESC takes the question back and one is still in the settings',on()&&!$('settings-panel').hidden&&$('restart-confirm').hidden&&shown($('pause-tiles'))&&document.activeElement===$('restart'),{on:on(),at:document.activeElement.id});
+      const L=[...$('settings-panel').querySelectorAll('button,a[href]')].filter(shown).pop();L.focus();const kept=press('Tab');check('Tab comes round to the settings again',kept&&document.activeElement.closest('#settings-panel')!==null,document.activeElement.id);
+      I.tap('pause');step(3);check('ESC goes back to the rest, to the word one came by',on()&&$('settings-panel').hidden&&document.activeElement===$('settings-open'),document.activeElement.id);
+      press('ArrowUp');const up=document.activeElement===$('resume');press('ArrowUp');check('the arrows walk its three words too',up&&document.activeElement===$('switch-journey'),document.activeElement.id);
       I.tap('pause');step(3);check('ESC once more goes back to the garden',!S().paused&&$('pause-panel').hidden,'');
-    }
+      rest();$('settings-open').click();I.tap('map');step(3);check('the key of the map goes from the settings to the map, and nothing is left behind',S().mapOpen&&!S().paused&&$('settings-panel').hidden&&$('pause-panel').hidden,{map:S().mapOpen,paused:S().paused});I.tap('map');step(3);
+    }else{I.tap('pause');step(2);I.tap('pause');step(3);}
   }
 
   // ---- the end
@@ -53,8 +64,8 @@
   check('an end left as the fire caught is shown on return, the garden light in it',early&&!$('ending').hidden&&S().dark===0&&full()===false,{early,dark:S().dark});
   $('keep-exploring').click();
   // ---- ESC over words: the question goes first
-  begin('day');__lumen.words(true);__lumen.leaveToTitle();__lumen.setStory({});__lumen.start('night');step(4);const said=!!__lumen.play||!!S().story?.words;$('pause-button').click();step(2);$('restart').click();I.tap('pause');step(3);
-  check('ESC over a scene takes the question back first',S().paused&&$('restart-confirm').hidden,{said,paused:S().paused});I.tap('pause');step(3);check('... and then goes on with it',!S().paused,'');__lumen.words(false);
+  begin('day');__lumen.words(true);__lumen.leaveToTitle();__lumen.setStory({});__lumen.start('night');step(4);const said=!!__lumen.play||!!S().story?.words;$('pause-button').click();step(2);$('settings-open').click();$('restart').click();I.tap('pause');step(3);
+  check('ESC over a scene takes the question back first',S().paused&&$('restart-confirm').hidden,{said,paused:S().paused});I.tap('pause');step(3);I.tap('pause');step(3);check('... and then goes on with it',!S().paused,'');__lumen.words(false);
   home('open');const px=$('journey-lit').getContext('2d'),J=$('journey-lit'),n=[...px.getImageData(J.width-60,0,60,30).data].filter((q,i,a)=>i%4===0&&a[i]===0xff&&a[i+1]===0xe6).length;
   check('where the window was opened again the nine others stay dark',!$('ending').hidden&&n===0,n);
   $('keep-exploring').click();check('the button works from the first moment',$('ending').hidden,'');

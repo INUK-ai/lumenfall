@@ -77,8 +77,6 @@ function beyond(put,X0,w,o){
     for(let j=0;j<2;j++)for(let i=0;i<2;i++)put(X+i,y+j,lit?0xffe6ad:0x2f434f);
     if(lit){put(X-1,y,0x6f5a3e);put(X-1,y+1,0x6f5a3e);put(X+2,y,0x6f5a3e);put(X+2,y+1,0x6f5a3e);for(const j of [1,3,4])put(X+(j&1),sea+j,0x8f744a);}}
 }
-/** A single land: the head of the leaf one rests on. */
-export const vault=(rect,id,w,o)=>paint(rect,w,G+5,put=>land(put,id,0,w,{...o,soft:true}));   // (it is looked at close by: asleep, but not lost in the dark)
 /** o: {w: how wide a land is, lit: the light has gone through, lamps, all, courts [3], known: the lands that were walked, beyond: how wide the far dark past the fire is, answered, rise: the px at which the root climbs to the fire} */
 export function journey(rect,o){
   const w=o.w,end=w*LANDS.length,W=(o.rise?o.rise+8:end)+o.beyond;
@@ -92,12 +90,4 @@ export function journey(rect,o){
     beyond(put,W-o.beyond,o.beyond,o);
   });
   return [W,BAND];
-}
-/** (v6.2) The ribbon of a page of the book, 20 x 20 for a border of 6: cloth that hangs from the edge of the glass, its hem cut in teeth.
- *  `on` is the page that lies open. */
-export function ribbon(rect,on){
-  const [o,a,b,c,s]=on?[0x0f1314,0x5b6e5e,0x2c312a,0x1f2421,0xe8c788]:[0x0b1416,0x35524a,0x263d38,0x1b2d2a,0x5f8272],N=20;
-  rect(0,0,N,N-3,o,1);rect(1,0,N-2,N-4,b,1);rect(1,0,1,N-4,a,1);rect(N-2,0,1,N-4,c,1);rect(1,0,N-2,1,c,1);
-  for(let x=3;x<N-3;x+=2)rect(x,N-7,1,1,s,1);                        // (the thread along the hem)
-  rect(1,N-5,N-2,1,c,1);for(let x=1;x<N-1;x+=4){rect(x,N-4,2,2,o,1);rect(x,N-4,2,1,b,1);}
 }

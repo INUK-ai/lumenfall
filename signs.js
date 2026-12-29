@@ -11,8 +11,6 @@ const pose=n=>icon('pose:'+n),no=()=>icon('lost',{cls:'small'}),next='<i class="
 export const held=html=>`<span class="held">${html}</span>`;
 /** A strip of pictures for each thing that can be come up against. `k`: {key(id), stomp, hold} as markup, or '' for what is known. A rule that is no
  *  motion of the keeper's keeps a few words beside its picture (Gemini, the design bot). */
-/** (v6.6) A key that is known is not said again (`k` gives nothing for it): the two pictures stand with a step between them. */
-const by=cap=>cap||next,DOWN=k=>pose('apex')+by(k.stomp)+pose('stomp'),GLIDE=k=>pose('apex')+by(k.hold)+pose('glide');
 export const STRIPS={
   'trial-air':()=>`<span class="pair">${pose('down1')}${no()}</span>${next}<span class="pair">${pose('air0')}${icon('bell')}</span>`,
   moth:()=>`<span class="pair">${icon('moth')}${no()}</span>${icon('lamp')}${icon('rest')}<b>나방은 빛 곁에 오지 못해요</b>`,
@@ -22,9 +20,11 @@ export const STRIPS={
   foe:k=>k.key('attack')+pose('down1'),
   ledge:k=>k.drop+pose('apex'),
 };
-/** What a new skill looks like, with its keys: a pose, a key, a pose. Shown when it is found, and after that only where one looks for it (the rest,
- *  the key settings): v6.9, the user. */
-export const SKILL={dash:k=>pose('idle')+by(k.key('dash'))+pose('dash1'),double:k=>pose('apex')+by(k.leap)+pose('wing0'),stomp:DOWN,glide:GLIDE,lantern:k=>pose('idle')+by(k.key('interact'))+icon('foot'),ember:k=>icon('foot')+by(k.key('interact'))+icon('ember')};
+/** The keys of a gift (v6.10: what they do is shown by the small scene beside them, piece-art.js). On the page that opens when it is found, and
+ *  where it hangs on the bough; nowhere else. */
+export const SKILL={dash:k=>k.key('dash'),double:k=>k.leap,stomp:k=>k.stomp,glide:k=>k.hold,lantern:k=>k.key('interact'),ember:k=>k.key('interact')};
+/** ... the same for who hears the page. */
+export const SKILL_KEYS={dash:'{dash}',double:'공중에서 {jump}',stomp:'공중에서 {stomp}',glide:'공중에서 {jump} 누르고 있기',lantern:'{interact}',ember:'{interact}'};
 /** ... and what it does, in a line. What it opens in the garden is not said. */
 export const SKILL_SAY={dash:'앞으로 짧게 내달려요. 내달리는 동안에는 다치지 않아요.',double:'공중에서 한 번 더 날아올라요.',stomp:'아래로 곧게 내리꽂혀, 발밑의 금 간 것을 깨뜨려요.',glide:'누르고 있는 동안 천천히 내려와요. 바람을 만나면 그 위에 실려요.',
   lantern:'등불을 그 자리에 내려놓고, 다시 눌러 불러요. 살펴볼 것 곁에서는 길게 눌러요.',ember:'등불을 부르면, 있던 자리에 작은 불씨가 잠시 남아요.'};

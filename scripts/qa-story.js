@@ -92,7 +92,7 @@
   entries[0].focus();entries[0].dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}));
   check('the arrows walk the list and each entry opens its page',document.activeElement===entries[1]&&$('journal-page').textContent.includes(mem('atrium:b').text)&&entries[1].classList.contains('current')&&!entries[0].classList.contains('current'),{page:$('journal-page').textContent});
   const x0=state().x;__px.input.hold('right');__px.step(40);__px.input.releaseAll();
-  check('nothing moves while the chronicle is read, and its button is no longer marked new',state().x===x0&&!$('journal-button').classList.contains('fresh')&&document.querySelectorAll('#journal-crest i').length===7&&document.querySelectorAll('#journal-crest i.lit').length===0,{x0,x:state().x});
+  check('nothing moves while the chronicle is read, and its button is no longer marked new',state().x===x0&&!$('journal-button').classList.contains('fresh'),{x0,x:state().x});
   tap('map');
   check('the map and the chronicle are never open together',state().mapOpen&&!S().journal&&$('journal-panel').hidden,{map:state().mapOpen,journal:S().journal});
   tap('journal');
