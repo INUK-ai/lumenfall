@@ -28,7 +28,7 @@
   check('(v5.0) each garden lies past an end of the home one',W.GARDEN.archive.doors.some(d=>d.to==='salt'&&d.dawn)&&W.GARDEN.belfry.doors.some(d=>d.to==='mint'&&d.dawn)&&W.WORLD.seedloft.doors.some(d=>d.to==='snow'&&d.dawn),1);
   // through a door, by real input
   warp('archive',60);__px.step(30);__px.input.hold('left');for(let k=0;k<200&&state().room!=='salt';k++)__px.step(1);__px.step(30);const heldOn=state().room;__px.input.releaseAll();__px.step(2);
-  check('the west side leads to the salt-wind court (and a key still held does not carry the keeper back out), which is dark, and the fire is whole',heldOn==='salt'&&state().room==='salt'&&state().dark>.8&&F().ember===100&&$('area-name').textContent==='소금바람 뜰'&&$('area-epithet').textContent==='바닷바람이 머문 뜰',{room:state().room,dark:state().dark,ember:F().ember,name:$('area-name').textContent});
+  check('the west side leads to the salt-wind court (and a key still held does not carry the keeper back out), which is dark, and the fire is whole',heldOn==='salt'&&state().room==='salt'&&state().dark>.8&&F().ember===100&&$('area-name').textContent==='소금바람 뜰'&&$('area-epithet').textContent==='나루의 뜰',{room:state().room,dark:state().dark,ember:F().ember,name:$('area-name').textContent});
   check('there the page shows the lighthouses and the fire in five cells, no shards',$('lamp-count').textContent==='0/3'&&document.querySelectorAll('#ember-cells i.on').length===5&&!$('ember-hud').hidden&&$('shard-hud').hidden&&$('chapter-title').textContent==='THE FAR GARDENS',{count:$('lamp-count').textContent,t:$('chapter-title').textContent});
   check('the music of a dark garden is the road\'s',__lumen.audio.music.state==='road',__lumen.audio.music.state);
 
@@ -47,7 +47,7 @@
 
   // --- a lantern on the way costs fire and becomes the place to stand again
   warp('salt',1450);__px.set({ember:15,roomClock:0});{const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:15,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
-  check('with too little fire a lantern stays dark, and the game says why',far0().length===0&&__lumen.told.title==='불씨가 모자랍니다',{lamps:F().lamps,told:__lumen.told});
+  check('with too little fire a lantern stays dark, and the game says why',far0().length===0&&__lumen.told.title==='불씨가 모자란다',{lamps:F().lamps,told:__lumen.told});
   {const [x,y]=FAR.salt.lamps[0];warp('salt',x-12,y+40);__px.set({ember:90,roomClock:0});__px.input.tap('jump',20);__px.step(15);__px.input.tap('attack',2);__px.step(20);}
   check('with fire to spare the blade kindles it for one cell',far0().join()==='salt:0'&&near(F().ember,72,5)&&JSON.parse(localStorage.getItem('lumenfall.qa.one.v1')).lamps.filter(l=>W.FAR[l.split(':')[0]]).join()==='salt:0',{lamps:F().lamps,ember:F().ember});
   __px.set({ember:20});__px.step(120);
@@ -155,7 +155,7 @@
 
   // --- a memory of another garden
   {const m=(await import('/story.js')).FAR_MEMORIES.find(m=>m.room==='mint');warp('mint',m.x-5,m.y-9);__px.step(6);}
-  check('a far garden keeps one memory of its own, and the chronicle has a fifth chapter for it',__lumen.story.farMem.join()==='mint:m'&&$('toast-title').textContent==='안개 속의 빌린 씨앗',{farMem:__lumen.story.farMem,toast:$('toast-title').textContent});
+  check('a far garden keeps one memory of its own, and the chronicle has a fifth chapter for it',__lumen.story.farMem.join()==='mint:m'&&$('toast-title').textContent==='빌린 씨앗',{farMem:__lumen.story.farMem,toast:$('toast-title').textContent});
   __lumen.toggleJournal(true);
   check('the chronicle shows the fifth chapter and the three far keepers',(()=>{const under=re=>{let h=[...document.querySelectorAll('#journal-list h3')].find(h=>re.test(h.textContent)),f=0,m=0;for(let e=h?.nextElementSibling;e&&e.tagName!=='H3';e=e.nextElementSibling)e.matches('.yet')?m+=e.children.length:f++;return [f,m];},[f,m]=under(/제5장/),[a,b]=under(/지키던 이들/);return f===1&&m===2&&a+b===7;})(),[...document.querySelectorAll('#journal-list h3')].map(h=>h.textContent));
   __lumen.toggleJournal(false);

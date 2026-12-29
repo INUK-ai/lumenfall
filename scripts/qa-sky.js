@@ -18,7 +18,7 @@
     await breathe();fresh({abilities:['dash','double']});warp('canopy',812,102);
     I.tap('jump',14);step(17);I.tap('jump',20);const up=until(s=>s.room==='glassroof',90);step(70);
     check('from the greenhouse ledge the wings lead up through the broken roof',up>0&&state().room==='glassroof'&&state().grounded&&state().health===5,{up,room:state().room,x:state().x,y:state().y});
-    await breathe();warp('canopy',775,102);I.tap('interact',2);step(6);check('the stone where the seal lay says where it went',/떠올랐/.test($('toast').textContent),$('toast').textContent);
+    await breathe();warp('canopy',775,102);I.tap('interact',2);step(6);check('the stone where the seal lay says where it went',/위로만 번져.*지붕창까지/.test($('toast').textContent),$('toast').textContent);
     // the wall: nothing but the wind goes over it
     let best=999;for(const x of [560,620,660,700,740]){await breathe();warp('glassroof',x);I.hold('right');for(const d of [10,14,18]){__px.set({teleport:[x,254]});step(3);I.tap('jump',16);step(d);I.tap('jump',16);step(12);I.tap('dash',2);for(let k=0;k<50;k++){step(1);best=Math.min(best,state().y);}}rel();}
     check('without the leaf no jump and no dash comes near the top of the wall',best+18>150&&state().x<776,{feet:best+18,x:state().x});
@@ -92,7 +92,7 @@
     fresh();warp('windnest',300);__px.set({trial:{act:1,rung:2}});warp('mistspan',1500);warp('windnest',300);check('one who leaves in the middle begins the trial again',state().trial&&state().trial.act===0,state().trial);
     // ---- the loft and the second heart
     // (the map bot) wings and dash also come to the ledge: the seed sleeps for one without the leaf
-    await breathe();fresh({abilities:['dash','double']});warp('seedloft',84,126,20);for(let k=0;k<120&&!$('prompt').textContent;k++)step(5);const asleep=/잠든 별씨/.test($('prompt').textContent);I.tap('interact',2);step(6);check('without the leaf the seed sleeps, and says what it asks for',asleep&&!state().abilities.includes('seedheart')&&state().hearts===5&&/바람에 몸을 맡겨/.test($('toast').textContent),{p:$('prompt').textContent,t:$('toast').textContent,a:state().abilities});
+    await breathe();fresh({abilities:['dash','double']});warp('seedloft',84,126,20);for(let k=0;k<120&&!$('prompt').textContent;k++)step(5);const asleep=/잠든 별씨/.test($('prompt').textContent);I.tap('interact',2);step(6);check('without the leaf the seed sleeps, and says what it asks for',asleep&&!state().abilities.includes('seedheart')&&state().hearts===5&&/바람을 타 본/.test($('toast').textContent),{p:$('prompt').textContent,t:$('toast').textContent,a:state().abilities});
     // (the map bot) set back on the ledge by the thorns, and off again at once: the leaf is not shut a second and a half later
     await breathe();fresh();warp('mistspan',150);I.hold('right');const hp0=state().health;until(s=>s.health<hp0,200);rel();step(1);{const hp=state().health;let shut=0,opened=false;I.hold('right');I.hold('jump');step(18);I.release('jump');step(1);I.hold('jump');for(let k=0;k<240&&!state().grounded;k++){step(1);if(state().gliding)opened=true;else if(opened&&!state().grounded&&state().y<230)shut++;}rel();check('off again at once after the thorns, the leaf stays open across the gap',opened&&!shut&&state().health===hp&&state().x>530,{opened,shut,hp:[hp,state().health],x:state().x});}
     // (the map bot) the map: where the keeper is, and the way that is still shut to a record with the seal and no leaf

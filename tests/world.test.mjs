@@ -341,7 +341,7 @@ test('v3.4: with all fifteen burning the line points to the beacon and him; once
   assert.match(objective(all),/장미창 아래에서 그가 기다립니다/);assert.ok(!won.ended&&won.duelWon);
   assert.match(objective(won),/^그가 답을 기다립니다/);
   assert.match(objective(won,true),/^이안이 답을 기다립니다/,'once the keeper can call him by his name, the line does too (the world bot)');
-  assert.match(objective(sanitizeSave({gems,lamps,ended:true},'night')),/긴 밤이 끝났습니다/);
+  assert.match(objective(sanitizeSave({gems,lamps,ended:true},'night')),/긴 밤이 끝났다/);
 });
 test('v3.4: the scrap of his cloak is kept in the night save only where it can lie, and a night of v3.3 reopened for its duel stays counted',()=>{
   const lamps=Object.entries(ROOMS).flatMap(([id,r])=>r.lamps.map((_,i)=>`${id}:${i}`)),gems=Object.entries(ROOMS).flatMap(([id,r])=>r.gems.map((_,i)=>`${id}:${i}`));

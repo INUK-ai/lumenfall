@@ -21,15 +21,15 @@ export const CHAPTERS=[
   {id:'bell',name:'제4장 · 금 간 종이 부르는 새벽',rooms:['belfry']},
 ];
 /** What each room is called under its name. */
-export const EPITHETS={leanstair:'주인 잃은 빛의 오름',hollowlamp:'지기를 기다린 등잔',shadecourt:'빛이 비켜 간 뜰',stiltway:'긴 그림자가 선 숲',coldnest:'온기를 기다린 둥지',silverhall:'아침을 건네던 거울',dawnwell:'빛이 내려가던 우물',crosspipe:'끊어 둔 바람길',riser:'되울리는 빈 계단',outerglass:'다시 닿지 못한 유리',windway:'거센 맞바람을 뚫는 길',frostway:'눈보라가 스미는 길',mistway:'고향 문턱 마지막 길',cellar:'저장고 밑 흙움',culvert:'수문 너머 물길',bellroot:'종탑 밑 뿌리굴',bellpit:'종 조각이 묻힌 터',deepdrain:'물길 아래 돌틈길',echoheart:'마지막 울림이 머문 터',seedroot:'뿌리 끝 씨앗의 틈',salt:'바닷바람이 머문 뜰',snow:'녹지 않는 첫눈의 땅',mint:'맑은 숨결이 잠든 언덕',atrium:'첫 불씨의 자리',garden:'봉오리가 잠든 땅',archive:'계절을 가둔 서고',aqueduct:'끊어진 물길의 골',belfry:'마지막 종의 탑',canopy:'남겨진 여름의 방',depths:'정원의 깊은 심장',glassroof:'바람 오르는 유리 틈',mistspan:'안개 위 높은 아치',windnest:'풍경이 매달린 둥지',seedloft:'서리빛 씨앗의 다락'};
+export const EPITHETS={leanstair:'등이 도는 계단',hollowlamp:'아무도 없는 등대',shadecourt:'볕이 안 드는 뜰',stiltway:'긴 그림자가 선 숲',coldnest:'뿌리에 덮인 둥지',silverhall:'은거울이 걸린 복도',dawnwell:'병을 내리던 우물',crosspipe:'잘린 관',riser:'발소리가 되도는 계단',outerglass:'바깥과 맞닿은 유리',windway:'맞바람이 부는 길',frostway:'눈보라가 드는 길',mistway:'고향이 보이는 길',cellar:'저장고 밑 흙방',culvert:'수문 너머',bellroot:'종탑 밑 굴',bellpit:'종 조각이 떨어진 곳',deepdrain:'물길 아래 돌틈',echoheart:'소리가 고인 곳',seedroot:'뿌리 끝 씨앗방',salt:'나루의 뜰',snow:'설아의 마당',mint:'초아의 언덕',atrium:'세라의 등대',garden:'미르의 묘상',archive:'미르의 서고',aqueduct:'오린의 다리',belfry:'타렌의 종탑',canopy:'세라의 온실',depths:'오린의 물레',glassroof:'온실 지붕 속',mistspan:'안개 위 다리',windnest:'풍경이 걸린 둥지',seedloft:'씨앗 말리던 다락'};
 /** (v6.0) A hand laid on the outer pane, by the answer that was given; and his voice, for one who called him by his name (he
  *  is at the beacon: it is the print that speaks). */
-export const PANE={answer:'손끝에 차가운 서리가 묻어나요. 유리 너머 깊은 하늘이, 비로소 제 겨울을 고요히 쉬고 있어요.',open:'녹아내린 서리 사이로 눈부신 볕이 손등을 데워요. 따뜻하지만, 어딘가 시린 빛이에요.',
-  named:'거기까지 닿았군. 내가 끝내 닿지 못한 유리야. 네 눈엔 뭐가 보였어.'};
+export const PANE={answer:'유리가 차갑다. 바깥쪽으로 눈 녹은 물이 흘러내린다.',open:'유리가 따뜻하다. 바깥쪽에 눈이 다시 쌓이고 있다.',
+  named:'거기까지 갔어? 나는 턱 끝에서 돌아왔는데. …뭐 보여?'};
 /** The four who kept the garden. */
-export const PEOPLE={sera:'세라 · 마지막 등대지기',mir:'미르 · 이슬과 기록의 서기관',orin:'오린 · 물길의 장인',taren:'타렌 · 종지기',
+export const PEOPLE={sera:'세라',mir:'미르',orin:'오린',taren:'타렌',
   // the keepers of the three far gardens (v3.0, the lore bot)
-  naru:'나루 · 바닷바람을 엮던 돛지기',seola:'설아 · 첫눈을 재우던 서리지기',choa:'초아 · 박하 숨결을 돌보던 약초사'};
+  naru:'나루',seola:'설아',choa:'초아'};
 /** How many shards a keeper must carry for a memory of "that night" to show itself. */
 export const LIGHT_NEEDED=3;
 /**
@@ -38,60 +38,60 @@ export const LIGHT_NEEDED=3;
  * 'light' (the long night, with LIGHT_NEEDED shards in hand), 'awake' (the long night, in a room that has woken).
  */
 export const MEMORIES=[
-  {id:'atrium:a',room:'atrium',era:'ago',gate:'reach',x:500,y:170,title:'하늘의 색을 기억한 유리',text:'장미창 아래엔 늘 한 이웃이 앉아 푸른 유리를 올려다보며, 해가 진 뒤에도 한참을 머물렀다.'},
-  {id:'atrium:b',room:'atrium',era:'night',gate:'touch',x:300,y:244,title:'열다섯 갈래의 불씨',text:'마지막 밤, 세라는 등대의 남은 불씨를 열다섯 갈래로 나누어 일곱 방의 등불에 숨겼다.'},
-  {id:'atrium:c',room:'atrium',era:'after',gate:'awake',x:560,y:240,title:'비로소 열린 이름',text:'작은 불이 등대 아래 모이자, 봉오리 아래 접혀 있던 마지막 등대지기의 이름이 비로소 열렸다.'},
-  {id:'garden:a',room:'garden',era:'ago',gate:'reach',x:412,y:106,title:'첫 이슬을 마신 싹',text:'정원의 모든 싹은 이끼 덮인 수반에서 첫 이슬을 마신 뒤에야 제 뿌리를 내렸다.'},
-  {id:'garden:b',room:'garden',era:'night',gate:'touch',x:840,y:244,title:'깨진 틈에 묻은 씨앗',text:'물이 마르던 날 수반이 반으로 갈라졌고, 미르는 깨진 틈에 작은 두건 모양 씨앗을 묻었다.'},
-  {id:'garden:c',room:'garden',era:'after',gate:'awake',x:408,y:238,title:'초록으로 돋은 손자국',text:'수반에서 맑은 물이 넘쳐흐르자, 돌 틈마다 "이…" 하고 첫 글자만 남은 손자국이 초록으로 돋았다.'},
-  {id:'archive:a',room:'archive',era:'ago',gate:'reach',x:36,y:156,title:'병에 봉한 아침',text:'벽감마다 놓인 유리병에는 비 오던 아침과 맑은 정오의 빛이 한 방울씩 봉해져 있었다.'},
-  {id:'archive:b',room:'archive',era:'night',gate:'light',x:560,y:240,title:'접어 둔 마지막 쪽지',text:'독서대 위 마지막 쪽지는 잉크가 마르기 전에 접혔다. 읽을 이가 돌아올 때까지 빛을 아끼려고.'},
-  {id:'archive:c',room:'archive',era:'after',gate:'awake',x:250,y:238,title:'떠오르는 계절의 이름',text:'이슬병이 일제히 밝아지자, 명부 끝줄에서 앞글자가 번진 채 "…안" 한 자만 겨우 떠올랐다.'},
-  {id:'aqueduct:a',room:'aqueduct',era:'ago',gate:'reach',x:470,y:214,title:'옷자락의 푸른 이슬',text:'옛날엔 다리 아래 물안개가 자욱해, 늘 맨 앞에서 건너던 이웃의 낡은 망토엔 푸른 이슬이 맺혔다.'},
-  {id:'aqueduct:b',room:'aqueduct',era:'night',gate:'light',x:520,y:240,title:'스스로 끊은 다리',text:'위쪽 수문이 닫히자 폭포가 먼저 멎었고, 오린은 물이 돌아올 자리를 지키려 다리 끝을 끊었다.'},
-  {id:'aqueduct:c',room:'aqueduct',era:'after',gate:'awake',x:762,y:240,title:'첫날의 노래',text:'절벽에서 물줄기가 쏟아지자, 오래 비어 있던 돌바닥이 첫날의 노래처럼 낮게 울리기 시작했다.'},
-  {id:'belfry:a',room:'belfry',era:'ago',gate:'reach',x:676,y:84,title:'뿌리 끝까지 번진 울림',text:'청동 종이 한 번 울릴 때마다 뿌리 끝까지 진동이 번져, 잠든 잎들이 일제히 고개를 들었다.'},
-  {id:'belfry:b',room:'belfry',era:'night',gate:'light',x:350,y:240,title:'갈라질 때까지 친 종',text:'긴 밤이 시작되던 날, 종 아래서 "왜냐"고 묻던 이웃의 목소리를 덮듯 타렌의 종이 갈라질 때까지 울렸다.'},
-  {id:'belfry:c',room:'belfry',era:'after',gate:'awake',x:548,y:238,title:'금 간 자장가',text:'금 간 청동 종이 다시 울리자, 그 갈라진 소리마저 어둠 속 나방들을 잠재우는 자장가가 되었다.'},
-  {id:'canopy:a',room:'canopy',era:'ago',gate:'reach',x:470,y:168,title:'식지 않는 초록',text:'지상의 겨울이 길어질수록 사람들은 이 유리 지붕 아래 모여 식지 않는 초록을 나누어 보았다.'},
-  {id:'canopy:b',room:'canopy',era:'night',gate:'light',x:740,y:240,title:'따뜻한 잎맥 하나',text:'유리가 서리에 덮이던 날, 세라는 시든 잎 사이에서 아직 따뜻한 잎맥 하나를 골라 인장을 빚었다.'},
-  {id:'canopy:c',room:'canopy',era:'after',gate:'awake',x:706,y:240,title:'유리에 비친 웃음',text:'온실 가득 금빛이 차오르자, 유리창 너머로 낡은 망토를 여민 이웃이 웃던 얼굴이 고요히 비쳤다.'},
-  {id:'depths:a',room:'depths',era:'ago',gate:'reach',x:540,y:164,title:'거꾸로 오르는 물',text:'수차가 돌던 시절, 한 이웃이 돌계단에 앉아 "이 물은 어디서 오느냐"고 오린에게 자주 물었다.'},
-  {id:'depths:b',room:'depths',era:'night',gate:'light',x:500,y:244,title:'축에 끼운 인장',text:'수문이 잠기고 바퀴가 멈춘 뒤에도, 오린은 물결의 인장을 수차 축에 끼워 둔 채 자리를 지켰다.'},
-  {id:'depths:c',room:'depths',era:'after',gate:'awake',x:340,y:244,title:'되살아난 깊은 물',text:'수차가 천천히 돌기 시작하자, 잠겨 있던 깊은 물이 빛을 머금고 일곱 방의 뿌리로 되살아났다.'},
+  {id:'atrium:a',room:'atrium',era:'ago',gate:'reach',x:500,y:170,title:'창 밑의 의자',text:'장미창 밑에 의자가 하나 있다. 앉는 자리만 반들반들하다. 누가 매일 같은 유리를 올려다봤다.'},
+  {id:'atrium:b',room:'atrium',era:'night',gate:'touch',x:300,y:244,title:'끄다 만 불',text:'재 옆에 발자국이 하나 찍혀 있다. 세라가 무릎을 꿇고 재를 나눠 담는다. 열다섯 번.'},
+  {id:'atrium:c',room:'atrium',era:'after',gate:'awake',x:560,y:240,title:'다섯째 자리',text:'봉화 받침 안쪽에 이름 넷이 새겨져 있다. 그 옆에, 파다 만 자리가 하나.'},
+  {id:'garden:a',room:'garden',era:'ago',gate:'reach',x:412,y:106,title:'수반 앞의 줄',text:'이른 아침, 이웃들이 싹을 들고 수반 앞에 줄을 섰다. 맨 앞은 늘 같은 사람이었다.'},
+  {id:'garden:b',room:'garden',era:'night',gate:'touch',x:840,y:244,title:'두건 모양 씨앗',text:'미르가 깨진 틈에 씨앗 하나를 두 뼘 깊이로 밀어 넣는다. 옆에 돌망치가 놓여 있다.'},
+  {id:'garden:c',room:'garden',era:'after',gate:'awake',x:408,y:238,title:'초록 손자국',text:'물이 차오르자 돌 틈에 손자국이 돋았다. 손바닥 밑에 서툰 글씨가 있다. "이…"'},
+  {id:'archive:a',room:'archive',era:'ago',gate:'reach',x:36,y:156,title:'이름 붙은 병',text:'병마다 이름표가 있다. "소나기", "정오", "늦잠". 보낸 곳을 적는 칸은 모두 비어 있다.'},
+  {id:'archive:b',room:'archive',era:'night',gate:'light',x:560,y:240,title:'네 번 접은 쪽지',text:'겉에 "아침에 읽을 것." 첫 줄은 유난히 크다. "미안합니다." 쪽지는 네 번 접혀 있다.'},
+  {id:'archive:c',room:'archive',era:'after',gate:'awake',x:250,y:238,title:'번진 명부',text:'이웃 명부의 끝줄에 물이 번졌다. 알아볼 수 있는 건 마지막 한 글자. "…안"'},
+  {id:'aqueduct:a',room:'aqueduct',era:'ago',gate:'reach',x:470,y:214,title:'젖은 망토',text:'안개 낀 다리 위로 낡은 망토를 걸친 이웃이 먼저 뛴다. 아이들이 뒤를 따른다.'},
+  {id:'aqueduct:b',room:'aqueduct',era:'night',gate:'light',x:520,y:240,title:'반듯한 단면',text:'다리 끝이 반듯하게 떨어져 나갔다. 망치 자국은 오린이 선 쪽에만 있다.'},
+  {id:'aqueduct:c',room:'aqueduct',era:'after',gate:'awake',x:762,y:240,title:'떠내려온 보따리',text:'물이 불자 건너편에서 보따리 하나가 떠내려온다. 줄사다리와 마른 빵이 들었다.'},
+  {id:'belfry:a',room:'belfry',era:'ago',gate:'reach',x:676,y:84,title:'아침 종 세 번',text:'종은 아침마다 세 번 울렸다. 첫 번째에 잎이 들리고, 세 번째에 창이 열렸다.'},
+  {id:'belfry:b',room:'belfry',era:'night',gate:'light',x:350,y:240,title:'스무 번째 종',text:'한밤에 종이 울리자 이웃들이 모였다. 다들 입을 벌리고 있는데, 종소리밖에 들리지 않는다.'},
+  {id:'belfry:c',room:'belfry',era:'after',gate:'awake',x:548,y:238,title:'종 밑의 신발',text:'종 아래 신발이 여러 켤레 남아 있다. 가지런하다. 안쪽에 은빛 가루가 묻어 있다.'},
+  {id:'canopy:a',room:'canopy',era:'ago',gate:'reach',x:470,y:168,title:'여름의 눈',text:'눈 오는 날이면 이웃들이 온실에 모였다. 유리 위에 쌓인 눈은 여름에도 그대로였다.'},
+  {id:'canopy:b',room:'canopy',era:'night',gate:'light',x:740,y:240,title:'잎 하나',text:'세라가 시든 잎을 하나씩 만져 본다. 천장을 지나던 굵은 관은 벌써 끊겨 있다.'},
+  {id:'canopy:c',room:'canopy',era:'after',gate:'awake',x:706,y:240,title:'유리에 비친 사람',text:'금빛이 차오르자 유리에 망토를 여민 이웃이 비친다. 웃고 있다. 돌아보면 아무도 없다.'},
+  {id:'depths:a',room:'depths',era:'ago',gate:'reach',x:540,y:164,title:'계단에 앉은 사람',text:'바퀴가 돌면 천장의 관이 따뜻해진다. 계단에 앉은 이웃이 묻는다. "저건 어디서 와?"'},
+  {id:'depths:b',room:'depths',era:'night',gate:'light',x:500,y:244,title:'축에 꽂은 인장',text:'바퀴가 멎었다. 천장의 관은 잘렸고, 축에는 인장이 단단히 꽂혀 있다.'},
+  {id:'depths:c',room:'depths',era:'after',gate:'awake',x:340,y:244,title:'차가운 관',text:'바퀴가 다시 돈다. 전보다 느리다. 천장의 관은 차갑다.'},
 ];
 /** The echoes: who sits in each room, where, and what they say: on the first journey, in the dark of the long
  *  night, and once the room is awake (two lines each: a second word to the keeper who asks again). */
 export const ECHOES={
-  atrium:{who:'sera',x:440,day:['장미창 너머가 오래전부터 얼어붙어 있구나.','꺼진 자리마다 아직 손끝의 온기가 남아 있다.'],night:['꺼진 자리마다 아직 손끝의 온기가 남아 있다.','봉오리는 서두르지 않는다. 빛이 돌아올 때 피니까.'],awake:['작은 불이 등대 아래 다시 모였구나.','네가 건너온 밤이 이제 정원의 첫 문장이 되었다.']},
-  garden:{who:'mir',x:390,day:['수반에 금이 간 뒤로 새싹이 하나도 돋지 않았어요.','세라가 빚어 건넨 작은 숨 하나를, 부서진 돌 아래 묻어 두었지요.'],night:['세라가 빚어 건넨 작은 숨 하나를, 부서진 돌 아래 묻어 두었지요.','젖지 않은 이끼는 아직 지난봄의 이름을 외우고 있어요.'],awake:['물결이 깨진 턱을 넘었네요. 이제 뿌리가 숨을 쉬어요.','당신이 그날 묻은 봉오리였군요. 무사히 자라 주었어요.']},
-  archive:{who:'mir',x:290,day:['병마다 다른 아침이 담겨 있어요. 지금은 다 식었지만.','독서대 위의 문장은 끝을 맺지 못한 채 접어 두었지요.'],night:['독서대 위의 문장은 끝을 맺지 못한 채 접어 두었지요.','이름을 잊었는데 불러 줄 이도 없으면, 결국 날개가 되고 말아요.'],awake:['병 속 이슬이 다시 빛나요. 잊힌 계절이 돌아왔어요.','이제 독서대의 마지막 줄은 당신의 발자국으로 채워지겠네요.']},
-  aqueduct:{who:'orin',x:620,day:['다리 아래가 저리 고요한 건 영 익숙해지질 않는군.','아무도 안 다치게, 물 돌아올 자리도 지킬 겸 다리 끝을 끊었지.'],night:['아무도 안 다치게, 물 돌아올 자리도 지킬 겸 다리 끝을 끊었지.','마른 돌에 귀를 대 보게. 아직 물소리가 뼈에 남아 있네.'],awake:['하, 저 폭포 소리 좀 들어 보게. 정원 맥박이 다시 뛰는구먼.','다리가 끊겼어도 빛을 든 발걸음은 끝내 건너오는 법이지.']},
-  belfry:{who:'taren',x:564,day:['종에 금이 간 날부터 정원엔 아침도 밤도 없어졌지.','마지막으로 한 번만 더 치려다, 소리를 너무 세게 실었나 봐.'],night:['마지막으로 한 번만 더 치려다, 소리를 너무 세게 실었나 봐.','귀를 기울여 보아라. 뿌리 밑바닥엔 아직 여운이 고여 있다.'],awake:['금 간 종도 제 할 일을 잊지 않았구나. 참 고운 울림이야.','저 소리가 닿는 곳마다, 헤매던 그림자들도 이제 쉬게 될 거다.']},
-  canopy:{who:'sera',x:350,day:['여기선 늘 한 계절이 더 머물다 가곤 했다.','잎이 다 진 뒤에도 유리창엔 햇볕의 자리가 남아 있었지.'],night:['잎이 다 진 뒤에도 유리창엔 햇볕의 자리가 남아 있었지.','네 두건 모양을 보니, 그때 남긴 싹이 헛되지 않았구나.'],awake:['금빛이 유리를 채우니 비로소 이 방이 제 이름을 찾았다.','떠난 이들도 이 온기만은 오래 기억하고 있을 것이다.']},
-  depths:{who:'orin',x:862,day:['저 바퀴가 멈춘 날, 정원 전체가 숨을 참기 시작했지.','수문 너머로 물이 얼마나 남았는진 나도 오래전부터 모르네.'],night:['수문 너머로 물이 얼마나 남았는진 나도 오래전부터 모르네.','그래도 축은 녹슬지 않았어. 누군가 다시 돌릴 날을 기다렸거든.'],awake:['돌아간다, 마침내! 깊은 물이 뿌리를 타고 올라가는군.','이제 이 정원은 네 발걸음과 함께 숨을 쉴 게다.']},
+  atrium:{who:'sera',x:440,day:['벌써 일어났니. 더 자도 된다.','창가는 춥다. 이리 와서 서 있어라.'],night:['큰 불을 때야 창이 안 언다. 그래서 밤새 땠지.','열다섯 개를 어디 뒀는지 안 적어 놨다. 잊어버리려고.'],awake:['이 불을 끄기로 한 날이 있었다. 발을 들었지.','들고만 있었다. 다리가 저릴 때까지.']},
+  garden:{who:'mir',x:390,day:['수반 둘레 석 자, 금 하나. 장부에 적어 두었어요.','두건이 벌써 딱 맞네요. 심을 땐 헐렁했는데.'],night:['아침마다 여기 이슬이 고였어요. 볕이 내려와서 식는 자리거든요.','한 모금만 남아도 창이 도로 열려요. 닦아도 자꾸 고이더라고요.'],awake:['이끼가 벌써 턱까지 올라왔어요. 빠르네요.','돌망치는 수반 밑에 넣어 뒀어요. 보기 싫어서요.']},
+  archive:{who:'mir',x:290,day:['병은 삼백예순다섯 개예요. 하나는 비었고요.','맨 위 칸은 만지지 마세요. 그건 제 거예요.'],night:['먼 정원 열두 곳에서 편지가 왔어요. 우물물이 줄어든다고요.','이웃들한텐 아침에 말하기로 했어요. 얼굴 보면 못 닫을까 봐요.'],awake:['세 통엔 샘 얘기가 있어요. 이 아홉 통은 눈 녹기만 기다린대요.','우물이 마르면 등대부터 비운대요. 열셋 중에 한 곳은 편지도 안 왔고요.']},
+  aqueduct:{who:'orin',x:620,day:['다리? 낡아서 내려앉았지. 돌도 늙는다네.','그 망치는 두게. 자루가 헐겁네.'],night:['저 다리가 수로일세. 물레에서 온 물이 저 위로 건넜지.','물길을 끊으면 다리도 끊기네. 그건 알고 있었지.'],awake:['물이 오는군. 이제 저쪽에서도 들리겠지.','듣고 욕이나 한마디 해 주면 좋으련만.']},
+  belfry:{who:'taren',x:564,day:['뭐라고? 크게 말해. 이쪽 귀는 안 들려.','종에 금 간 거? 오래 쓰면 다 그래.'],night:['세 번 치면 창이 열려. 아침마다 그랬어.','금이 가면 소리가 달라져. 그럼 창이 못 알아들어.'],awake:['밤이면 종 밑을 맴돌다 가. 신발은 그대로 두고.','이제 들려. 들리는데, 대답을 못 하겠어.']},
+  canopy:{who:'sera',x:350,day:['여기선 겨울에도 창을 닦았다. 김이 서려서.','바깥쪽은 손이 안 닿는다. 거긴 늘 얼어 있었지.'],night:['저 위의 눈이 몇 해나 안 녹았는지 아니.','나는 알았다. 창을 닦으니까.'],awake:['이리 와라. 여긴 이제 따뜻하다.','잎에 서리가 앉거든 털어 내라. 문지르지 말고.']},
+  depths:{who:'orin',x:862,day:['바퀴가 섰지. 물이 없으니 섰고. 그뿐일세.','젖은 계단 조심하게. 거기 앉던 친구도 한 번 미끄러졌네.'],night:['물레가 물을 푸는 줄 알더군. 푸는 건 맞네.','겨울에도 저 계단은 따뜻했네. 다들 거기 앉았지.'],awake:['도는군. 이번엔 우리 물만으로 도는 걸세.','관만 잘라선 안 멎더군. 장미창을 닫고서야 섰네.']},
 };
 // (v3.0) the three far keepers: two lines while their lighthouse is dark, two after it burns
 Object.assign(ECHOES,{
-  salt:{who:'naru',x:1648,day:['약속을 지켜 줬구려. 답신을 보낸 뒤 돌풍에 마지막 심지마저 꺼졌소.','바람막이 벽 뒤에 숨어 쉬며 가시오. 예전 오린이 쌓아 준 돌벽이오.'],night:['약속을 지켜 줬구려. 답신을 보낸 뒤 돌풍에 마지막 심지마저 꺼졌소.','바람막이 벽 뒤에 숨어 쉬며 가시오. 예전 오린이 쌓아 준 돌벽이오.'],awake:['허, 드디어 바닷바람이 제 숨을 찾았구려. 멀리서 불씨를 잘 날랐소.','바람이 잦아드니, 저 너머 타렌의 금 간 종소리까지 실려 오는구려.']},
-  snow:{who:'seola',x:176,day:['같은 밤을 골라 주셨군요. 답신 뒤에 화로가 식어 눈밭이 매섭습니다.','미르가 보내 준 이슬병 편지 덕분에, 그쪽 아침을 오래 기다렸습니다.'],night:['같은 밤을 골라 주셨군요. 답신 뒤에 화로가 식어 눈밭이 매섭습니다.','미르가 보내 준 이슬병 편지 덕분에, 그쪽 아침을 오래 기다렸습니다.'],awake:['고맙습니다. 이제야 첫눈이 차갑기만 한 얼음이 아니라 포근해졌습니다.','세라가 남긴 불씨답군요. 식어 있던 돌들까지 온기를 기억해 냈습니다.']},
-  mint:{who:'choa',x:98,day:['우리 약속 안 잊었구나! 답신 보냈다가 안개가 덮쳐서 불이 꺼졌어.','옛날에 미르한테 빌린 씨앗이 아직 여기 숨어 있는데, 깨워 줘야 해.'],night:['우리 약속 안 잊었구나! 답신 보냈다가 안개가 덮쳐서 불이 꺼졌어.','옛날에 미르한테 빌린 씨앗이 아직 여기 숨어 있는데, 깨워 줘야 해.'],awake:['와, 이제야 숨통이 탁 트인다! 박하 향이 이렇게 맑았던가 싶어.','세라의 등대가 먼저 불을 밝혀 준 덕분이야. 이 향기, 꼭 전해 줘!']},
+  salt:{who:'naru',x:1648,day:['여긴 말이 바람에 날아가오. 벽 뒤로 오시오.','심지는 답신 보낼 때 다 썼소. 아깝진 않소.'],night:['여긴 말이 바람에 날아가오. 벽 뒤로 오시오.','심지는 답신 보낼 때 다 썼소. 아깝진 않소.'],awake:['바람이 눕는구려. 이틀은 이러겠소.','들리오? 금 간 종이오. 저 친구, 아직도 치는구려.']},
+  snow:{who:'seola',x:176,day:['답신을 보낸 뒤로 화로를 피우지 못했습니다. 앉을 데가 그 돌뿐입니다.','미르는 여전히 글씨를 작게 쓰는지요.'],night:['답신을 보낸 뒤로 화로를 피우지 못했습니다. 앉을 데가 그 돌뿐입니다.','미르는 여전히 글씨를 작게 쓰는지요.'],awake:['쌓이기만 하던 눈인데, 오늘은 소리가 나는군요.','병을 하나 더 드리고 싶은데, 빈 병이 없습니다.']},
+  mint:{who:'choa',x:98,day:['잠깐, 거기 밟지 마! 씨앗 있어. …아마도.','안개 때문에 내 손도 안 보여. 불 있지? 있다고 해.'],night:['잠깐, 거기 밟지 마! 씨앗 있어. …아마도.','안개 때문에 내 손도 안 보여. 불 있지? 있다고 해.'],awake:['보인다! 뭐야, 이렇게 좁은 데였어?','미르한테 씨앗 갚는다고 전해 줘. 이자는 없다고.']},
 });
 /** The words that rise at the beginning and the end of each journey, and the last story (the fourth line of the
  *  truth is the one new thing it tells: the garden was one of many — the design bot's far lighthouses). */
 export const LINES={
   // (v3.1, the lore bot: the same story on the surface; read again, there is a crack in every one of them)
-  dayPrologue:['땅 밑 깊은 곳에, 위쪽의 아침을 품어 기르던 정원이 있었다.','어느 밤 하늘이 닫혔다고 했고, 뿌리는 오래 빛을 잊었다.','갈라진 수반 곁에서 *작은 봉오리* 하나가 움튼다.'],
+  dayPrologue:['땅속 정원에 아침이 오지 않은 지 오래다.','지킴이 넷은 아무 말이 없다.','갈라진 수반 곁에서 *작은 봉오리* 하나가 눈을 뜬다.'],
   // (v5.0, the lore bot) the two seals are home: what wakes the garden is what calls the night down on it
-  nightPrologue:['두 인장이 돌아와, 잠들었던 *작은 불*이 마침내 눈을 뜬다.','온기를 맡은 마른 날개가 몰려들고, 모은 빛은 *제자리로* 흩어진다.','흩어진 빛으로 *열다섯 등불*을 켜야, 이 밤의 까닭을 마주한다.'],
-  nightEpilogue:['열다섯 *작은 불*이 모두 켜졌고, 이제 장미창만 남았다.','어둠 속 날개들이 닫힌 유리 아래로 모여, 답을 기다린다.'],
+  nightPrologue:['두 인장이 제자리에 놓이자 *작은 불*이 켜졌다.','날갯소리가 불을 쫓아온다. 모은 빛이 *흩어진다*.','꺼진 등불이 *열다섯*. 심지마다 탄 자국이 있다.'],
+  nightEpilogue:['열다섯 *작은 불*이 다 켜졌다. 창만 어둡다.','날개들이 유리 아래 매달린다. 아무도 울지 않는다.'],
   truthTitle:'빛이 내려앉은 정원 — 오래된 봉오리의 아침',
   // the far road (v3.0, the lore bot). What the rose window showed was one answer, sent with a last wick: the three
   // gardens that answered first have been dark since.
-  farPrologue:['약속에 답한 *세 정원*이 마지막 심지를 태운 채 흔들리고, 정원 끝을 막던 뿌리가 비로소 열린다.','함께 밤을 견디기로 한 그곳들에, 이제 우리가 불을 돌려줄 차례다.','등지기는 고향의 *작은 불씨*를 품고, 열린 *세 갈래 길*로 발을 뗀다.'],
-  farPrologueOpen:['창이 열리자 아홉 등대가 침묵했고, 찬 기운 속 *세 정원*만 희미하게 떨린다.','정원 끝을 막던 뿌리가 걷히지만, 위쪽의 냉기가 스며 그곳의 밤은 더욱 매섭다.','등지기는 식어 가는 *불씨*를 품고, 열린 *세 갈래 길*로 발을 뗀다.'],
-  farEpilogue:['어둠을 앞질러 돌아온 불씨가, 꺼져 가던 *고향 봉화*를 다시 살린다.','세 정원에서 깨어난 빛이 한 뿌리로 모여, 남은 *아홉 등대*까지 이어진다.'],
-  farEpilogueOpen:['매서운 어둠을 뚫고 돌아온 불씨가, 식어 가던 *고향 봉화*를 끝내 지킨다.','침묵한 아홉 등대 너머로, 손으로 나른 *불씨* 셋이 고향과 함께 남는다.'],
+  farPrologue:['*세 정원*이 불을 흔들어 답했다. 그리고 꺼졌다.','정원 끝을 막던 뿌리가 스르르 풀린다.','등지기가 *작은 불씨*를 품에 넣는다. 앞은 *세 갈래 길*.'],
+  farPrologueOpen:['창이 열린 밤, 먼 불 아홉이 꺼졌다. *세 정원*은 아직 깜박인다.','정원 끝을 막던 뿌리가 풀리고, 찬 바람이 들어온다.','등지기가 *불씨*를 품에 넣는다. 앞은 *세 갈래 길*.'],
+  farEpilogue:['등지기가 숨을 몰아쉰다. *고향 봉화*에 불이 옮겨붙는다.','뿌리를 따라 불이 번진다. *아홉 등대*가 차례로 눈을 뜬다.'],
+  farEpilogueOpen:['등지기가 숨을 몰아쉰다. *고향 봉화*는 꺼지지 않았다.','먼 곳은 여전히 어둡다. 손으로 나른 *불씨* 셋만 빼고.'],
 };
 // ---- v3.1: the story underneath ------------------------------------------------------------------------------
 // The garden's morning was not grown: the rose window, the greenhouse and the wheel drew it down from the world above,
@@ -100,85 +100,85 @@ export const LINES={
 /** What each keeper kept back about that night, in their own words: one line under the night's memory of each room.
  *  It opens in the chronicle when that room's echo is at rest (every memory found, every word heard). */
 export const UNDER={
-  'atrium:b':'모두 끄자고 넷이 서명한 불이었다. 나는 끝내 밟아 끄지 못하고, 열다섯으로 나눠 숨겼다.',
-  'canopy:b':'위쪽으로 이어진 관이 끊긴 다음 날 서리가 왔다. 위쪽 겨울이 짧아지길 빌며, 나는 놔두었다.',
-  'garden:b':'수반은 마른 게 아니에요. 우리가 깼어요. 그 틈에, 우리 대신 다시 고를 아이를 묻었지요.',
-  'archive:b':'끝내 이웃들 앞에서 읽지 못한 쪽지예요. 위쪽의 아침을 더는 빌릴 수 없어, 우리가 닫았다고.',
-  'aqueduct:b':'물 돌아올 자리를 지키려던 게 아닐세. 이웃들이 올라가 수문을 열까 봐, 이를 악물고 끊었지.',
-  'belfry:b':'종 아래로 몰려온 이웃들이 왜냐고 물었어. 답할 낯이 없어서, 종이 갈라질 때까지 치고 말았지.',
-  'depths:b':'그날 밤 위쪽으로 이어진 관은 끊어 냈네. 인장을 남겨 둔 건, 남은 불로라도 정원을 돌리라고.',
+  'atrium:b':'"모두 끈다." 서명이 넷이다. 내 이름이 맨 위다.',
+  'canopy:b':'관이 끊긴 다음 날, 유리 바깥의 눈이 처음으로 녹았다.',
+  'garden:b':'망치가 생각보다 무거웠어요. 소매까지 물이 튀었고요.',
+  'archive:b':'우리 아침은 따로 있는 줄 알았어요. 전부 빌린 거더라고요.',
+  'aqueduct:b':'사다리를 메고 다리 앞까지 왔더군.',
+  'belfry:b':'종이 울리니까 아침인 줄 알고 나왔더라. 모자까지 쓰고.',
+  'depths:b':'인장은 빼지 않고 두었네. 종소리에 떨어질 줄은 몰랐지.',
 };
 /** (v3.4, docs/decisions/0013) the neighbour who asked "why" under Taren's bell and became a moth. He half remembers
  *  his name: he is "이…" until the keeper, who has found all 21 memories, calls him by it (Q7). */
 export const IAN={veiled:'이… · 반쯤 잊힌 이웃',named:'이안 · 종 아래서 물었던 이웃'};
 /** Before the duel: one line at the first lantern of the night, and the meeting after seven (Q5, D4). */
 export const ENCOUNTER={
-  firstLantern:'그 불씨는 어디서 났지. 우리한테는 끝내 안 꺼내 주더니.',
-  meet:'이름마저 다 잊기 전에 물어봐야겠어. 그 불, 누구 몫이야.',
-  retreat:'…내 이름이 이, 뭐였지. 장미창 아래로 와. 거기서 끝내자.',
-  teach:'장미창 아래에선, 내가 뛰어들 때 피하지 말고 마주 베어.',   // (v4.5, the design bot: the duel's one rule is his to say, not the screen's)
+  firstLantern:'그거 어디서 났어. 다 껐다던데.',
+  meet:'너는 대답해 줄 거야? 물어보면 종만 치던데.',
+  retreat:'…방금 누가 나 불렀어? 아니지. 장미창 아래로 와.',
+  teach:'장미창 아래에선 피하지 마. 다들 피했거든. 차라리 베.',   // (v4.5, the design bot: the duel's one rule is his to say, not the screen's)
   // (the design bot) when the light holds him off in the meeting, and the scrap of cloak he leaves when parried
-  light:'그 빛 뒤에 숨는군. 장미창 아래에도 그런 빛이 있을까.',
-  scrap:'망토 자락에 청동빛 가루 한 점. 금 간 종 아래 서 있던 흔적 같다.',   // (the world bot: a rope reads as Taren the bell-ringer; he stood under the bell)
+  light:'또 빛 뒤에 서네. 그 사람들도 그랬는데.',
+  scrap:'망토 자락. 청동 가루가 묻었다. 안쪽에 이름을 기웠던 실밥이 남아 있다.',   // (the world bot: a rope reads as Taren the bell-ringer; he stood under the bell)
 };
 /** The duel under the rose window (Q4): after each layer of cloak he accuses, and the frozen sky above or a keeper
  *  answers. who: 'sky' is told, not spoken. The words show the first time in a night only (Q6). */
 export const DUEL={
-  start:'창 너머를 보면서도 모른 척하는군. 네가 지킴이라면, 이제 대답해.',
-  dim:'등불들이 일제히 흔들리며 어두워진다. 처음으로 빛이 지켜 주지 않는다.',
-  lunge:'그 불부터 꺼 버리겠어! 우리한테 숨겼던 불이잖아!',
+  start:'대답 들으러 왔어. 이번엔 종도 없잖아.',
+  dim:'등불이 한꺼번에 잦아든다. 그는 이제 빛 앞에서 멈추지 않는다.',
+  lunge:'끄기로 한 불이라며. 그럼 꺼!',
   layers:[
-    {accuse:'하늘이 닫힌 게 아니야. 네 지킴이가 우리 몰래 창을 잠갔어.',who:'sky',reply:'창 너머, 햇빛을 빼앗겨 얼어붙은 위쪽 하늘이 서리로 답한다.'},
-    {accuse:'종 아래서 왜냐고 물었어. 돌아온 건 대답이 아니라 종소리뿐이었지.',who:'taren',reply:'답할 낯이 없었어. 네 목소리를 덮으려고 종이 갈라질 때까지 쳤지.'},
-    {accuse:'다 끄기로 해 놓고, 세라는 불을 열다섯으로 숨겨 너만 깨웠잖아.',who:'sera',reply:'약속을 어긴 건 나다. 다 꺼 버리면, 다시 고를 손마저 사라질까 봐.'},
+    {accuse:'하늘이 닫힌 줄만 알았어. 빗장이 안쪽에 있더라.',who:'sky',reply:'유리 바깥으로 눈 녹은 물이 흘러내린다.'},
+    {accuse:'종 아래서 물었어. 목이 쉴 때까지.',who:'taren',reply:'…들었어.'},
+    {accuse:'불은 열다섯이나 남겨 놓고, 한마디는 안 남겼더라.',who:'sera',reply:'하나만 남기려고 했다. 고를 수가 없었다.'},
   ],
-  question:'…이름은 끝내 안 떠오르는군. 이제 말해. 저 창을, 다시 열 건가.',
-  callName:'등지기가 기억 속에서 맞춰 낸 이름을 부른다. "이안."',
-  questionNamed:'…이안. 그래, 내 이름이었지. 이제 말해. 저 창을, 다시 열 건가.',
+  question:'이름은 됐어. 그럼 네가 말해. 저 창, 열 거야?',
+  callName:'등지기가 부른다. "이안."',
+  questionNamed:'이안. …그래, 그거였어. 그럼 네가 말해. 저 창, 열 거야?',
 };
 /** The two answers to the question at the end of the last story. Neither is the right one: each gives and takes. */
 export const CHOICE={
-  answer:{label:'창을 닫아 둔 채 나눈다',cost:'열두 등대는 이어지고, 이웃은 작은 불에 기댄다',title:'빛을 닫아 둔 정원 — 작은 불씨들의 밤',line:'창을 닫고 작은 불을 나눈 밤, 열두 등대가 같은 약속으로 답했다.'},
-  open:{label:'장미창을 다시 연다',cost:'이웃은 아침을 되찾고, 아홉 등대가 닫힌다',title:'빛을 다시 연 정원 — 빌려 온 아침의 무게',line:'다시 열린 창으로 아침이 쏟아졌고, 약속이 깨진 아홉 등대는 침묵했다.'},
+  answer:{label:'창을 닫아 둔 채 나눈다',cost:'먼 등대 열둘이 남고, 이웃은 아침 없이 산다',title:'빛을 닫아 둔 정원 — 작은 불씨들의 밤',line:'이웃들 앞에서 창을 닫아 두었다.'},
+  open:{label:'장미창을 다시 연다',cost:'이웃은 아침을 되찾고, 먼 등대 아홉이 꺼진다',title:'빛을 다시 연 정원 — 빌려 온 아침의 무게',line:'이웃들 앞에서 창을 열었다. 먼 불 아홉이 꺼졌다.'},
 };
 /** The last line of the last story, after the answer. */
-export const TRUTH_END={answer:'닫힌 창 너머, 같은 약속을 지킨 *열두 등대*가 작은 불로 답한다.',open:'열린 창으로 아침이 쏟아지고, *옛 이웃들*이 사람으로 남는다.'};
+export const TRUTH_END={answer:'어둠 너머에서 *열두 등대*가 하나씩 켜진다.',open:'볕 속에서 *옛 이웃들*이 제 손을 들여다본다.'};
 /** (v3.4, Q7) once the keeper has called him by his name: the last line names him, and one more line follows either answer. */
-export const NAMED_END={answer:TRUTH_END.answer,open:'열린 창으로 아침이 쏟아지고, *이안과 이웃들*이 사람으로 남는다.'};
-export const NAMED_MORE={answer:'이안은 작은 불 곁에 앉아, 날개 없이도 제 이름을 지킨다.',open:'이안은 볕 아래 서서, 이 아침의 값을 제 이름으로 기억한다.'};
+export const NAMED_END={answer:TRUTH_END.answer,open:'볕 속에서 *이안과 이웃들*이 제 손을 들여다본다.'};
+export const NAMED_MORE={answer:'이안은 불 곁에 앉는다. 신발을 찾는 눈치다.',open:'이안은 볕에 서서 창 쪽을 본다. 웃지는 않는다.'};
 /** The keepers were not of one mind: Sera (her small fire) and Orin (the bridge he cut) would keep the window shut;
  *  Mir (the confession she never read) and Taren (the questions his bell drowned) would give the neighbours their
  *  morning back. After the answer, the two who would have answered otherwise each say so once, at their echo. */
 export const CAMP={sera:'answer',orin:'answer',mir:'open',taren:'open'};
 export const DISSENT={
-  answer:{mir:'이웃들에게 끝내 아침을 돌려주지 못했네요. 이번엔 제가 다 말할게요.',taren:'종으로 덮은 물음에 또 작은 불로만 답하는구나. 그래, 네가 고른 거야.'},
-  open:{sera:'빌린 아침이 또 흘러내리는구나. 내가 숨긴 작은 불은 이제 쉬겠지.',orin:'끊은 다리가 헛일이 됐군. 위쪽이 다시 얼겠지만, 이제 자네 몫일세.'},
+  answer:{mir:'쪽지는 제가 읽을게요. 둘째 줄부터 써야 하지만요.',taren:'종은 내가 깼으니 할 말은 없는데. …좀 춥다.'},
+  open:{sera:'위에 또 눈이 쌓이겠구나. 창은 네가 닦아라.',orin:'다리를 도로 놓아야겠군. 마른 우물은 자네가 세게.'},
 };
 /** A keeper who would have answered otherwise and has not yet said so. */
 export const dissentOf=(who,story)=>story.choice&&DISSENT[story.choice][who]&&!story.spoke.includes(who)?DISSENT[story.choice][who]:null;
 /** The far road's ending panel (`home`: its first line since v3.9, for one who ran the road home) and what each garden does when its lighthouse burns again. */
-export const FAR_ENDING={title:'이어진 불씨',home:'세 정원의 계절을 깨우고 어둠을 앞질러 돌아온 불씨가, 꺼져 가던 고향 봉화를 다시 살렸다.',lines:['고향에서 건너간 작은 불씨가, 세 정원의 계절과 숨결을 다시 깨웠다.','뿌리 길 너머로, 같은 약속을 지킨 아홉 등대가 조용히 함께 빛난다.']};
-export const FAR_ENDING_OPEN={title:'꺼지지 않은 셋',home:'차가워진 뿌리 길을 넘어 돌아온 불씨가, 세 정원의 숨결과 식어 가던 고향 봉화를 끝내 지켰다.',last:'아홉 등대는 끝내 침묵했지만, 손으로 나른 세 불빛만은 고향과 함께 어둠에 남았다.',lines:['차가워진 뿌리 길을 건너, 고향의 불씨가 세 정원의 숨결을 되살렸다.','아홉 등대는 끝내 침묵했지만, 손으로 나른 세 불빛만은 어둠에 남았다.']};
+export const FAR_ENDING={title:'이어진 불씨',home:'돌아왔을 때 고향 봉화에는 불이 손톱만큼 남아 있었다.',lines:['세 정원에 불이 붙었다. 피리 소리, 눈 녹는 소리, 박하 냄새.','뿌리 너머에서도 하나둘 불이 보인다. 아홉.']};
+export const FAR_ENDING_OPEN={title:'꺼지지 않은 셋',home:'돌아왔을 때 고향 봉화에는 불이 손톱만큼 남아 있었다.',last:'먼 아홉은 끝까지 어두웠다. 손으로 나른 셋만 남았다.',lines:['세 정원에 불이 붙었다. 얼마나 갈지는 모른다.','먼 아홉은 끝까지 어두웠다. 손으로 나른 셋만 남았다.']};
 /** (v3.4, Q8) where the window was opened again, a far keeper's first line and one line of the mint hill are other. */
-export const FAR_OPEN={salt:{day0:'창을 열었구려. 아홉이 입을 닫은 뒤로, 이곳 바람이 유독 차갑소.'},snow:{day0:'창이 열린 뒤로 냉기가 깊어졌습니다. 불씨가 전보다 빨리 식을 겁니다.'},
-  mint:{day0:'창을 열었구나… 아홉 정원이 꺼진 뒤로 안개가 너무 차가워졌어.',awake1:'차가운 안개 뚫고 여기까지 와 준 덕분이야. 이 향기, 꼭 전해 줘!'}};
-export const FAR_WAKE={salt:'거친 돌풍이 잔잔한 해풍으로 잦아들고, 갈대밭에 소금 향이 번집니다.',snow:'얼어붙은 돌들이 온기를 되찾고, 녹지 않던 눈송이가 부드럽게 흩날립니다.',mint:'무거운 안개가 맑게 걷히고, 언덕 가득 서늘하고 맑은 박하 향이 돕니다.'};
+export const FAR_OPEN={salt:{day0:'그쪽 창이 열린 날, 여기선 불 아홉이 안 보이게 됐소.'},snow:{day0:'창이 열린 날부터 화로가 두 번 꺼졌습니다. 앉을 데가 그 돌뿐입니다.'},
+  mint:{day0:'여기서 보이던 불이 열두 개였는데. 이젠 세다 말아.',awake1:'미르한테 씨앗은 천천히 갚는다고 전해 줘. 땅이 아직 차.'}};
+export const FAR_WAKE={salt:'갈대가 일어선다. 소금 냄새가 난다.',snow:'돌 위의 눈부터 녹는다.',mint:'안개가 걷힌다. 언덕이 생각보다 작다.'};
 /** (v3.9, docs/decisions/0027; the world bot's words) The way home. [label, title, text] of each message; what he says when
  *  the fire is back, by the answer that was given and by whether his name was called. */
 export const HOMEWARD={
-  fades:['THE HOME FIRE FADES','고향의 불이 꺼져 갑니다','세 정원에서 밀려난 어둠이 뿌리를 타고 고향으로 쏟아져요. 등대에서 서둘러 돌아가세요.'],
+  fades:['THE HOME FIRE FADES','고향의 불이 꺼져 간다','밀려난 어둠이 뿌리를 타고 고향으로 갑니다. 그보다 먼저 닿아야 해요.'],
   prompt:'뿌리 길로 서둘러 돌아가기',give:'고향 봉화에 불씨 돌려주기',
-  caught:(lamp,why='dark')=>[...(why==='fall'?['THE KEEPER FELL','가시에 쓰러졌습니다']:why==='cold'?['THE FIRE WENT OUT','불씨가 다 꺼졌습니다']:['THE DARK CAUGHT UP','어둠이 불씨를 삼켰습니다']),lamp?'마지막 등불에서 다시 달려요.':'길 어귀에서 다시 · 등불을 켜면 거기서 다시 달려요.'],
+  caught:(lamp,why='dark')=>[...(why==='fall'?['THE KEEPER FELL','가시에 쓰러졌다']:why==='cold'?['THE FIRE WENT OUT','불씨가 다 꺼졌다']:['THE DARK CAUGHT UP','어둠이 불씨를 삼켰다']),lamp?'마지막 등불에서 다시.':'길 어귀에서 다시.'],
   ian:story=>['THE ONE WHO KEPT THE LAST SPARK',story.named?'이안':'마지막 불씨를 지킨 이웃',story.choice==='open'
-    ?'잘 돌아왔어. 창을 열어도 뿌리 끝은 시리더군. '+(story.named?'이 아침의 값은 내 이름으로 지켰어.':'네가 옮겨 온 불이 끊기게 둘 순 없었어.')
-    :story.named?'늦지 않았군. 네가 불러 준 이름값을 하느라, 이 불만큼은 끝까지 안 놓았어.':'늦지 않았군. 이름은 끝내 못 찾았지만, 이 작은 불 하나는 꺼뜨리지 않았어.'],
+    ?'왔어? 창을 열어도 뿌리 끝은 춥더라. '+(story.named?'불은 내가 봤어. 이름값은 해야지.':'네가 옮긴 불이잖아. 꺼지면 아깝지.')
+    :story.named?'늦었어. …불은 안 꺼졌고. 이름값 하느라 한숨도 못 잤어.':'늦었어. 이름은 아직 못 찾았는데, 불은 여기 있어.'],
 };
 export const FAR_CHAPTER='제5장 · 뿌리 너머 이어진 불씨';
 /** One memory in each far garden (found by reaching it; it has no vision: these are other keepers' days). */
 export const FAR_MEMORIES=[
-  {id:'salt:m',far:true,room:'salt',era:'ago',gate:'reach',x:1312,y:236,title:'돌벽 너머의 뱃노래',text:'오린이 바람막이 돌벽을 세워 주던 날, 나루는 감사의 뜻으로 소금 냄새 밴 갈대 피리를 깎아 건넸다.'},
-  {id:'snow:m',far:true,room:'snow',era:'ago',gate:'reach',x:892,y:132,title:'이슬병에 담긴 겨울',text:'설아는 해마다 첫눈 한 줌을 유리병에 담아 미르에게 보냈고, 답장으로는 늘 따뜻한 봄의 이슬이 돌아왔다.'},
-  {id:'mint:m',far:true,room:'mint',era:'ago',gate:'reach',x:350,y:258,title:'안개 속의 빌린 씨앗',text:'긴 밤이 닥치기 전, 초아는 미르에게 빌린 박하 씨앗을 등대 아래 묻고 세라의 불빛이 닿길 기다렸다.'},
+  {id:'salt:m',far:true,room:'salt',era:'ago',gate:'reach',x:1312,y:236,title:'피리 한 쌍',text:'나루가 갈대를 둘로 잘라 피리를 깎는다. 하나는 돌벽을 쌓아 준 사람 몫이다.'},
+  {id:'snow:m',far:true,room:'snow',era:'ago',gate:'reach',x:892,y:132,title:'눈이 든 병',text:'병에 첫눈을 담아 보내면 봄 이슬이 담겨 돌아왔다. 설아는 그 봄이 어디서 났는지 묻지 않았다.'},
+  {id:'mint:m',far:true,room:'mint',era:'ago',gate:'reach',x:350,y:258,title:'빌린 씨앗',text:'초아가 등대 밑에 씨앗을 묻는다. "봄에 갚을게." 그해 봄은 오지 않았다.'},
 ];
 const FAR_IDS=new Set(FAR_MEMORIES.map(m=>m.id));
 /** The far road opens when both journeys of the home garden have ended and the question under the rose window has
@@ -219,8 +219,8 @@ export function memoriesHere(room,ctx,story){
 }
 /** (v4.6) What Orin says over the channel once its water is back, on the first journey. */
 /** (v4.7) ... and Taren under his bell, when the stroke he could not end has been quieted below. */
-const QUIET={belfry:['…이제야 발밑 떨림이 멎었구나. 끝맺지 못한 소리를 아래에서 잠재워 주었어.','종탑의 꽃들도 더는 놀라 움츠리지 않겠지. 오래 묶여 있던 숨을 이제야 놓는군.']};
-const FLOWING={aqueduct:['허, 물소리군. 저 아래 물레를 도로 돌린 게 자네인가.','뗏목은 그냥 두게. 건널 사람이 또 올지 누가 아나.']};
+const QUIET={belfry:['발밑이 조용해졌네. 네가 눌러 줬구나.','나는 그걸 못 했어. 손만 얹으면 되는 건데.']};
+const FLOWING={aqueduct:['허, 물소리군. 저 아래 물레를 자네가 돌렸나.','뗏목은 거기 두게. 누가 또 건널지 모르니.']};
 /** What an echo says now: on the first journey, in a dark room of the long night, or in a room that is awake. */
 export function echoOf(room,ctx){
   const e=ctx.open&&ECHOES_OPEN[room]||ECHOES[room];if(!e)return null;
@@ -246,10 +246,10 @@ export const ERA_NAME={ago:'오래전',night:'그날 밤',after:'그 후'};
 export const STAR_ROOMS=['atrium','canopy','aqueduct','belfry','depths','garden','archive'];
 /** What must be done to find a memory, as a mark and a word (never where it is). */
 export const GATE_HINT={
-  reach:['↟','바람의 걸음이나 새벽의 날개로 닿는 곳에 떠 있습니다.'],
-  touch:['·','정원의 걷는 길 위에 떠 있습니다.'],
-  light:['✧',`밤이 내린 뒤 · 빛 조각 ${LIGHT_NEEDED}개 이상을 품으면 모습을 드러냅니다.`],
-  awake:['◌','밤이 내린 뒤 · 방의 등불이 모두 깨어나면 나타납니다.'],
+  reach:['↟','높은 데 떠 있다.'],
+  touch:['·','길 위에 떠 있다.'],
+  light:['✧',`빛 조각이 ${LIGHT_NEEDED}개는 있는 밤에만 보인다.`],
+  awake:['◌','방의 등불이 다 켜진 밤에만 보인다.'],
 };
 /** The chronicle as it is read: chapters, their rooms in order, each room's three memories in the order they happened. */
 export function chronicle(story){
@@ -264,37 +264,37 @@ function homeChapters(story){
 // world bot's; where the figures stand is chosen here, beside the keeper who has just taken the memory.
 /** What the room's echo says of a memory once it is found (said once, before anything else it would say). */
 export const REMARKS={
-  'atrium:a':'해 질 녘이면 그 푸른빛 아래서 늘 다음 날 날씨를 점쳤다.',
-  'atrium:b':'마지막 불씨를 떼어 낼 때, 손바닥이 한동안 시큰거렸다.',
-  'atrium:c':'내 이름을 다시 불러 줄 이가 올 줄은, 사실 반쯤 접고 있었다.',
-  'garden:a':'첫 이슬을 먹인 날마다, 작은 잎 끝을 몰래 세어 보곤 했어요.',
-  'garden:b':'흙을 덮어 주던 손이 떨려서, 몇 번이나 다시 다독여 주었지요.',
-  'garden:c':'다들 떠난 뒤에도, 수반을 닦던 손길만큼은 돌이 기억해 주었네요.',
-  'archive:a':'유독 예쁜 소나기가 오면, 병 하나를 꼭 맨 위 칸에 두었어요.',
-  'archive:b':'마지막 줄엔 안부 대신, 봄이 오면 피는 꽃 이름만 적어 두었지요.',
-  'archive:c':'번진 잉크 사이로 그해 여름 냄새까지 같이 살아난 것 같아요.',
-  'aqueduct:a':'다들 젖은 옷자락을 털며 웃곤 했지. 난 그 소리가 제일 좋았네.',
-  'aqueduct:b':'제 손으로 놓은 돌을 깨던 밤엔, 망치 자루가 유독 무거웠거든.',
-  'aqueduct:c':'물소리가 돌틈에 닿는 걸 보니, 내가 맞춘 각도가 아직 안 틀렸군.',
-  'belfry:a':'종을 치고 나면, 발바닥으로 어린 잎들이 기지개 켜는 게 느껴졌지.',
-  'belfry:b':'귀가 먹먹해질 때까지 쳤어. 어둠 너머로 한 번만 더 닿으라고.',
-  'belfry:c':'갈라진 틈으로 새는 소리도, 들어 보니 나쁘지 않구나.',
-  'canopy:a':'눈 오는 날이면 아무도 말하지 않고, 그저 유리 천장만 올려다보았다.',
-  'canopy:b':'손끝이 얼어붙은 줄도 모르고, 그 잎맥이 식을까 봐 품에 안았다.',
-  'canopy:c':'다들 잘 지내느냐고 묻고 싶었지만, 웃는 얼굴이면 그걸로 충분하다.',
-  'depths:a':'이 바닥에서 바퀴가 돌면, 저 위 온실까지 숨이 닿는 게 신기했지.',
-  'depths:b':'언젠가 다시 돌릴 날을 믿고, 축에 기름을 한 번 더 칠해 두었네.',
-  'depths:c':'삐걱거리지도 않고 잘 도는군. 오래 기다린 보람이 있구먼.',
+  'atrium:a':'그 의자, 치우려다 말았다.',
+  'atrium:b':'서쪽 끝 등대에 가 봤다. 불이 없으니 벌레도 없더라.',
+  'atrium:c':'정은 옆에 뒀다. 그 자리는 오래 비었구나.',
+  'garden:a':'그분은 싹도 안 들고 왔어요. 줄 서는 게 좋대요.',
+  'garden:b':'남은 한 모금은 씨앗이 마셨어요. 흙은 두 번 덮었고요.',
+  'garden:c':'거기 앉혀 놓고 글씨를 가르쳤어요. 그런데 이름이… 뭐였죠.',
+  'archive:a':'"늦잠"은 제 거예요. 딱 한 번이었어요.',
+  'archive:b':'첫 줄만 세 번 고쳐 썼어요.',
+  'archive:c':'새로 적어야 하는데, 물어볼 데가 없어요.',
+  'aqueduct:a':'꼭 뛰더군. 미끄럽다고 그렇게 말했는데.',
+  'aqueduct:b':'결대로 치면 한 번에 떨어지네. 세 번 쳤지.',
+  'aqueduct:c':'그 사다리, 내가 만들어 준 걸세.',
+  'belfry:a':'세 번째는 살살 쳤어. 늦잠 자는 녀석이 있어서.',
+  'belfry:b':'망치로는 안 깨지더라. 스무 번째 종에 겨우 금이 갔어.',
+  'belfry:c':'안 치웠어. 찾으러 올까 봐.',
+  'canopy:a':'아이들이 저 눈을 먹어 보고 싶어 했다. 안 된다고 했지.',
+  'canopy:b':'하나는 아직 푸르더구나. 가위는 도로 넣었다.',
+  'canopy:c':'나도 봤다. 돌아보진 않았다.',
+  'depths:a':'그 친구, 대답을 안 해 주면 이틀이고 앉아 있었네.',
+  'depths:b':'톱이 두 개 나갔지. 잘 만든 관이었네.',
+  'depths:c':'전에는 저 관에 손을 대면 데었네.',
 };
 /** The echo's last word, once all three memories of its room are found. After it the echo is at rest. */
 export const CLOSING={
-  atrium:'이제 등대의 불씨는 네 몫이다. 나도 잠시 쉬어도 되겠구나.',
-  garden:'이 수반의 이야기도 다 전해졌네요. 이제 마음 놓고 웃을 수 있어요.',
-  archive:'빈 페이지가 모두 채워졌어요. 서고의 밤도 이제 끝이네요.',
-  aqueduct:'물길도, 옛이야기도 다 이어졌네. 내 일은 이걸로 끝난 셈이야.',
-  belfry:'마지막 울림까지 네가 들어 주었구나. 이제 종탑도 고요히 쉬련다.',
-  canopy:'식지 않던 계절을 네가 기억해 주었다. 이 온실은 이제 외롭지 않다.',
-  depths:'바퀴도 돌고 기억도 깨어났으니, 이제 두 다리 뻗고 쉬어도 되겠군.',
+  atrium:'나는 좀 자야겠다. 창은 네가 알아서 해라.',
+  garden:'장부는 두고 갈게요. 빈 칸이 많아요.',
+  archive:'맨 위 칸 병은 가져갈게요. 이제 좀 자려고요.',
+  aqueduct:'망치는 여기 두네. 쐐기부터 박고 쓰게.',
+  belfry:'귀가 안 울려. …바람 소리가 이랬구나.',
+  canopy:'창은 안쪽만 닦으면 된다. 그거면 된다.',
+  depths:'계단 한 칸은 비워 두게. 앉을 사람이 있네.',
 };
 /**
  * What a vision shows. cast: who stands in it, each [who, x, footY, act] with who a keeper ('sera' | 'mir' | 'orin' |
@@ -360,30 +360,30 @@ export const FAR_GARDENS=[
 ];
 /** What each echo says once the last story is told (then, asked again, what it said in the woken room). */
 const AFTER={
-  atrium:'저 멀리 답한 불빛들을 보아라. 우리가 혼자가 아니었구나.',
-  garden:'꽃잎이 참 곱게 피었네요. 수반 옆에 오래오래 머물다 가세요.',
-  archive:'이제 먼 정원들의 이름도 새로 적어 둘 종이를 꺼내야겠어요.',
-  aqueduct:'이웃들 발소리까지 돌아오니, 다리 밑 울림이 한결 푸근하군.',
-  belfry:'먼 등대들까지 닿은 모양이야. 이제 종을 세게 칠 일은 없겠지.',
-  canopy:'유리 너머로 반짝이는 별빛이, 오늘은 유독 가깝게 느껴진다.',
-  depths:'저 밑 뿌리들이 먼 정원까지 닿아 있었나 보네. 참 대단한 물길이야.',
+  atrium:'저 불 보이니. 답장이다. 열두 통이나 왔구나.',
+  garden:'꽃이 피었네요. 장부에 적으려다 그냥 봤어요.',
+  archive:'먼 정원 이름을 적고 있어요. 이번엔 보낸 곳부터요.',
+  aqueduct:'발소리가 나는군. 다들 여전히 뛰네.',
+  belfry:'아침에 세 번 쳤어. 세 번째는 살살.',
+  canopy:'바깥 유리가 젖었다. 눈이 녹나 보다.',
+  depths:'느려도 도네. 저쪽 뿌리까지 가려면 한 계절은 걸리겠군.',
 };
 const AFTER_OPEN={
-  atrium:'창이 열리니 눈이 부시구나. 이 볕의 값은 이제 우리 모두가 진다.',
-  garden:'수반에 다시 위쪽 이슬이 고여요. 이번엔 장부에 다 적어 둘게요.',
-  archive:'먼 정원들 이름은 비워 둘게요. 언젠가 답이 오면 적으려고요.',
-  aqueduct:'이웃들 발소리가 돌아왔군. 다만 위쪽 물소리가 잦아든 게 마음에 걸리네.',
-  belfry:'종을 다시 쳐도 되겠어. 이번엔 물음을 덮으려고가 아니라 부르려고.',
-  canopy:'유리 너머가 환하구나. 위쪽 겨울이 길어질 걸 알면서도, 따뜻하다.',
-  depths:'바퀴는 이제 작은 불로만 돌지만, 창에서 쏟아진 볕이 여기까지 닿는군.',
+  atrium:'밝구나. …몇이나 꺼졌는지 세고 있었다.',
+  garden:'이슬이 고여요. 어디서 왔는지 이번엔 적었어요.',
+  archive:'먼 정원 이름은 연필로 적어 뒀어요.',
+  aqueduct:'발소리가 돌아왔군. 위쪽 물소리는 줄었고.',
+  belfry:'종을 쳤더니 다들 내다보더라. 묻기 전에 내가 먼저 말했어.',
+  canopy:'바깥에 눈이 온다. 안은 이렇게 따뜻한데.',
+  depths:'잘린 관 끝으로 볕이 내려오네. 바퀴는 안 만지기로 했네.',
 };
 const AFTER_LINES=Object.fromEntries(Object.entries(AFTER).map(([room,line])=>[room,[line,...ECHOES[room].awake]]));
 const AFTER_OPEN_LINES=Object.fromEntries(Object.entries(AFTER_OPEN).map(([room,line])=>[room,[line,...ECHOES[room].awake]]));
 export {AFTER,AFTER_OPEN};
 /** What the old neighbours, who were the moths, say by the beacon once they have come home. */
 // (v3.1, the lore bot) what the old neighbours say once they know: where the window was left shut, and where it was opened
-export const NEIGHBOURS=['이제야 알겠네요. 말 안 해 준 게 제일 서운했어요.','큰 아침은 아니어도, 이 작은 불 곁에 앉아 있을게요.','먼 등대들도 같은 밤을 견뎠다니, 조금 덜 외롭네요.'];
-export const NEIGHBOURS_OPEN=['눈부실 만큼 밝은데, 왜인지 조금 미안한 기분이 들어요.','다시 얼굴을 마주 보니 반가워요. 이 볕은 아껴 쓸게요.','창 너머가 참 조용하네요. 다른 정원은 아직 밤인가 봐요.'];
+export const NEIGHBOURS=['화 안 났어요. 한 이틀 있다가 낼 거예요.','불이 작네요. 붙어 앉으면 되죠, 뭐.','저쪽에서도 켰다면서요. 손 한번 흔들어 볼까.'];
+export const NEIGHBOURS_OPEN=['눈부셔라. …모자를 어디 뒀더라.','볕이 이렇게 셌나. 빨래부터 널어야겠어요.','창 너머가 너무 조용하지 않아요?'];
 /** What belongs to one journey (the answer, what was said on it, which hours ended) is taken only from the newer `turn`:
  *  a window left behind by a restart must not write the old journey's answer back into the new one (Gemini). */
 /** (v5.5) What was seen of the scenes stays seen: they are not told twice, in a new journey either. */

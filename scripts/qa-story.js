@@ -88,7 +88,7 @@
   const entries=[...document.querySelectorAll('#journal-list .journal-entry')],panel=$('journal-panel').textContent;
   const leaks=ST.MEMORIES.filter(m=>!S().memories.includes(m.id)&&(panel.includes(m.title)||panel.includes(m.text))).map(m=>m.id);
   check('N opens the chronicle: every memory has a place, the found ones are named and the first is open to read',S().journal&&!$('journal-panel').hidden&&entries.length===26&&document.querySelectorAll('#journal-list .journal-entry.found').length===3&&$('journal-page').textContent.includes(mem('atrium:a').text)&&document.activeElement===entries[0]&&/기억\s2\/21/.test($('journal-foot').textContent),{entries:entries.length,found:document.querySelectorAll('#journal-list .journal-entry.found').length,page:$('journal-page').textContent,foot:$('journal-foot').textContent});
-  check('what was not found is not told: no title, no text, only how it can be found',leaks.length===0&&entries[2].classList.contains('missing')&&/밤이 내린 뒤/.test((entries[2].focus(),$('journal-page').textContent))&&$('journal-page').classList.contains('dim'),{leaks,third:entries[2].textContent,page:$('journal-page').textContent});
+  check('what was not found is not told: no title, no text, only how it can be found',leaks.length===0&&entries[2].classList.contains('missing')&&/다 켜진 밤에만/.test((entries[2].focus(),$('journal-page').textContent))&&$('journal-page').classList.contains('dim'),{leaks,third:entries[2].textContent,page:$('journal-page').textContent});
   entries[0].focus();entries[0].dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown',bubbles:true}));
   check('the arrows walk the list and each entry opens its page',document.activeElement===entries[1]&&$('journal-page').textContent.includes(mem('atrium:b').text)&&entries[1].classList.contains('current')&&!entries[0].classList.contains('current'),{page:$('journal-page').textContent});
   const x0=state().x;__px.input.hold('right');__px.step(40);__px.input.releaseAll();
@@ -271,7 +271,7 @@
   askHim(base);tap('interact');__px.step(30);
   const leaving=state().truth;tap('pause');__px.step(4);const atQuestion=state().truth;
   tap('pause');__px.step(2);
-  check('ESC before the question winds to it and no further; ESC at the question leaves without an answer: nothing is kept, the duel stays won and the beacon will ask again',leaving&&!leaving.asking&&atQuestion&&atQuestion.asking&&state().truth===null&&!S().truth&&stored().truth!==true&&!state().paused&&S().toast==='아직 답하지 않았습니다'&&!state().done&&state().night.won,{leaving,atQuestion,toast:S().toast,night:state().night});
+  check('ESC before the question winds to it and no further; ESC at the question leaves without an answer: nothing is kept, the duel stays won and the beacon will ask again',leaving&&!leaving.asking&&atQuestion&&atQuestion.asking&&state().truth===null&&!S().truth&&stored().truth!==true&&!state().paused&&S().toast==='아직 답하지 않았다'&&!state().done&&state().night.won,{leaving,atQuestion,toast:S().toast,night:state().night});
   // the question left by the pause panel's two ways out: nothing is kept, nothing is left on the screen
   warp('atrium',495);__px.step(8);tap('interact');__px.step(300);
   $('pause-button').click();__px.step(2);const pausedIn=state().paused&&state().truth,frozen=state().truth.t;__px.step(30);const stillAt=state().truth.t;

@@ -57,8 +57,8 @@
       const one=$('toast-body').textContent;step(420);const two=$('toast-body').textContent,p=S().pane;
       seen[k]={one,two,p,before,same:had===JSON.stringify([save().abilities,save().hearts,save().gems,save().ending]),free:0};
       const X=x();I.hold('right');step(20);rel();seen[k].free=Math.round(x()-X);}
-    check('a hand on the glass: what is beyond it goes by the answer',/제 겨울/.test(seen.answer.one)&&/볕이 손등/.test(seen.open.one),seen);
-    check('his voice comes only to one who called him by his name',!/거기까지/.test(seen.answer.two)&&seen.answer.p[1]===1&&/거기까지 닿았군/.test(seen.open.two));
+    check('a hand on the glass: what is beyond it goes by the answer',/눈 녹은 물/.test(seen.answer.one)&&/다시 쌓이고/.test(seen.open.one),seen);
+    check('his voice comes only to one who called him by his name',!/거기까지/.test(seen.answer.two)&&seen.answer.p[1]===1&&/거기까지 갔어/.test(seen.open.two));
     check('it gives nothing, and holds nobody',seen.answer.same&&seen.open.same&&seen.answer.free>10&&seen.open.free>10);}
   {await breathe();const out=[];for(const [room,F,y] of [['crosspipe',272,254],['riser',272,254]]){warp(room,1000,F);for(const dir of [-1,1])for(let X=dir<0?1080:20;X>10&&X<1090;X+=dir*23){__px.set({teleport:[X,y]});step(6);if(S().room!==room){warp(room,X);continue;}const e=S().eyeX,q=x();if(q<e+6||q>e+474)out.push([room,X,Math.round(q),e]);}}
     check('wherever the keeper stops, they are in the picture',out.length===0,out.slice(0,8));}

@@ -67,9 +67,9 @@
   enter('windway',190);__px.set({ember:80,chase:{hold:0,x:100},roomClock:0});{const [x,w]=[FAR.windway.platforms.filter(p=>p.y===272).sort((a,b)=>a.x-b.x)[0]].map(p=>[p.x+p.w,20])[0];__px.set({teleport:[x+w,262]});for(let k=0;k<90&&F().ember>70;k++)step(1);step(30);
     check('a fall costs a little fire and never lets the dark stand on the keeper',F().ember<=80-ROAD.fall+1&&F().ember>40&&S().x+5-F().chase.x>=CHASE.fallBehind-30&&F().outs===1,{x:S().x,far:F(),health:S().health});}
   enter('frostway',560);__px.set({ember:1,chase:{hold:9,x:-300}});for(let k=0;k<200&&S().room==='frostway'&&F().outs<2;k++)step(1);step(60);
-  check('what put the fire out is what is said: the cold here',$('toast-title').textContent==='불씨가 다 꺼졌습니다',{toast:$('toast-title').textContent,outs:F().outs});
+  check('what put the fire out is what is said: the cold here',$('toast-title').textContent==='불씨가 다 꺼졌다',{toast:$('toast-title').textContent,outs:F().outs});
   begin();enter('windway',190);__px.set({health:1,ember:80,chase:{hold:9,x:-200},roomClock:0});{const o=F().outs;__px.set({teleport:[232,262]});step(160);
-    check('the last heart lost on the road is the same start again, not another ending',F().outs===o+1&&S().room==='windway'&&S().health>0&&F().chase&&F().way===1&&$('toast-title').textContent==='가시에 쓰러졌습니다',{far:F(),health:S().health,room:S().room,toast:$('toast-title').textContent});}
+    check('the last heart lost on the road is the same start again, not another ending',F().outs===o+1&&S().room==='windway'&&S().health>0&&F().chase&&F().way===1&&$('toast-title').textContent==='가시에 쓰러졌다',{far:F(),health:S().health,room:S().room,toast:$('toast-title').textContent});}
 
   // --- the fire, the distance and its stillness go from room to room
   enter('windway',FAR.windway.width-60);__px.set({ember:63,chase:{hold:0,x:FAR.windway.width-60-120},roomClock:0});step(1);I.hold('right');for(let k=0;k<200&&S().room==='windway';k++)step(1);rel();

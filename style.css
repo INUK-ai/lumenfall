@@ -249,6 +249,8 @@ body{background:#060c0e;color:var(--ink);-webkit-tap-highlight-color:transparent
 .toast{position:absolute;left:50%;top:23%;transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--px)*8);width:max-content;max-width:min(86%,calc(var(--px)*340));pointer-events:none;z-index:15}
 .toast.glass{padding:calc(var(--px)*2) calc(var(--px)*4)}
 .game-frame .toast strong{display:block;color:var(--gold)}
+/* (v6.12) no word is cut, and none stands alone on a line */
+.game-frame :is(#toast-title,#words-line,#toast-body,.choice b,.choice small,#choice-keys){word-break:keep-all;text-wrap:balance}
 .game-frame .toast p{margin-top:calc(var(--px)*2);word-break:keep-all}.toast p.strip{justify-content:flex-start;margin-top:calc(var(--px)*4)!important}
 .toast .toast-mark{line-height:0}.toast:has(.face:not([hidden])) .toast-mark{display:none}
 .toast .goal{display:flex;gap:calc(var(--px)*4)}
@@ -263,7 +265,7 @@ body{background:#060c0e;color:var(--ink);-webkit-tap-highlight-color:transparent
 .game-frame .words small{position:absolute;right:calc(var(--px)*8);bottom:calc(var(--px)*8);display:flex;align-items:center;gap:calc(var(--px)*4)}
 .game-frame .words small .row{color:var(--dim);font-size:var(--ts);font-family:Buri,'Noto Sans KR',sans-serif}
 .words .by-key{display:inline-flex;align-items:center;gap:calc(var(--px)*4)}
-@media(pointer:coarse){.words .by-key{display:none}}
+@media(pointer:coarse){:is(.words,.choice) .by-key,.choice button[data-pick]>b::before,.choice button[data-pick]>b::after{display:none!important}}
 .words.caption{inset:auto 0 0 0;height:26%;background:linear-gradient(to top,#061214ee,#061214b8 45%,#06121400)}
 .game-frame .words.caption p{left:10%;right:10%;top:auto;bottom:21%;transform:none}
 .words.caption.high{inset:0 0 auto 0;background:linear-gradient(to bottom,#061214ee,#061214b8 45%,#06121400)}
@@ -282,7 +284,7 @@ body{background:#060c0e;color:var(--ink);-webkit-tap-highlight-color:transparent
 .game-frame .choice button[data-pick]{position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(var(--px)*2);min-width:0;padding:calc(var(--px)*4) calc(var(--px)*12);text-align:center;isolation:isolate}
 .choice button[data-pick]>:first-child::before,.choice button[data-pick]>:first-child::after{content:'';display:inline-block;width:calc(var(--px)*5);height:calc(var(--px)*5);margin:0 calc(var(--px)*6);vertical-align:middle;background:var(--loz) 0 0/100% 100% no-repeat;image-rendering:pixelated;visibility:hidden}
 .choice button.picked>:first-child::before,.choice button.picked>:first-child::after{visibility:visible}
-.game-frame .choice button.picked{color:var(--gold)}.game-frame .choice.has-pick button[data-pick]:not(.picked){color:var(--dim)}.choice button[data-pick]::before{background:radial-gradient(closest-side,var(--shade) 0,var(--shade) 46%,#07111aab 66%,#07111a57 82%,#07111a00 100%)!important}
+.choice .by-key{font-style:normal}.game-frame .choice button.picked{color:var(--gold)}.game-frame .choice.has-pick button[data-pick]:not(.picked){color:var(--dim)}.choice button[data-pick]::before{background:radial-gradient(closest-side,var(--shade) 0,var(--shade) 46%,#07111aab 66%,#07111a57 82%,#07111a00 100%)!important}
 .choice #choice-keys{grid-column:1/-1;justify-self:center;position:relative;isolation:isolate;margin-top:calc(var(--px)*8);padding:0 calc(var(--px)*8);display:flex;align-items:center;justify-content:center;gap:calc(var(--px)*6);font:400 var(--ts)/var(--hs) Buri,'Noto Sans KR',sans-serif!important;color:var(--dim)!important}
 /* under the thumbs */
 .touch-controls{display:none;position:absolute;inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));justify-content:space-between;z-index:16;pointer-events:none}

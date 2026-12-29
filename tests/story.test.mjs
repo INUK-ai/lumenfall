@@ -323,7 +323,7 @@ test('v3.1: what each keeper kept back is one line under the night of each room,
   const S=await import('../story.js'),L=s=>[...s.replaceAll('*','')].length;
   const nights=S.MEMORIES.filter(m=>m.era==='night').map(m=>m.id).sort();
   assert.deepEqual(Object.keys(S.UNDER).sort(),nights,'one line under the night of each room, and only there');
-  for(const [id,line] of Object.entries(S.UNDER)){assert.ok(L(line)>=30&&L(line)<=70,id+': '+L(line));assert.ok(line!==S.MEMORIES.find(m=>m.id===id).text);}
+  for(const [id,line] of Object.entries(S.UNDER)){assert.ok(L(line)>=14&&L(line)<=50,id+': '+L(line));assert.ok(line!==S.MEMORIES.find(m=>m.id===id).text);}
   for(const k of ['answer','open']){
     const c=S.CHOICE[k];
     assert.ok(L(c.label)<=14&&L(c.cost)<=26&&L(c.cost)>=16&&L(c.line)<=40&&c.title.includes(' — '),k);
