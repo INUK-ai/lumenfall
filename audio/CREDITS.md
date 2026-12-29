@@ -85,6 +85,32 @@ folders are used, `render.py` plays the scores on them, `foley.py` lays the effe
 | `audio/sfx/stomp-draw.m4a` | effect `stomp-draw` | cloth-heavy (rpg-sound-pack) |
 | `audio/sfx/slab.m4a` | effect `slab` | slam_03 (100-cc0-sfx), wood_slam_04 (100-cc0-metal-and-wood-sfx), stones_01 (100-cc0-sfx-2), stones_02 (100-cc0-sfx-2), stones_03 (100-cc0-sfx-2) |
 | `audio/sfx/slab-stir.m4a` | effect `slab-stir` | stones_02 (100-cc0-sfx-2), wood_hit_08 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/lamp-lay.m4a` | effect `lamp-lay` | metal_hit_01 (100-cc0-metal-and-wood-sfx), wood_hit_09 (100-cc0-metal-and-wood-sfx), handcuffs-metal-lock-01 (fantasy-sound-effects-tinysized-sfx), harp (VCSL) |
+| `audio/sfx/lamp-land.m4a` | effect `lamp-land` | metal_hit_02 (100-cc0-metal-and-wood-sfx), wood_hit_09 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/lamp-call.m4a` | effect `lamp-call` | air_01 (100-cc0-sfx-2), vibes (VCSL), harp (VCSL) |
+| `audio/sfx/lamp-home.m4a` | effect `lamp-home` | handcuffs-metal-lock-02 (fantasy-sound-effects-tinysized-sfx), cloth (rpg-sound-pack), harp (VCSL) |
+| `audio/sfx/roots-grow-1.m4a` | effect `roots-grow` | wood_squeak_01 (100-cc0-metal-and-wood-sfx), quiver-leather-squeeze-01 (fantasy-sound-effects-tinysized-sfx), wood-twigs-break-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/roots-grow-2.m4a` | effect `roots-grow` | wood_squeak_02 (100-cc0-metal-and-wood-sfx), quiver-leather-squeeze-01 (fantasy-sound-effects-tinysized-sfx), wood-twigs-break-02 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/roots-shrink-1.m4a` | effect `roots-shrink` | cloth (rpg-sound-pack), wood-twigs-break-02 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/roots-shrink-2.m4a` | effect `roots-shrink` | cloth (rpg-sound-pack), wood-twigs-break-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/walker-stone.m4a` | effect `walker-stone` | stones_02 (100-cc0-sfx-2), wood_hit_08 (100-cc0-metal-and-wood-sfx), stones_01 (100-cc0-sfx-2) |
+| `audio/sfx/walker-wakes.m4a` | effect `walker-wakes` | stones_03 (100-cc0-sfx-2), wood_squeak_01 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/bird-sees.m4a` | effect `bird-sees` | soprec (VCSL) |
+| `audio/sfx/bird-takes.m4a` | effect `bird-takes` | cloth (rpg-sound-pack), soprec (VCSL) |
+| `audio/sfx/bird-loses.m4a` | effect `bird-loses` | soprec (VCSL), cloth (rpg-sound-pack) |
+| `audio/sfx/bird-nests.m4a` | effect `bird-nests` | wood-twigs-break-02 (fantasy-sound-effects-tinysized-sfx), soprec (VCSL) |
+| `audio/sfx/mother-coo.m4a` | effect `mother-coo` | bassrec (VCSL) |
+| `audio/sfx/mother-take.m4a` | effect `mother-take` | cloth-heavy (rpg-sound-pack), metal_hit_01 (100-cc0-metal-and-wood-sfx), bassrec (VCSL) |
+| `audio/sfx/mother-sit.m4a` | effect `mother-sit` | cloth-heavy (rpg-sound-pack), wood-twigs-break-01 (fantasy-sound-effects-tinysized-sfx), bassrec (VCSL) |
+| `audio/sfx/mother-start.m4a` | effect `mother-start` | altorec (VCSL), cloth-heavy (rpg-sound-pack), wood-twigs-break-02 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/mother-draw.m4a` | effect `mother-draw` | air_01 (100-cc0-sfx-2), cloth-heavy (rpg-sound-pack), cellotrem (VSCO 2 CE) |
+| `audio/sfx/mother-dive.m4a` | effect `mother-dive` | air_01 (100-cc0-sfx-2), cloth-heavy (rpg-sound-pack) |
+| `audio/sfx/mother-shake.m4a` | effect `mother-shake` | cloth-heavy (rpg-sound-pack), arrow-feathers-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/mother-wakes.m4a` | effect `mother-wakes` | wood_cracking_01 (100-cc0-metal-and-wood-sfx), cloth-heavy (rpg-sound-pack), cellotrem (VSCO 2 CE), bassrec (VCSL) |
+| `audio/sfx/mother-tear.m4a` | effect `mother-tear` | wood_breaking_01 (100-cc0-metal-and-wood-sfx), wood-twigs-break-01 (fantasy-sound-effects-tinysized-sfx), cloth-heavy (rpg-sound-pack), wood_falling_01 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/mother-bound.m4a` | effect `mother-bound` | wood_squeak_01 (100-cc0-metal-and-wood-sfx), quiver-leather-squeeze-02 (fantasy-sound-effects-tinysized-sfx), wood_hit_09 (100-cc0-metal-and-wood-sfx), tubular (VCSL), harp (VCSL), bassrec (VCSL) |
+| `audio/sfx/mother-soft.m4a` | effect `mother-soft` | cloth-heavy (rpg-sound-pack), arrow-feathers-01 (fantasy-sound-effects-tinysized-sfx) |
+| `audio/sfx/mother-feather.m4a` | effect `mother-feather` | arrow-feathers-01 (fantasy-sound-effects-tinysized-sfx), wood_hit_08 (100-cc0-metal-and-wood-sfx) |
 | `audio/sfx/deny.m4a` | effect `deny` | wood_hit_08 (100-cc0-metal-and-wood-sfx) |
 | `audio/sfx/note-bar-D4.m4a` | the tuned cues of `audio.js` | vibes (VCSL) |
 | `audio/sfx/note-bar-A4.m4a` | the tuned cues of `audio.js` | vibes (VCSL) |
@@ -123,3 +149,8 @@ folders are used, `render.py` plays the scores on them, `foley.py` lays the effe
 | `audio/music/toll-two.m4a` | the piece "toll", part "two" | cellospic (VSCO 2 CE), frame (VCSL) |
 | `audio/music/silver-bed.m4a` | the piece "silver", part "bed" | viola (VSCO 2 CE), wine (VCSL), bigharp (VCSL), cellopizz (VSCO 2 CE), vibesbow (VCSL), glock (VCSL) |
 | `audio/music/silver-voice.m4a` | the piece "silver", part "voice" | altorec (VCSL) |
+| `audio/music/shade-bed.m4a` | the piece "shade", part "bed" | cello (VSCO 2 CE), bigharp (VCSL), kalimba (VCSL), wine (VCSL), frame (VCSL) |
+| `audio/music/shade-voice.m4a` | the piece "shade", part "voice" | viola (VSCO 2 CE) |
+| `audio/music/nest-one.m4a` | the piece "nest", part "one" | cello (VSCO 2 CE), viola (VSCO 2 CE), basspizz (VSCO 2 CE), bigharp (VCSL), frame (VCSL) |
+| `audio/music/nest-three.m4a` | the piece "nest", part "three" | timpani (VCSL), darbuka (VCSL), violins (VSCO 2 CE) |
+| `audio/music/nest-two.m4a` | the piece "nest", part "two" | cellospic (VSCO 2 CE), violaspic (VSCO 2 CE) |

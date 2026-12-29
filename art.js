@@ -17,6 +17,7 @@ import {
 } from './grow.js';
 import { geometry, ROOM_HEIGHT, FLOOR, pitsOf, THORN_TOP, WALL } from './world.js';
 import { relic } from './relic-art.js';
+import { barsArt } from './shade-kit.js';
 import { PROPS, CREATURES, stampMap, stampRuns, mapRuns, drawRuns, narrowRuns } from './sprites.js';
 import { ledgeArt, lampPost, LEDGE_DEEP } from './ledge-art.js';
 import { BREATH, FOE, FOE_FLIP } from './foes.js';
@@ -51,7 +52,7 @@ registerPalette('garden',GARDEN);
 // (v5.10) What the light behind the play plane is made of: from the dark of a far wall to the colour of the light, and a step over it. The
 // garden's palette had none of these, and a pool broke up into blue streaks and yellow patches. Every air has its own ramp and gives up as
 // many of the garden's near-twins for it; everything else keeps its colours from room to room.
-const HUES={court:[0x20383a,0x86b09c],book:[0x2a2c26,0xa89468],water:[0x16303c,0x7fb0ba],bell:[0x2c2a22,0xb09c70],root:[0x1e3026,0x86a266],glass:[0x26423e,0x9cc4b4],pale:[0x2c4650,0xa4c4cc],silver:[0x161b30,0x7480ac]};
+const HUES={court:[0x20383a,0x86b09c],book:[0x2a2c26,0xa89468],water:[0x16303c,0x7fb0ba],bell:[0x2c2a22,0xb09c70],root:[0x1e3026,0x86a266],glass:[0x26423e,0x9cc4b4],pale:[0x2c4650,0xa4c4cc],silver:[0x161b30,0x7480ac],shade:[0x221c2a,0x8c7888]};
 export const AIRS=Object.keys(HUES).map(n=>'garden-'+n);
 {const lin=c=>hexToLinear(c),srgb=v=>Math.max(0,Math.min(255,Math.round((v<=.0031308?v*12.92:1.055*Math.pow(v,1/2.4)-.055)*255))),keep=new Set([...KEEPER_INK,...STONE,...MOSS,...WOOD,...GOLD,...BRONZE,...IVORY,...BLADE,...IAN_RAMP]);
 const labs=GARDEN.map(hexToOklab),pairs=[];for(let i=0;i<GARDEN.length;i++)for(let j=0;j<i;j++)pairs.push([Math.hypot(labs[i][0]-labs[j][0],labs[i][1]-labs[j][1],labs[i][2]-labs[j][2]),i,j]);pairs.sort((a,b)=>a[0]-b[0]);
@@ -332,7 +333,7 @@ export function foliage(pb,x,y,w,h,z,seed,body=5,detail=1){
 export const brushAt=(pb,z,emis=0)=>pb.brush({z,occ:0,emis,nx:0,ny:0});
 /** What grows on the stone of a place (v4.4, the lore bot): moss only where the garden is; frost-pale lichen in the high rooms,
  *  a dull lichen on the bronze and the dark stone of the deep; the salt and the snow have their own cover (farDressing). */
-const COVER={silverhall:LICHEN,dawnwell:LICHEN,glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,pipeway:RIME,stair:RIME,pane:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
+const COVER={silverhall:LICHEN,dawnwell:LICHEN,shadecourt:LICHEN,stiltway:LICHEN,coldnest:LICHEN,glassroof:RIME,mistspan:RIME,windnest:LICHEN,seedloft:RIME,pipeway:RIME,stair:RIME,pane:RIME,bellpit:LICHEN,echoheart:LICHEN,deepdrain:LICHEN,bellroot:LICHEN,salt:LICHEN,snow:RIME};
 export const coverOf=room=>COVER[room.theme]||MOSS;
 /** Where nothing hangs or grows of its own: salt and snow lie there instead. */
 export const BARE=new Set(['salt','snow']);
@@ -458,13 +459,13 @@ const BIG={atrium:['URN','DRUM','STATUE_HEAD','CAPITAL'],garden:['URN_BROKEN','S
   salt:['DRUM','CAPITAL','URN_BROKEN'],snow:['DRUM','CAPITAL','URN'],mint:['URN','URN_BROKEN','STATUE_HEAD'],
   bellpit:['CAPITAL','DRUM','SKULL'],deepdrain:['DRUM','URN_BROKEN','CAPITAL'],echoheart:['DRUM','STATUE_HEAD','CAPITAL'],seedroot:['URN','URN_BROKEN','SKULL'],
   cellar:['URN_BROKEN','URN','BOOKS','SKULL'],culvert:['DRUM','CAPITAL','URN_BROKEN'],bellroot:['SKULL','DRUM','CAPITAL'],
-  glassroof:['URN_BROKEN','CAPITAL','URN'],mistspan:['CAPITAL','DRUM'],windnest:['DRUM','CAPITAL'],seedloft:['URN','BOOKS','URN_BROKEN'],pipeway:['DRUM','URN_BROKEN'],stair:['CAPITAL','DRUM'],pane:['DRUM'],silverhall:['CAPITAL','URN_BROKEN'],dawnwell:['URN','DRUM']};
+  glassroof:['URN_BROKEN','CAPITAL','URN'],mistspan:['CAPITAL','DRUM'],windnest:['DRUM','CAPITAL'],seedloft:['URN','BOOKS','URN_BROKEN'],pipeway:['DRUM','URN_BROKEN'],stair:['CAPITAL','DRUM'],pane:['DRUM'],silverhall:['CAPITAL','URN_BROKEN'],dawnwell:['URN','DRUM'],shadecourt:['URN','URN_BROKEN'],stiltway:['URN_BROKEN'],coldnest:['URN_BROKEN']};
 const FLORA={atrium:['FERN_A','FLOWER_A','TUFT','FERN_B'],garden:['FLOWER_A','FERN_A','FLOWER_B','REEDS','FERN_B'],archive:['FERN_B','TUFT','FLOWER_A'],
   aqueduct:['REEDS','FERN_B','TUFT','FERN_A'],belfry:['TUFT','FERN_B','FLOWER_B'],canopy:['FLOWER_B','FLOWER_A','FERN_A','FERN_B','REEDS'],depths:['REEDS','FERN_B','TUFT'],
   salt:['REEDS','TUFT','REEDS','FERN_B'],snow:['TUFT','TUFT'],mint:['FLOWER_B','FERN_A','FLOWER_A','FERN_B','TUFT'],
   bellpit:['TUFT','FERN_B'],deepdrain:['REEDS','TUFT'],echoheart:['TUFT','FERN_B'],seedroot:['FERN_A','FLOWER_B','FERN_B','TUFT'],
   cellar:['FERN_B','TUFT','FERN_A'],culvert:['REEDS','TUFT','FERN_B'],bellroot:['TUFT','FERN_B'],
-  glassroof:['FERN_A','TUFT','FLOWER_B'],mistspan:['TUFT','REEDS'],windnest:['TUFT','FERN_B','FLOWER_A'],seedloft:['FLOWER_B','FERN_A','FLOWER_A','TUFT'],pipeway:['TUFT','FERN_B'],stair:['TUFT','FLOWER_A'],pane:['TUFT'],silverhall:['TUFT'],dawnwell:['TUFT']};
+  glassroof:['FERN_A','TUFT','FLOWER_B'],mistspan:['TUFT','REEDS'],windnest:['TUFT','FERN_B','FLOWER_A'],seedloft:['FLOWER_B','FERN_A','FLOWER_A','TUFT'],pipeway:['TUFT','FERN_B'],stair:['TUFT','FLOWER_A'],pane:['TUFT'],silverhall:['TUFT'],dawnwell:['TUFT'],shadecourt:['TUFT'],stiltway:['TUFT','REEDS'],coldnest:['TUFT']};
 function clutter(p,room,g,seed){
   const r=rng(seed*41+9),T=room.theme,keep=[];                       // stretches that stay clear: what the player reads or uses
   for(const d of room.doors)if(d.y===g.y)keep.push([d.x-26,d.x+26]);
@@ -1068,6 +1069,7 @@ let SOLIDS=[];
 export const inSolid=(x,y)=>{for(const p of SOLIDS)if(x>=p.x-1&&x<=p.x+p.w&&y>=p.y-1&&y<=p.y+p.h)return true;return false;};
 /** The stone of one solid of a room, without what grows and lies on it. */
 function paintSolid(p,room,g,seed,C,i=seed-room.seed){
+  if(g.see){barsArt(p,g,seed);return;}                                 // (v6.8: what light goes through)
   // (v5.2) a ledge is a slab of ten px in the picture, however it falls on the units: its line of light, its joints and its foot
   // are the same on every one, and there is room for the keeper between two of them
   if(g.kind==='ledge'){grain(g.x,g.y,g.w,w=>{                             // (v5.13) moulded after the region: ledge-art.js
@@ -1137,7 +1139,7 @@ export function bakeRoom(room){
     }},
     {name:'wall architecture',paint(ctx){
       const p=sheet(ctx.layers.wall),r=rng(room.seed+10),FL=258;
-      if(room.high&&!room.silver){highWall(p,room,FL);bakeOcclusion(p,{reach:4,strength:.3});return;}
+      if(room.high&&!room.silver&&!room.shade){highWall(p,room,FL);bakeOcclusion(p,{reach:4,strength:.3});return;}
       const keepOut={atrium:[410,590],archive:[125,325],canopy:null,garden:[325,495],belfry:[470,590],depths:[315,485]}[T]||clearOf(room);
       const kit=KITS[regionOf(room)];if(kit.wall)kit.wall(p,room,FL,keepOut);
       else loose(-30,p.w+30,154,room.seed+4,(x,i)=>{
@@ -1198,7 +1200,7 @@ export function bakeRoom(room){
           if(!on)grass(p,g.x+4,g.y,g.w-8,room.seed+i*11,.405,C);
           else for(const [a,b] of [[g.x+4,on.x-26],[on.x+26,g.x+g.w-4]])if(b-a>20)grass(p,a,g.y,b-a,room.seed+i*11+a,.405,C);
         }
-        if(g.w>150&&T!=='silverhall'&&T!=='dawnwell')mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
+        if(g.w>150&&!room.silver&&!room.shade)mushrooms(p,g.x+Math.min(g.w*.64,180),g.y,room.seed+i);
       }
       const pools=T==='atrium'?[[420,274,185,9]]:T==='archive'?[[80,274,190,9]]:[];
       for(const [x,y,w,h]of pools){                                                           // a still inlay that mirrors the room
@@ -1308,6 +1310,10 @@ export function environment(room,ended=false,night=false,dark=0){
     pane:{top:[.050,.078,.086],bottom:[.138,.162,.146],key:0xe8e2c8,fog:[0x203e46,.5,0x86a09a,.36],amb:[.088,.118,.122],morning:[0xf0e2bc,1]},
     silverhall:{top:[.012,.015,.034],bottom:[.034,.042,.080],key:0xb4bcd8,fog:[0x141a2e,.5,0x3a4468,.34],amb:[.066,.078,.112],morning:[0xe4dcc4,1]},
     dawnwell:{top:[.018,.022,.046],bottom:[.030,.036,.072],key:0xb8bed4,fog:[0x141a2e,.5,0x424c72,.36],amb:[.066,.078,.110],morning:[0xecdcb4,1]},
+    // the shade (v6.8): dusk that has stood still, the colour of plums; the lantern is the one warm thing
+    shadecourt:{top:[.022,.016,.028],bottom:[.050,.036,.050],key:0xb8a4b4,fog:[0x1e1a28,.52,0x52465a,.34],amb:[.066,.062,.080],morning:[0xe0ccbc,1]},
+    stiltway:{top:[.016,.016,.028],bottom:[.042,.038,.054],key:0xaea4b8,fog:[0x1a1a28,.54,0x4a465e,.36],amb:[.060,.062,.082],morning:[0xdcccc0,1]},
+    coldnest:{top:[.024,.014,.022],bottom:[.056,.034,.042],key:0xc0a4a8,fog:[0x221a24,.52,0x584650,.32],amb:[.070,.060,.074],morning:[0xe8ccb4,1]},
     bellpit:{top:[.014,.012,.011],bottom:[.060,.042,.024],key:0xd6b07a,fog:[0x2e241d,.5,0x534f3b,.34],amb:[.092,.080,.060]},
     deepdrain:{top:[.004,.011,.024],bottom:[.012,.038,.064],key:0x82aec4,fog:[0x07111a,.8,0x16323c,.7],amb:[.044,.086,.108]},
     echoheart:{top:[.012,.012,.017],bottom:[.056,.044,.034],key:0xdcc08a,fog:[0x2b2f28,.46,0x494b3c,.36],amb:[.094,.084,.070]},
@@ -2251,11 +2257,11 @@ function drawBeacon_(r,x,y,t,seals,ended,D=null){
   r.addLight(BEACON_LIGHT);
 }
 export const drawBeacon=held(drawBeacon_,(x,y,t,seals,ended,D)=>[x,y]);
-const RELIC_SPRITE={salt:'GIFT_REED',snow:'GIFT_DEW',mint:'GIFT_SEEDS',glide:'RELIC_LEAF',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
+const RELIC_SPRITE={salt:'GIFT_REED',snow:'GIFT_DEW',mint:'GIFT_SEEDS',glide:'RELIC_LEAF',lantern:'RELIC_FOOT',bellheart:'RELIC_HEART',dewheart:'RELIC_HEART',seedheart:'RELIC_HEART',stomp:'RELIC_BELL',heart:'RELIC_HEART',dash:'RELIC_WIND',double:'RELIC_WINGS',leaf:'SEAL_LEAF',tide:'SEAL_TIDE'};
 function drawPickup_(r,x,y,t,kind){
   const yy=y-38+Math.round(Math.sin(Math.floor(t*10)/10*2.3)*3),sprite=SPR[RELIC_SPRITE[kind]];
   drawRuns(r.batch,sprite,x,yy+Math.ceil(sprite.h/PER/2),false,styles.relic,styles.relicGlow);
-  r.addLight({x,y:y-8,color:['dash','leaf','stomp','heart','seedheart'].includes(kind)?LAMP:COOL,radius:56,intensity:.5,kind:'point',name:'relic'});
+  r.addLight({x,y:y-8,color:['dash','leaf','stomp','heart','seedheart','lantern'].includes(kind)?LAMP:COOL,radius:56,intensity:.5,kind:'point',name:'relic'});
   r.fx.style(FX_ADD);r.fx.star(x+15,yy-9,2+Math.floor(t*3)%2*2,0xd6dec0,.8,2);
 }
 /** (v5.9) A far keeper's thing in the finder's hands: at their shoulder, on the side they came from. */

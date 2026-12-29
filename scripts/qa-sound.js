@@ -49,9 +49,13 @@
     // v4.8 (the sound bot): the clean ring
     ['plate-ring',.8,[73,900],1.6],['plate-tap',.26,[290,1200],1.2],['stone-rise:0',.38,[280,900],1.3],['stone-rise:3',.38,[280,1800],1.3],['stone-sink:0',.18,[100,560],1],['ring-cancel',.5,[290,1600],1.3],['ring-chord',.95,[290,1200],1.8],['ring-miss',.24,[300,960],1],
     // v5.6 (the sound bot): what a region says by itself, under everything else on purpose
-    ['amb-water',.09,[880,1320],1.6,.005,.0004],['amb-root',.2,[90,300],1.2,.005,.0004],['amb-glass',.55,[1170,3300],1.4,.005,.0004],['amb-bell',1.2,[290,297],1.5,.005],
+    ['amb-water',.09,[880,1320],1.6,.005,.0004],['amb-root',.2,[90,300],1.2,.005,.0004],['amb-shade',.5,[180,700],1.2,.005,.0004],['amb-glass',.55,[1170,3300],1.4,.005,.0004],['amb-bell',1.2,[290,297],1.5,.005],
     // v5.7 (the sound bot): the three that came with the regions, the beetle's spring, Ian's held fold
     ['foe-leap-tell',.24,[220,2400],.3],['skim-tell',.36,[220,1750],1],['skim-slide',.35,[146,1450],1],['skim-bonk',.14,[82,950],1],['hang-tell',.27,[580,3400],1.1],['hang-drop',.3,[65,540],1.1],
+    // v6.8: the lantern that is laid down, roots, walkers, the nest bird, the mother
+    ['lamp-lay',.46,[300,1000],.9],['lamp-land',.12,[110,1000],.3],['lamp-call',.47,[450,2100],.9],['lamp-home',.51,[400,900],.9],['roots-grow',.31,[250,1100],.3],['roots-shrink',.16,[330,1300],.3],['walker-stone',.18,[80,800],.3],['walker-wakes',.24,[300,900],.3],
+    ['bird-sees',.23,[650,885],.3],['bird-takes',.34,[500,1300],.3],['bird-loses',.33,[585,885],.3],['bird-nests',.36,[585,665],.3],['mother-coo',.8,[190,250],1],['mother-take',.4,[190,700],.9],['mother-sit',.7,[150,500],1],['mother-start',.27,[400,1000],.9],
+    ['mother-draw',.6,[150,800],.5],['mother-dive',.5,[220,1400],.4],['mother-shake',.54,[300,900],.4],['mother-wakes',1,[150,800],1.2],['mother-tear',.4,[230,1400],.4],['mother-bound',1.66,[230,500],1.6],['mother-soft',.13,[240,800],.3],['mother-feather',.08,[800,2300],.2],
     ['mole-dig',.22,[73,320],.8,.01],['mole-tell',.32,[110,820],.9],['mole-pop',.16,[146,1100],.9],['duel-fold-late',.3,[440,1300],1]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
@@ -170,7 +174,7 @@
     sfx[id].takes.forEach((b,k)=>{const x=b.getChannelData(0),m=measure(x);let first=0;while(first<x.length&&Math.abs(x[first])<.01)first++;
       if(!(b.duration<=(SYNTH[id]??.2)+.3&&first/RATE<.016&&m.peak<=.76&&m.peak>.2&&credits.includes(e.files[k])))bad.push({id:e.files[k],sec:+b.duration.toFixed(3),lead:+(first/RATE*1000).toFixed(1),peak:+m.peak.toFixed(3)});});
   }),...Object.entries(man.notes).map(async([kind,list])=>{notes[kind]=await Promise.all(list.map(async n=>({f:n.f,file:n.file,buffer:await grab(n.file)})));})]);
-  check('every recorded effect decodes, is hardly longer than what it replaces, starts at once, has room above its peak and is in CREDITS; all of them are under 0.45 MB',!bad.length&&Object.keys(sfx).length>=20&&bytes<450e3,bad.length?bad:{ids:Object.keys(sfx).length,bytes});
+  check('every recorded effect decodes, is hardly longer than what it replaces, starts at once, has room above its peak and is in CREDITS; all of them are under 0.6 MB',!bad.length&&Object.keys(sfx).length>=20&&bytes<600e3,bad.length?bad:{ids:Object.keys(sfx).length,bytes});
   // a note is the note it says: most of what it sounds lies on it and its octaves and fifths
   const sour=[],power=(x,f)=>{const c=2*Math.cos(2*Math.PI*f/RATE);let s1=0,s2=0;for(let i=0;i<x.length;i++){const s0=x[i]+c*s1-s2;s2=s1;s1=s0;}return s1*s1+s2*s2-c*s1*s2;};
   for(const kind in notes)for(const n of notes[kind]){const x=n.buffer.getChannelData(0).slice(2000,2000+RATE);let best=0,at=0;for(let c=-80;c<=80;c+=4){const e=power(x,n.f*Math.pow(2,c/1200));if(e>best){best=e;at=c;}}const all=x.reduce((s,v)=>s+v*v,0),own=best/(all*x.length/2+1e-12),loud=Math.sqrt(all/x.length);if(Math.abs(at)>10||loud<.02||own<.05||!credits.includes(n.file))sour.push([n.file,at,+loud.toFixed(3),+own.toFixed(3)]);}

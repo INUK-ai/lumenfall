@@ -11,7 +11,7 @@ import { drawBellFight, drawBell, warmBell } from './bell-art.js';
 import { stir as stirDust, settle, puffs, drawPuffs } from './dust.js';
 import { AIM } from './cuts.js';
 import { MOSS, BRONZE, HAZE, FROST, IVORY, VERDIGRIS, TIMBER } from './ramps.js';
-import { keeperBox, FIRST, TOUCH, FOOT, WILL, GAIT, HARD, faceNow, flinch, heldStill, stand, lampAt as keeperLamp } from './keeper.js';
+import { keeperBox, DIM, FIRST, TOUCH, FOOT, WILL, GAIT, HARD, faceNow, flinch, heldStill, stand, lampAt as keeperLamp } from './keeper.js';
 import { PLAYS, LOOK, WINGS, wingAt, shadowAt, raisedAt } from './scenes.js';
 import { OPENING, paneFirst, lightAt, lampAtTime, sparkAt, sleepingLight, wakingLight } from './opening.js';
 import { toUnit } from './grow.js';
@@ -26,7 +26,10 @@ import { MEMORY_TOTAL, LINES, EPITHETS, PEOPLE, ECHOES, ERA_NAME, GATE_HINT, STA
   MEMORIES, REMARKS, CLOSING, VISIONS, VISION_SECONDS, VISION_IN, VISION_OUT, echoWord, replaySpot, FAR_GARDENS, NEIGHBOURS , FAR_MEMORIES, FAR_ENDING, FAR_WAKE, HOMEWARD, farOpen , UNDER, TRUTH_END, CHOICE, NEIGHBOURS_OPEN, dissentOf, PANE } from './story.js';
 import { GardenAudio, LIGHT_TIMES } from './audio.js';
 import { windAt, liftOf, mayGlide, createTrial, createEncore, strikeEncore, stepEncore, stepTrial, strikeChime, trialWinds, nextChime, TRIAL, CHIMES } from './sky.js';
-import { shineOnly, createWorks, mountWorks, unmountWorks, easeWorks, runWorks, carried, moored, riding, knock, ring, heard, asking, flooded, inReach, inJar, breakJar, trembling, plateAt, drawnTo, bloom, SWIM, ROOTS, TREMOR, LONE_REACH } from './works.js';
+import { DARK, createLamp, pressLamp, takeLamp, onDark, litAt, settleDark } from './dark.js';
+import { NEST, createMother, wakeMother, stepMother, motherHurts, motherCut } from './nest.js';
+import { drawShade as drawPool, drawLaid, drawMother } from './shade-art.js';
+import { runLamp, stoneOf, shineOnly, createWorks, mountWorks, unmountWorks, easeWorks, runWorks, carried, moored, riding, knock, ring, heard, asking, flooded, inReach, inJar, breakJar, trembling, plateAt, drawnTo, bloom, SWIM, ROOTS, TREMOR, LONE_REACH } from './works.js';
 import { onLeaves } from './rays.js';
 import { drawFall } from './rays-art.js';
 import { drawWorks, drawWater, drawWindBack, drawTremor, drawLone, drawPetals, drawHush } from './works-art.js';
@@ -1306,7 +1309,8 @@ function loadRoom(id,from=null,position=null){
   slabs=slabsOf(id,save);for(const s of slabs)s.solid=world.addSolid(s[0],s[1],s[2],s[3]);slabStir=0;slabOn='';
   mats=room.doors.filter(d=>d.side==='down'&&rooted(d,save)).map(d=>[d.at[0],FLOOR,d.at[1]-d.at[0],10]);for(const m of mats)world.addSolid(...m);
   lid=lidOf(room,save);if(lid)lid=[...lid,world.addSolid(...lid.slice(0,4))];
-  works=createWorks(id,room,save);if(works)mountWorks(works,world);worksSay=0;worksShut=0;windBack=false;wingbeat=false;hushed=null;rootBeat=TREMOR.period-TREMOR.first;loneHum=.8;if(loneHush>0){loneHush=0;audio.hush(false,.4);}
+  takeLamp(lamp);lamp.tether=room.nest?2000:DARK.tether;lampHold=-1;lampNote=0;unseenK=0;
+  works=createWorks(id,room,save,lamp);if(works)mountWorks(works,world);callBrood();worksSay=0;worksShut=0;windBack=false;wingbeat=false;hushed=null;rootBeat=TREMOR.period-TREMOR.first;loneHum=.8;if(loneHush>0){loneHush=0;audio.hush(false,.4);}
   setGroundProbe((x,y)=>{const g=map.groundBelow(x,y,120);let best=g;const R=works&&works.raft&&works.raft.solid;if(R&&x>=R.x&&x<R.x+R.w&&R.y>=y-1&&R.y<=y+120&&!(best<=R.y))best=R.y;for(const s of works?works.stones:[])if(s.open>0&&x>=s.x-12&&x<s.x+12&&s.y>=y-1&&s.y<=y+120&&!(best<=s.y))best=s.y;for(const s of [...slabs,...mats,...lid?[lid]:[]])if(x>=s[0]&&x<s[0]+s[2]&&s[1]>=y-1&&s[1]<=y+120&&!(best<=s[1]))best=s[1];return best;});
   paneAge=-1;TOUCH.on=false;stomp=0;stompT=0;stompLag=0;seeds=[];chimeHum=.4;dropToll();curtain=0;gliding=false;glideAge=0;windIn=.3;trialView=false;sealFall=9;windNear=null;leafGrace=0;
   trial=room.windchimes&&!sealFree(room,id,save)?createTrial():null;callEncore();chimeHit=(room.windchimes||[]).map(()=>-1);chimeAge=chimeHit.map(()=>99);
@@ -1422,7 +1426,7 @@ const leadsTo=d=>homeward(save)&&room.lighthouse?WAY_HOME[0]:d.to;
 /** (v4.6) While the reservoir stands high the sluice of its way in is down. */
 const drowned=d=>d.side==='left'&&!!(works&&works.water&&works.water.x0===0&&works.water.s<works.water.low-2);
 function ways(input){
-  const b=hero.body,ax=input.axisX(),toBeacon=homeward(save)&&currentRoom==='atrium',busy=!!(duel||truth||finale||toll)||toBeacon||farEnd>=0||transitionTime>0,L=room.doors.find(d=>d.side==='left'),E=room.doors.find(d=>d.side==='right');
+  const b=hero.body,ax=input.axisX(),toBeacon=homeward(save)&&currentRoom==='atrium',busy=!!(duel||truth||finale||toll||fighting())||toBeacon||farEnd>=0||transitionTime>0,L=room.doors.find(d=>d.side==='left'),E=room.doors.find(d=>d.side==='right');
   if(wayShut==='left'&&(ax>=0||b.x>60)||wayShut==='right'&&(ax<=0||b.x<room.width-70)||(wayShut==='up'||wayShut==='down')&&hero.grounded)wayShut='';
   wayTold=Math.max(0,wayTold-1);refused=Math.max(0,refused-1);
   const open=d=>d&&!busy&&canEnter(d,save),meant=s=>ax===s||dash>0&&hero.facing===s,stop=x=>{b.place(x,b.y);hero.vx=0;if(dash>0)dash=0;};
@@ -1466,6 +1470,7 @@ function shutWay(d){
   if(wayTold)return;wayTold=240;audio.play('deny');waySeen=WAY_READ;
   if(rooted(d,save))refuse('뿌리가 막은 길','오래된 뿌리가 너머의 길을 굳게 얽어 두고 있어요.');
   else if(d.shortcut==='leaf')refuse('닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있지만, 두 번의 도약보다 높아요.':'얼어붙은 창틀에 잎 모양 자국이 비어 있어요.');
+  else if(d.work==='dawnwell:light')refuse('뿌리가 막은 길','짙은 그늘뿌리가 서쪽 틈을 얽어 닫고 있어요.');
   else if(d.work)refuse('닫힌 우물 덮개','안쪽에서 잠겨 있어요.');
   else if(d.requires==='glide')refuse('끊어진 길','발 디딜 곳이 보이지 않아요.');
   else refuse('잠긴 수문','녹슨 문 한가운데 물결 모양 자국이 비어 있어요.');
@@ -1497,6 +1502,7 @@ function damage(sourceX,pit=false,gloom=false,amount=1){
     return;
   }
   if(toll&&!toll.over&&health<=amount){if(hurt>0)return;loseToll();return;}
+  if(fighting()&&health<=amount){if(hurt>0||transitionTime>0)return;loseNest();return;}
   if(hurt>0&&!pit||transitionTime>0)return;                          // (one who is already on the way out is not struck any more: Codex)
   health-=amount;hurt=1.5;struck=pit?0:.15;trauma=2.5;audio.play('hurt');
   if(!pit&&health>0){hitstop=Math.max(hitstop,7);flinch();}           // (v6.5) what strikes the keeper holds the world longer than any blow of the blade (the design bot)
@@ -1511,7 +1517,7 @@ function damage(sourceX,pit=false,gloom=false,amount=1){
     const cp=health<=0&&!room.crown?save.checkpoint:safe;                // (v6.0: over the glass every stretch is its own beginning, whatever is left of the hearts: the design bot)
     if(health<=0){safe=[...cp];safeTicks=0;}bearing=null;   // (v6.0: one more fall at once does not lead back to where they were before)
                  // (v5.9) what they carried lies where it lay: a fall is no way to a fire (Gemini)
-    if(works?.again)rewindWorks();
+    takeLamp(lamp);if(works?.again)rewindWorks();
     hero.place(cp[0],cp[1]);if(room.views){stage=-1;viewLock=null;stageTick(0);}cam.snap(hero.body);
     hurt=pit&&works?.again&&health>0?1.1:3;if(pit)holdBack(room.way?.35:.6);if(room.way&&chase)fallChase(chase,hero.body.x+5);
     if(health<=0){fallen++;rlog.mark('fall',time,currentRoom);}
@@ -1533,6 +1539,7 @@ function damage(sourceX,pit=false,gloom=false,amount=1){
 let keptOff=0;
 function showKept(){const ok=storageWorks&&!staleTab,e=$('kept');e.innerHTML=icon('rest')+icon(ok?'kept':'lost');e.classList.toggle('not',!ok);e.classList.remove('in');void e.offsetWidth;e.classList.add('in');clearTimeout(keptOff);keptOff=setTimeout(()=>e.classList.remove('in'),ok?2200:4000);}
 function candidate(kind,data,x,y,label,locked=false){
+  if(fighting()||!lamp.held&&!/^(upgrade|seal|gift)$/.test(kind))return;   // (v6.8) without the lantern in hand there is nothing one could look at: the press calls it
   if(kind!=='beacon'&&(homeward(save)||farEnd>=0)&&currentRoom==='atrium')return;   // (v3.9) with the last fire in hand only the beacon answers
   const distance=Math.hypot(hero.body.x+5-x,(hero.body.y+18)-y);
   if(distance<38&&(!near||distance<near.distance))near={kind,data,x,y,label,locked,distance};
@@ -1559,9 +1566,10 @@ function interactions(input){
   if(story.truth&&currentRoom==='atrium'&&shadeVis(626,FLOOR_Y-14)>.4)candidate('neighbour',null,626,FLOOR_Y,'돌아온 이웃에게 귀 기울이기');
   // a memory that was found can be seen again beside the figures it left (when they can be seen, and no vision is showing)
   if(!vision)for(let i=0;i<shades.length;i++){const sh=shades[i];if(shadeVis(sh.spot[0],sh.spot[1]-14)>.4)candidate('shade',sh,sh.spot[0],sh.spot[1],'기억을 다시 떠올리기');}
+  if(brood&&brood.on&&brood.m.over&&brood.warm<0){const m=brood.m;candidate('warm',null,m.x,m.y+16,'온기 나누기');}
   const onto=near&&(near.kind==='upgrade'||near.kind==='seal'||near.kind==='gift')&&near.distance<16&&hero.grounded;
-  if(!(input.pressed('interact')||onto)||!near)return;
-  const n=near;learn(useOf(n));if(input.pressed('interact'))did('interact');   // (what is taken by walking onto it teaches no key)
+  const asks=lampKey(input);if(!(asks||onto)||!near)return;
+  const n=near;learn(useOf(n));if(asks)did('interact');   // (what is taken by walking onto it teaches no key)
   if(n.kind==='checkpoint'){
     activeCheckpoint=n.data;save.checkpoint=[n.x-5,n.y-18];safe=[...save.checkpoint];health=heartsOf(save);hurt=.8;audio.play('save');restPose();spawnFx('heal',hero.body.x+5,hero.body.y+18);persist();lastHearts=-1;syncHud();showKept();tell('작은 등불, 안전한 쉼터',storageWorks&&!staleTab?'체력을 채우고 진행을 저장했습니다.':'체력을 채웠습니다. 진행은 저장하지 못했습니다.');
   }
@@ -1578,6 +1586,7 @@ function interactions(input){
   if(n.kind==='cage'&&room.windchimes){notify('HELD BY THE WIND','바람이 인장을 감고 있어요','다섯 풍경 가운데 하나가 희미하게 떨고 있어요.',4);return;}
   if(n.kind==='cage'){notify('HELD BY THE ROOTS','뿌리가 인장을 감고 있어요','떨림이 전해질 때마다 더 세게 조여 와요.',4);return;}
   if(n.kind==='toll'){startToll(true);return;}
+  if(n.kind==='warm'){warmNest();return;}
   if(n.kind==='pane'){if(paneAge<0){paneAge=0;paneSaid=0;hero.facing=-1;if(!story.seen.includes('pane')){story.seen.push('pane');keepStory();}audio.play('truth-turn');}return;}
   if(n.kind==='lore'){const s=stones().find(v=>v.data===n.data);if(s&&!s.read){chart.read.push(s.id);audio.play('memory');burst(n.x,n.y-14,0xc9ecd6,8);persist();}}
   if(n.kind==='lore')notify(n.label==='밤이 남긴 말'?'A WORD LEFT IN THE DARK':'A MEMORY IN THE MOSS',n.label==='밤이 남긴 말'?n.label:'정원이 남긴 말',n.data.after&&heldOf(n.data.of)?n.data.after:n.data.text,5.5);
@@ -1959,6 +1968,7 @@ function signOf(n){
     case 'echo':case 'neighbour':return t(icon('talk'));
     case 'shade':case 'pane':return t(icon('see'));
     case 'toll':return t(icon('bell'));
+    case 'warm':return t(icon('fire'));
     case 'shortcut':return t(icon('title'));
     case 'lighthouse':return t(icon(homeward(save)||save.lit.includes(currentRoom)?'title':'fire'));
     case 'asleep':return t(icon(RELIC[n.data.id],{empty:true}));
@@ -1994,7 +2004,7 @@ function wayKnown(d,free,lack){
 }
 const courtsLit=()=>FAR_COURTS.map(g=>save.lit.includes(g));
 /** Where a sign stands, units: over the thing (its height by kind), under a hanging lantern, by the keeper for a way. */
-const SIGN_UP={checkpoint:44,lore:36,echo:44,neighbour:44,shade:44,toll:74,shortcut:46,lighthouse:84,beacon:84,upgrade:58,gift:58,seal:60,asleep:58,cage:64};
+const SIGN_UP={checkpoint:44,warm:56,lore:36,echo:44,neighbour:44,shade:44,toll:74,shortcut:46,lighthouse:84,beacon:84,upgrade:58,gift:58,seal:60,asleep:58,cage:64};
 let signAt=null,signRoom=[0,0],hudAt=null;
 function updatePrompt(){
   let text='',at=null,known=false;if(!wayNear)wayLeft();
@@ -2029,7 +2039,7 @@ function updatePrompt(){
   if(use!==lastUse){
     lastUse=use;const e=document.createElement('i');e.innerHTML=text;$('beside').textContent=hush?e.querySelector('.sr')?.textContent||e.textContent:'';
     // (from the same distance as the sign and no farther: the design bot)
-    const b=document.querySelector('#touch-controls [data-action=interact]'),on=!!(near&&text);b.innerHTML=on?near.kind==='beacon'?icon('beacon'):e.querySelector('.px')?.outerHTML||icon('see'):icon('see');b.classList.toggle('ready',on);
+    const b=document.querySelector('#touch-controls [data-action=interact]'),on=!!(near&&text);b.innerHTML=on?near.kind==='beacon'?icon('beacon'):e.querySelector('.px')?.outerHTML||icon('see'):icon(can(save,'lantern')&&!asleep?'foot':'see');b.classList.toggle('ready',on);
   }
   if(hush){text='';at=null;}
   if(refused&&text)text+=icon('lost',{cls:'small'});                 // (a mark, and not only a shake and a colour: motion may be off, and red is not seen by all)
@@ -2136,6 +2146,7 @@ function simulate(dt,input){
     input.consume('dash');did('dash');dashFrom=true;arrive=null;dash=.2;dashCool=afterglow>0?.3:.55;dashUsed=true;hero.vy=0;if(input.axisX())hero.facing=Math.sign(input.axisX());if(attack>0&&cutFace!==hero.facing)attack=0;audio.play('dash');if(hero.grounded)dust('dash');else burst(hero.body.x+5,hero.body.y+10,COLORS.mint,7);
   }
   const dashing=dash>0;dashTick=dashing;if(dashing)dashAge=0;
+  lampTick(dt);
   if(works)worksTick(dt,dashing,dashFrom);else wingbeat=false;
   tremorTick(dt);if(loneHush>0&&(loneHush-=dt)<=0)audio.hush(false,1.4);
   if(wakeAge>=0)wakeAge+=dt;
@@ -2173,6 +2184,7 @@ function simulate(dt,input){
     const [lo,hi]=[BELL.arena[0],BELL.arena[1]-10],x=hero.body.x;
     if(x<lo||x>hi){hero.body.place(x<lo?lo:hi,hero.body.y);hero.vx=x<lo?Math.max(0,hero.vx):Math.min(0,hero.vx);if(dash>0)dash=0;}
   }
+  if(fighting()){const [lo,hi]=[room.nest.arena[0]-14,room.nest.arena[1]-12],x=hero.body.x;if(x<lo||x>hi){hero.body.place(x<lo?lo:hi,hero.body.y);hero.vx=x<lo?Math.max(0,hero.vx):Math.min(0,hero.vx);if(dash>0)dash=0;}}
   explorer.update(dt,hero.anim);
   Object.assign(WILL,{on:true,face:bladeFace(),ax:input.axisX(),vx:hero.vx,vy:hero.vy,ground:hero.grounded});
   poseExplorer(attack,dashing,time,dt,hurt>1.2,stomp>0||stompLag>.05,gliding,hero.vx,!!hero.swimming);followCut();
@@ -2190,7 +2202,7 @@ function simulate(dt,input){
   // A grounded point becomes a near-bank rescue only when the entire body is on a broad ledge.
   if(hero.grounded&&hurt<=0&&!(room.works?.stern&&hero.body.y+18===FLOOR)){   // (v6.0: at the pane the floor under the ledges is no footing that was won)
     safeTicks++;
-    if(safeTicks>10&&!(works&&works.rays&&onLeaves(works.rays,hero.body.x+5,hero.body.y+18))&&world.collideRect(hero.body.x-8,hero.body.y+19,1,1)&&world.collideRect(hero.body.x+18,hero.body.y+19,1,1)&&(hero.body.y+18!==FLOOR||pits.every(p=>p.way||hero.body.x+5<p.x-40||hero.body.x+5>p.x+p.w+40)))safe=[hero.body.x,hero.body.y];   // (never the very lip of the thorns: the balance bot)
+    if(safeTicks>10&&!(works&&works.rays&&onLeaves(works.rays,hero.body.x+5,hero.body.y+18))&&!(works&&works.dark&&onDark(works.dark,hero.body.x+5,hero.body.y+18))&&world.collideRect(hero.body.x-8,hero.body.y+19,1,1)&&world.collideRect(hero.body.x+18,hero.body.y+19,1,1)&&(hero.body.y+18!==FLOOR||pits.every(p=>p.way||hero.body.x+5<p.x-40||hero.body.x+5>p.x+p.w+40)))safe=[hero.body.x,hero.body.y];   // (never the very lip of the thorns: the balance bot)
     // (v3.9, the map bot) on the road home a ledge is firm ground too: a fall past it does not cost the whole pit again
     else if(room.way&&safeTicks>4&&room.platforms.some(g=>g.kind==='ledge'&&Math.abs(hero.body.y+18-g.y)<2&&hero.body.x>=g.x+4&&hero.body.x+10<=g.x+g.w-4))safe=[hero.body.x,hero.body.y];
   }else safeTicks=0;
@@ -2244,7 +2256,7 @@ function simulate(dt,input){
   for(const e of enemies){                                             // (v5.7: what each of the new ones says is its own)
     if(e.gloom){updateGloom(e,dt);continue;}
     if(e.hp<=0)continue;
-    const said=stepFoe(e,dt,{x:hero.body.x+5,y:hero.body.y+9,vx:hero.vx,vy:hero.grounded?0:hero.vy,stands:hero.grounded,busy:windTurns,hidden:windTurns||hurt>1.2||transitionTime>0||entered<.9||!!(truth||finale||vision)},time,e.kind==='dart'?stuckIn:null);
+    const said=stepFoe(e,dt,{x:hero.body.x+5,y:hero.body.y+9,vx:hero.vx,vy:hero.grounded?0:hero.vy,stands:hero.grounded,busy:windTurns,hidden:windTurns||hides()||hurt>1.2||transitionTime>0||entered<.9||!!(truth||finale||vision)},time,e.kind==='dart'?stuckIn:null);
     if(said&&FOE_SOUND[e.kind]){const id=e.kind==='hang'&&said==='notice'?'':FOE_SOUND[e.kind][said]||(said==='notice'?'foe-notice':'');if(id)audio.play(id);if(said==='stuck'||said==='bonk'){trauma=1.4;living.impact(e.x,e.y-4,30,160);burst(e.x,e.y-4,said==='stuck'?0xd8b373:0xa5d7bd,6);}
       if(e.kind==='hang'&&said==='stuck'&&works&&ring(works,e.x,e.ground)==='ring')audio.play('plate-ring');}   // (v5.8) bronze on bronze
     else if(said&&(e.kind!=='pod'||said==='notice')){if(said==='windup'&&e.rise)audio.play('foe-leap-tell');else audio.play(said==='notice'?'foe-notice':e.kind==='dart'?said==='windup'?'glass-tell':said==='lock'?'glass-lock':said==='stuck'?'glass-stick':'glass-dive':e.kind==='bellow'?said==='windup'?'bellow-in':'bellow-out':said==='windup'?'foe-windup':'foe-lunge');}
@@ -2271,6 +2283,7 @@ function simulate(dt,input){
   }
   if(seeds.length)seedTick(dt);
   if(room.bell&&!asleep)tollTick(dt);
+  if(room.nest)nestTick(dt);
   if(duel){near=null;duelTick(dt,input);}else if(toll){near=null;}else interactions(input);   // (no door, rest or echo in the duel: Codex)
   if(meet)meetTick(dt);
   if(glimpseIn>0&&(glimpseIn-=dt)<=0)showGlimpse();
@@ -2316,12 +2329,103 @@ function stillLone(mid,feet){
   save.broken.push(currentRoom+':lone');persist();rlog.mark('works',time,currentRoom+':lone');audio.play('shard-calm');audio.hush(true,.4,-5);loneHush=1.2;burst(L[0],L[1]-10,0xf2c680,16);
 }
 let loneHush=0,hushed=null;
+/**
+ * The light that is laid down (v6.8, docs/decisions/0069; dark.js has its rules). One key works it: with nothing near, at once; beside a thing
+ * the tap is still for the thing, and holding it (LAMP_HOLD s) is for the lantern. By day and in the morning, in the garden: at night, on the
+ * far road and in a duel it stays on the back.
+ */
+const lamp=createLamp(),LAMP_HOLD=.35;let lampHold=-1,lampNote=0,unseenK=0;
+const mayLay=()=>can(save,'lantern')&&!asleep&&!duel&&!toll&&!meet&&!truth&&!finale&&!homeward(save)&&!FAR[currentRoom]&&!room.way&&transitionTime<=0;
+function workLamp(){
+  const did_=pressLamp(lamp,hero.body.x+5,hero.body.y+18);if(!did_)return;
+  audio.play(did_==='lay'?'lamp-lay':'lamp-call');did('interact');lampNote=0;
+  if(did_==='call')burst(lamp.x,lamp.y,0xffe6ad,5);
+}
+/** Is what stands near asked now? (The tap is answered when it is let go of, for it may still become a hold.) */
+function lampKey(input){
+  const press=input.pressed('interact');
+  if(press&&!lamp.held){lampHold=-1;workLamp();return false;}          // (away, it is called before anything else is asked)
+  if(!mayLay()){lampHold=-1;return press;}
+  if(!near){lampHold=-1;if(press)workLamp();return false;}
+  if(press){lampHold=0;return false;}
+  if(lampHold<0)return false;
+  if(!input.down('interact')){lampHold=-1;return true;}
+  if((lampHold+=1/60)>=LAMP_HOLD){lampHold=-1;workLamp();}
+  return false;
+}
+const shadesNow=()=>works?stoneOf(works):room.platforms.filter(p=>!p.oneWay&&!p.see).map(p=>[p.x,p.y,p.w,p.h]);
+/** In the dark places nobody sees a keeper on whom no light falls. */
+const hides=()=>!!room.shade&&!lamp.held&&!litAt(lamp,hero.body.x+5,hero.body.y+9,shadesNow());
+function lampTick(dt){
+  if(!lamp.held&&!lamp.back&&!mayLay()&&transitionTime<=0){lamp.back=true;lamp.by=null;}
+  const said=runLamp(lamp,works,room,hero,dt);
+  if(said==='lands'){audio.play('lamp-land');living.impact(lamp.x,lamp.y+DARK.rest,16,80);}
+  else if(said==='home'){audio.play('lamp-home');lampNote=.3;}
+  else if(said==='far')audio.play('lamp-call');
+  lampNote=Math.max(0,lampNote-dt);
+  unseenK+=((lamp.held||litAt(lamp,hero.body.x+5,hero.body.y+9,shadesNow())?0:1)-unseenK)*.16;
+}
+/** The mother of the cold nests (nest.js). `brood`: she, in her room, asleep until the keeper has come far enough in; `on`: the fight; `warm`: s
+ *  since the light was given her. What is kept between two attempts: the nests that have closed. */
+let brood=null,nestShut=0,nestKept={done:0,spent:[false,false,false]};
+const fighting=()=>!!brood&&brood.on&&!brood.m.over,NEST_MOOD=['nest1','nest2','nest3'];
+function callBrood(){
+  const N=room.nest;brood=null;nestShut=0;if(!N)return;
+  const m=createMother(N,(ticks*7919^0x5bd1e995)>>>0||1);brood={m,on:false,t:0,warm:-1,hit:-1};
+  if(save.works.includes(N.own)){Object.assign(m,{state:'warm',over:true,x:N.nests[1][0],y:N.nests[1][1]-14,nest:1});brood.warm=99;}
+  else if(nestKept.done>=N.nests.length){Object.assign(m,{state:'bound',t:9,over:true,done:nestKept.done,spent:nestKept.spent.slice(),nest:nestKept.at,x:N.nests[nestKept.at][0],y:N.nests[nestKept.at][1]-14});brood.on=true;}   // (tired out, and left without the light: she waits)
+  else Object.assign(m,{done:nestKept.done,spent:nestKept.spent.slice(),fury:nestKept.done||1});
+}
+function startNest(){
+  brood.on=true;brood.t=0;if(vision)endVision();save.checkpoint=[room.checkpoint[0]-5,room.checkpoint[1]-18];persist();
+  $('prompt').hidden=true;lastPrompt='';near=null;hideHeading();wakeMother(brood.m);audio.play('mother-wakes');trauma=1.6;living.impact(brood.m.x,FLOOR,220,200);
+  hurt=Math.max(hurt,.6);syncMood();
+}
+const MOTHER_SOUND={'mother-sees':'mother-coo','mother-takes':'mother-take','mother-sits':'mother-sit','mother-startles':'mother-start','mother-draws':'mother-draw','mother-dives':'mother-dive','mother-shakes':'mother-shake','mother-tosses':'mother-draw','mother-breaks':'mother-wakes','mother-misses':'mother-start','mother-tears':'mother-tear'};
+function nestTick(dt){
+  if(!brood)return;const N=room.nest,B=brood,M=B.m,b=hero.body,hx=b.x+5,hy=b.y+9;B.t+=dt;
+  if(B.warm>=0){if(B.warm<90)B.warm+=dt;nestShut=Math.max(0,nestShut-dt*1.6);return;}
+  if(!B.on){if(can(save,'lantern')&&hero.grounded&&entered>.6&&transitionTime<=0&&!truth&&!vision&&hx<N.wake)startNest();return;}
+  nestShut=M.over?Math.max(0,nestShut-dt*1.6):Math.min(1,nestShut+dt*2.2);
+  for(const e of stepMother(M,dt,{x:hx,feet:b.y+18},lamp,works.dark.beds,shadesNow())){
+    const y=e.type;if(MOTHER_SOUND[y])audio.play(MOTHER_SOUND[y]);
+    if(y==='mother-lands'){audio.play('land');audio.play('mother-soft');trauma=Math.max(trauma,1.6);living.impact(e.x,FLOOR,70,260);burst(e.x,FLOOR-4,0x8eaa8a,10);}
+    else if(y==='mother-tosses')burst(M.x,M.y,0xffe6ad,5);
+    else if(y==='mother-breaks'){trauma=1.2;burst(e.x,e.y,0x8eaa8a,12);}
+    else if(y==='mother-tears'){trauma=1.8;burst(e.x,e.y,0x8eaa8a,14);}
+    else if(y==='feather-lands')audio.play('mother-feather');
+    else if(y==='mother-bound'){
+      audio.play('mother-bound');hitstop=Math.max(hitstop,6);trauma=2.4;living.impact(e.x,e.y+20,120,240);rings.push({x:e.x,y:e.y,r0:8,r1:74,life:.6,max:.6,w:1,a:.8,c:0x8eaa8a});
+      nestKept={done:M.done,spent:M.spent.slice(),at:M.nest};if(health<heartsOf(save)){health++;syncHud();}if(!M.over)syncMood();
+    }else if(y==='mother-calm'){audio.hush(true,.4,-13);hurt=Math.max(hurt,2);rlog.mark('works',time,'mother-calm');}
+  }
+  if(attack>=.05&&attack<=.2&&B.hit!==attackSerial&&inCut(M.x-hx,M.y-hy)){const met=motherCut(M,()=>true);if(met){B.hit=metAt=attackSerial;swingHit=true;hitstop=Math.max(hitstop,2);audio.play(met==='up'?'mother-start':'mother-soft');burst(M.x,M.y,0xcbc5a7,6);}}
+  if(M.over){if(!lamp.held&&!lamp.back&&!lamp.by&&lamp.vy===0&&Math.hypot(lamp.x-M.x,lamp.y-M.y)<46)warmNest();return;}
+  if(hurt<=0&&!dashTick){const h=motherHurts(M,hx,hy);if(h)damage(h[0]);}
+}
+/** What she looked for in the lantern: it is given her, and nothing is lost by it. */
+function warmNest(){
+  const B=brood,M=B.m,own=room.nest.own;if(!B||B.warm>=0)return;B.warm=0;M.state='warm';near=null;
+  if(!save.works.includes(own))save.works.push(own);nestKept={done:0,spent:[false,false,false]};health=heartsOf(save);rlog.mark('works',time,own);persist();syncHud();
+  if(!lamp.held){lamp.back=true;lamp.by=null;}
+  audio.play('lamp-home');audio.play('mother-coo');audio.hush(false,3);if(works.dark)settleDark(works.dark);syncMood();
+  rings.push({x:M.x,y:M.y,r0:8,r1:170,life:1.4,max:1.4,w:1,a:.85,c:0xffe6ad});living.impact(M.x,M.y,240,220);
+  notify('THE NEST IS WARM','둥지에 온기가 돌아왔어요','어둠 속 뿌리들이 조용히 길을 내어 줘요.',5);
+}
+function loseNest(){
+  fallen++;rlog.mark('fall',time,currentRoom);audio.play('hurt');audio.play('duel-reset');burst(hero.anim.x,hero.body.y+8,0xceb284,15);
+  const at=save.checkpoint;takeLamp(lamp);callBrood();
+  hero.place(at[0],at[1]);hero.facing=-1;hero.vx=0;hero.vy=0;hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.facing=-1;hero.anim.grounded=hero.body.onGround;resetExplorer(hero.body.x+5,hero.body.y+18,-1);
+  resetCuts();health=heartsOf(save);hurt=1.5;attack=0;dash=0;dashCool=0;stomp=0;stompT=0;stompLag=0;airJump=false;dashUsed=false;airTicks=0;jumpedOff=false;hitstop=0;trauma=0;safe=[...at];safeTicks=0;foldLeaf(true);
+  app.input.reset();touchActions.clear();syncHud();cam.snap(hero.body);syncMood();persist();
+  tell('다시, 한 걸음',nestKept.done?'닫힌 둥지는 그대로예요.':'둥지가 아직 식어 있어요.');
+}
 /** Six times too late: what turns or stands does so a little longer, and nobody is told. */
 function lateAgain(){if(++worksShut===6&&!room.works.stern)easeWorks(works);}
 /** (v6.0) Back from the thorns, where nothing is won for good: the works stand as they stood, and so does what the keeper carried of them.
  *  One more time too late is counted, and the help that was given stays given. */
 function rewindWorks(){
-  unmountWorks(works,world);works=createWorks(currentRoom,room,save);mountWorks(works,world);
+  takeLamp(lamp);unmountWorks(works,world);works=createWorks(currentRoom,room,save,lamp);mountWorks(works,world);
   if(++worksShut>=6&&!room.works.stern)easeWorks(works);
   foldLeaf(true);hero.lift=null;leafGrace=0;windNear=null;
   windBack=false;wingbeat=false;hushed=null;stompT=0;stompLag=0;dashCool=0;airTicks=0;jumpedOff=false;
@@ -2348,6 +2452,7 @@ function worksTick(dt,dashing,start){
     else if(e.type==='loose')audio.play('works-loose');
     else if(e.type==='bud'){if(!works.full)audio.play('bud-bloom');burst(works.buds[e.i].x,works.buds[e.i].y,0xe6fff0,6);}
     else if(e.type==='full'){audio.play('bud-bloom');rlog.mark('works',time,'full');}
+    else if(/^(roots|walker|bird)-/.test(e.type)){const d=Math.abs(e.x-b.x);if(d<330)audio.play(e.type,d<170?0:.5);if(e.type==='walker-stone')burst(e.x,e.y+4,0x829b91,5);else if(e.type==='roots-grow')burst(e.x,e.y,0x9c9b82,2);}
     else if(e.type==='leaves')audio.play('ray-leaves');
     else if(e.type==='wither')audio.play('ray-wither');
     else if(e.type==='steam'){audio.play('updraft',1);for(let k=0;k<4;k++)burst(e.x-12+k*8,e.y-6,0xc9ecd6,3);}
@@ -2685,6 +2790,8 @@ function render(r){
   {const q=strokeIn();if(ROOTS[currentRoom])drawTremor(r,ROOTS[currentRoom],q,t);if(room.lone)drawLone(r,room.lone[0],room.lone[1],t,q);}
   if(works)drawWorks(r,works,t);
   if(warmWind())drawFall(r,room.warm,t);
+  drawPool(r,works,lamp,t,{room,shut:nestShut,note:lampNote,rects:room.shade||!lamp.held?shadesNow():null,open:save.works.includes('dawnwell:light')});
+  if(brood)drawMother(r,brood.m,t,{warm:brood.warm,lamp});
   if(hushed)drawHush(r,hushed.x,hushed.y,hushed.t);
   if(!asleep&&room.theme==='atrium'&&!homeward(save)&&save.works.includes('canopy:0'))drawPetals(r,t);
   for(const s of slabs){living.stir(s[4],s[4]===slabOn||slabOn===''?slabStir:0,t);drawSlabGrain(r,s,living.slab(s[4]),t);}
@@ -2773,11 +2880,11 @@ function render(r){
   drawPuffs(r);
   // the explorer blinks for half a second after a hit
   if(truth||hitstop>0||!blinked()){
-    if(!play||play.T!==PLAYS.look)drawExplorer(r,night||!!opening&&opening.k<.5);if(windBack)drawWindBack(r,Math.round(hero.anim.x),Math.round(hero.anim.y)-12,t);drawLeaf(r,t,hero.facing,gliding&&!!windNear&&windNear[4]===0);drawBud(r,t,truth?truth.bloom:story.truth?4:0);drawBlade(r);const F=foe();if(F&&attack<=0)drawBladeHand(r,t,bladeHeavy?1+Math.min(2,misses):0,bladeGlint,bladeTug,
+    if(!play||play.T!==PLAYS.look)DIM.k=unseenK;DIM.away=!lamp.held;drawExplorer(r,night||!!opening&&opening.k<.5);if(windBack)drawWindBack(r,Math.round(hero.anim.x),Math.round(hero.anim.y)-12,t);drawLeaf(r,t,hero.facing,gliding&&!!windNear&&windNear[4]===0);drawBud(r,t,truth?truth.bloom:story.truth?4:0);drawBlade(r);const F=foe();if(F&&attack<=0)drawBladeHand(r,t,bladeHeavy?1+Math.min(2,misses):0,bladeGlint,bladeTug,
       // (the balance bot: why the next one is heavy again) light, but a miss now would still add to the last: its ash is not down yet
       !bladeHeavy&&!swingHit&&whiffed&&nextMisses(F,F.t-swingAt,false,misses)?1-(F.t-swingAt-weight(F,misses))/DUEL_HEAVY.calm:0);
   }
-  if((!opening||!FIRST.out)&&!(play&&play.T===PLAYS.look))drawLantern(r,night||asleepYet?sight:0,truth||hitstop>0||!blinked());   // (Gemini: no lantern left alone in the air while the keeper blinks)
+  if((!opening||!FIRST.out)&&!(play&&play.T===PLAYS.look)){if(lamp.held)drawLantern(r,night||asleepYet?sight:0,truth||hitstop>0||!blinked());else drawLaid(r,lamp,t,[hero.body.x+5,hero.body.y+6]);}   // (Gemini: no lantern left alone in the air while the keeper blinks)
   if(far&&(room.lighthouse||homeward(save))&&darkTarget>0)drawEmber(r,ember,t,gustState>0&&!inLee?room.wind||-1:0);   // (the flame leans from the second of warning on: a keeper in the open can see what is coming)
   if(works)drawWater(r,works,t);                                      // (before the keeper and what has gone under, behind the front grass)
   living.draw(r,1);living.sync(r);
@@ -2874,7 +2981,7 @@ const garden=(sceneApp)=>{
       if(ticks%5===0&&!truth&&!opening)updatePrompt();                 // (v5.4: no sign before the room has its light)
       if(opening){opening.t+=dt;if(opening.t>=OPENING.end)closeOpening();else dressOpening();}
     },render,drawUi,
-    inspect(){const D=duel&&duel.d,Md=meet&&meet.d;return {cut:lastCut,eyeX:Math.round(LENS.x),pane:paneAge<0?null:[+paneAge.toFixed(1),paneSaid],stands:stage<0||!viewLock?null:viewLock.slice(0,2),gliding,wind:windNear&&windNear[4],works:works?{done:save.works,flow:works.flow,s:works.water&&+works.water.s.toFixed(1),to:works.water&&works.water.to,raft:works.raft&&[+works.raft.x.toFixed(1),+works.raft.y.toFixed(1),+works.raft.v.toFixed(0)],vanes:works.vanes.map(v=>+v.left.toFixed(2)),open:works.shutters.map(s=>+s.open.toFixed(2)),vents:works.vents.map(v=>+v.open.toFixed(2)),jar:works.jar&&works.jar.broken,free:works.shutters.map(s=>s.free),swimming:!!hero.swimming,buds:works.buds.map(b=>b.on),beat:works.still?-1:+works.beat.toFixed(3),mute:works.mute,rings:works.rings.map(q=>[Math.round(q.x),Math.round(q.y)]),stones:works.stones.map(s=>s.y),studs:works.shutters.map(s=>s.studs.map(v=>+v.toFixed(2))),full:works.full,rays:works.rays&&{done:works.rays.done,mirrors:works.rays.mirrors.map(m=>m.s),eaters:works.rays.eaters.map(e=>e.i),vines:works.rays.vines.map(v=>[v.x,v.y,v.d,Math.round(v.grow),v.lit]),lit:works.rays.lit},riding:riding(works,hero),cool:dashCool,dash:dash>0}:null,trial:trial?{act:trial.act,rung:trial.rung,falls:trial.falls,flying:trial.flying,next:nextChime(trial),winds:windsNow()}:null,chimed:!!save.chimed,trialView,broken:save.broken||[],stomp,seeds:seeds.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),back:q.back})),slabs:slabs.map(s=>s[4]),hearts:heartsOf(save),toll:toll?{mode:toll.d.mode,move:toll.d.move,timer:+toll.d.timer.toFixed(3),echo:+(toll.d.echo||0).toFixed(3),stage:toll.d.stage,half:toll.d.half,x:+toll.d.x.toFixed(1),y:+toll.d.y.toFixed(1),dir:toll.d.dir,side:toll.d.side,rings:toll.d.rings.map(q=>({x:+q.x.toFixed(1),dir:q.dir})),shards:toll.d.shards.map(q=>({x:q.x,lit:q.lit,main:q.main})),root:toll.d.root?{x:+toll.d.root.x.toFixed(1),dir:toll.d.root.dir}:null,orbs:toll.d.orbs.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),back:q.back})),over:toll.over,replay:toll.replay,ease:toll.d.ease,history:toll.d.history.slice(-6),t:+toll.d.t.toFixed(3)}:null,tollKept,curtain:+curtain.toFixed(2),duel:D?{stage:duel.done?'dawn':D.phase,layer:D.layer,move:D.move,leg:D.leg,late:!!D.late,timer:+D.timer.toFixed(3),cue:cueing(D),hurting:D.leg==='charge'||D.leg==='charge2',beacon:D.beacon,beaconMax:D.beaconMax,rules:D.rules,x:+D.x.toFixed(1),y:+D.y.toFixed(1),side:D.side,face:D.face,hold:D.hold,words:duel.cap,history:D.history.slice(-6),t:+D.t.toFixed(3),swing:{at:+swingAt.toFixed(3),hit:swingHit,misses,heavy:bladeHeavy}}:null,
+    inspect(){const D=duel&&duel.d,Md=meet&&meet.d;return {lamp:{held:lamp.held,back:lamp.back,by:!!lamp.by,x:Math.round(lamp.x),y:Math.round(lamp.y)},unseen:room?hides():false,mother:brood?{state:brood.m.state,on:brood.on,done:brood.m.done,x:Math.round(brood.m.x),y:Math.round(brood.m.y),nest:brood.m.nest,over:brood.m.over,warm:+brood.warm.toFixed(1),t:+brood.m.t.toFixed(2),spent:brood.m.spent.slice(),feathers:brood.m.feathers.map(f=>[Math.round(f.x),Math.round(f.y),+f.t.toFixed(2),!!f.gone])}:null,cut:lastCut,eyeX:Math.round(LENS.x),pane:paneAge<0?null:[+paneAge.toFixed(1),paneSaid],stands:stage<0||!viewLock?null:viewLock.slice(0,2),gliding,wind:windNear&&windNear[4],works:works?{done:save.works,flow:works.flow,s:works.water&&+works.water.s.toFixed(1),to:works.water&&works.water.to,raft:works.raft&&[+works.raft.x.toFixed(1),+works.raft.y.toFixed(1),+works.raft.v.toFixed(0)],vanes:works.vanes.map(v=>+v.left.toFixed(2)),open:works.shutters.map(s=>+s.open.toFixed(2)),vents:works.vents.map(v=>+v.open.toFixed(2)),jar:works.jar&&works.jar.broken,free:works.shutters.map(s=>s.free),swimming:!!hero.swimming,buds:works.buds.map(b=>b.on),beat:works.still?-1:+works.beat.toFixed(3),mute:works.mute,rings:works.rings.map(q=>[Math.round(q.x),Math.round(q.y)]),stones:works.stones.map(s=>s.y),studs:works.shutters.map(s=>s.studs.map(v=>+v.toFixed(2))),full:works.full,rays:works.rays&&{done:works.rays.done,mirrors:works.rays.mirrors.map(m=>m.s),eaters:works.rays.eaters.map(e=>e.i),vines:works.rays.vines.map(v=>[v.x,v.y,v.d,Math.round(v.grow),v.lit]),lit:works.rays.lit},dark:works.dark&&{beds:works.dark.beds.map(b=>[b.x,b.y,+(b.g.reduce((a,v)=>a+v,0)/b.g.length).toFixed(2)]),walkers:works.dark.walkers.map(w=>[Math.round(w.x),w.stone]),birds:works.dark.birds.map(b=>b.state)},riding:riding(works,hero),cool:dashCool,dash:dash>0}:null,trial:trial?{act:trial.act,rung:trial.rung,falls:trial.falls,flying:trial.flying,next:nextChime(trial),winds:windsNow()}:null,chimed:!!save.chimed,trialView,broken:save.broken||[],stomp,seeds:seeds.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),back:q.back})),slabs:slabs.map(s=>s[4]),hearts:heartsOf(save),toll:toll?{mode:toll.d.mode,move:toll.d.move,timer:+toll.d.timer.toFixed(3),echo:+(toll.d.echo||0).toFixed(3),stage:toll.d.stage,half:toll.d.half,x:+toll.d.x.toFixed(1),y:+toll.d.y.toFixed(1),dir:toll.d.dir,side:toll.d.side,rings:toll.d.rings.map(q=>({x:+q.x.toFixed(1),dir:q.dir})),shards:toll.d.shards.map(q=>({x:q.x,lit:q.lit,main:q.main})),root:toll.d.root?{x:+toll.d.root.x.toFixed(1),dir:toll.d.root.dir}:null,orbs:toll.d.orbs.map(q=>({x:+q.x.toFixed(1),y:+q.y.toFixed(1),back:q.back})),over:toll.over,replay:toll.replay,ease:toll.d.ease,history:toll.d.history.slice(-6),t:+toll.d.t.toFixed(3)}:null,tollKept,curtain:+curtain.toFixed(2),duel:D?{stage:duel.done?'dawn':D.phase,layer:D.layer,move:D.move,leg:D.leg,late:!!D.late,timer:+D.timer.toFixed(3),cue:cueing(D),hurting:D.leg==='charge'||D.leg==='charge2',beacon:D.beacon,beaconMax:D.beaconMax,rules:D.rules,x:+D.x.toFixed(1),y:+D.y.toFixed(1),side:D.side,face:D.face,hold:D.hold,words:duel.cap,history:D.history.slice(-6),t:+D.t.toFixed(3),swing:{at:+swingAt.toFixed(3),hit:swingHit,misses,heavy:bladeHeavy}}:null,
       night:asleep?{met:save.met,seen:save.duelSeen,lost:save.duelLost,won:save.duelWon,stopped:save.stopped}:null,meet:Md?{phase:Md.phase,leg:Md.leg,move:Md.move,x:+Md.x.toFixed(1),y:+Md.y.toFixed(1),t:+meet.t.toFixed(2),left:meet.left,charges:Md.charges}:null,scrap:scrap?{room:scrap.room,x:Math.round(scrap.x),fall:+scrap.fall.toFixed(2)}:null,glimpse:glimpse?{x:glimpse.x,t:+glimpse.t.toFixed(2)}:glimpseIn>0?'soon':null,named:story.named,
       truth:truth?{asking:truth.asking,mark:truth.mark,choice:truth.choice,opened:truth.opened>=0,kind:truth.kind,given:truth.given,named:truth.named,t:truth.t,bloom:truth.bloom,lit:truth.lit,called:truth.called>=0,keepers:truth.keepers,folk:truth.folk,moths:truth.moths}:null,shake:cam?[cam.shakeX||0,cam.shakeY||0]:[0,0],bloom:truth?truth.bloom:story.truth?4:0,released:released.length,clock:time,vision:vision?{id:vision.m.id,t:vision.t,again:vision.again,lit:!!vision.to,ember:vision.ember,event:vision.event}:null,shades:shades.map(sh=>sh.m.id),crest:crestLit,light:env?env.sun.intensity:0,lightAll:env?[env.sun.intensity,...env.sun.color,...env.sky.top,...env.sky.bottom,...env.ambient.near,...env.ambient.far,env.shafts.intensity].map(v=>+v.toFixed(5)).join(','):'',story:{choice:story.choice,spoke:story.spoke.slice(),under:Object.keys(UNDER).filter(id=>story.rested.includes(id.split(':')[0])).length,heard:[...story.heard],rested:[...story.rested],call:echoCall,rest:echoRest,memories:[...story.memories],met:[...story.met],seen:[...story.seen],ended:{...story.ended},truth:story.truth,named:story.named,here:roomMemories.map(m=>m.id),far:farLit(story),stars:starLit.filter(Boolean).length,echo:echo?{who:echo.who,x:echo.x,said:echoTalk,vis:echoVis,glow:echoGlow}:null,words:words?words.i:null,journal:journalOpen,toast:$('toast').hidden?'':$('toast-title').textContent,body:$('toast').hidden?'':$('toast-body').textContent},hint:hintKey,noShake,flock:living?living.flock():'none',gentle:!!save.gentle,eased:!!save.eased,harsh:!!save.harsh,falls:save.falls||0,fallen,far:far?{bearing,ember,outs:save.outs,lit:save.lit,lamps:save.lamps,cut:save.cut,freed:save.freed,freedAt:save.freedAt,gust:gustState,exposed,held:mothNear,gave:stoneGave.map(Math.round),cold:stoneCold,bush:bushHp,clock:roomClock,ending:farEnd,way:save.way,answered:[...answered],chase:chase?{x:+chase.x.toFixed(1),hold:+chase.hold.toFixed(2),touch:chase.touch}:null}:null,swing:room&&living?room.lamps.map((_,i)=>living.offset(i)):[],life:living?{...living.stats()}:null,wake:wakeAge,finale:finale?finale.t:null,records:readRecords(),mode,past:{...save.past},dusk:!!finale?.dusk,lamps:[...save.lamps],held:shardsHeld(save),dark:env?.dark??0,sight,afterglow,rings:rings.length,room:currentRoom,x:hero?.body.x,y:hero?.body.y,vx:hero?.vx,vy:hero?.vy,grounded:hero?.grounded,health,abilities:[...save.abilities],seals:[...save.seals],gems:save.gems.length,visited:[...save.visited],done:save.ended,paused,mapOpen,started,checkpoint:[...save.checkpoint],safe:[...safe],dash,attack,fx:activeFx(),enemies:enemies.map(e=>({x:e.x,y:e.y,hp:e.hp,state:e.gloom?undefined:e.state,fly:e.fly||undefined,kind:e.kind,timer:e.timer,face:e.face,gloom:e.gloom?e.state:undefined,marked:e.marked||undefined,lure:e.lure||undefined})),cam:{x:cam?.x,y:cam?.y}};},
     boxes(){if(!hero||!truth&&blinked())return [];const b=keeperBox();return [{name:'hero',x:b[0],y:b[1],w:b[2],h:b[3],role:'hero',state:dash>0?'dash':attack>0?'attack':hero.anim.state}];},
@@ -2883,6 +2990,7 @@ const garden=(sceneApp)=>{
       if(extras.duel&&duel)Object.assign(duel.d,extras.duel);
       if(extras.meet&&meet)Object.assign(meet.d,extras.meet);
       if(extras.toll&&toll)Object.assign(toll.d,extras.toll);
+      if(extras.mother&&brood)Object.assign(brood.m,extras.mother);if(extras.nestKept)nestKept=structuredClone(extras.nestKept);
       if(extras.tollKept)tollKept=structuredClone(extras.tollKept);
       if(extras.startDuel&&!duel)startDuel();
       if(extras.works)save.works=extras.works.slice();for(const k of ['cut','freedAt','gifts'])if(extras[k])save[k]=extras[k].slice();
@@ -2913,12 +3021,13 @@ const garden=(sceneApp)=>{
 };
 /** The music follows the place's light: the first journey, a dark room, a woken room, the morning after. */
 /** (v5.6) By day the piece belongs to the region; the night, the dawn and the road have their own, whatever the place. */
-const ZONES={water:'zone-water',bell:'zone-bell',root:'zone-root',silver:'zone-silver',glass:'sky',salt:'salt',snow:'snow',mint:'mint'},MURMUR={water:['amb-water',3.6,5.5],root:['amb-root',4.2,6.5],glass:['amb-glass',4.5,7],silver:['amb-glass',6.5,9],bell:['amb-bell',5,7]};
+const ZONES={water:'zone-water',bell:'zone-bell',root:'zone-root',silver:'zone-silver',shade:'zone-shade',glass:'sky',salt:'salt',snow:'snow',mint:'mint'},MURMUR={water:['amb-water',3.6,5.5],root:['amb-root',4.2,6.5],glass:['amb-glass',4.5,7],silver:['amb-glass',6.5,9],shade:['amb-shade',6,9],bell:['amb-bell',5,7]};
 let feet=0,landedAt=-99;const GROUNDS={water:'foot-wet',root:'foot-earth'};
 const landOf=r=>r&&!r.way?ZONES[regionOf(r)]:null;                 // (v6.4) every land has a piece of its own; the court and the archive beside it share the garden's
 /** Asleep, the whole garden breathes one slow bed; the land's own piece comes back with its last lantern, and in the morning it is
  *  still there, while the court's is lifted into the dawn. */
 function moodNow(){
+  if(fighting())return NEST_MOOD[Math.min(2,brood.m.done)];
   if(toll&&!toll.over)return ['turn','rise','high'].includes(toll.d.mode)?'boss-end':TOLL_MOOD[toll.d.stage];
   if(duel&&!duel.done)return ['duel','duel2','duel3'][Math.min(2,duel.d.layer)];
   if(far)return homeward(save)&&room&&room.way?(room.way<3?'home1':'home2'):homeward(save)&&currentRoom==='atrium'?'sleep':darkTarget>0?'road':landOf(room)||'dawn';
@@ -2968,9 +3077,10 @@ ribbons.addEventListener('keydown',e=>{
   e.preventDefault();e.stopPropagation();all[(i+(e.code==='ArrowRight'?1:-1)+all.length)%all.length].focus();
 });
 function togglePause(value=!paused){
+  lampHold=-1;                                                        // (a press that was held into a panel is not answered after it: Codex)
   if(!started||endingOpen||keysOpen||creditsOpen)return;
   if(value){if(mapOpen)toggleMap(false);if(journalOpen)toggleJournal(false);}       // one panel at a time (the pause button is over none of them)
-  paused=value;if(armed){armed.classList.remove('armed');armed=null;}if(paused){if(far)$('world-note').innerHTML=homeward(save)?ROAD_NOTE:FAR_NOTE;$('pause-where').textContent=nameOf(currentRoom,room.name);$('pause-goal').textContent=$('objective').textContent;$('pause-hearts').innerHTML=$('hearts').innerHTML;$('pause-held').innerHTML=['dash','double','stomp','glide'].filter(k=>can(save,k)).map(k=>icon(RELIC[k])).join('');$('pause-pics').innerHTML=goalPics({hour:asleep?'night':far?'far':'day',seals:save.seals,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended})+(!far&&!asleep&&save.gems.length?`${icon('shard')}<b>${save.gems.length}</b>`:'');}
+  paused=value;if(armed){armed.classList.remove('armed');armed=null;}if(paused){if(far)$('world-note').innerHTML=homeward(save)?ROAD_NOTE:FAR_NOTE;$('pause-where').textContent=nameOf(currentRoom,room.name);$('pause-goal').textContent=$('objective').textContent;$('pause-hearts').innerHTML=$('hearts').innerHTML;$('pause-held').innerHTML=['dash','double','stomp','glide','lantern'].filter(k=>can(save,k)).map(k=>icon(RELIC[k])).join('');$('pause-pics').innerHTML=goalPics({hour:asleep?'night':far?'far':'day',seals:save.seals,lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended})+(!far&&!asleep&&save.gems.length?`${icon('shard')}<b>${save.gems.length}</b>`:'');}
   $('pause-panel').hidden=!paused;if(paused){drawVault();pageMore();}audio.pause(paused);$('restart-confirm').hidden=true;
   if(paused){app.input.script.releaseAll();touchActions.clear();$('resume').focus();}else $('view').focus({preventScroll:true});hangRibbons();
 }
@@ -3029,6 +3139,7 @@ function drawMap(){
   for(const s of $('map-names').children)s.classList.toggle('here',s.dataset.room===id);
 }
 function openMap(){
+  lampHold=-1;
   mapLooked=true;$('map-button').classList.remove('fresh');
   walk(chart,currentRoom,hero.body.x+5);mapAt=null;mapTicks=0;mapHeld=0;
   const L=layoutOf(),names=$('map-names');names.replaceChildren();
@@ -3213,7 +3324,7 @@ function drawJournal(){
   $('journal-foot').textContent=`기억\u00a0${n}/${MEMORY_TOTAL} · 만난\u00a0잔상\u00a0${metShown()}/${peopleShown().length} · 쉬게\u00a0된\u00a0잔상\u00a0${story.rested.length}/${Object.keys(CLOSING).length} · 감춰\u00a0둔\u00a0말\u00a0${Object.keys(UNDER).filter(id=>story.rested.includes(id.split(':')[0])).length}/${Object.keys(UNDER).length}`;
   return story.truth?last:first||list.querySelector('.journal-entry');
 }
-function toggleJournal(value=!journalOpen){
+function toggleJournal(value=!journalOpen){lampHold=-1;
   if(!started||endingOpen||keysOpen||creditsOpen||words||scene_()||truth||duel||finale)return;if(paused)togglePause(false);if(mapOpen)toggleMap(false);
   journalOpen=value;$('journal-panel').hidden=!value;
   if(value){const b=drawJournal();app.input.script.releaseAll();touchActions.clear();$('journal-button').classList.remove('fresh');pageByHand=false;b.focus();pageByHand=true;}else{clearTimeout(pageWait);$('view').focus({preventScroll:true});}
@@ -3493,7 +3604,7 @@ function toggleHarsh(){
   if(save.harsh)notify('THE HARSH NIGHT','거센 밤','어둠 나방이 둘씩, 더 빠르게 옵니다. 같은 나방에 거듭 맞으면 두 칸을 잃고, 한 번 베면 풀립니다.',6);
 }
 /** (v5.0) What part of the journey the keeper is in: the name over the pause panel and on the title (the world bot's). */
-const THEMES={home:['고향 뜰','THE HOME GARDEN'],morn:['아침 뜰','THE MORNING GARDEN'],water:['깊은 물길','THE DEEP WATERS'],bell:['종울림 터','WHERE THE BELL RINGS'],root:['씨앗 흙굴','THE SEED EARTH'],glass:['유리 천장','THE GLASS SKY'],silver:['은거울 길','THE SILVER WAY'],night:['깊은 밤','THE LONG NIGHT'],far:['먼 정원','THE FAR GARDENS'],road:['귀향 길','THE WAY HOME']};
+const THEMES={home:['고향 뜰','THE HOME GARDEN'],morn:['아침 뜰','THE MORNING GARDEN'],water:['깊은 물길','THE DEEP WATERS'],bell:['종울림 터','WHERE THE BELL RINGS'],root:['씨앗 흙굴','THE SEED EARTH'],glass:['유리 천장','THE GLASS SKY'],silver:['은거울 길','THE SILVER WAY'],shade:['그늘 둥지','THE SHADED NESTS'],night:['깊은 밤','THE LONG NIGHT'],far:['먼 정원','THE FAR GARDENS'],road:['귀향 길','THE WAY HOME']};
 const themeOf=id=>THEMES[homeward(save)?'road':FAR[id]?'far':asleep?'night':THEMES[REGION[WORLD[id]?.theme]]?REGION[WORLD[id].theme]:far?'morn':'home'];
 function syncChapter(){const [ko,en]=themeOf(currentRoom);$('chapter-name').textContent=ko;$('chapter-title').textContent=asleep&&save.harsh?'THE HARSH NIGHT':en;}
 /** What the page counts depends on where the keeper is: the fire and the far lighthouses are of the far gardens only. */
@@ -3535,7 +3646,7 @@ function resetRun(){
   runToken++;chase=null;carry=null;bellIn=-1;answered.clear();for(const k of save.answered||[])answered.add(k);relit=false;keepHearts=-1;farEnd=-1;farDone=-1;for(const k in outsHere)delete outsHere[k];   // (nothing of the run before reaches this one)
   staleTab=false;time=save.seconds;currentRoom=save.room;paused=false;mapOpen=false;journalOpen=false;words=null;endingOpen=false;endSize=null;transitionTime=0;hitstop=0;trauma=0;persistTimer=0;
   audio.pause(false);                                                // (a run left from the pause panel took the music's wall with it)
-  tollKept={stage:0,lost:[0,0,0]};lastHearts=-1;lastHealth=-1;lastGemCount=-1;lastLampCount=-1;lastPrompt='';toastTime=0;afterglow=0;sight=78;lampDenied=-1;finale=null;lastRec=null;   // (a record held for a finale that was left belongs to no later ending)
+  tollKept={stage:0,lost:[0,0,0]};nestKept={done:0,spent:[false,false,false]};lastHearts=-1;lastHealth=-1;lastGemCount=-1;lastLampCount=-1;lastPrompt='';toastTime=0;afterglow=0;sight=78;lampDenied=-1;finale=null;lastRec=null;   // (a record held for a finale that was left belongs to no later ending)
   for(const id of ['pause-panel','map-panel','journal-panel','words','ending','toast','prompt'])$(id).hidden=true;
   hangRibbons();
   app.input.script.releaseAll();touchActions.clear();syncGentle();syncStomp();
@@ -3808,7 +3919,7 @@ function syncKeyText(){
   const row=(keys,pic,name)=>`<span class="ctl"><span class="pic">${icon(pic)}</span><span class="caps">${keys}</span><b>${name}</b></span>`;
   $('words-keys').innerHTML=knows('interact')?'':`${kb('interact')} 다음`;
   $('controls').innerHTML=[row(kb0('down')+'<i class="plus" aria-hidden="true"></i>'+kb0('jump'),'down','발판 아래로'),
-    ...can(save,'stomp')?[row(kb0('down')+'<i class="plus" aria-hidden="true"></i>'+kb0('attack'),'blade','내려찍기')]:[],...can(save,'glide')?[row(held(kb0('jump')),'jump','활공')]:[],row(kb0('interact')+'<span class="dot">·</span>'+kb0('jump'),'map','표식 · 모양'),row(kbdOf('ESC'),'rest','쉼 · 건너뛰기')].join('');
+    ...can(save,'stomp')?[row(kb0('down')+'<i class="plus" aria-hidden="true"></i>'+kb0('attack'),'blade','내려찍기')]:[],...can(save,'glide')?[row(held(kb0('jump')),'jump','활공')]:[],...can(save,'lantern')?[row(kb0('interact'),'foot','등불 두기 · 부르기')]:[],row(kb0('interact')+'<span class="dot">·</span>'+kb0('jump'),'map','표식 · 모양'),row(kbdOf('ESC'),'rest','쉼 · 건너뛰기')].join('');
   $('map-button').ariaLabel=`지도 ${K0('map')}`;
   $('journal-button').ariaLabel=`기록서 ${K0('journal')}`;
   $('view').setAttribute('aria-label',`${K0('left')} ${K0('right')} 이동, ${K0('jump')} 점프, ${K0('attack')} 공격, ${K0('dash')} 대시, ${K0('interact')} 살펴보기, ${K0('map')} 지도, ${K0('journal')} 기록서, ESC 잠시 쉬기`);

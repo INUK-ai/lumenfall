@@ -73,6 +73,10 @@ export const MIX={
   'zone-bell': {pad:.46,bass:.44,arp:.18,lead:.18,shaker:0,harmonic:0,cutoff:640,reverb:.78},
   'zone-root': {pad:.34,bass:.42,arp:.14,lead:0,shaker:0,harmonic:0,cutoff:420,reverb:.62},
   'zone-silver':{pad:.42,bass:.30,arp:.40,lead:.20,shaker:0,harmonic:0,cutoff:1250,reverb:.72},
+  'zone-shade':{pad:.44,bass:.32,arp:.26,lead:.24,shaker:0,harmonic:0,cutoff:760,reverb:.74},
+  nest1:{pad:.32,bass:.42,arp:.34,lead:0,shaker:.06,harmonic:0,cutoff:620,reverb:.55},
+  nest2:{pad:.32,bass:.44,arp:.40,lead:0,shaker:.12,harmonic:0,cutoff:860,reverb:.5},
+  nest3:{pad:.36,bass:.46,arp:.42,lead:0,shaker:.16,harmonic:0,cutoff:1100,reverb:.46},
   // v6.4, until the piece of a far land or of a later act of the duel is here
   salt: {pad:.45,bass:.38,arp:.28,lead:.34,shaker:.08,harmonic:0,cutoff:900,reverb:.42},
   snow: {pad:.42,bass:.24,arp:.38,lead:.30,shaker:0,harmonic:0,cutoff:1200,reverb:.6},

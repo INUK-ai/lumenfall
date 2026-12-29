@@ -155,6 +155,34 @@ export class GardenAudio {
     const f=this.files[id],k=f.takes.length;if(k>1)f.last=((f.last??0)+1+Math.floor(this.rand()*(k-1)))%k;src.buffer=f.takes[f.last??0];src.playbackRate.value=f.fixed?1:this.pitch;gain.gain.value=this.gain*f.gain*scale;
     src.connect(gain);gain.connect(this.fx);src.start();src.onended=()=>{src.disconnect();gain.disconnect();};
   }
+  /** (v6.8) The light that is laid down and what lives by it: until the recordings are here. */
+  dusk(id){
+    const F=o=>({fixed:true,...o}),flap=(n,gap,v,f)=>{for(let k=0;k<n;k++)this.noise(.09,v*(1-.1*(k%2)),k*gap,{f,fEnd:f*.5,q:.9});};
+    if(id==='lamp-lay'){this.tone(440,.45,'triangle',.09,.01,440,F({lp:1800,room:.4}));this.noise(.06,.10,0,{f:900,fEnd:400});return;}
+    if(id==='lamp-land'){this.tone(220,.12,'triangle',.10,0,130,{lp:900});this.noise(.05,.07,0,{f:900,fEnd:500});return;}
+    if(id==='lamp-call'){this.tone(659.26,.45,'sine',.10,.02,659.26,F({room:.5}));this.noise(.28,.14,0,{f:500,fEnd:1900,q:1.2});return;}
+    if(id==='lamp-home'){this.tone(440,.4,'triangle',.08,0,440,F({lp:1800,room:.4}));this.tone(659.26,.45,'sine',.06,.06,659.26,F({room:.5}));return;}
+    if(id==='roots-grow'){for(let k=0;k<4;k++)this.noise(.10,.52,k*.07,{f:420+k*130,fEnd:300+k*90,q:2.2});return;}
+    if(id==='roots-shrink'){this.noise(.16,.44,0,{f:900,fEnd:420,q:1.2});return;}
+    if(id==='walker-stone'){this.tone(130.81,.18,'triangle',.12,0,82,{lp:600});this.noise(.14,.14,0,{f:620,fEnd:320,q:1.1});return;}
+    if(id==='walker-wakes'){this.noise(.24,.66,0,{f:380,fEnd:700,q:1.4});return;}
+    if(id==='bird-sees'){this.tone(659.26,.09,'sine',.09,0,659.26,F());this.tone(880,.12,'sine',.10,.11,880,F());return;}
+    if(id==='bird-takes'){flap(5,.062,.22,1300);this.tone(880,.11,'sine',.08,.02,880,F());return;}
+    if(id==='bird-loses'){for(const [f,at] of [[880,0],[659.26,.10],[587.33,.21]])this.tone(f,.12,'sine',.09,at,f,F());return;}
+    if(id==='bird-nests'){this.tone(587.33,.10,'sine',.10,.06,587.33,F());this.tone(659.26,.16,'sine',.11,.2,659.26,F());return;}
+    if(id==='mother-coo'){this.tone(246.94,.26,'sine',.13,0,246.94,F({room:.5}));this.tone(196,.5,'sine',.14,.30,196,F({room:.6}));return;}
+    if(id==='mother-take'){flap(3,.13,.28,520);this.tone(246.94,.24,'sine',.11,.04,246.94,F({room:.4}));return;}
+    if(id==='mother-sit'){this.noise(.3,.16,0,{f:420,fEnd:200});this.tone(164.81,.5,'sine',.10,.2,164.81,F({room:.5}));return;}
+    if(id==='mother-start'){this.tone(698.46,.12,'triangle',.10,0,698.46,F({lp:2600}));this.tone(659.26,.22,'triangle',.12,.05,659.26,F({lp:2600,room:.4}));flap(2,.08,.20,900);return;}
+    if(id==='mother-draw'){this.noise(.6,.15,0,{f:240,fEnd:700,q:1});this.tone(174.61,.6,'triangle',.09,0,174.61,F({lp:900}));this.tone(164.81,.6,'triangle',.08,0,164.81,F({lp:900}));return;}
+    if(id==='mother-dive'){this.noise(.5,.24,0,{f:1100,fEnd:260,q:.8});return;}
+    if(id==='mother-shake'){flap(7,.075,.29,700);return;}
+    if(id==='mother-wakes'){this.noise(.4,.2,0,{f:700,fEnd:220,q:1});for(const f of [164.81,174.61])this.tone(f,1,'triangle',.10,0,f,F({lp:900,room:.5}));this.tone(246.94,.6,'sine',.09,.2,246.94,F({room:.6}));return;}
+    if(id==='mother-tear'){for(let k=0;k<3;k++)this.noise(.14,.35-.04*k,k*.07,{f:1100-k*200,fEnd:500,q:1});this.noise(.2,.20,.2,{f:600,fEnd:260});return;}
+    if(id==='mother-bound'){for(let k=0;k<4;k++)this.noise(.12,.16,k*.09,{f:360+k*60,fEnd:260,q:2});this.tone(329.63,1.3,'sine',.10,.36,329.63,F({room:.7,echo:.3}));this.tone(246.94,1,'triangle',.08,.36,246.94,F({lp:1400,room:.6}));return;}
+    if(id==='mother-soft'){this.noise(.13,.45,0,{f:600,fEnd:280});return;}
+    if(id==='mother-feather'){this.noise(.08,.26,0,{f:1800,fEnd:900,q:1.2});}
+  }
   /** The cracked toll's own sounds (v3.8). */
   toll(id){
     const F=o=>({fixed:true,...o});
@@ -184,6 +212,7 @@ export class GardenAudio {
     if(id==='amb-water')this.tone(880,.09,'sine',.04,0,1320,{fixed:true,room:.85,echo:.35});
     else if(id==='amb-root'){this.noise(.45,.055,0,{f:260,fEnd:150,q:1.4,room:.65});this.tone(110,.35,'triangle',.03,0,98,{lp:280,room:.6});}
     else if(id==='amb-glass'){this.noise(.32,.035,0,{f:2200,fEnd:3200,q:2.6,room:.75});this.tone(1174.66,.55,'sine',.022,0,1174.66,{fixed:true,room:.8});}
+    else if(id==='amb-shade'){this.noise(.5,.045,0,{f:420,fEnd:240,q:1.3,room:.7});this.tone(174.61,.4,'sine',.022,.1,174.61,{fixed:true,room:.8});}
     else if(id==='amb-bell')this.tone(293.66,1.2,'sine',.025,0,293.66,{fixed:true,room:.85});
   }
   /** Over the greenhouse (v4.0, the sound bot): the leaf opens and shuts; a column of rising wind breathes, quicker the
@@ -311,6 +340,7 @@ export class GardenAudio {
     if(id==='chime-still'){this.tone(293.66,1.6,'triangle',.1,.04,293.66,{fixed:true,lp:1500,room:.6,echo:.3});this.tone(440,1.7,'sine',.075,.05,440,{fixed:true,room:.7,echo:.35});this.tone(587.33,1.5,'sine',.045,.12,587.33,{fixed:true,room:.7});this.music.duck(-3,1.2);return;}
     // v3.8 (the sound bot): the cracked toll. What is jumped sounds of low bronze, what is stood under of dry root with no
     // pitch at all, what is struck back is the pod's own swell with metal in it; only the charge has a saw in it.
+    if(/^(lamp-|roots-|walker-|bird-|mother-)/.test(id)){this.dusk(id);return;}
     if(id.startsWith('boss-')){this.toll(id.slice(5));return;}
     if(id==='pod-swell'){this.tone(174,.5,'triangle',.095,0,349,{lp:700,lpEnd:1500});return;}
     if(id==='pod-spit'){this.tone(420,.1,'triangle',.11,0,150);this.noise(.05,.1,0,{f:1300,fEnd:600,q:1.2});return;}

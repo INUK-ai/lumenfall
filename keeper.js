@@ -36,6 +36,8 @@ export const lampAt=LAMP,handAt=HAND;
 
 /** (v5.4) Before the first light: kneeling, eyes shut, the glass of the lantern dark. */
 export const FIRST={kneel:false,shut:false,out:false};
+/** (v6.8) The lantern laid down: `away`, it does not hang there; k (0..1), how little light falls on the one who left it. */
+export const DIM={k:0,away:false};const LAMP_INK=new Set([4,6,9,16,22,25,26]);
 const COLD=INK.map((c,i)=>i===EYE?c:[[16,.34],[8,.48],[0,.68]].reduce((a,[q,m])=>a|Math.round((c>>q&255)*m)<<q,0));
 
 // (v6.5, docs/decisions/0066) While the keys lead the keeper, what is drawn follows the body itself and not the rig, which
@@ -173,13 +175,14 @@ export const faceNow=()=>S.f;
 export const poseNow=()=>[S.name,S.i,S.f];
 /** Draw the keeper at the rig's drawn root. @param {any} cloth its own style @param {any} glow the style of the eye @param {any} flame the style of the lantern's glass @param {boolean} night by lantern light only */
 export function drawKeeper(r,E,cloth,glow,flame,night=false){
-  const F=S.shown,f=S.f,ink=S.white>0?PALE:FIRST.out?COLD:night?NIGHT:INK,X=Math.round(E.x),Y=Math.round(E.y),P=F.px,[bx,by,bw,bh]=F.box;place(E);
+  const F=S.shown,f=S.f,ink=S.white>0?PALE:FIRST.out||DIM.k>.7?COLD:night||DIM.k>.3?NIGHT:INK,away=DIM.away,lx=F.lamp?F.lamp[0]:0,ly=F.lamp?F.lamp[1]:0,X=Math.round(E.x),Y=Math.round(E.y),P=F.px,[bx,by,bw,bh]=F.box;place(E);
   r.batch.style(cloth);
   for(let k=0;k<P.length;k+=4){
+    if(away&&LAMP_INK.has(P[k+2])&&Math.abs(P[k]+P[k+3]/2-lx)<8&&Math.abs(P[k+1]-ly)<10)continue;
     const n=P[k+3],v=P[k+2],eye=v===EYE,x=X+(f>0?P[k]:-P[k]-n);if(eye&&!S.blink)r.batch.style(glow);
     r.batch.rect(x,Y+P[k+1],n,1,ink[eye&&S.blink?ART.KEEPER_SHUT:v]);if(eye)r.batch.style(cloth);
   }
-  if(!FIRST.out)r.batch.style(flame);for(let k=0;k<F.glass.length;k+=3)r.batch.rect(X+(f>0?F.glass[k]:-1-F.glass[k]),Y+F.glass[k+1],1,1,INK[F.glass[k+2]]);
+  if(!FIRST.out)r.batch.style(flame);if(!away)for(let k=0;k<F.glass.length;k+=3)r.batch.rect(X+(f>0?F.glass[k]:-1-F.glass[k]),Y+F.glass[k+1],1,1,INK[F.glass[k+2]]);
   BOX[0]=toUnit(X+(f>0?bx:-bx-bw),E.x);BOX[1]=toUnit(Y+by,E.y);BOX[2]=bw/PER;BOX[3]=bh/PER;
   const air=E.R.pose.air>0?Math.round(E.R.pose.air*PER):0;
   contactShadow(r.fx,X,Y+air,15,Z.HERO+.004,air);

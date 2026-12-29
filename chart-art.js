@@ -8,7 +8,7 @@ export const WASH={
   court:[0x1b2927,0x23302d,0x33473f,0x4d6a5c],book:[0x211d1a,0x2f2821,0x47382a,0x6b543c],water:[0x14272f,0x1b353d,0x28505a,0x386570],
   bell:[0x201a17,0x33291f,0x503d2a,0x7d6140],root:[0x1b1d16,0x2a2c1e,0x434428,0x66653c],glass:[0x1b3532,0x26463f,0x365f53,0x4c7568],
   salt:[0x26282a,0x3a3b37,0x57564a,0x6d6a59],snow:[0x1c2c36,0x2a4150,0x44626f,0x5b7b86],mint:[0x18322c,0x23483c,0x336350,0x487a62],road:[0x191614,0x27201b,0x3f3227,0x614b37],
-  silver:[0x1c1f30,0x292e45,0x424a68,0x5f688a]};
+  silver:[0x1c1f30,0x292e45,0x424a68,0x5f688a],shade:[0x221c2a,0x33293c,0x524459,0x75647a]};
 const arch=(x,y,w,h,foot)=>{const X=Math.abs(x),top=foot-h;return y<=foot&&y>=top&&(y>=top+w?X<=w:(X/w)**2+((y-top-w)/w)**2<=1);};
 /** How a region is built: at a px of a room (F its floor), 0 the deep, 1 the wash, 2 what stands. */
 const BUILT={
@@ -22,6 +22,7 @@ const BUILT={
   snow:(x,y,F,s)=>{const a=F-4-Math.sin(x*.06+s)*2.4;if(y>a)return 2;const k=Math.floor(x/11),u=Math.abs(x-k*11-5-Math.round(h2(k,2,s)*3)),t=9+h2(k,1,s)*6;return h2(k,4,s)>.3&&F-4-y<t&&u<(1-(F-4-y)/t)*3.6?0:1;},
   mint:(x,y,F,s)=>{const a=F-6-Math.sin(x*.08+s)*3,b=F-12-Math.sin(x*.05+s*2)*4;return y>a?mod(y-Math.floor(a),3)===0?2:1:Math.abs(y-b)<.7?2:y>b?0:1;},
   silver:(x,y,F,s)=>{const w=13,k=Math.floor(x/w),u=mod(x,w)-6,h=[17,12,15][mod(k+s,3)];return arch(u,y,4,h,F)?mod(x+y,9)===0&&y<F-3?2:0:arch(u,y,5,h+1,F)?2:1;},
+  shade:(x,y,F,s)=>{const w=19,k=Math.floor(x/w),u=mod(x,w),d=9+Math.round(h2(k,1,s)*5);if(u<1&&y<F)return 2;if(y===5||y===6)return u<15?2:0;return u>2&&u<14&&y>6&&y<6+d?mod(u,3)===0?2:1:y>F-4-Math.sin(x*.22+s)*2?1:0;},   // cloth over cloth, on lines between posts
   road:(x,y,F,s)=>{const u=mod(x+Math.round(Math.sin(y*.3)*1.6),19);return u<2?2:y<7+Math.sin(x*.21+s)*2?0:1;},
 };
 // the one great thing of a room: its middle in the world, and its shape about it in px of the map (y 0 the floor, up is less)
@@ -38,6 +39,9 @@ const GREAT={
   bellpit:[640,(x,y)=>y<=0&&(ringed(x,y,9)||ringed(x,y,7.4))],
   silverhall:[544,(x,y)=>y<=0&&y>-22&&(x===0||y===-5&&x<0&&x>-20||Math.abs(x-y-5)<1&&Math.abs(x)<4)],
   dawnwell:[232,(x,y)=>y<=0&&y>-21&&(ringed(x,(y+17)*2.2,8)||Math.abs(Math.abs(x)-7)<.8&&y>-17||x===0&&y>-13)],
+  shadecourt:[384,(x,y)=>y<=0&&y>-23&&(Math.abs(Math.abs(x)-10)<.8||Math.abs(y+20)<.8&&Math.abs(x)<13||y>-20&&y<-3-Math.abs(mod(x,4)-2)&&Math.abs(x)<9&&mod(x,4)<2)],
+  stiltway:[1010,(x,y)=>y<=0&&y>-20&&(Math.abs(y+17)<1.3&&Math.abs(x)<7||[-6,6].some(c=>Math.abs(x-c-(y>-9?0:c>0?-1.6:1.6)*(y+9)/-7)<.8&&y>-17))],
+  coldnest:[384,(x,y)=>y<=0&&y>-20&&((x/13)**2+((y+9)/6)**2<1&&y>-10&&mod(x+y*2,3)!==0||Math.abs(y+10)<.8&&Math.abs(x)<14||Math.abs(x)<.8&&y>-4)],
   windnest:[560,(x,y)=>y<=0&&[13,16,19].some(r=>Math.abs(Math.hypot(x*.55,y+r+1)-r)<.6&&y>-9)],
   mistspan:[880,(x,y)=>y>-15&&y<=0&&(y<-12&&Math.abs(x)<22||[-11,11].some(c=>Math.abs(x-c)<=11&&y>=-12&&!arch(x-c,y,8,10,0)&&Math.abs(Math.abs(x-c)-10)<2))],
 };

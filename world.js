@@ -10,6 +10,8 @@ const ledge = (x,y,w) => ({x:Math.round(x/8)*8,y:Math.round(y/8)*8,w:Math.round(
 const mass = (x,y,w,h) => ({x,y,w,h,kind:'mass'});
 // (v5.0, docs/decisions/0041) `dawn`: the three ways to the far gardens. They are there from the first hour, held shut by
 // roots, and give way when the long night is over.
+/** (v6.8) Bars: they stop a body and no light. */
+const bars = (x,y,w,h) => ({x,y,w,h,kind:'mass',see:true});
 const west = (to,label,more={}) => ({side:'left',x:0,y:FLOOR,to,label,land:[32,FLOOR],...more});
 const east = (to,label,more={}) => ({side:'right',x:0,y:FLOOR,to,label,land:null,...more});          // (x and land: from the room's width, below)
 const down = (at,to,label,land,more={}) => ({side:'down',x:(at[0]+at[1])/2,y:ROOM_HEIGHT,at,to,label,land,...more});
@@ -192,13 +194,39 @@ export const HIGH={
     lore:[{x:824,y:272,text:'온실의 아침을 아래 저장고로 나누던 은거울 사이에, 하늘이 닫히던 날의 빛 한 줄기가 아직 길을 잃고 맴돌아요.'}]},
   dawnwell:{name:'아침 우물',english:'THE MORNING WELL',width:1160,seed:277,theme:'dawnwell',map:[.6,0],silver:true,spawn:[1121,254],
     platforms:[floor(0,200),floor(264,896),mass(0,0,1160,16),mass(800,152,24,120),mass(896,16,32,200),mass(488,152,24,120),mass(488,16,24,72),mass(640,16,16,200),mass(360,16,8,136)],
-    doors:[east('silverhall','거울 회랑'),down([200,264],'archive','이슬 저장고',[296,272])],
+    doors:[west('shadecourt','그늘 뜰',{work:'dawnwell:light',day:true}),east('silverhall','거울 회랑'),down([200,264],'archive','이슬 저장고',[296,272])],
     works:{again:true,shutters:[{x:492,y:88,w:16,h:64,back:-1,eye:[514,240],shade:true},{x:360,y:248,w:8,h:24,back:0,eye:[364,240],shade:true},{x:200,y:272,w:64,h:16,back:0,eye:[232,272],lid:true},{x:360,y:152,w:8,h:80,back:0,eye:[364,240],shade:true}],
       rays:{own:'dawnwell:light',after:[[0]],sources:[[1130,240,'L'],[800,240,'L'],[488,240,'L']],mirrors:[[232,240,1]],
         eaters:[{at:[[1024,240],[1072,240],[1100,150]],i:1},{at:[[600,240],[690,152],[760,240]],i:2},{at:[[384,240],[440,160]],i:1}]}},
     views:[[812,680,1160],[500,412,892],[0,16,496]],viewY:[18,288],
     checkpoint:[1120,272],gems:[],enemies:[],
     lore:[{x:312,y:272,text:'미르는 이 우물로 내린 아침을 병마다 담아 두곤 했지만, 마지막 한 줄기만은 끝내 바닥에 닿지 못했대요.',after:'마지막 한 줄기가 바닥에 닿았어요. 우물은 이제 비어 있지 않아요.',of:'dawnwell:light'}]},
+  // (v6.8, docs/decisions/0069) The shade: where the light of the well has never come. Roots are firm here as long as it is dark. Each stretch
+  // asks one thing: leave the light, call it in the air, find the slant of a shadow; come near in time, hide it, give it to a bird. Heights are the
+  // gates (104 and more), for the leaf crosses any width; every place was searched with its answer taken away.
+  shadecourt:{name:'그늘 뜰',english:'THE SHADED COURT',width:1104,seed:283,theme:'shadecourt',map:[-.2,0],shade:true,spawn:[1068,254],
+    platforms:[floor(0,1104),mass(0,0,1104,16),mass(112,168,80,104),mass(112,16,80,104),bars(248,16,8,232),mass(344,160,120,112),mass(432,16,32,96),mass(720,136,64,136),mass(728,16,32,80),bars(584,16,16,208),ledge(40,216,48)],
+    doors:[west('stiltway','긴다리 길'),east('dawnwell','아침 우물',{land:[1072,FLOOR]})],
+    works:{again:true,dark:{own:'coldnest:warm',beds:[[736,96,16,40],[784,200,48,8],[448,112,16,48],[480,216,40,8],[192,16,40,256],[672,200,48,8],[296,216,48,8]],veils:[[244,248,4,24]]}},
+    views:[[752,600,1104],[404,300,784],[0,0,480]],viewY:[18,288],
+    checkpoint:[1056,272],upgrade:{id:'lantern',x:920,y:272,name:'머무는 등불',label:'ABILITY DISCOVERED',text:'{interact}'},gems:[],enemies:[],
+    lore:[{x:868,y:272,text:'아침 빛이 비켜 간 뜰이에요. 여기 뿌리는 유독 짙은 그늘을 좋아한대요.'}]},
+  stiltway:{name:'긴다리 길',english:'THE STILT WALK',width:1264,seed:293,theme:'stiltway',map:[-1.1,0],shade:true,spawn:[1228,254],
+    platforms:[floor(0,1264),mass(0,0,1264,16),mass(72,64,24,208),mass(160,16,16,128),bars(160,144,16,16),mass(160,160,16,72),bars(176,120,64,8),bars(232,128,8,48),bars(176,176,64,8),
+      mass(480,160,40,112),mass(480,16,40,88),mass(632,16,24,184),mass(880,128,64,144),mass(984,16,16,160),ledge(8,216,40),ledge(8,136,40)],
+    doors:[west('coldnest','식은 둥지'),east('shadecourt','그늘 뜰',{land:[1232,FLOOR]})],
+    works:{again:true,dark:{own:'coldnest:warm',beds:[[632,200,24,72],[96,208,64,8],[96,144,64,16],[96,120,64,8],[432,216,48,8],[832,208,48,8]],veils:[[548,232,4,40]],
+      walkers:[{x:1010,y:272,h:64,x0:962,x1:1064},{x:840,y:272,h:64,x0:584,x1:840,from:656}],birds:[{x:296,y:184,nest:[206,152]},{x:424,y:184,nest:[452,92]}]}},
+    views:[[912,784,1264],[500,440,960],[0,0,520]],viewY:[18,288],
+    checkpoint:[1216,272],gems:[],enemies:[],
+    lore:[{x:1200,y:272,text:'발소리가 멎은 어둠 속에서만 숲이 천천히 자리를 옮긴대요.'}]},
+  coldnest:{name:'식은 둥지',english:'THE COLD NEST',width:760,seed:307,theme:'coldnest',map:[-2.1,0],shade:true,spawn:[724,254],
+    platforms:[floor(0,760),mass(0,0,760,16),bars(104,200,80,16),bars(344,152,80,16),bars(576,200,80,16),mass(208,232,24,40),mass(440,232,24,40),mass(528,232,24,40)],
+    doors:[east('stiltway','긴다리 길',{land:[728,FLOOR]})],
+    works:{again:true,dark:{own:'coldnest:warm',beds:[[112,152,64,48],[352,104,64,48],[584,152,64,48]]}},
+    nest:{own:'coldnest:warm',nests:[[144,200],[384,152],[616,200]],roost:[470,108],arena:[24,736],wake:640},views:[[0,0,760]],viewY:[18,288],
+    checkpoint:[712,272],gems:[],enemies:[],
+    lore:[{x:680,y:272,text:'둥지마다 뿌리가 덮였어요. 품을 온기를 찾는 날갯소리가 밤새 맴돌았대요.',after:'둥지에 온기가 머물러요. 떨어진 깃털도 따뜻해요.',of:'coldnest:warm'}]},
 };
 for(const r of Object.values(HIGH)){r.path=true;r.high=true;r.lamps=[];r.gloom=0;}
 /** (v6.0, docs/decisions/0061) Over the glass: the way to the outer pane that the four keepers cut behind them on the night they
@@ -525,9 +553,9 @@ export function withSky(raw,kept){
 export const HEARTS=5;
 export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].filter(h=>save.abilities?.includes(h)).length;
 /** Everything the first journey can carry. */
-export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart'];
+export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart','lantern'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
-export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.again?[]:r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own,r.works?.rays?.own].filter(Boolean)])]);
+export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.again?[]:r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own,r.works?.rays?.own,r.works?.dark?.own].filter(Boolean)])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
 export function makeGrid(room){
   const cols = Math.ceil(room.width/8),rows = ROOM_HEIGHT/8;
@@ -629,7 +657,7 @@ export function sanitizeSave(raw,hour){
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='dawnwell:light'?'glide':v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
+  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='coldnest:warm'?'lantern':v==='dawnwell:light'?'glide':v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
   if(!day&&!works.includes('archive:0'))works.push('archive:0');      // (v5.0: nobody has the wind's step without having been through that gate)
   if(!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them

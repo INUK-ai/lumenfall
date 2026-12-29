@@ -4,6 +4,8 @@
 // them, tests/works.test.mjs proves them. Of the first journey alone. Nothing here hurts: a miss is only begun again.
 
 import { createRays, stepRays, mountRays, unmountRays, settleRays, strike } from './rays.js';
+import { createDark, createLamp, stepDark, stepLamp, mountDark, unmountDark } from './dark.js';
+import { geometry } from './world.js';
 
 /** The reach of a pinwheel's or a wheel's sails; how long a shutter takes to go up and to come down; how near its back opens it. */
 export const NUDGE=.3,VANE_R=11,WHEEL_R=13,SHUTTER={up:.22,down:.3,back:34,solidUnder:.55};
@@ -48,12 +50,13 @@ export function swept(px,x,y,cx,cy,r){
   return (nx-cx)**2+(ny-cy)**2<=r*r;
 }
 /** The works of a room as they stand when the keeper comes in. `done`: what the journey has opened for good. */
-export function createWorks(id,room,save){
+export function createWorks(id,room,save,lamp=createLamp()){
   const w=room.works;if(!w)return null;
   const done=save.works||[],flow=done.includes('flow');
   // (v6.0) `again`: nothing here is won for good. What was opened falls shut behind the keeper, and after the thorns all of it stands as it stood
   const lit=!!w.rays&&done.includes(w.rays.own);
   const W={id,flow,again:!!w.again,wide:room.width,rays:w.rays?createRays(w.rays,lit):null,t:0,drains:0,events:[],
+    veils:w.dark?.veils||null,dark:w.dark?createDark(w.dark,lamp,done.includes(w.dark.own)):null,
     niches:w.niches||[],vanes:(w.vanes||[]).map(v=>({x:v[0],y:v[1],hold:v[2],gust:v[3]==='gust',breath:v[3]==='breath',left:0,turn:0,dir:1,nudge:0})),
     plates:(w.plates||[]).map(p=>{const line=measured(p.line);return {x:p.x,y:p.y,line,len:line.at(-1)[2],back:p.back?measured(p.back):null,warm:p.warm??-1,age:9,soft:0,stir:0,on:false};}),rings:[],mute:false,slack:1,
     stones:(w.stones||[]).map(s=>({x:s[0],top:s[1],by:s[2]||0,left:0,open:0,y:FOOT})),stand:w.stand||1.6,stays:!!w.stays&&done.includes(w.stays),staysBy:w.stays||null,
@@ -61,7 +64,7 @@ export function createWorks(id,room,save){
     // (v5.10) a grate over a shaft: while its pinwheels turn it stands open, and a column of wind [x0, x1, top, bottom] rises out of it
     jar:w.jar?{...w.jar,broken:done.includes(w.jar.own),age:9}:null,vents:(w.vents||[]).map(v=>({wind:v.wind,by:v.by,hole:v.hole,at:v.at,open:0,age:9})),air:NO_AIR,
     wheels:(w.wheels||[]).map(v=>({x:v[0],y:v[1],kind:v[2],left:0,turn:0,dir:1,nudge:0})),
-    blocks:room.platforms.filter(p=>!p.oneWay),water:null,raft:null,flower:w.flower?{...w.flower,on:done.includes(w.flower.own),open:done.includes(w.flower.own)?1:0,age:9}:null,
+    blocks:room.platforms.filter(p=>!p.oneWay),shade:[...room.platforms.filter(p=>!p.oneWay&&!p.see).map(p=>[p.x,p.y,p.w,p.h]),...(w.dark?.veils||[])],water:null,raft:null,flower:w.flower?{...w.flower,on:done.includes(w.flower.own),open:done.includes(w.flower.own)?1:0,age:9}:null,
     buds:(w.buds||[]).map(b=>({x:b[0],y:b[1],vine:b[2]??-1,on:false,open:0,shy:0,lean:0,ready:false,dir:1,age:9})),beat:-1,still:true,sap:null,period:w.tremor?.period||TREMOR.period,eased:w.tremor?.eased||TREMOR.eased,shuts:0,fullBy:w.full||null,steady:!!w.steady};
   // the bell trembles until what is left of its stroke has been quieted, far below; then its buds may stay open
   if(W.buds.length&&w.tremor){W.still=!trembling(save);const top=Math.min(...W.buds.map(b=>b.y));W.path=ROOTS[id].lines[0];for(const b of W.buds)b.late=w.tremor.at?w.tremor.at:b.vine>=0?Infinity:TREMOR.lead+(b.y-top)*TREMOR.pace;}
@@ -74,6 +77,18 @@ export function createWorks(id,room,save){
   if(w.water&&(!w.water.needs||done.includes(w.water.needs))){const s=w.water.own&&done.includes(w.water.own)?w.water.high:w.water.low;W.water={...w.water,s,to:s,v:0};}
   if(w.raft)W.raft={x:flow&&w.raft.after!==undefined?w.raft.after:w.raft.x,y:W.water&&!(w.raft.sits&&!flow)?W.water.s-RAFT.ride:w.raft.sits??w.raft.dry,v:0,sail:0,sailing:false,dir:1,afloat:!!W.water,dx:0,dy:0};
   return W;
+}
+/** (v6.8) What stops the lantern's light in this room: rock and gates that are shut, never bars (`see`) nor roots. */
+export const stoneOf=W=>{const s=W.shutters.filter(s=>s.solid&&!s.see);return s.length?[...W.shade,...s.map(s=>[s.x,s.y,s.w,s.h])]:W.shade;};
+/** One tick of the lantern itself, in any room. `room`: for the rooms that have no works. @returns '', 'lands', 'home' or 'far' */
+export function runLamp(L,W,room,hero,dt){
+  const k={x:hero.body.x+5,feet:hero.body.y+18};if(L.held)return stepLamp(L,dt,k,[],[]);
+  const tops=geometry(room).map(p=>[p.x,p.y,p.w,0]),stone=W?stoneOf(W):room.platforms.filter(p=>!p.oneWay&&!p.see).map(p=>[p.x,p.y,p.w,p.h]);
+  if(W){
+    for(const s of [...W.shutters,...W.buds,...W.stones,...(W.rays?W.rays.vines:[])])if(s.solid)tops.push([s.solid.x,s.solid.y,s.solid.w,0]);
+    if(W.raft&&W.raft.solid)tops.push([W.raft.x,W.raft.y,RAFT.w,W.raft.dx||0]);else if(W.water)tops.push([W.water.x0,W.water.s,W.water.x1-W.water.x0,0]);
+  }
+  return stepLamp(L,dt,k,stone,tops);
 }
 /** Is the shutter in the way of a body now? */
 export const shut=s=>s.open<SHUTTER.solidUnder;
@@ -289,6 +304,7 @@ export function unmountWorks(W,world){
   for(const s of [...W.shutters,...W.buds,...W.stones,...(W.raft?[W.raft]:[])])if(s.solid){world.removeSolid(s.solid);s.solid=null;}
   if(W.box){world.removeWater(W.box);W.box=null;}
   if(W.rays)unmountRays(W.rays,world);
+  if(W.dark)unmountDark(W.dark,world);
 }
 /** Nothing but the light of the room, while a scene holds all the rest still. */
 export function shineOnly(W,world,dt){leadLight(W,dt);mountRays(W.rays,world);}
@@ -309,8 +325,10 @@ export const riding=(W,hero)=>!!(W&&W.raft&&W.raft.solid&&hero.grounded&&hero.bo
 export function runWorks(W,world,hero,dt,{dash,start,flap=false,wings=false}){
   const b=hero.body,on=riding(W,hero),R67=W.rays;
   if(R67)leadLight(W,dt);
+  if(W.dark){stepDark(W.dark,dt,b,stoneOf(W));mountDark(W.dark,world);}
   stepWorks(W,dt,{gust:W.gust||0,breath:W.breath,x:b.x,y:b.y,px:W.px??b.x,dash,start,flap,wings:wings&&!hero.grounded&&!hero.swimming,dir:hero.facing,riding:on,grounded:hero.grounded,swimming:!!hero.swimming});
   W.px=b.x;
+  if(W.dark)W.events.push(...W.dark.events);
   if(R67){W.events.push(...R67.events);mountRays(R67,world);}
   for(const s of W.shutters){
     const want=shut(s);

@@ -73,6 +73,11 @@ const KIND={
     for(const [x,k] of [[a+3.5,1],[b-3.5,-1]])out.push([ell(x,-D+10,3.4,3.4),BRONZE,.2,.8]);
     out.push([ell(m,-D+13,7,6),BRONZE,.12,.7],[ell(m,-D+13,4.8,4),HAZE,.05,.3,{flat:1}],[poly([m-1,-D+10,m+2,-D+10,m-1,-D+16,m-3,-D+15]),FROST,.2,.4,{flat:1}]);return out;
   },
+  // (v6.8) the shade: a plank bound to its root with strips of linen
+  shade(r,s,a,b){
+    const out=[[limb([[a+2,-D+9],[(a+b)/2,-D+13],[b-2,-D+8]],4.4,3),TIMBER,.08,.5],[bar(a,b,()=>8),TIMBER,.18,.8,{steps:4,tex:(nx,ny,nz,u,v,x,y)=>v>.45&&v<.6?-3:hash(Math.floor(x/9),2,s)<.25?-1:0}]];
+    for(const q of [.2,.8]){const x=a+(b-a)*q;out.push([poly([x-4,-D+2,x+4,-D+2,x+3,-D+15,x+1,-D+19,x-3,-D+14],[-.2,-.2,.95]),STONE,.4,.74,{tex:(nx,ny,nz,u,v,X)=>Math.floor(X)%4===0?-1:0}]);}return out;
+  },
   // salt: beds of it laid down and eaten away from under
   salt(r,s,a,b){
     const deep=x=>{const e=Math.min(x-a,b-x);return Math.min(14,6+e*.32)+Math.sin(x*.11+s)*2+Math.sin(x*.31+s*2)*1.2;};

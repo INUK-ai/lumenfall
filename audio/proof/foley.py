@@ -87,7 +87,9 @@ def cook(layers):
     k = int(.004 * SR)
     y[-k:] *= np.linspace(1, 0, k)
     y = shape(y, None, 45)
-    return y / np.abs(y).max() * .60
+    y = y / np.abs(y).max() * .60
+    first = int(np.argmax(np.abs(y) > .011))                                    # (v6.8) a swell that is not heard yet is only a delay
+    return y[first - 88:] if first > .010 * SR else y
 
 
 L = lambda name, at=0, level=1, speed=1, **kw: (name, {"at": at, "level": level, "speed": speed, **kw})
@@ -125,6 +127,35 @@ SOUNDS = {
     "stomp-draw": (.026, False, [[L("rpg:inventory/cloth-heavy", 0, 1, 1.3, lp=2400, hp=200, keep=.09, swell=.05)]]),
     "slab": (.066, False, [[L("one:slam_03", 0, 1, .55, lp=520, keep=.55, hold=.14), L("wood:wood_slam_04", 0, .55, .6, lp=300, keep=.40), L("two:stones_01", 0, .75, .45, lp=2400, keep=.50, hold=.12), L("two:stones_02", .08, .55, .52, lp=2200, keep=.45), L("two:stones_03", .19, .42, .6, lp=2400, keep=.45), L("two:stones_01", .29, .24, .75, lp=2600, hp=200, keep=.35)]]),
     "slab-stir": (.032, False, [[L("two:stones_02", 0, 1, .55, lp=1500, keep=.11), L("wood:wood_hit_08", 0, .5, .7, lp=300, keep=.11)]]),
+    # (v6.8) the lantern set down and called back: brass on stone, the ring of its handle, and the air it comes through
+    "lamp-lay": (.030, True, [[L("wood:metal_hit_01", 0, .5, .8, lp=2200, keep=.14, hold=.03), L("wood:wood_hit_09", 0, .5, 1.1, lp=500, keep=.09), L("tiny:handcuffs-metal-lock-01", .02, .20, .9, lp=3600, hp=700, keep=.10), L("note:harp:A4", .02, .5, lp=2200, keep=.55, hold=.10)]]),
+    "lamp-land": (.022, False, [[L("wood:metal_hit_02", 0, .6, .75, lp=1800, keep=.14, hold=.03), L("wood:wood_hit_09", 0, .7, .95, lp=420, keep=.10)]]),
+    "lamp-call": (.032, True, [[L("two:air_01", 0, .9, .5, to=1.5, lp=3400, hp=300, keep=.30, arc=.6, cue=.2), L("note:vibes:E5", 0, .40, lp=3000, keep=.50, hold=.08), L("note:harp:E4", 0, .3, lp=1800, keep=.4, hold=.08)]]),
+    "lamp-home": (.030, True, [[L("tiny:handcuffs-metal-lock-02", 0, .30, .9, lp=3200, hp=500, keep=.09), L("rpg:inventory/cloth", 0, .5, 1.2, lp=1800, hp=160, keep=.14), L("note:harp:A4", .01, .5, lp=2200, keep=.55, hold=.10), L("note:harp:E5", .06, .34, lp=2600, keep=.5, hold=.10)]]),
+    # roots: dry wood that bends, a hundred small joints; going back they only rustle
+    "roots-grow": (.022, False, [[L(q, 0, .45, s, lp=950, hp=120, keep=.34, swell=.05), L("tiny:quiver-leather-squeeze-01", .02, .9, .7, lp=950, keep=.30), L("tiny:wood-twigs-break-0" + k, .06, .4, .8, lp=2600, hp=300, keep=.22)] for q, s, k in [("wood:wood_squeak_01", .55, "1"), ("wood:wood_squeak_02", .5, "2")]]),
+    "roots-shrink": (.021, False, [[L("rpg:inventory/cloth", 0, .8, s, lp=1700, hp=200, keep=.18, arc=.3), L("tiny:wood-twigs-break-0" + k, 0, .5, 1.3, lp=3000, hp=500, keep=.14)] for s, k in [(1.4, "2"), (1.25, "1")]]),
+    # one who walks on stilts turns to stone, and thinks better of it
+    "walker-stone": (.034, False, [[L("two:stones_02", 0, .9, .7, lp=1700, keep=.20), L("wood:wood_hit_08", 0, .8, .62, lp=520, keep=.16), L("two:stones_01", .03, .4, .8, lp=2300, keep=.22)]]),
+    "walker-wakes": (.024, False, [[L("two:stones_03", 0, .7, .85, lp=2000, hp=160, keep=.26), L("wood:wood_squeak_01", .06, .5, .8, lp=1500, keep=.22)]]),
+    # the nest bird: two short whistles, a flutter
+    "bird-sees": (.026, True, [[L("note:soprec:E5", 0, .7, lp=3000, keep=.09, hold=.05), L("note:soprec:A5", .11, .9, lp=3000, keep=.13, hold=.06)]]),
+    "bird-takes": (.030, True, [[L("rpg:inventory/cloth", k * .062, .9 - k * .12, 1.5 + .06 * (k % 2), lp=2600, hp=300, keep=.08, arc=.35) for k in range(5)] + [L("note:soprec:A5", .02, .45, lp=3000, keep=.12, hold=.05)]]),
+    "bird-loses": (.026, True, [[L("note:soprec:A5", 0, .8, lp=3000, keep=.08, hold=.04), L("note:soprec:E5", .10, .8, lp=3000, keep=.10, hold=.05), L("note:soprec:D5", .21, .7, lp=3000, keep=.16, hold=.06), L("rpg:inventory/cloth", .02, .5, 1.5, lp=2600, hp=300, keep=.10, arc=.35)]]),
+    "bird-nests": (.022, True, [[L("tiny:wood-twigs-break-02", 0, .5, 1.2, lp=2600, hp=300, keep=.14), L("note:soprec:D5", .06, .5, lp=2800, keep=.10, hold=.05), L("note:soprec:E5", .20, .5, lp=2800, keep=.18, hold=.07)]]),
+    # the mother: a low wooden pipe for a voice, heavy feathers, old twigs
+    "mother-coo": (.036, True, [[L("note:bassrec:B3", 0, .8, lp=1400, keep=.26, hold=.14, swell=.05), L("note:bassrec:G3", .30, .9, lp=1300, keep=.50, hold=.26, swell=.05)]]),
+    "mother-take": (.044, True, [[L("rpg:inventory/cloth-heavy", 0, .9, .8, lp=1500, hp=90, keep=.26, arc=.3), L("rpg:inventory/cloth-heavy", .20, .7, .72, lp=1300, hp=90, keep=.28, arc=.3), L("wood:metal_hit_01", .02, .3, 1.1, lp=2600, hp=400, keep=.18, hold=.04), L("note:bassrec:B3", .04, .4, lp=1400, keep=.24, hold=.12)]]),
+    "mother-sit": (.036, True, [[L("rpg:inventory/cloth-heavy", 0, .8, .65, lp=1100, keep=.34, arc=.25), L("tiny:wood-twigs-break-01", .05, .4, .75, lp=1900, keep=.26), L("note:bassrec:E3", .22, .55, lp=1100, keep=.55, hold=.28, swell=.08)]]),
+    "mother-start": (.050, True, [[L("note:altorec:F5", 0, .6, lp=4200, keep=.16, hold=.07), L("note:altorec:E5", .05, .6, lp=4200, keep=.24, hold=.09), L("rpg:inventory/cloth-heavy", 0, 1, 1.1, lp=2000, hp=120, keep=.20, arc=.3), L("tiny:wood-twigs-break-02", .02, .5, .9, lp=3000, hp=300, keep=.2)]]),
+    "mother-draw": (.046, True, [[L("two:air_01", 0, .8, .32, to=.8, lp=1500, hp=110, keep=.62, arc=.75, cue=.1), L("rpg:inventory/cloth-heavy", .04, .6, .7, lp=1200, keep=.40, swell=.16), L("note:cellotrem:F3", 0, .5, lp=1500, keep=.62, hold=.42, swell=.3), L("note:cellotrem:E3", 0, .4, lp=1500, keep=.62, hold=.42, swell=.3)]]),
+    "mother-dive": (.056, False, [[L("two:air_01", 0, 1, 1.0, to=.35, lp=2300, hp=120, keep=.52, arc=.35, cue=.2), L("rpg:inventory/cloth-heavy", 0, .8, .9, lp=1500, hp=80, keep=.40, arc=.3)]]),
+    "mother-shake": (.044, False, [[L("rpg:inventory/cloth-heavy", k * .075, .95 - .1 * (k % 2), 1.0 + .08 * (k % 3), lp=1700, hp=120, keep=.10, arc=.4) for k in range(7)] + [L("tiny:arrow-feathers-01", .1, .6, .8, lp=3200, hp=500, keep=.40)]]),
+    "mother-wakes": (.070, True, [[L("wood:wood_cracking_01", 0, .8, .7, lp=1900, keep=.50, hold=.2), L("rpg:inventory/cloth-heavy", .06, .9, .6, lp=1100, keep=.50, arc=.3), L("note:cellotrem:E3", 0, .6, lp=1500, keep=1.1, hold=.4, swell=.1), L("note:cellotrem:F3", .04, .5, lp=1500, keep=1.0, hold=.36, swell=.1), L("note:bassrec:B3", .20, .6, lp=1500, keep=.7, hold=.36, swell=.06)]]),
+    "mother-tear": (.064, False, [[L("wood:wood_breaking_01", 0, 1, .8, lp=2600, keep=.45, hold=.14), L("tiny:wood-twigs-break-01", .05, .7, .7, lp=2800, keep=.3), L("rpg:inventory/cloth-heavy", .02, .7, .8, lp=1500, keep=.3, arc=.3), L("wood:wood_falling_01", .22, .35, .9, lp=2000, keep=.4)]]),
+    "mother-bound": (.070, True, [[L("wood:wood_squeak_01", 0, .7, .42, lp=1200, keep=.60, swell=.1), L("tiny:quiver-leather-squeeze-02", .05, .8, .55, lp=1300, keep=.55), L("wood:wood_hit_09", .34, .9, .7, lp=300, keep=.3), L("note:tubular:E4", .36, .45, lp=1900, keep=1.5, hold=.3), L("note:harp:B3", .36, .5, lp=1800, keep=1.1, hold=.25), L("note:bassrec:E3", .52, .5, lp=1000, keep=.75, hold=.4, swell=.1)]]),
+    "mother-soft": (.026, False, [[L("rpg:inventory/cloth-heavy", 0, 1, 1.0, lp=1300, keep=.16), L("tiny:arrow-feathers-01", .02, .4, 1.1, lp=3000, hp=500, keep=.2)]]),
+    "mother-feather": (.022, False, [[L("tiny:arrow-feathers-01", 0, .6, 1.3, lp=3600, hp=500, keep=.12), L("wood:wood_hit_08", 0, .8, 1.5, lp=1200, keep=.06)]]),
     "deny": (.038, False, [[L("wood:wood_hit_08", 0, 1, .8, lp=900, keep=.12), L("wood:wood_hit_08", .11, .8, .62, lp=700, keep=.17)]]),
 }
 # single notes that the game itself plays in tune: every cue that was a sine (struck glass bars) or a triangle (a harp)

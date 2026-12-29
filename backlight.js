@@ -92,6 +92,10 @@ export const PLANS={
   // the silver way: one cold breath of indigo behind the glass; what is warm there is the ray and nothing else
   silverhall:{air:'silver',color:0x545f8c,marks:[far(674,130,190,120,.8),far(174,170,140,100,.6),mid(444,110,110,90,.35),roof(90,-.6),near(564,220,110,120,-.7),near(94,200,110,130,-.7),near(884,210,100,120,-.6)]},
   dawnwell:{air:'silver',color:0x586391,marks:[far(520,120,230,130,.8),far(1000,170,160,100,.5),far(180,190,130,110,.7),beam(232,300,40,96,0,.5),roof(80,-.6),near(720,220,130,120,-.7),near(1080,200,120,130,-.7),near(400,220,90,110,-.6)]},
+  // the shade: dusk behind the cloths, never two pools alike, and the ground in the dark
+  shadecourt:{air:'shade',color:0x6a5b6e,marks:[far(840,130,150,120,.65),far(420,110,190,110,.75),far(90,170,110,90,.45),mid(560,120,80,90,.3),roof(80,-.6),near(700,220,130,110,-.7),near(260,210,120,130,-.7)]},
+  stiltway:{air:'shade',color:0x5d5874,marks:[far(1080,120,190,110,.6),far(560,140,240,110,.8),far(160,120,120,120,.5),roof(70,-.6),near(860,220,140,110,-.7),near(360,220,150,110,-.65)]},
+  coldnest:{air:'shade',color:0x735a66,marks:[far(384,110,260,120,.85),mid(384,100,130,80,.35),roof(50,-.5),near(70,200,110,140,-.7),near(700,200,110,140,-.7)]},
   // the far gardens lie open: the light is the sky's own, low over the sea, over the snow, behind the hill
   salt:{air:'pale',color:0xb8ac86,shade:.5,marks:[far(480,150,260,90,.6),far(1330,150,280,90,.6),near(900,220,220,110,-.6),near(200,230,150,90,-.6)]},
   snow:{air:'pale',color:0xa9c4d6,shade:.5,marks:[far(520,120,240,110,.6),near(200,220,150,110,-.55),near(800,220,150,110,-.55)]},

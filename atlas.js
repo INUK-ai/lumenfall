@@ -8,7 +8,7 @@ import { WASH, toneAt, greatAt } from './chart-art.js';
 import { regionOf } from './regions.js';
 import { WORLD, FLOOR, ROOM_HEIGHT, geometry, slabsOf, lidOf, awake, FALLEN } from './world.js';
 
-export const MAP={w:720,h:250,scale:12,column:80,near:170};
+export const MAP={w:832,h:250,scale:12,column:80,near:170};
 export const PIN_KINDS=['thorn','star','arrow','ring'],PIN_MAX=32;
 /** Danger, come back, out of reach, shut: the garden's own signs in the garden's own colours (the art bot). */
 export const PIN_ART={
@@ -27,7 +27,7 @@ const PLACES={archive:[0,1],garden:[800,1],atrium:[1760,1],aqueduct:[2720,1],bel
   cellar:[-120,2],depths:[828,2],culvert:[2130,2],bellroot:[3930,2],seedroot:[-120,3],echoheart:[900,3],deepdrain:[2080,3],bellpit:[3830,3],
   outerglass:[1500,-2],riser:[2690,-2],crosspipe:[3880,-2],
   seedloft:[330,-1],glassroof:[1230,-1],mistspan:[2290,-1],windnest:[4120,-1],
-  silverhall:[985,0],dawnwell:[-185,0],
+  silverhall:[973,0],dawnwell:[-197,0],shadecourt:[-1349,0],stiltway:[-2661,0],coldnest:[-3469,0],
   salt:[-1920,1],mint:[4800,1],snow:[354,-2],windway:[-2140,4],frostway:[-760,4],mistway:[620,4]};
 export const placesOf=()=>PLACES;
 let layout=null;

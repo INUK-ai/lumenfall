@@ -11,6 +11,7 @@ const TONE={
   night:[0x090f19,0x0d1826,0x152639,0x223a50,0x3a5a70,0x7f9fab],salt:[0x171a1c,0x262a2c,0x3d403d,0x5f6056,0x918b76,0xd6c9a2],
   snow:[0x111d27,0x1b2f3c,0x2b4858,0x436a7b,0x769eab,0xcbe2e2],mint:[0x0d1f1b,0x15312a,0x214b3e,0x336d57,0x5b9c7b,0xaed8a6],
   silver:[0x0f1120,0x1a1d33,0x292e4a,0x44507a,0x7480ac,0xc2cbe6],
+  shade:[0x141019,0x221c2a,0x382e40,0x5a4a5e,0x8c7888,0xd8c4bc],
   road:[0x0e0d0d,0x181411,0x291f19,0x443126,0x6f4f38,0xb3845a]};
 export const LANDS=['court','book','water','bell','root','glass','night','salt','snow','mint','road'];
 export const BAND=46;                                                 // px it is high
@@ -30,6 +31,7 @@ const LAND={
   snow:{light:[0,9,18],tower:1,side:(x,y)=>LAND.snow.at(mod(x+23,46)-23+(Math.abs(mod(x+23,46)-23)<4?9:0),y),at:(x,y)=>{const a=G-4-Math.sin(x*.14)*2;if(y>a)return 4;for(const [c,t] of [[-18,17],[-11,12],[12,15],[19,20]]){const q=(a-y)/t;if(q<1&&Math.abs(x-c)<(1-q)*4.6*(.72+.28*mod(q*3,1)<.86?1:.8))return mod(q*3,1)>.66?4:2;}return y>G-13-Math.sin(x*.1+2)*3?1:0;}},
   mint:{light:[0,9,18],tower:1,at:(x,y)=>{const a=G-6-Math.sin(x*.13+2)*3;if(y>a){const v=mod(y-a,5);return v<1.4?4:v<2.8?3:2;}return y>G-15-Math.sin(x*.1)*4?1:0;}},
   silver:{light:[0,20,17],at:(x,y)=>{if(Math.abs(y-29)<.9)return 5;if(arch(x,y,10,29,G-1))return arch(x,y,7.6,26,G-3)?(Math.abs(x-y*.5+8)<1.3||Math.abs(x-y*.5+12)<.7?4:1):3;const X=Math.abs(x)-18;if(arch(X,y,4.4,18,G-4))return arch(X,y,2.6,15,G-6)?1:3;return Math.abs(y-7)<1?2:y<6?1:0;},side:(x,y)=>{const u=mod(x+9,22)-11,h=mod(Math.floor((x+9)/22),2)?25:19;if(Math.abs(y-29)<.9)return 5;return arch(u,y,6.6,h,G-2)?(arch(u,y,4.4,h-3,G-4)?(Math.abs(u-y*.5+9)<1?3:1):2):Math.abs(y-7)<1?2:y<6?1:0;}},
+  shade:{light:[9,30,15],at:(x,y)=>{if(Math.abs(x-9)<1.2&&y>28&&y<34||Math.abs(x-9)<2.4&&y===34)return 5;if(Math.abs(Math.abs(x+3)-17)<1.1&&y>3)return 3;if(Math.abs(y-7)<1.1&&Math.abs(x+3)<21)return 3;const u=x+16,h=22+mod(Math.floor(u/3)*5,4)*1.6;if(u>0&&u<17&&y>8&&y<h)return mod(u,5)<1.6?1:mod(u,5)<3.4?3:2;for(const [o,p,w] of [[0,17,1.5],[2,22,1.2]])if(Math.abs(x-p-Math.sin(y*.2+o)*2.6)<w)return 2;return y<6?1:0;},side:(x,y)=>{const u=mod(x+3,30),h=16+mod(Math.floor((x+3)/30),3)*5;if(u<1.6&&y>3||Math.abs(y-7)<1)return 2;return u>5&&u<21&&y>8&&y<h+mod(Math.floor(u/3)*5,4)?mod(u,5)<1.6?0:2:0;}},
   road:{light:[-60,20,10],at:(x,y)=>{for(const [o,p,w] of [[0,-17,2.2],[2,-5,1.5],[4,7,2.4],[1,18,1.6]])if(Math.abs(x-p-Math.sin(y*.17+o)*3.4)<w)return x-p-Math.sin(y*.17+o)*3.4<-w*.3?3:2;return y<8+Math.sin(x*.3)*2.5?1:0;}},
 };
 const tower=(x,y)=>{const X=Math.abs(x);if(y>G-2)return null;if(y>=16)return X<=2.6+(y-16)*.09?(X<1.2&&mod(y,8)<3?1:x<-.6?4:3):null;if(y>=14)return X<=5?4:null;if(y>=7)return X<=2.6?(X<=1.6?6:3):null;return y>=3&&X<=(y-2)*.9?3:null;};

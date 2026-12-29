@@ -205,6 +205,43 @@ PIECES = {
         ],
         "room": [3.6, .40, 4200],
     },
+    "shade": {                                                                   # (v6.8)
+        "idea": "a cradle song for a cradle nobody lies in: three in a bar, rocked, and the last note never quite home", "tonic": "E", "beats": 3, "bpm": 66,
+        "chords": """Em: E3 G3 B3 E4 / E2 B2 | F/E: F3 A3 C4 E4 / E2 C3 | Em: E3 G3 B3 E4 / E2 B2 | Dm: D3 F3 A3 D4 / D2 A2 | Am: E3 A3 C4 E4 / A2 E3 | F: F3 A3 C4 F4 / F2 C3 | Dm: F3 A3 D4 F4 / D2 A2 | Em: E3 G3 B3 E4 / E2 B2
+                     C: G3 C4 E4 G4 / C3 G2 | G: G3 B3 D4 G4 / G2 D3 | Am: A3 C4 E4 A4 / A2 E3 | F: F3 A3 C4 F4 / F2 C3 | Dm: F3 A3 D4 F4 / D2 A2 | Em: E3 G3 B3 E4 / E2 B2 | F/E: F3 A3 C4 F4 / E2 C3 | Em: E3 G3 B3 E4 / E2 B2""",
+        "lead": """B4:1.5 A4:.5 G4:1 | A4:2 r:1 | G4:1.5 F4:.5 E4:1 | F4:2 r:1 | C5:1.5 B4:.5 A4:1 | A4:1 C5:1 r:1 | F4:1.5 G4:.5 A4:1 | G4:2 r:1
+                   E5:1.5 D5:.5 C5:1 | B4:2 r:1 | C5:1.5 B4:.5 A4:1 | C5:1 A4:1 r:1 | A4:1.5 G4:.5 F4:1 | G4:1 E4:1 r:1 | r:1 F4:2 | F4:1 E4:1 r:1""",
+        "voice": ["viola", {"soft": .9, "lp": 1500}, .72],
+        "parts": [
+            ["cello", {"soft": 1}, .20, "open"], ["bigharp", {"soft": .6, "lp": 2200}, .56, [[0, "r", 0, 2.8, 1], [1, 1, 0, 1.6, .55], [2, 2, 0, 1, .65]]],
+            ["kalimba", {"lp": 1700}, .38, [[1.5, 3, 0, 1.4, 1], [2.5, 2, 0, 1, .6]], [1, 3, 5, 7, 9, 11, 13]],
+            ["wine", {}, .17, [[0, 2, 1, 2.9, 1]], [2, 3, 6, 7, 10, 11, 14, 15]],
+            ["frame", {"soft": .6, "lp": 360}, .30, [[0, "r", 0, 1, 1], [2, "r", 0, 1, .45]], [0, 2, 4, 6, 8, 10, 12, 14]],
+        ],
+        "room": [3.2, .40, 2800],
+    },
+    "nest": {
+        "idea": "the same cradle song rocked much too hard, by one who has been awake too long", "tonic": "E", "beats": 6, "bpm": 276,
+        "chords": """Em: E3 G3 B3 E4 / E2 B2 | Em: E3 G3 B3 E4 / E2 B2 | F/E: F3 A3 C4 F4 / E2 C3 | F/E: F3 A3 C4 F4 / E2 C3 | Em: E3 G3 B3 E4 / E2 B2 | G: G3 B3 D4 G4 / G2 D3 | F: F3 A3 C4 F4 / F2 C3 | Dm: F3 A3 D4 F4 / D2 A2
+                     Am: E3 A3 C4 E4 / A2 E3 | Am: E3 A3 C4 E4 / A2 E3 | F: F3 A3 C4 F4 / F2 C3 | C: G3 C4 E4 G4 / C3 G2 | Dm: F3 A3 D4 F4 / D2 A2 | F: F3 A3 C4 F4 / F2 C3 | F/E: F3 A3 C4 F4 / E2 C3 | Em: E3 G3 B3 E4 / E2 B2""",
+        "layers": {
+            "one": [
+                ["section", {"soft": .4}, .30, "pad"], ["basspizz", {}, .52, [[0, "r", 0, 2.6, 1], [3, "f", 0, 2.6, .75]]],
+                ["bigharp", {"soft": .3, "lp": 2800}, .50, [[0, "r", 1, 1, 1], [1, 1, 0, 1, .55], [2, 2, 0, 1, .65], [3, 3, 0, 1, .9], [4, 2, 0, 1, .55], [5, 1, 0, 1, .6]]],
+                ["frame", {"soft": .2}, .46, [[0, "r", 0, 1, 1], [3, "r", 0, 1, .7], [5, "r", 0, 1, .4]]],
+            ],
+            "two": [
+                ["cellospic", {}, .60, [[k, "r" if k % 3 == 0 else "f", 0, .7, [1, .5, .6, .95, .5, .7][k]] for k in range(6)]],
+                ["violaspic", {}, .40, [[2, 1, 0, .6, .7], [3, 3, 0, .6, 1], [5, 2, 0, .6, .8]]],
+            ],
+            "three": [
+                ["timpani", {"soft": .3}, .44, [[0, "r", 0, 1, 1], [2, "r", 0, 1, .5], [3, "r", 0, 1, .85], [4, "r", 0, 1, .4], [5, "r", 0, 1, .65]]],
+                ["darbuka", {}, .34, [[1, "r", 0, 1, .5], [2, "r", 0, 1, .8], [4, "r", 0, 1, .6], [5, "r", 0, 1, 1]]],
+                ["violins", {"soft": .5, "lp": 3200}, .26, "high"],
+            ],
+        },
+        "room": [2.0, .24, 3000],
+    },
 }
 
 

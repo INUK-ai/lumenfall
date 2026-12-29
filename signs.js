@@ -27,9 +27,9 @@ export const STRIPS={
   ledge:k=>k.drop+pose('apex'),
 };
 /** What a new skill looks like, with its keys: a pose, a key, a pose. No word of where it is good for. */
-export const SKILL={dash:k=>pose('idle')+by(k.key('dash'))+pose('dash1'),double:k=>pose('apex')+by(k.leap)+pose('wing0'),stomp:DOWN,glide:GLIDE};
+export const SKILL={dash:k=>pose('idle')+by(k.key('dash'))+pose('dash1'),double:k=>pose('apex')+by(k.leap)+pose('wing0'),stomp:DOWN,glide:GLIDE,lantern:k=>pose('idle')+by(k.key('interact'))+icon('foot')};
 /** The picture that stands for a thing found. */
-export const RELIC={salt:'reed',snow:'dewJar',mint:'seeds',dash:'dashRelic',double:'wings',stomp:'bellRelic',glide:'glide',heart:'heart',seedheart:'heart',dewheart:'heart',bellheart:'heart',leaf:'leaf',tide:'tide'};
+export const RELIC={salt:'reed',snow:'dewJar',mint:'seeds',dash:'dashRelic',double:'wings',stomp:'bellRelic',glide:'glide',lantern:'foot',heart:'heart',seedheart:'heart',dewheart:'heart',bellheart:'heart',leaf:'leaf',tide:'tide'};
 /** What the garden asks for at this hour, in pictures: only of the hour in hand, and never where it is. */
 export function goalPics({hour,seals=[],lamps=0,all=15,courts=[],homeward=false,ended=false}){
   if(hour==='day')return ['leaf','tide'].map(s=>icon(s,{empty:!seals.includes(s)})).join('');

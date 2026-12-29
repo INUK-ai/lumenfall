@@ -198,6 +198,176 @@
    "gain": 0.205,
    "fixed": false
   },
+  "lamp-lay": {
+   "files": [
+    "sfx/lamp-lay.m4a"
+   ],
+   "gain": 0.192,
+   "fixed": true
+  },
+  "lamp-land": {
+   "files": [
+    "sfx/lamp-land.m4a"
+   ],
+   "gain": 0.141,
+   "fixed": false
+  },
+  "lamp-call": {
+   "files": [
+    "sfx/lamp-call.m4a"
+   ],
+   "gain": 0.205,
+   "fixed": true
+  },
+  "lamp-home": {
+   "files": [
+    "sfx/lamp-home.m4a"
+   ],
+   "gain": 0.192,
+   "fixed": true
+  },
+  "roots-grow": {
+   "files": [
+    "sfx/roots-grow-1.m4a",
+    "sfx/roots-grow-2.m4a"
+   ],
+   "gain": 0.141,
+   "fixed": false
+  },
+  "roots-shrink": {
+   "files": [
+    "sfx/roots-shrink-1.m4a",
+    "sfx/roots-shrink-2.m4a"
+   ],
+   "gain": 0.135,
+   "fixed": false
+  },
+  "walker-stone": {
+   "files": [
+    "sfx/walker-stone.m4a"
+   ],
+   "gain": 0.218,
+   "fixed": false
+  },
+  "walker-wakes": {
+   "files": [
+    "sfx/walker-wakes.m4a"
+   ],
+   "gain": 0.154,
+   "fixed": false
+  },
+  "bird-sees": {
+   "files": [
+    "sfx/bird-sees.m4a"
+   ],
+   "gain": 0.167,
+   "fixed": true
+  },
+  "bird-takes": {
+   "files": [
+    "sfx/bird-takes.m4a"
+   ],
+   "gain": 0.192,
+   "fixed": true
+  },
+  "bird-loses": {
+   "files": [
+    "sfx/bird-loses.m4a"
+   ],
+   "gain": 0.167,
+   "fixed": true
+  },
+  "bird-nests": {
+   "files": [
+    "sfx/bird-nests.m4a"
+   ],
+   "gain": 0.141,
+   "fixed": true
+  },
+  "mother-coo": {
+   "files": [
+    "sfx/mother-coo.m4a"
+   ],
+   "gain": 0.231,
+   "fixed": true
+  },
+  "mother-take": {
+   "files": [
+    "sfx/mother-take.m4a"
+   ],
+   "gain": 0.282,
+   "fixed": true
+  },
+  "mother-sit": {
+   "files": [
+    "sfx/mother-sit.m4a"
+   ],
+   "gain": 0.231,
+   "fixed": true
+  },
+  "mother-start": {
+   "files": [
+    "sfx/mother-start.m4a"
+   ],
+   "gain": 0.321,
+   "fixed": true
+  },
+  "mother-draw": {
+   "files": [
+    "sfx/mother-draw.m4a"
+   ],
+   "gain": 0.295,
+   "fixed": true
+  },
+  "mother-dive": {
+   "files": [
+    "sfx/mother-dive.m4a"
+   ],
+   "gain": 0.359,
+   "fixed": false
+  },
+  "mother-shake": {
+   "files": [
+    "sfx/mother-shake.m4a"
+   ],
+   "gain": 0.282,
+   "fixed": false
+  },
+  "mother-wakes": {
+   "files": [
+    "sfx/mother-wakes.m4a"
+   ],
+   "gain": 0.449,
+   "fixed": true
+  },
+  "mother-tear": {
+   "files": [
+    "sfx/mother-tear.m4a"
+   ],
+   "gain": 0.41,
+   "fixed": false
+  },
+  "mother-bound": {
+   "files": [
+    "sfx/mother-bound.m4a"
+   ],
+   "gain": 0.449,
+   "fixed": true
+  },
+  "mother-soft": {
+   "files": [
+    "sfx/mother-soft.m4a"
+   ],
+   "gain": 0.167,
+   "fixed": false
+  },
+  "mother-feather": {
+   "files": [
+    "sfx/mother-feather.m4a"
+   ],
+   "gain": 0.141,
+   "fixed": false
+  },
   "deny": {
    "files": [
     "sfx/deny.m4a"
@@ -440,6 +610,46 @@
     "voice": {
      "file": "music/silver-voice.m4a",
      "samples": 2433024
+    }
+   }
+  },
+  "shade": {
+   "seconds": 43.630295,
+   "bpm": 66,
+   "beats": 3,
+   "bars": 16,
+   "tonic": "E",
+   "pad": 0.09287981859410431,
+   "stems": {
+    "bed": {
+     "file": "music/shade-bed.m4a",
+     "samples": 1932288
+    },
+    "voice": {
+     "file": "music/shade-voice.m4a",
+     "samples": 2056192
+    }
+   }
+  },
+  "nest": {
+   "seconds": 20.874739,
+   "bpm": 276,
+   "beats": 6,
+   "bars": 16,
+   "tonic": "E",
+   "pad": 0.09287981859410431,
+   "stems": {
+    "one": {
+     "file": "music/nest-one.m4a",
+     "samples": 928768
+    },
+    "three": {
+     "file": "music/nest-three.m4a",
+     "samples": 928768
+    },
+    "two": {
+     "file": "music/nest-two.m4a",
+     "samples": 928768
     }
    }
   }

@@ -43,7 +43,7 @@ test('each chime hangs in reach over the head of its own wind, and can be come t
   assert.ok(nest.windchimes.every(([x])=>x>nest.arena[0]+20&&x<nest.arena[1]-20)&&nest.arena[1]-nest.arena[0]===480,'all in one picture');
 });
 test('the high rooms are behind roots at night and hold nothing the story counts',()=>{
-  assert.deepEqual(Object.keys(HIGH).sort(),['dawnwell','glassroof','mistspan','seedloft','silverhall','windnest']);
+  assert.deepEqual(Object.keys(HIGH).sort(),['coldnest','dawnwell','glassroof','mistspan','seedloft','shadecourt','silverhall','stiltway','windnest']);
   for(const [id,r] of Object.entries(HIGH)){
     assert.deepEqual([r.lamps,r.gems,r.path,r.high],[[],[],true,true]);assert.ok(EPITHETS[id]&&EPITHETS[id].length<=14,id);
     assert.ok(!FAR[id]);assert.equal(sanitizeSave({room:id},'far').room,id);assert.equal(sanitizeSave({room:id},'night').room,'atrium');assert.equal(sanitizeSave({room:id,abilities:['glide']}).room,id);

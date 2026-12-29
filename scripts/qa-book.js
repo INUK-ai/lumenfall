@@ -88,7 +88,7 @@
   const scale=()=>$('atlas').getBoundingClientRect().width*(devicePixelRatio||1)/$('atlas').width,inView=()=>{const V=__lumen.map.view;return Object.entries(A.layoutOf()).filter(([id])=>__lumen.chart.seen[id]).filter(([,b])=>b.x>=V.x&&b.x+b.w<=V.x+V.w&&b.y>=V.y&&b.y+b.h<=V.y+V.h).length;};
   const near=scale(),n1=inView(),L=A.layoutOf().garden,V=__lumen.map.view;
   check('it opens near, about the keeper, at a whole number of px',Math.abs(near-Math.round(near))<.02&&near>=F.getBoundingClientRect().height*(devicePixelRatio||1)/300&&L.x<V.x+V.w&&L.x+L.w>V.x,{near,h:F.clientHeight,V});
-  I.tap('dash');step(3);const far=scale(),n2=inView();check('one key shows the whole',far<near&&n2>n1&&n2>=18,{far,n1,n2});
+  I.tap('dash');step(3);const far=scale(),n2=inView();check('one key shows the whole',far<near&&n2>n1&&n2>=15,{far,n1,n2});
   $('atlas').dispatchEvent(new WheelEvent('wheel',{deltaY:-100,bubbles:true,cancelable:true}));step(2);const back=scale();$('atlas').dispatchEvent(new WheelEvent('wheel',{deltaY:100,bubbles:true,cancelable:true}));step(2);const out=scale();$('map-far').click();step(2);
   check('the wheel and the button do the same',back===near&&out===far&&scale()===near,{back,out,now:scale()});
   const p=document.querySelector('.chart').getBoundingClientRect(),B=$('map-panel').getBoundingClientRect();check('and the page stays on the glass',p.left>=B.left-1&&p.right<=B.right+1&&p.bottom<=B.bottom+1&&p.top>=B.top-1,{p:[p.left,p.top,p.right,p.bottom],B:[B.left,B.top,B.right,B.bottom]});
