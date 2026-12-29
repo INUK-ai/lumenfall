@@ -1,19 +1,17 @@
 /* LUMENFALL records page (v6.10, docs/decisions/0072): the same letters, colours and rows as the game (style.css), in the same dark, on a page that scrolls. */
-@font-face{font-family:Galmuri;src:url('fonts/galmuri9.woff2') format('woff2');font-display:block}
-@font-face{font-family:GalmuriText;src:url('fonts/galmuri11.woff2') format('woff2');font-display:block}
-@font-face{font-family:GalmuriTitle;src:url('fonts/galmuri14.woff2') format('woff2');font-display:block}
+@font-face{font-family:Buri;src:url('fonts/maruburi.woff2') format('woff2');font-weight:400;font-display:block}
 @font-face{font-family:'Noto Sans KR';src:url('fonts/noto-sans-kr.woff2') format('woff2');font-weight:400 600;font-display:swap}
 :root{color-scheme:dark;--ink:#dfe3cf;--dim:#9ab1a3;--off:#6f8a86;--gold:#e8c788;--warn:#eb9d5d;--line:#3a4a40;--rim-c:#3f5a50;--night:#07111a;
-  --px:2px;--t10:calc(var(--px)*10);--t12:calc(var(--px)*12);--t15:calc(var(--px)*15);--small:400 var(--t10)/calc(var(--px)*14) Galmuri,'Noto Sans KR',sans-serif}
+  --px:2px;--ts:max(calc(var(--px)*9.5),12px);--tm:max(calc(var(--px)*11.5),13px);--tl:calc(var(--px)*17);--hs:calc(var(--ts)*1.6);--hm:calc(var(--tm)*1.72);--hl:calc(var(--px)*23);--small:400 var(--ts)/var(--hs) Buri,'Noto Sans KR',sans-serif}
 @media(max-width:999px){:root{--px:1.3333px}}
 @media(max-width:999px) and (min-resolution:1.8dppx) and (max-resolution:2.5dppx){:root{--px:1.5px}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--night);color:var(--ink);font:400 var(--t12)/calc(var(--px)*18) GalmuriText,'Noto Sans KR',sans-serif;font-synthesis:none;font-kerning:none;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:none;text-size-adjust:none}
+body{margin:0;background:var(--night);color:var(--ink);font:400 var(--tm)/var(--hm) Buri,'Noto Sans KR',sans-serif;font-synthesis:none;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:none;text-size-adjust:none}
 :is(h1,h2,h3,b,dt,dd,p,button,th){font:inherit;margin:0}
 a{color:var(--gold);text-decoration:none}a:is(:hover,:focus-visible){box-shadow:0 var(--px) 0 0 var(--gold);outline:none}
 .book{max-width:calc(var(--px)*560);margin:0 auto;padding:calc(var(--px)*16) calc(var(--px)*8) calc(var(--px)*32)}
 .book-head{position:relative;text-align:center;margin-bottom:calc(var(--px)*12)}
-h1,h2{font:400 var(--t15)/calc(var(--px)*18) GalmuriTitle,'Noto Sans KR',sans-serif!important;color:var(--gold)}
+h1,h2{font:400 var(--tl)/var(--hl) Buri,'Noto Sans KR',sans-serif!important;color:var(--gold)}
 .lede{color:var(--dim);font:var(--small)!important;margin-top:calc(var(--px)*4)!important}
 .back.pick{position:absolute;left:calc(var(--px)*-4);top:0}
 /* a part of the page: a name, and space round it */
@@ -24,7 +22,7 @@ h1,h2{font:400 var(--t15)/calc(var(--px)*18) GalmuriTitle,'Noto Sans KR',sans-se
 .note{color:var(--gold);font:var(--small)!important;margin-top:calc(var(--px)*4)!important}
 /* the row: the only thing that is pressed */
 .runs{display:flex;flex-wrap:wrap;margin:0 0 calc(var(--px)*8) calc(var(--px)*-12);padding:0;list-style:none}
-.runs button,.pick,summary{position:relative;display:inline-block;min-height:calc(var(--px)*18);padding:0 calc(var(--px)*12);font:400 var(--t12)/calc(var(--px)*18) GalmuriText,'Noto Sans KR',sans-serif;color:var(--ink);background:none;border:0;cursor:pointer;outline:none}
+.runs button,.pick,summary{position:relative;display:inline-block;min-height:calc(var(--px)*18);padding:0 calc(var(--px)*12);font:400 var(--tm)/var(--hm) Buri,'Noto Sans KR',sans-serif;color:var(--ink);background:none;border:0;cursor:pointer;outline:none}
 :is(.runs button,.pick,summary)::before,:is(.runs button,.pick,summary)::after{content:'';position:absolute;top:calc(50% - var(--px)*3);left:calc(var(--px)*2);width:calc(var(--px)*5);height:calc(var(--px)*5);background:var(--loz) 0 0/100% 100% no-repeat;image-rendering:pixelated;visibility:hidden}
 :is(.runs button,.pick,summary)::after{left:auto;right:calc(var(--px)*2)}
 :is(.runs button,.pick,summary):is(:hover,:focus-visible),.runs button[aria-pressed=true],.pick.on{color:var(--gold)}
@@ -35,7 +33,7 @@ a.pick,a.pick:is(:hover,:focus-visible){box-shadow:none}
 summary{list-style:none;margin-left:calc(var(--px)*-12)}summary::-webkit-details-marker{display:none}
 /* what a run was */
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(calc(var(--px)*84),1fr));gap:calc(var(--px)*8)}
-.stat b{display:block;font:400 var(--t15)/calc(var(--px)*18) GalmuriTitle,'Noto Sans KR',sans-serif}
+.stat b{display:block;font:400 var(--tl)/var(--hl) Buri,'Noto Sans KR',sans-serif}
 .stat span{display:block;font:var(--small);color:var(--dim)}
 .line{position:relative;display:flex;justify-content:space-between;gap:calc(var(--px)*4);margin:calc(var(--px)*12) 0 calc(var(--px)*4);padding:0;list-style:none}
 .line::before{content:'';position:absolute;left:0;right:0;top:calc(var(--px)*2);height:var(--px);background:var(--line)}

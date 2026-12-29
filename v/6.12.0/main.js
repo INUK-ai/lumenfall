@@ -82,6 +82,8 @@ function fitGameFrame(){
   // on a small window each of its px is two of the picture's, or a thumb could not find it.
   const px=s/S,ui=1,small=Math.min(W,innerWidth),low=Math.min(H,innerHeight),fits=p=>low>small||small/p>=568&&low/p>=284,even=p=>{const near=Math.round(p*dpr)/dpr;return near>=1&&fits(near)?near:Math.max(1,Math.floor(p*dpr)/dpr);};
   let page=even(px);if(page*10<11){const up=Math.ceil(1.1*dpr)/dpr;page=fits(up)?up:1.1;}
+  // (v6.11) an upright phone: the largest whole px in which a page still is 225 wide and 395 high
+  if(low>small&&small<480)for(let k=Math.floor(small/225*dpr);k/dpr>=1;k--)if(low*dpr/k>=395){page=k/dpr;break;}
   const glass=px<1.5?Math.round(px*2*dpr)/dpr:page;UNIT=glass;
   for(const [k,v] of [['--page',page],['--px',glass],['--art',px]])frame.style.setProperty(k,`${+v.toFixed(4)}px`);PLACE={s,ui,w,h};
   VIEW={w:Math.ceil(vw-.01),h:Math.ceil(vh-.01)};
@@ -576,8 +578,8 @@ function remember(m){
   audio.play('memory');hitstop=Math.max(hitstop,5);memFlash={x:m.x,y:m.y,life:.45};startVision(m);
   rings.push({x:m.x,y:m.y,r0:4,r1:44,life:.55,max:.55,w:1,a:.8,c:0xa5d7bd},{x:m.x,y:m.y,r0:4,r1:30,life:.75,max:.75,w:1,a:.5,c:0xe6fff0});
   for(let i=0;i<10;i++){const a=i*.628+.3;particles.push({x:m.x,y:m.y,vx:Math.cos(a)*44,vy:Math.sin(a)*44,life:.5,max:1,color:0xe6fff0,size:2,g:0});}
-  if(n===MEMORY_TOTAL)notify('THE LAST PAGE GLOWS','마지막 장이 빛난다',story.truth?'기억이 모두 모였습니다. 고요한 등대의 봉화에서 그의 이름을 불러 줄 수 있어요.':'기억이 모두 모였습니다. 장미창 아래에서 그를 만나면, 그의 이름을 불러 줄 수 있어요.',7,2);
-  else notify(`A MEMORY RETURNS · ${String(n).padStart(2,'0')} / ${MEMORY_TOTAL}`,m.title,`${ERA_NAME[m.era]}의 기억 · ${storyUnsaved?'저장할 수 없어 이 창에서만 기억합니다':'기록서에 적혔습니다'}`,4.2,2);
+  if(n===MEMORY_TOTAL)notify('THE LAST PAGE GLOWS','마지막 장이 빛난다',story.truth?'빈 장이 없다. 부를 수 있는 이름이 하나 생겼다.':'빈 장이 없다. 부를 수 있는 이름이 하나 생겼다.',7,2);
+  else notify(`A MEMORY RETURNS · ${String(n).padStart(2,'0')} / ${MEMORY_TOTAL}`,m.title,`${ERA_NAME[m.era]}의 기억 · ${storyUnsaved?'저장할 수 없어 이 창에서만 기억합니다':'기록서에 적혔다'}`,4.2,2);
   $('journal-button').classList.add('fresh');refreshChron();
 }
 /**
@@ -737,7 +739,7 @@ function runTruth(dt,input){
 /** The question at the end of the last story: two answers side by side, of the same size, each with what it gives and
  *  what it takes (the design bot: no answer may look like the right one). */
 function askTruth(){
-  const opt=k=>`<button type="button" data-pick="${k}"><b>${k==='answer'?'←':'→'} ${CHOICE[k].label}</b><small>${CHOICE[k].cost}</small></button>`;
+  const opt=k=>`<button type="button" data-pick="${k}"><b><i class="by-key">${k==='answer'?'←':'→'} </i>${CHOICE[k].label}</b><small>${CHOICE[k].cost}</small></button>`;
   $('prompt').innerHTML=`${opt('answer')}${opt('open')}<span id="choice-keys">${choiceKeys()}</span>`;
   $('prompt').classList.remove('behind','lack');$('prompt').classList.add('high','choice');$('prompt').hidden=false;truthPick=null;$('words').classList.add('asking');
 }
@@ -793,7 +795,7 @@ function finishTruth(quiet=false){
   if(T.choice==='open'&&T.base&&openHere()){env=truthEnvironment(T.base,4);app.renderer.setEnvironment(env);}
   if(!T.choice){
     // left before the answer: the duel stays won, and the beacon asks again (Codex)
-    if(!T.stale)notify('THE QUESTION WAITS','아직 답하지 않았습니다','봉화 앞에 서면 그가 다시 묻습니다.',6,1);
+    if(!T.stale)notify('THE QUESTION WAITS','아직 답하지 않았다','봉화 앞에 서면 그가 다시 묻는다.',6,1);
     return;
   }
   syncStory();refreshChron();
@@ -994,7 +996,7 @@ function loseDuel(kind){
   rings.push({x:500,y:217,r0:6,r1:120,life:.7,max:.7,w:1,a:.6,c:0x6e3a28});
   app.input.reset();
   if(save.duelLost>=DUEL_GENTLE_AFTER&&!save.gentle&&!hinted.has('gentleDuel')){hinted.add('gentleDuel');notify('A GENTLER NIGHT','부드러운 밤을 켤 수 있어요','설정에서 켜면 그의 접기가 길어지고 돌진이 느려집니다. 기록은 따로 남아요.',7);}
-  else notify('ONCE MORE','처음부터 다시',kind==='out'?'봉화가 꺼졌습니다. 그가 다시 장미창 아래로 물러납니다.':'쓰러졌습니다. 그가 다시 장미창 아래로 물러납니다.',2.6,0);
+  else notify('ONCE MORE','처음부터 다시',kind==='out'?'봉화가 꺼졌다. 그가 장미창 아래로 물러난다.':'쓰러졌다. 그가 장미창 아래로 물러난다.',2.6,0);
 }
 /** The third layer is open: what is left of the cloak falls away in the light, and the dawn of v2.1 comes (Gemini's
  *  sequence, 7.5 s, now with no moth left to break); then the question. */
@@ -1118,7 +1120,7 @@ function kindle(i){
   if(!night||lampLit[i]||transitionTime>0||homeward(save)&&!room.way)return;
   if(far){
     if(ember<=EMBER.lampCost){
-      if(lampDenied!==attackSerial){lampDenied=attackSerial;audio.play('deny');refuse('불씨가 모자랍니다',room.way?'등불 하나를 켜는 데 불씨 한 칸이 들어요. 지금은 그대로 달리세요.':'등불 하나를 켜는 데 불씨 한 칸이 듭니다. 화로나 켜진 등불 곁에서 불씨를 되살리세요.','ember-hud');}
+      if(lampDenied!==attackSerial){lampDenied=attackSerial;audio.play('deny');refuse('불씨가 모자란다',room.way?'나누면 한 칸도 남지 않는다.':'나누면 한 칸도 남지 않는다. 불 곁에서 다시 살아난다.','ember-hud');}
       return;
     }
     learn('use:lamp-far');ember-=EMBER.lampCost;save.lamps.push(`${currentRoom}:${i}`);rlog.mark('lamp',time,save.lamps.length-homeLamps(save));lampLit[i]=true;
@@ -1130,11 +1132,11 @@ function kindle(i){
     for(const e of enemies)if(e.gloom&&e.state==='sit'&&Math.hypot(e.x-x,e.y-(y-4))<LAMP_SAFE)letGo(e);   // a moth sitting where the new light falls is let go by it
     for(const e of enemies)if(e.gloom&&e.state!=='gone'&&e.state!=='away'&&e.state!=='sit'){const dx=e.x-x,dy=e.y-(y-4),d=Math.hypot(dx,dy)||1;e.x+=dx/d*32;e.y+=dy/d*32;e.state='stun';e.timer=3.5;e.flash=.12;}
     if(room.way){holdChase(chase);audio.play('dark-hold');}
-    else if(first)tell('길 위의 등불','불씨 한 칸이 이 길 위에 남았습니다.');
+    else if(first)tell('길 위의 등불','불씨 한 칸이 길 위에 남았다.');
     persist();syncHud();return;
   }
   if(shardsHeld(save)<=0){
-    if(lampDenied!==attackSerial){lampDenied=attackSerial;audio.play('deny');refuse('빛 조각이 필요합니다','등불 하나를 깨우는 데 빛 조각 하나가 듭니다.','shard-hud');}
+    if(lampDenied!==attackSerial){lampDenied=attackSerial;audio.play('deny');refuse('빛 조각이 없다','나눌 것이 없다.','shard-hud');}
     return;
   }
   learn('use:lamp');const first=!save.lamps.length;
@@ -1165,7 +1167,7 @@ function kindle(i){
     wakeAge=0;living.wake();if(room.theme==='belfry'){audio.play('bell');living.ring();}
     const left=Math.max(0,LAMP_TOTAL-save.lamps.length);
     notify('THE ROOM REMEMBERS',`${room.name}, 깨어나다`,()=>goalPics({hour:'night',lamps:save.lamps.length,all:LAMP_TOTAL})+sr(left?`어둠이 물러납니다. 등대가 깨기까지 ${left}개.`:'어둠이 물러납니다. 고요한 등대가 기다립니다.'),4.5,1,null,false,'lamp');
-  }else if(first)tell('등불 하나가 깨어납니다','정원이 숨을 한 번 들이쉽니다.');
+  }else if(first)tell('등불 하나가 깨어납니다','발밑으로 물소리가 한 번 지나간다.');
   persist();syncHud();
 }
 /** (v3.4, the art bot) He is seen for the first time: at the edge of the new light, folded, the eye first. */
@@ -1184,7 +1186,7 @@ function dropShard(){
   for(let i=save.gems.length-1;i>=0;i--)if(gemIds.includes(save.gems[i])){k=i;break;}
   const gone=save.gems[k];save.gems.splice(k,1);syncGems();persist();                      // saved at once: closing the page must not give it back
   burst(hero.body.x+5,hero.body.y+6,COLORS.gold,10);
-  flyHome(gone);stir('shard-hud','lack');tell('빛 조각 하나를 놓쳤습니다','어둠 나방에게 닿으면 쓰지 않은 조각 하나가 제자리로 돌아갑니다.');
+  flyHome(gone);stir('shard-hud','lack');tell('빛 조각 하나를 놓쳤다','처음 있던 데로 날아간다.');
 }
 /** (v5.3) A light goes back to where it was found: to its place in this room, or out by the side its room lies on. */
 function flyHome(gem,wait=0,counted=false){
@@ -1274,7 +1276,7 @@ function updateGloom(e,dt){
   }else if(e.state!=='stun'&&(!far||e.state==='charge')&&Math.abs(ex)<14&&Math.abs(ey)<17&&!dashTick&&hurt<=0){
     damage(e.x,false,true,save.harsh&&e.marked?2:1);e.state='orbit';e.cool=rest(G);e.angle+=Math.PI;
     if(save.harsh)e.marked=true;
-    if(!far)wall('moth',2,'나방은 켜진 등불과 쉼터 곁에 오지 못해요');
+    if(!far)wall('moth',2,'나방은 불 곁까지 오지 못한다');
   }
 }
 /** (v4.9, docs/decisions/0039) The road home is dropped into from the court that is left through its floor. */
@@ -1415,7 +1417,7 @@ function loadRoom(id,from=null,position=null){
     // five times in one garden: the gentler road is offered, as the gentler night is (the design bot)
     if((room.way?outsWay>=ROAD.offerAfter:(outsHere[id]||0)>=5)&&!save.eased&&!hinted.has('gentleRoad')){hinted.add('gentleRoad');notify('A GENTLER ROAD','부드러운 길을 켤 수 있어요',room.way?'ESC에서 켜면 어둠이 느려지고 불씨가 절반만 약해져요. 기록은 따로 남아요.':'ESC에서 켜면 불씨가 절반만 약해집니다. 기록은 따로 남아요.',room.way?4:7);}
     else if(room.way)notify(...HOMEWARD.caught(save.lamps.some(l=>l.startsWith(id+':')),outWhy),2.6,0);
-    else notify('THE FIRE WENT OUT','불씨가 꺼졌습니다',save.lamps.some(l=>l.startsWith(id+':'))?'마지막으로 켠 등불 아래에서 다시 불을 받았습니다.':'화로에서 다시 불을 받았습니다. 길 위의 등불을 켜 두면 거기서 다시 시작해요.',3,0);
+    else notify('THE FIRE WENT OUT','불씨가 꺼졌다',save.lamps.some(l=>l.startsWith(id+':'))?'마지막 등불에서 다시 불을 받았다.':'화로에서 다시 불을 받았다.',3,0);
   }
 }
 function travel(id){
@@ -1461,7 +1463,7 @@ function ways(input){
   }
 }
 /** The stones that stand in this room and whether each was read: a stone that has something new to say is unread again. */
-let stoneList=[],stoneKey='',stoneRoom=null;const DAWN_WORD='모든 정원은 땅 밑 한 뿌리로 이어져, 한 등대가 깨면 나머지도 숨을 쉰다.';
+let stoneList=[],stoneKey='',stoneRoom=null;const DAWN_WORD='미르의 글씨. "뿌리는 하나. 물도 하나. 저쪽이 마르면 이쪽도."';
 function stones(){
   const key=mode+currentRoom+chart.read.length+'/'+save.seals.length+'/'+save.works.length;       // (made anew only when something of it changed)
   if(key!==stoneKey||stoneRoom!==room){
@@ -1475,12 +1477,12 @@ const heldOf=v=>save.seals.includes(v)||save.works.includes(v);
 function shutWay(d){
   if(canEnter(d,save))return;                                         // (an open side one is only held back from for a moment says nothing: Gemini)
   if(wayTold)return;wayTold=240;audio.play('deny');waySeen=WAY_READ;
-  if(rooted(d,save))refuse('뿌리가 막은 길','오래된 뿌리가 너머의 길을 굳게 얽어 두고 있어요.');
-  else if(d.shortcut==='leaf')refuse('닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있지만, 두 번의 도약보다 높아요.':'얼어붙은 창틀에 잎 모양 자국이 비어 있어요.');
-  else if(d.work==='dawnwell:light')refuse('뿌리가 막은 길','짙은 그늘뿌리가 서쪽 틈을 얽어 닫고 있어요.');
-  else if(d.work)refuse('닫힌 우물 덮개','안쪽에서 잠겨 있어요.');
-  else if(d.requires==='glide')refuse('끊어진 길','발 디딜 곳이 보이지 않아요.');
-  else refuse('잠긴 수문','녹슨 문 한가운데 물결 모양 자국이 비어 있어요.');
+  if(rooted(d,save))refuse('뿌리가 막은 길','뿌리가 길 저편까지 얽혀 있다.');
+  else if(d.shortcut==='leaf')refuse('닫힌 지붕창',save.seals.includes('leaf')?'창은 열려 있다. 두 번 뛰어도 모자란다.':'얼어붙은 창틀에 잎 모양 자국이 비어 있다.');
+  else if(d.work==='dawnwell:light')refuse('뿌리가 막은 길','그늘뿌리가 서쪽 틈을 막고 있다.');
+  else if(d.work)refuse('닫힌 우물 덮개','안쪽에서 잠겨 있다.');
+  else if(d.requires==='glide')refuse('끊어진 길','발 디딜 데가 안 보인다.');
+  else refuse('잠긴 수문','녹슨 문에 물결 모양 자국이 비어 있다.');
 }
 /** (v5.5.1) A direction held since before the keeper came to stand here (the fire went out; a room was come into right beside a
  *  hole) walks on, but not over the lip of a hole. Let go, turned, leapt or dashed, it is the player's own step again. */
@@ -1535,10 +1537,10 @@ function damage(sourceX,pit=false,gloom=false,amount=1){
     }
     hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.grounded=hero.body.onGround;resetExplorer(hero.body.x+5,hero.body.y+18,hero.facing);dropCutFx();health=health<=0?heartsOf(save):health;hero.vx=0;hero.vy=0;airJump=false;dashUsed=false;
     
-    if(pit)tell('등불이 길을 기억합니다','가까운 안전한 곳으로 돌아왔어요.');
+    if(pit)tell('등불이 길을 기억한다','발 디뎠던 데로 돌아왔다.');
     else if(gentleOffer&&save.harsh){gentleOffer=false;notify('THE HARSH NIGHT','거센 밤을 그만둘 수 있어요','설정에서 그만두면 보통의 밤으로 이어집니다. 켠 등불은 그대로 남아요.',7,1,null,false,'harsh');}
     else if(gentleOffer){gentleOffer=false;notify('A GENTLER NIGHT','부드러운 밤을 켤 수 있어요','설정에서 켜면 나방이 느려지고 빛 조각을 잃지 않아요. 기록은 따로 남아요.',7,1,null,false,'gentle');}
-    else tell('다시, 한 걸음','마지막 쉼터에서 숨을 고릅니다. 발견한 빛은 남아 있어요.');
+    else tell('다시, 한 걸음','마지막 쉼터에서 숨을 고른다.');
   }else{hero.vx=(hero.anim.x<sourceX?-1:1)*160;hero.vy=-160;}
   syncHud();
 }
@@ -1579,7 +1581,7 @@ function interactions(input){
   const asks=lampKey(input);if(!(asks||onto)||!near)return;
   const n=near;learn(useOf(n));if(asks)did('interact');   // (what is taken by walking onto it teaches no key)
   if(n.kind==='checkpoint'){
-    activeCheckpoint=n.data;save.checkpoint=[n.x-5,n.y-18];safe=[...save.checkpoint];health=heartsOf(save);hurt=.8;audio.play('save');restPose();spawnFx('heal',hero.body.x+5,hero.body.y+18);persist();lastHearts=-1;syncHud();showKept();tell('작은 등불, 안전한 쉼터',storageWorks&&!staleTab?'체력을 채우고 진행을 저장했습니다.':'체력을 채웠습니다. 진행은 저장하지 못했습니다.');
+    activeCheckpoint=n.data;save.checkpoint=[n.x-5,n.y-18];safe=[...save.checkpoint];health=heartsOf(save);hurt=.8;audio.play('save');restPose();spawnFx('heal',hero.body.x+5,hero.body.y+18);persist();lastHearts=-1;syncHud();showKept();tell('작은 등불, 안전한 쉼터',storageWorks&&!staleTab?'체력을 채우고 진행을 저장했다.':'체력을 채웠다. 진행은 저장하지 못했다.');
   }
   if(n.kind==='gift'){takeGift(n.data);return;}
   if(n.kind==='upgrade'){
@@ -1591,8 +1593,8 @@ function interactions(input){
   }
   // (the map bot: two dashes and a jump can reach the terrace without the wings, and under it no one gets out without them)
   if(n.kind==='asleep'){notify(...n.data.asleep.slice(1),5);return;}
-  if(n.kind==='cage'&&room.windchimes){notify('HELD BY THE WIND','바람이 인장을 감고 있어요','다섯 풍경 가운데 하나가 희미하게 떨고 있어요.',4);return;}
-  if(n.kind==='cage'){notify('HELD BY THE ROOTS','뿌리가 인장을 감고 있어요','떨림이 전해질 때마다 더 세게 조여 와요.',4);return;}
+  if(n.kind==='cage'&&room.windchimes){notify('HELD BY THE WIND','바람이 인장을 감고 있다','풍경 하나가 희미하게 떨고 있다.',4);return;}
+  if(n.kind==='cage'){notify('HELD BY THE ROOTS','뿌리가 인장을 감고 있다','떨릴 때마다 더 조여 든다.',4);return;}
   if(n.kind==='toll'){startToll(true);return;}
   if(n.kind==='warm'){warmNest();return;}
   if(n.kind==='ember'){kindleTower();return;}
@@ -1632,7 +1634,7 @@ function interactions(input){
     refuse('고향의 불씨',FAR_COURTS.map(g=>`${FAR[g].name} ${save.lit.includes(g)?'켜짐':'꺼짐'}`).join(', '),'lamp-hud');return;
   }
   if(n.kind==='beacon'&&night){
-    if(save.lamps.length<LAMP_TOTAL)refuse('아직 밤이 깊습니다',`등대는 등불 ${LAMP_TOTAL}개의 빛으로 깨어나요. 지금 ${save.lamps.length}개가 타고 있어요.`,'lamp-hud');
+    if(save.lamps.length<LAMP_TOTAL)refuse('아직 밤이 깊다',`타는 등불 ${save.lamps.length}. 꺼진 등불 ${LAMP_TOTAL-save.lamps.length}.`,'lamp-hud');
     else if(save.duelWon){if(mayEnd())tellTruth('ask');}             // (won on an earlier visit: the question waits for its answer)
     else startDuel();
   }else if(n.kind==='beacon'){
@@ -1959,7 +1961,7 @@ function showEnding(){
     `빛 조각 ${save.gems.length} / ${GEM_TOTAL}`,`기억 ${story.memories.length} / ${MEMORY_TOTAL}`,...(broughtHome()?[`가져온 불씨 ${broughtHome()} / 5`]:[]),
     ...(save.outs?[`불씨가 꺼진 횟수 ${save.outs}`]:['꺼지지 않은 불']),...(story.named?['이안']:[]),...(rec.beaten?['새 최고 기록']:rec.first?[]:[`최고 기록 ${clock(rec.best)}`])].join(' · ');
   // what is left: his name (all twenty-one memories, Q7)
-  $('ending-next').textContent=canName(story)?'기억이 모두 모였습니다 · 고요한 등대의 봉화에서 그의 이름을 불러 줄 수 있어요.':'';
+  $('ending-next').textContent=canName(story)?'부를 수 있는 이름이 하나 있다. 봉화 앞에서.':'';
   // (each item of the line stays whole when it wraps: "기억" was left on one line and its count on the next)
   $('end-stats').replaceChildren(...$('end-stats').textContent.split(' · ').flatMap((part,i)=>{const sp=document.createElement('span');sp.className='nb';sp.textContent=part;const pic=END_PICS.find(([w])=>part.startsWith(w));if(pic){sp.innerHTML=icon(pic[1])+(part===pic[0]?part:sr(pic[0])+part.slice(pic[0].length));sp.title=part;}if(/^(고향 뜰|깊은 밤|먼 정원) /.test(part))sp.className='sr';   // (these stand under their part of the picture)
     return i?[' · ',sp]:[sp];}));
@@ -2027,7 +2029,7 @@ function updatePrompt(){
     if(!(homeward(save)&&!room.way))for(let i=0;i<lampLit.length;i++)if(!lampLit[i]&&Math.abs(room.lamps[i][0]-hx)<30&&room.lamps[i][1]<hero.body.y+18){lampNear=1;L=room.lamps[i];break;}
     if(L){
       const can=far?ember>EMBER.lampCost:shardsHeld(save)>0,cost=icon(far?'fire':'shard',{empty:!can});
-      const say=far?can?`뛰어올라 칼날로 등불 켜기 · 불씨 한 칸${room.way?' · 어둠이 멎어요':''}`:'꺼진 등불 · 켜려면 불씨가 한 칸 넘게 남아야 해요':can?'뛰어올라 칼날로 등불 깨우기 · 조각 1':'꺼진 등불 · 깨우려면 빛 조각이 필요해요';
+      const say=far?can?`뛰어올라 칼날로 등불 켜기 · 불씨 한 칸${room.way?' · 어둠이 멎는다':''}`:'꺼진 등불 · 불씨가 모자란다':can?'뛰어올라 칼날로 등불 깨우기 · 조각 1':'꺼진 등불 · 빛 조각이 없다';
       text=`${can?icon('jump')+icon('blade'):''}<span class="cost${can?'':' none'}">${cost}<b>${far&&!can?'2':'1'}</b></span>${sr(say)}`;at=[L[0],L[1]+12,1];known=hinted.has(far?'use:lamp-far':'use:lamp');
     }
   }
@@ -2421,7 +2423,7 @@ function warmNest(){
   if(!lamp.held){lamp.back=true;lamp.by=null;}
   audio.play('lamp-home');audio.play('mother-coo');audio.hush(false,3);if(works.dark)settleDark(works.dark);syncMood();
   rings.push({x:M.x,y:M.y,r0:8,r1:170,life:1.4,max:1.4,w:1,a:.85,c:0xffe6ad});living.impact(M.x,M.y,240,220);
-  notify('THE NEST IS WARM','둥지에 온기가 돌아왔어요','어둠 속 뿌리들이 조용히 길을 내어 줘요.',5);
+  notify('THE NEST IS WARM','둥지에 온기가 돌아왔다','뿌리가 옆으로 비켜난다.',5);
 }
 /**
  * The empty lighthouse (v6.9, docs/decisions/0070; hollow.js and beam.js have its rules). `tower`: its lamp, in its room; `on`: it is awake;
@@ -2471,7 +2473,7 @@ function kindleTower(){
   if(!lamp.held){lamp.back=true;lamp.by=null;}
   settleDark(works.dark);audio.play('lamp-home');audio.play('hollow-warm');audio.hush(false,3);syncMood();
   const [x,y]=room.hollow.rim;rings.push({x,y:y-34,r0:8,r1:190,life:1.6,max:1.6,w:1,a:.8,c:0xffe6ad});burst(x,y-30,0xffe6ad,18);living.impact(x,y,240,160);
-  notify('THE HOLLOW BEACON WARMS','빈 등대에 불씨가 머뭅니다','주인을 찾던 빛줄기가 조용히 가라앉고, 낡은 등잔이 오랜만에 숨을 쉬어요.',5);
+  notify('THE HOLLOW BEACON WARMS','빈 등대에 불씨가 머뭅니다','벽을 훑던 빛이 멎는다. 등잔이 불을 문다.',5);
 }
 const loseStand=()=>tower&&tower.on&&!tower.h.over?loseNest(true):loseNest();
 function loseNest(high=false){
@@ -2480,8 +2482,8 @@ function loseNest(high=false){
   hero.place(at[0],at[1]);hero.facing=-1;hero.vx=0;hero.vy=0;hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.facing=-1;hero.anim.grounded=hero.body.onGround;resetExplorer(hero.body.x+5,hero.body.y+18,-1);
   resetCuts();health=heartsOf(save);hurt=1.5;attack=0;dash=0;dashCool=0;stomp=0;stompT=0;stompLag=0;airJump=false;dashUsed=false;airTicks=0;jumpedOff=false;hitstop=0;trauma=0;safe=[...at];safeTicks=0;foldLeaf(true);
   app.input.reset();touchActions.clear();syncHud();cam.snap(hero.body);syncMood();persist();
-  if(high)tell('다시, 한 걸음',towerKept?'끊긴 추는 그대로예요.':'등이 아직 누군가를 찾고 있어요.');
-  else tell('다시, 한 걸음',nestKept.done?'닫힌 둥지는 그대로예요.':'둥지가 아직 식어 있어요.');
+  if(high)tell('다시, 한 걸음',towerKept?'끊긴 추는 그대로다.':'등이 아직 누군가를 찾는다.');
+  else tell('다시, 한 걸음',nestKept.done?'닫힌 둥지는 그대로다.':'둥지가 아직 차다.');
 }
 /** Six times too late: what turns or stands does so a little longer, and nobody is told. */
 function lateAgain(){if(++worksShut===6&&!room.works.stern)easeWorks(works);}
@@ -2616,7 +2618,7 @@ function trialTick(dt){
     chimeHit[i]=metAt=attackSerial;swingHit=true;
     const said=trial?strikeChime(trial,i,hero.grounded):'free';
     if(encore&&!save.works.includes(room.encore.own)&&strikeEncore(encore,i,hero.grounded))audio.play('updraft',1);
-    if(!said){if(i>=trial.rung){audio.play('clink');if(hero.grounded&&i===trial.rung)wall('trial-air',2,'땅을 디딘 채로는 울리지 않아요');}continue;}
+    if(!said){if(i>=trial.rung){audio.play('clink');if(hero.grounded&&i===trial.rung)wall('trial-air',2,'땅을 디딘 채로는 울리지 않는다');}continue;}
     chimeAge[i]=0;audio.play('sky-chime-'+i);hitstop=Math.max(hitstop,3);trauma=.6;rings.push({x:cx,y:cy,r0:5,r1:64,life:.7,max:.7,w:1,a:.8,c:0xeddfb6});spawnFx('spark',cx,cy+8);
     if(!hero.grounded&&hero.vy>-TRIAL.bounce){hero.vy=-TRIAL.bounce;jumpedOff=true;}
     if(said==='act'||said==='done')rlog.mark('trial',time,said==='act'?'act-1':'act-2');
@@ -2637,7 +2639,7 @@ function encoreTick(dt){
 function endTrial(){
   trial=null;windNear=null;save.chimed=true;sealFall=0;freeView({blend:1.6});audio.play('sky-chime-done');syncMood();persist();
   hitstop=Math.max(hitstop,6);const s=room.seal;rings.push({x:s.x,y:s.y-120,r0:8,r1:170,life:1.4,max:1.4,w:1,a:.85,c:0xeddfb6});living.impact(s.x,s.y,240,220);
-  notify('FIVE CHIMES, ONE TUNE','다섯 풍경이 한 가락으로 울렸습니다','인장을 감은 바람이 풀려 내려와요.',4);trialView=false;   // (told up between the hearts and the count, off the chimes: the art bot)
+  notify('FIVE CHIMES, ONE TUNE','다섯 풍경이 한 가락으로 울렸다','바람이 인장을 놓는다.',4);trialView=false;   // (told up between the hearts and the count, off the chimes: the art bot)
 }
 /** Coming down: a breath in the air, then straight down until something stops it. */
 function stompTick(dt){
@@ -2752,11 +2754,11 @@ function tollTick(dt){
       if(y==='stage'){
         if(!T.replay)tollKept.stage=d.stage;audio.mood(TOLL_MOOD[d.stage]);
         if(health<heartsOf(save)){health++;syncHud();}                 // (as every creature that is answered gives one back)
-        if(d.stage===1)tell('첫 번째 금이 식어 갑니다','뿌리 사이로 흩어진 떨림이 더 거세게 되울려 와요.');
-        else tell('두 번째 금이 식어 갑니다','마지막 울림을 품은 조각이 묵직하게 몸을 굴려 와요.');
+        if(d.stage===1)tell('첫 번째 금이 식어 간다','떨림이 뿌리를 돌아 다시 온다. 더 세다.');
+        else tell('두 번째 금이 식어 간다','종 조각이 바닥을 긁으며 굴러온다.');
       }
     }
-    else if(y==='high'){tell('마지막 여운이 떠오릅니다','가장 높은 곳에서 고리가 울려요.');}
+    else if(y==='high'){tell('마지막 여운이 떠오릅니다','가장 높은 데서 고리가 울린다.');}
     else if(y==='won')winToll();
     else if(y==='hit'){damage(e.x);if(!toll)return;}
   }
@@ -2768,10 +2770,10 @@ function winToll(){
   const T=toll;T.over=true;T.t=0;hitstop=Math.max(hitstop,9);trauma=3;hurt=Math.max(hurt,2);
   audio.play('stomp');audio.play('boss-still');audio.hush(true,.4,-13);freeView({blend:1.4});   // (the day's tune waits until the quiet is over: dropToll)
   rings.push({x:T.d.x,y:T.d.y-28,r0:8,r1:150,life:1.3,max:1.3,w:1,a:.85,c:0xeddfb6});
-  if(T.replay)notify('AT REST AGAIN','마지막 울림이 멎었습니다','잠시 깨어났던 여운이 다시 조용히 잠들었어요.',4.5);
+  if(T.replay)notify('AT REST AGAIN','마지막 울림이 멎었다','깨어났던 소리가 도로 잠들었다.',4.5);
   else{
     save.broken.push(`${currentRoom}:bell`);tollKept={stage:0,lost:[0,0,0]};health=heartsOf(save);syncHud();persist();
-    notify('THE LAST STROKE ENDS','마지막 울림이 멎었습니다','뿌리 장막이 걷히고, 가라앉았던 물결의 인장이 깨어나요.',5);
+    notify('THE LAST STROKE ENDS','마지막 울림이 멎었다','뿌리가 걷히고 물결의 인장이 드러난다.',5);
     if(room.seal)rings.push({x:room.seal.x,y:room.seal.y-38,r0:6,r1:90,life:1,max:1,w:1,a:.8,c:0xbbe4ce});
   }
 }
@@ -2783,7 +2785,7 @@ function loseToll(){
   hero.anim.x=hero.body.x+5;hero.anim.y=hero.body.y+18;hero.anim.vx=0;hero.anim.vy=0;hero.anim.facing=hero.facing;hero.anim.grounded=hero.body.onGround;resetExplorer(hero.body.x+5,hero.body.y+18,hero.facing);
   resetCuts();health=heartsOf(save);hurt=1.5;attack=0;dash=0;dashCool=0;stomp=0;stompT=0;stompLag=0;airJump=false;dashUsed=false;airTicks=0;jumpedOff=false;hitstop=0;trauma=0;safe=[...at];safeTicks=0;
   app.input.reset();touchActions.clear();syncHud();freeView({blend:0});cam.snap(hero.body);audio.mood('day');persist();
-  tell('다시, 한 걸음',T.replay?'여운이 다시 잠들었어요.':T.d.stage?'재운 울림은 그대로 멎어 있어요. 남은 울림이 기다려요.':'여운이 아직 떨고 있어요.');
+  tell('다시, 한 걸음',T.replay?'소리가 도로 잠들었다.':T.d.stage?'재운 소리는 그대로다. 아직 남은 것이 있다.':'소리가 아직 떨고 있다.');
 }
 /** A slab under the keeper's feet gives a little and sheds grit: it is hollow. The bell hums. */
 function slabTick(dt){
@@ -3241,7 +3243,7 @@ window.addEventListener('keydown',e=>{
 /** (v6.10) What was found hangs on a bough, in the order it was found: what is chosen stands in the light, and under it the small scene of
  *  what it does, its key and a line. What was not found leaves no gap (the player discovers). */
 let heldAt='',heldThings=[],heldFrom=0;
-const SEAL_SAY='등대를 떠났던 두 인장 가운데 하나예요.';
+const SEAL_SAY='봉화 받침의 홈과 모양이 같다.';
 function heldList(){
   const own=GIFTED.filter(k=>can(save,k)).sort((a,b)=>save.abilities.indexOf(a)-save.abilities.indexOf(b));
   return [...own.map(id=>({id,name:giftName(id),say:SKILL_SAY[id],art:RELIC_SPRITE[id]})),...save.seals.map(id=>({id,name:Object.values(WORLD).find(r=>r.seal?.id===id).seal.name,say:SEAL_SAY,art:THINGS[RELIC[id]]})),
@@ -3251,7 +3253,7 @@ function drawHeld(){
   const list=heldList(),c=$('held-bough'),px=parseFloat(getComputedStyle($('game-frame')).getPropertyValue('--page'))||1,room=Math.floor(c.closest('.leaf-body').clientWidth/px),w=Math.min(room,Math.max(260,Math.min(440,list.length*54+80))),H=hangsAt(list.length,w);
   if(!list.some(t=>t.id===heldAt))heldAt=list.at(-1)?.id||'';
   c.width=w;c.height=H.h+22;c.style.width=w*px+'px';c.style.height=c.height*px+'px';heldThings=list.map((t,i)=>({...t,...H.at[i],...spriteOf(t.art)}));
-  {const b=c.closest('.leaf-body');b.classList.toggle('flat',b.clientHeight/px<H.h+186);}
+  {const b=c.closest('.leaf-body');b.classList.toggle('flat',room>=300&&b.clientHeight/px<H.h+186);}
   $('held-things').replaceChildren(...heldThings.map(t=>{const b=document.createElement('button');b.type='button';b.className='held-gift';b.dataset.gift=t.id;b.style.cssText=`left:${(t.x-19)*px}px;top:${t.y*px}px;width:${38*px}px;height:${(t.drop+t.h+6)*px}px`;b.innerHTML=sr(t.name);return b;}));
   $('held-goal').innerHTML=night&&!save.ended?goalPics({hour:asleep?'night':'far',lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended})+sr($('objective').textContent):'';
   sayHeld(heldAt);
@@ -3262,7 +3264,7 @@ function paintBough(now,still){
 }
 function sayHeld(id){
   if(id!==heldAt||!heldFrom)heldFrom=performance.now();heldAt=id;const t=heldThings.find(k=>k.id===id),box=$('held-one');for(const b of $('held-things').children)b.setAttribute('aria-pressed',String(b.dataset.gift===id));
-  box.innerHTML=t?`${hasPiece(id)?`<canvas class="piece" id="held-piece" width="${PIECE.w}" height="${PIECE.h}" aria-hidden="true"></canvas>`:''}<div><h3>${t.name}</h3>${hasPiece(id)?`<div class="held-keys">${giftStrip(id)}</div>`:''}<p>${t.say}</p></div>`:'<p class="note">아직 아무것도 걸려 있지 않아요</p>';
+  box.innerHTML=t?`${hasPiece(id)?`<canvas class="piece" id="held-piece" width="${PIECE.w}" height="${PIECE.h}" aria-hidden="true"></canvas>`:''}<div><h3>${t.name}</h3>${hasPiece(id)?`<div class="held-keys">${giftStrip(id)}</div>`:''}<p>${t.say}</p></div>`:'<p class="note">아직 아무것도 걸려 있지 않다</p>';
   shownFrom=performance.now();if(heldHere())show();
 }
 for(const ev of ['focusin','click'])$('held-things').addEventListener(ev,e=>{const b=e.target.closest('[data-gift]');if(b&&b.dataset.gift!==heldAt)sayHeld(b.dataset.gift);});
@@ -3498,10 +3500,10 @@ function drawJournal(){
   for(const who of [...peopleShown()].sort((a,b)=>story.met.includes(b)-story.met.includes(a))){
     const name=PEOPLE[who],met=story.met.includes(who),rooms=Object.entries(ECHOES).filter(([,e])=>e.who===who).map(([id])=>(ROOMS[id]||FAR[id]).name).join(' · ');
     (met?f=>entry(name.split(' · ')[0],true,f):f=>missing('아직 만나지 못한 이','',f))(()=>{
-      if(!met){page('남은 잔상','아직 만나지 못한 이',['방마다 누군가의 잔상이 앉아 있습니다. 다가가 귀를 기울여 보세요.'],true);return;}
+      if(!met){page('남은 잔상','아직 만나지 못한 이',['방 어딘가에 아직 앉아 있다.'],true);return;}
       const own=Object.keys(ECHOES).filter(id=>ECHOES[id].who===who);
       const said=[...story.heard.filter(id=>own.includes(id.split(':')[0])).map(id=>REMARKS[id]),...story.rested.filter(r=>own.includes(r)).map(r=>CLOSING[r])];
-      page('남은 잔상',name,[`${rooms}에 잔상이 남아 있습니다.`,...(own.some(r=>story.rested.includes(r))?['쉬게 된 방에서는, 기억 속 사람들이 잔상에게 돌아갔습니다.']:[]),...(said.length?said.map(l=>`“${l}”`):['찾은 기억이 있으면, 잔상이 그 기억에 대해 한마디를 들려줍니다.'])]);
+      page('남은 잔상',name,[`${rooms}에 아직 남아 있다.`,...(own.some(r=>story.rested.includes(r))?['그 자리는 이제 비었다.']:[]),...(said.length?said.map(l=>`“${l}”`):['아직 별말이 없다.'])]);
       pageEl.prepend(portrait(who,own.every(r=>story.rested.includes(r))));
     });
   }
@@ -3512,7 +3514,7 @@ function drawJournal(){
       `${ian}: ${said(DUEL.start)}`,...DUEL.layers.flatMap(l=>[`${ian}: ${l.accuse}`,l.who==='sky'?said(l.reply):`${l.who==='taren'?'타렌':'세라'}: ${l.reply}`]),
       ...(story.named?[said(DUEL.callName),`이안: ${said(DUEL.questionNamed)}`]:[`${ian}: ${said(DUEL.question)}`]),
       said((story.named?NAMED_END:TRUTH_END)[story.choice]),story.named?NAMED_MORE[story.choice]:CHOICE[story.choice].line,'— 답한 등대들 —',...FAR_GARDENS.slice(0,farLit(story)).map(g=>`${g[0]} · ${g[1]}`)]);pageEl.prepend(portrait(story.named?'ian':'ianveiled',false));})
-    :missing('닫혀 있는 이야기','',()=>page('마지막 이야기','아직 닫혀 있는 이야기',story.ended.day?['가장 깊은 밤의 끝에서, 누군가 장미창 아래로 옵니다.',`기억 ${n} / ${MEMORY_TOTAL}`]:['이 장은 아직 쓰이지 않았습니다.'],true));
+    :missing('닫혀 있는 이야기','',()=>page('마지막 이야기','아직 닫혀 있는 이야기',story.ended.day?['아직 빈 장이다.',`기억 ${n} / ${MEMORY_TOTAL}`]:['아직 빈 장이다.'],true));
   $('journal-foot').textContent=`기억\u00a0${n}/${MEMORY_TOTAL} · 만난\u00a0잔상\u00a0${metShown()}/${peopleShown().length} · 쉬게\u00a0된\u00a0잔상\u00a0${story.rested.length}/${Object.keys(CLOSING).length} · 감춰\u00a0둔\u00a0말\u00a0${Object.keys(UNDER).filter(id=>story.rested.includes(id.split(':')[0])).length}/${Object.keys(UNDER).length}`;
   return story.truth?last:first||list.querySelector('.journal-entry');
 }
@@ -3555,7 +3557,7 @@ function windTick(dt,hx){
 /** (v3.9, docs/decisions/0027) The way home. The dark comes from behind (chase.js); the wind, the snow and the mist of the
  *  three gardens stand in the way; a lantern on it stops the dark for a moment and is where the keeper runs from again. */
 const FAREWELL=6.4;                                                  // s from the beacon's catching to the last words: Ian speaks between
-const FAR_NOTE='한 등대가 깨면, 나머지도 숨을 쉽니다.<br><span>불씨가 약해질수록 세상이 좁아집니다. 화로와 켜 둔 등불 곁에서 되살리세요.</span>',ROAD_NOTE='어둠이 뒤를 쫓습니다. 멈추지 말고 고향으로 달리세요.<br><span>이 길의 등불은 불씨를 채워 주지 않아요. 켜면 어둠이 잠시 멎고, 꺼졌을 때 거기서 다시 달립니다.</span>';
+const FAR_NOTE='뿌리는 하나다.<br><span>불씨가 약해지면 보이는 데가 좁아진다. 불 곁에서는 되살아난다.</span>',ROAD_NOTE='어둠이 뒤를 쫓는다.<br><span>등불을 켜면 어둠이 잠시 멎는다. 불씨는 채워지지 않는다.</span>';
 let outWhy='dark',chase=null,carry=null,answerAge=[],homeHush=false,bellIn=-1,burnBeat=0,nearBeat=0;                 // (bellIn: s until the home bell is heard, faint, after the third light)
 /** (v6.1) The fire that was brought home stays as large as it was made. */
 const homeAt=()=>save.ended&&save.way>0;
@@ -3699,7 +3701,7 @@ function curtains(hx,hy){
     bushHit[i]=metAt=attackSerial;
     // while a moth hangs at the keeper's side the vines wind shut again under the blade: the moths are answered first
     // (after the bot that never cut one walked the hill on its second try: the design bot's gate, made a rule)
-    if(mothNear){audio.play('deny');burst(room.stems[i][0],room.stems[i][1]-18,0x3f6f5a,5);wall('mothHold',3,'나방의 빛이 닿는 동안 덩굴은 다시 감겨요');continue;}
+    if(mothNear){audio.play('deny');burst(room.stems[i][0],room.stems[i][1]-18,0x3f6f5a,5);wall('mothHold',3,'나방의 빛이 닿으면 덩굴이 도로 감긴다');continue;}
     bushHp[i]--;hitstop=Math.max(hitstop,2);audio.play('mint-cut');burst(room.stems[i][0],room.stems[i][1]-18,0xa5d7bd,bushHp[i]?8:18);
     if(bushHp[i]<=0){save.cut.push(`${currentRoom}:${i}`);rings.push({x:room.stems[i][0],y:room.stems[i][1]-20,r1:38,life:.4,max:.4,w:1,a:.6});persist();}
   }
@@ -3812,7 +3814,7 @@ function applyJourney(){
   syncStomp();
   $('shard-label').textContent=asleep?'남은 조각':'빛 조각';buds=false;
   $('lamp-label').textContent=far?'등대':'등불';
-  $('world-note').innerHTML=far?FAR_NOTE:night?'어둠은 길을 숨기지만, 빛은 길을 기억합니다.<br><span>쓰지 않은 빛 조각이 많을수록 당신의 등불은 멀리 비춥니다.</span>':'길을 잃어도 괜찮아요.<br><span>새로운 능력은, 익숙한 길의 다른 얼굴을 보여줍니다.</span>';
+  $('world-note').innerHTML=far?FAR_NOTE:night?'품으면 멀리 보이고, 나누면 방이 깬다.<br><span>쓰지 않은 빛 조각이 많을수록 당신의 등불은 멀리 비춥니다.</span>':'닫힌 길은 그대로 두어도 된다.';
 }
 /** The title: one journey, where it stands and how long it has taken. */
 function refreshTitle(){

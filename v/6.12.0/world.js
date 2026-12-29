@@ -21,14 +21,14 @@ export const ROOMS = {
     platforms:[floor(0,960),ledge(192,232,72),ledge(690,232,80),ledge(748,192,56)],
     doors:[west('garden','이끼 묘상'),east('aqueduct','마른 수로'),up([440,528],152,'canopy','유리 온실',[484,192],{requires:'double'})],
     checkpoint:[378,272],beacon:[500,272],gems:[[220,218]],enemies:[],
-    lore:[{x:588,y:272,text:'두 인장이 떠난 날부터 등대는 아침을 잊었어요. 서쪽에서는 아직 바람 소리가 나요.'}],
+    lore:[{x:588,y:272,text:'봉화 받침에 빈 홈이 둘. 잎 모양, 물결 모양. 서쪽 문틈으로 바람이 든다.'}],
     elevatedGate:{x:440,y:192,w:88,h:8},
   },
   garden: {name:'이끼 묘상',english:'THE MOSSBOUND GARDEN',width:960,seed:23,theme:'garden',map:[1,1],spawn:[880,254],
     platforms:[floor(0,440),floor(496,464),ledge(168,232,80),ledge(312,200,64),ledge(640,232,64),ledge(760,200,88)],
     doors:[west('archive','이슬 저장고'),east('atrium','고요한 등대'),down([440,496],'depths','잠긴 저수조',[376,272])],
     checkpoint:[812,272],gems:[[190,217],[338,185],[666,217]],enemies:[{x:570,y:272,min:520,max:730},{x:160,y:272,min:136,max:268}],
-    lore:[{x:716,y:272,text:'서쪽 저장고의 바람은 아무도 부르지 않아 잠들었어요. 예전에는 끊어진 길마다 먼저 건너가 있었대요.'}],
+    lore:[{x:716,y:272,text:'문설주의 글씨. "저장고 바람은 부르면 온다. 부르는 사람이 없을 뿐."'}],
   },
   archive: {name:'이슬 저장고',english:'THE DEW ARCHIVE',width:800,seed:37,theme:'archive',map:[0,1],spawn:[730,254],
     // the stacks: three steps up from the east floor; the far shelf (16..96) is 144 px away and wants the dash the relic below gives
@@ -40,7 +40,7 @@ export const ROOMS = {
     platforms:[floor(0,344),floor(496,520),floor(1064,56),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
     doors:[west('atrium','고요한 등대'),east('belfry','뿌리 종탑'),down([1016,1064],'culvert','숨은 지하 물길',[950,272])],
     checkpoint:[564,272],gems:[[198,217]],enemies:[{x:770,y:272,min:700,max:826,kind:'skim'}],
-    lore:[{x:278,y:272,text:'물이 끊긴 뒤에도 이 길을 건너던 이들이 있었어요. 뛰어오르고, 남은 거리는 바람에게 맡겼대요.'}],gateHint:[310,272,'dash'],
+    lore:[{x:278,y:272,text:'노도 삿대도 없다. 바람이 불 때마다 뗏목이 밀린다. '}],gateHint:[310,272,'dash'],
   },
   belfry: {name:'뿌리 종탑',english:'THE ROOT BELFRY',width:800,seed:59,theme:'belfry',map:[4,1],spawn:[52,254],
     // the belfry: two steps to the east floor and the relic; with the wings the keeper climbs back over the bell to a hidden loft
@@ -54,7 +54,7 @@ export const ROOMS = {
     // (v4.0, docs/decisions/0028) the seal that lay on the top ledge was borne up through the broken roof; its stone says so
     doors:[down([384,504],'atrium','고요한 등대',[320,272]),up([712,800],76,'glassroof','유리 속지붕',[684,272],{requires:'double',day:true})],checkpoint:[104,272],pedestal:[758,152],
     gems:[[192,216],[320,184],[856,168],[444,188],[548,216],[624,184],[768,136]],enemies:[{x:480,y:218,min:376,max:690,fly:true}],
-    lore:[{x:758,y:152,text:'세라가 빚은 잎의 인장은 마지막 온기에 실려 위로 떠올랐어요. 이 받침은 아직 따뜻한 쪽을 올려다봐요.',after:'잎의 인장이 놓여 있던 자리예요. 시든 잎 사이로 따뜻한 숨결이 다시 돌아와요.',of:'leaf'}],shortcut:[812,152,'atrium','leaf'],
+    lore:[{x:758,y:152,text:'받침이 비었다. 그을음이 위로만 번져 있다. 지붕창까지.',after:'받침에 잎 모양 자국. 둘레에 새순이 났다.',of:'leaf'}],shortcut:[812,152,'atrium','leaf'],
   },
   depths: {name:'잠긴 저수조',english:'THE SUBMERGED RESERVOIR',width:960,seed:79,theme:'depths',map:[1,2],spawn:[52,254],
     platforms:[floor(0,560),floor(624,336),ledge(176,216,96),ledge(392,176,96),ledge(648,216,96),ledge(792,160,96)],
@@ -62,7 +62,7 @@ export const ROOMS = {
     checkpoint:[112,272],pedestal:[836,160],gems:[],
     enemies:[{x:716,y:272,min:690,max:744},{x:800,y:212,min:745,max:840,fly:true}],
     // (v3.7, docs/decisions/0025) the seal that stood on this ledge sank; its stone says where
-    lore:[{x:836,y:160,text:'축에 끼워 둔 물결의 인장은 종이 울던 밤 아래로 가라앉았어요. 그 뒤로 물레는 한 번도 돌지 않았대요.',after:'물결의 인장이 놓여 있던 자리예요. 멈춘 물이 다시 당신을 따라 흘러요.',of:'tide'}],shortcut:[880,160,'atrium','tide'],
+    lore:[{x:836,y:160,text:'작은 물레들은 바람만 스쳐도 돈다. 큰 바퀴 축은 비었다. 둘레에 청동 가루가 떨어져 있다. ',after:'축에 물결 모양 홈이 남아 있다. 큰 바퀴는 잘 돈다. ',of:'tide'}],shortcut:[880,160,'atrium','tide'],
   },
 };
 /** (v3.6) The root ways under the garden: what the holes of the upper rooms lead to. They are ways, not gardens: no
@@ -74,22 +74,22 @@ export const PATHS = {
     platforms:[floor(0,216),floor(272,528),...stairs(448,40)],
     doors:[east('depths','잠긴 저수조'),down([216,272],'seedroot','깊은 씨앗굴',[330,272],{crack:0}),up([608,704],40,'archive','이슬 저장고',[392,272])],
     checkpoint:[312,272],gems:[],enemies:[{x:600,y:272,min:544,max:650,kind:'mole'}],
-    lore:[{x:112,y:272,text:'일곱 방 밖의 뿌리 움이에요. 누군가 등불 하나를 여기까지 들고 내려와 걸어 두었어요.'}],lamps:[[404,208]],
-    nightLore:{x:112,y:FLOOR,text:'위에서 켠 불빛이 흙틈으로 스며요. 긴 밤에도 뿌리 길은 빛을 기억해요.'}},
+    lore:[{x:112,y:272,text:'선반에 등불이 하나. 일곱 방 어디에도 짝이 없다. 누가 여기까지 들고 왔다.'}],lamps:[[404,208]],
+    nightLore:{x:112,y:FLOOR,text:'흙틈으로 빛이 한 줄 든다. 벌레들이 그 줄에 모여 잔다.'}},
   culvert: {name:'숨은 지하 물길',english:'THE HIDDEN CONDUIT',width:1600,seed:149,theme:'culvert',path:true,map:[2,2],span:2,spawn:[1059,254],
     // (v6.3, docs/decisions/0064: the room's question lies in the west, where nothing did: the bed there, a shard in it, and the wheel beyond)
     // (its hole lies past the aqueduct's own gate of thorns, so whoever falls here has the wind's step: the design bot)
     platforms:[floor(0,216),floor(368,216),floor(640,640),floor(1432,168),ledge(376,232,96),...stairs(640,40)],
     doors:[west('depths','잠긴 저수조',{shortcut:'tide'}),east('bellroot','메아리 뿌리굴'),down([584,640],'deepdrain','깊은 돌수로',[544,272],{crack:0}),up([800,896],40,'aqueduct','마른 수로',[1056,272])],
     checkpoint:[968,272],gems:[],enemies:[{x:780,y:272,min:690,max:870,kind:'skim'},{x:1190,y:272,min:1160,max:1216,kind:'skim'},{x:560,y:190,min:500,max:600,fly:true}],
-    lore:[{x:1136,y:272,text:'등불 하나로 이어진 긴 물길이에요. 물이 떠난 자리에는 가시가 먼저 들어와 살았어요.'}],lamps:[[1216,208]],
-    nightLore:{x:1136,y:FLOOR,text:'위의 불빛이 늘수록, 마른 물길의 깊은 곳도 훤해져요.'}},
+    lore:[{x:1136,y:272,text:'등불 하나에 그을음이 여러 겹. 그 너머는 가시뿐이다.'}],lamps:[[1216,208]],
+    nightLore:{x:1136,y:FLOOR,text:'위가 밝아질 때마다 물그림자가 하나씩 는다.'}},
   bellroot: {name:'메아리 뿌리굴',english:'THE ECHO ROOT HOLLOW',width:800,seed:163,theme:'bellroot',path:true,map:[4,2],spawn:[475,254],
     platforms:[floor(0,280),floor(336,464),...stairs(344,-40)],
     doors:[west('culvert','숨은 지하 물길'),down([280,336],'bellpit','청동 뿌리터',[392,272],{day:true}),up([184,280],40,'belfry','뿌리 종탑',[480,272])],
     checkpoint:[552,272],gems:[],enemies:[{x:160,y:272,min:160,max:160,kind:'hang',hang:104},{x:690,y:206,min:640,max:750,fly:true}],
-    lore:[{x:728,y:272,text:'타렌은 마지막 한 번을 너무 세게 쳤어요. 그 소리는 멎지 않고, 뿌리를 타고 아래로 내려갔어요.'}],lamps:[[632,208]],
-    nightLore:{x:728,y:FLOOR,text:'일곱 방의 불빛이 종탑 아래까지 닿아요. 침묵하던 뿌리굴도 서서히 밝아 와요.'}},
+    lore:[{x:728,y:272,text:'벽이 셋씩 떨린다. 종은 저 위에 있는데, 울림은 발밑으로 내려간다.'}],lamps:[[632,208]],
+    nightLore:{x:728,y:FLOOR,text:'뿌리 사이가 조금 밝다. 종탑 쪽에서 새어 든다.'}},
 };
 /** (v3.7, docs/decisions/0025) The deep: four rooms under the ways, of the first journey alone. The bell pit teaches the
  *  stomp, the stoneway asks for it, the chime bed holds the tide's seal, the seed hollow is a way one may choose. The
@@ -102,8 +102,8 @@ export const DEEP = {
     doors:[west('deepdrain','깊은 돌수로'),up([656,752],40,'bellroot','메아리 뿌리굴',[400,272])],
     // (v4.8) the tunnel under the terrace is where a plate is first rung: its vein goes to the one thing in the way
     works:{plates:[{x:176,y:272,line:[[176,282],[48,282],[48,250]]}],shutters:[{x:40,y:232,w:16,h:40,rung:[0],keep:2.4,back:-1}]},
-    checkpoint:[332,272],lone:[552,272],upgrade:{id:'stomp',needs:'double',asleep:['잠든 종 파편 살펴보기','NOT YET AWAKE','파편은 아직 잠들어 있어요','아직 하늘을 디뎌 본 적 없는 발소리에는 답하지 않아요.'],x:184,y:184,name:'울림 내려찍기',label:'ABILITY DISCOVERED',text:'공중에서 {stomp}'},gems:[],enemies:[],
-    lore:[{x:752,y:272,text:'타렌의 맑은 울림이 흐르던 뿌리 줄기가, 청동 조각과 함께 아직 이 바닥 아래 잠들어 있어요.'}]},
+    checkpoint:[332,272],lone:[552,272],upgrade:{id:'stomp',needs:'double',asleep:['잠든 종 파편 살펴보기','NOT YET AWAKE','파편은 아직 잠들어 있다','꿈쩍도 않는다. 허공을 디뎌 본 발이 아니라서.'],x:184,y:184,name:'울림 내려찍기',label:'ABILITY DISCOVERED',text:'공중에서 {stomp}'},gems:[],enemies:[],
+    lore:[{x:752,y:272,text:'바닥에 금이 갔다. 청동 조각이 박혀 있다. 밟으면 속이 빈 소리가 난다.'}]},
   deepdrain: {name:'깊은 돌수로',english:'THE DEEP STONEWAY',width:1600,seed:191,theme:'deepdrain',map:[2,3],span:2,spawn:[1555,254],
     // (v4.8, docs/decisions/0038) two questions. The east: a stomp on the plate sends a ring west, and stones stand up behind it
     // one after another to the height of the wall: one runs with one's own sound. The west asks for all three. The gate over
@@ -117,24 +117,24 @@ export const DEEP = {
       shutters:[{x:1136,y:40,w:16,h:40,rung:[0],keep:2,back:-1},{x:288,y:88,w:16,h:40,by:[0],rung:[1],keep:1.8,back:-1}]},
     doors:[west('echoheart','깊은 울림터'),east('bellpit','청동 뿌리터'),up([784,872],40,'culvert','숨은 지하 물길',[980,272])],
     checkpoint:[1032,272],calm:[[-99,752]],gems:[],enemies:[{x:840,y:272,min:792,max:876,kind:'shell'}],
-    lore:[{x:1534,y:272,text:'맑은 소리가 돌수로를 지나갈 때면, 뿌리가 돌을 들어 올리고 거친 떨림도 숨을 고르곤 했대요.'},{x:980,y:272,text:'돌등벌레는 바위 같은 등을 믿고 잠을 자요. 배를 보인 건 땅이 크게 울린 날뿐이었대요.'}]},
+    lore:[{x:1534,y:272,text:'뿌리가 돌을 떠받치고 있다. 맑은 소리가 지나면 떨림이 잠깐 멎는다.'},{x:980,y:272,text:'뒤집힌 돌등벌레 껍데기. 배는 얇다. 둘레 바닥이 움푹 꺼졌다.'}]},
   echoheart: {name:'깊은 울림터',english:'THE SUNKEN CHIMEBED',width:960,seed:197,theme:'echoheart',map:[1,3],spawn:[915,254],
     platforms:[floor(0,960),ledge(168,216,64),ledge(272,152,64),ledge(144,88,88)],
     // (v3.8) who falls in from the reservoir lands beside the bell's ground, not in it
     doors:[west('seedroot','깊은 씨앗굴'),east('deepdrain','깊은 돌수로'),up([144,232],40,'depths','잠긴 저수조',[360,272])],
-    checkpoint:[888,272],seal:{id:'tide',x:504,y:272,name:'물결의 인장',text:'깊은 곳에서 큰 수차가 낮게 울며 깨어나요. 멀리서 수문 하나가 열리는 소리가 났어요.'},shortcut:[560,272,'atrium','tide'],
+    checkpoint:[888,272],seal:{id:'tide',x:504,y:272,name:'물결의 인장',text:'위에서 큰 바퀴가 돌기 시작한다. 멀리서 수문이 열렸다.'},shortcut:[560,272,'atrium','tide'],
     // (v3.8, docs/decisions/0026) the cracked toll stands before the seal: bell.js has its ground and its rules
     bell:[620,272],gems:[],enemies:[],
-    lore:[{x:930,y:272,text:'너무 세게 울린 종은 스스로 멎지 못해요. 그런 날이면 종지기는 종 위에 손을 얹어 주었대요.'}]},
+    lore:[{x:930,y:272,text:'종 그림 위에 손바닥 자국이 겹겹이 찍혀 있다. 맨 위 한 자리는 비었다.'}]},
   seedroot: {name:'깊은 씨앗굴',english:'THE DEEP SEEDHOLLOW',width:800,seed:211,theme:'seedroot',map:[0,3],spawn:[755,254],
     // (v4.8) the nook of the heart opens only to two rings that come to it together: one goes the long way, under the roof
     platforms:[floor(0,800),mass(16,200,40,24),mass(104,200,48,24),mass(136,224,16,48),mass(136,0,16,160),ledge(592,216,72),ledge(224,152,64),ledge(304,208,56),ledge(208,104,88)],cracks:[[56,200,48,24]],
     works:{plates:[{x:712,y:272,line:[[712,282],[696,306],[784,306],[784,44],[640,44],[592,96],[520,96],[472,36],[344,36],[296,76],[200,76],[144,44],[144,160]]},{x:256,y:152,line:[[256,160],[208,166],[160,210],[144,200]]}],
       shutters:[{x:136,y:160,w:16,h:40,rung:[0,1],keep:.4,latch:1.8,back:-1}]},
     doors:[east('echoheart','깊은 울림터'),up([208,296],40,'cellar','묵은 뿌리 움',[448,272])],
-    checkpoint:[752,272],upgrade:{id:'heart',x:76,y:272,name:'뿌리 심장',label:'A HEART OF THE ROOTS',text:'가장 깊은 씨앗이 당신과 함께 뛰어요.'},gems:[],
+    checkpoint:[752,272],upgrade:{id:'heart',x:76,y:272,name:'뿌리 심장',label:'A HEART OF THE ROOTS',text:'씨앗이 뛴다. 심장과 박자가 같다.'},gems:[],
     enemies:[{x:632,y:216,min:632,max:632,kind:'pod'}],
-    lore:[{x:552,y:272,text:'봄마다 숨겨 둔 가장 튼튼한 씨앗은, 두 갈래 뿌리의 울림이 한자리에서 어우러질 때만 문을 열었대요.'}]},
+    lore:[{x:552,y:272,text:'씨앗 문에 뿌리가 둘 들어와 있다. 둘은 문턱에서 서로 맞닿았다.'}]},
 };
 for(const r of Object.values(DEEP)){r.path=true;r.deep=true;r.lamps=[];r.gloom=0;}
 /** (v4.0, docs/decisions/0028) The high rooms: the closed space between the greenhouse's own broken roof and the great
@@ -150,7 +150,7 @@ export const HIGH={
     doors:[west('seedloft','별씨 다락'),east('mistspan','안개 구름다리'),down([440,520],'canopy','유리 온실',[400,272]),up([60,108],40,'outerglass','서리 외창',[84,272],{dawn:true,arrive:true})],   // (v6.0: the last is only ever come down by: no wind and no ledge is near it)
     winds:[[624,672,80,272],[856,904,80,272]],
     checkpoint:[568,272],upgrade:{id:'glide',x:180,y:232,name:'잎새 활공',label:'ABILITY DISCOVERED',text:'공중에서 {jump} 누르고 있기'},gems:[],enemies:[],
-    lore:[{x:300,y:272,text:'바깥을 가린 높은 유리 천장 아래예요. 세라는 잎을 펴고 오르는 바람을 타며 이곳을 오갔대요.'}]},
+    lore:[{x:300,y:272,text:'난간에 마른 잎이 하나. 손을 떼면 위로 떠오른다.'}]},
   mistspan:{name:'안개 구름다리',english:'THE HIGH MISTBRIDGE',width:1760,seed:227,theme:'mistspan',map:[3,-1],spawn:[27,254],
     // three gaps, one thing each (the design bot): the first is where the leaf is tried (a long chain of dash and wings also makes it: the map bot; left as a shortcut); over the second the bellowbloom's breath and a
     // step help, and are not needed; behind the third stands a wall of 120 px, and only the wind goes over it (steps on its far side)
@@ -161,7 +161,7 @@ export const HIGH={
     doors:[west('glassroof','유리 속지붕'),east('windnest','바람 둥지')],
     winds:[[352,400,112,300],[1096,1144,120,300],[1468,1516,88,300]],
     checkpoint:[1308,272],gems:[],enemies:[{x:800,y:272,min:800,max:800,kind:'bellow'},{x:1020,y:92,min:980,max:1060,fly:true,kind:'dart'},{x:1540,y:84,min:1524,max:1556,fly:true,kind:'dart'}],
-    lore:[{x:132,y:272,text:'풀무꽃은 온종일 길게 숨을 쉬어요. 세라는 잎을 펴고 그 숨에 등을 기댄 채 이 다리를 건넜대요.'}]},
+    lore:[{x:132,y:272,text:'풀무꽃이 숨을 내쉴 때마다 이끼가 눕는다. 다리 가운데에는 발자국이 없다.'}]},
   windnest:{name:'바람 둥지',english:'THE HIGH WIND NEST',width:1120,seed:229,theme:'windnest',map:[4,-1],spawn:[27,254],
     platforms:[floor(0,984),floor(1048,72)],
     doors:[west('mistspan','안개 구름다리'),down([984,1048],'belfry','뿌리 종탑',[940,272],{shortcut:'leaf'}),up([764,828],120,'crosspipe','가로관',[796,272],{dawn:true,requires:'glide'})],
@@ -170,17 +170,17 @@ export const HIGH={
     // the five in an arch round the seal, all of them in one picture (Gemini); each act crosses it. The
     // last is the tightest: up from the lowest to the highest, into a wind that does not reach the ground (the design bot)
     windchimes:[[384,160],[624,112],[472,112],[736,160],[560,72]],columns:[[360,408,182,272],[600,648,134,272],[448,496,134,272],[712,760,182,272],[536,584,94,248]],arena:[320,800],
-    checkpoint:[232,272],seal:{id:'leaf',x:560,y:272,name:'잎의 인장',text:'바람이 잦아들고, 잎의 인장이 깨어납니다. 가까이에서 창 하나가 열리는 소리가 났어요.'},encore:{at:[560,44],own:'windnest:encore'},shortcut:[640,272,'atrium','leaf'],gems:[],enemies:[],
-    lore:[{x:140,y:272,text:'발이 땅에 닿기 전에 다섯 풍경이 모두 울면, 바람은 쥐고 있던 것을 내려놓았대요.'}]},
+    checkpoint:[232,272],seal:{id:'leaf',x:560,y:272,name:'잎의 인장',text:'바람이 멎고 인장이 손에 떨어진다. 가까이서 창이 열렸다.'},encore:{at:[560,44],own:'windnest:encore'},shortcut:[640,272,'atrium','leaf'],gems:[],enemies:[],
+    lore:[{x:140,y:272,text:'풍경 다섯. 기둥마다 줄이 그어져 있고, 바닥에는 발자국이 없다.'}]},
   seedloft:{name:'별씨 다락',english:'THE STARSEED LOFT',width:800,seed:233,theme:'seedloft',map:[1,-1],spawn:[763,254],
     platforms:[floor(0,160),floor(576,224),ledge(40,144,96),ledge(352,200,64),ledge(488,192,88)],
     // (v5.10) a bell of glass that no blade opens: only what throws itself at whoever stood before it (there is no standing behind it: the glass would take the blow for them)
     works:{jar:{x:550,y:168,w:24,h:24,own:'seedloft:jar'}},
     doors:[east('glassroof','유리 속지붕'),up([48,128],72,'snow','첫눈의 마당',[88,144],{requires:'double',dawn:true})],
     winds:[[440,484,136,300],[272,316,64,300]],
-    checkpoint:[688,272],upgrade:{id:'seedheart',needs:'glide',asleep:['잠든 별씨 살펴보기','NOT YET AWAKE','별씨는 아직 잠들어 있어요','바람에 몸을 맡겨 본 적 없는 손에는 깨어나지 않아요.'],x:88,y:144,name:'별씨의 온기',label:'A HEART STILL WARM',text:'말려 둔 별씨 하나가 아직 따뜻해요.'},gems:[],
+    checkpoint:[688,272],upgrade:{id:'seedheart',needs:'glide',asleep:['잠든 별씨 살펴보기','NOT YET AWAKE','별씨는 아직 잠들어 있다','손을 대자 봉투가 식는다. 바람을 타 본 손이 아니라서.'],x:88,y:144,name:'별씨의 온기',label:'A HEART STILL WARM',text:'주머니 속에서 씨앗이 내내 따뜻하다.'},gems:[],
     enemies:[{x:380,y:84,min:350,max:410,fly:true,kind:'dart'},{x:608,y:272,min:608,max:608,kind:'bellow'}],
-    lore:[{x:744,y:272,text:'서리 낀 천장빛을 머금은 별씨를 말려 두던 다락이에요. 그중 하나는 아직 따뜻해요.'}]},
+    lore:[{x:744,y:272,text:'씨앗 봉투마다 날짜가 있다. 마지막 봉투만 날짜가 없고, 따뜻하다.'}]},
   // (v6.7, docs/decisions/0068) The silver way: the light of the greenhouse was led down to the archive here, from mirror to mirror. One ray had come
   // in before the pipe was cut and has wandered between them since. Six stretches, one thing more in each; every place was tried
   // tick by tick with its answer taken away. `after`: how the mirrors stood for each way it was led; once it has come to the ground it lies in all of them.
@@ -191,7 +191,7 @@ export const HIGH={
       rays:{own:'dawnwell:light',after:[[0,0,0,1],[0,1,1,1]],sources:[[744,16,'D'],[544,16,'D'],[328,240,'L']],mirrors:[[744,240,1],[544,240,0],[184,240,1],[184,128,0]],bowls:[[184,272,148]]}},
     views:[[620,448,928],[340,240,720],[0,0,504]],viewY:[18,288],
     checkpoint:[872,272],gems:[],enemies:[],
-    lore:[{x:824,y:272,text:'온실의 아침을 아래 저장고로 나누던 은거울 사이에, 하늘이 닫히던 날의 빛 한 줄기가 아직 길을 잃고 맴돌아요.'}]},
+    lore:[{x:824,y:272,text:'거울마다 받침이 돌아간다. 빛 한 줄이 아직 여기서 나가지 못했다.'}]},
   dawnwell:{name:'아침 우물',english:'THE MORNING WELL',width:1160,seed:277,theme:'dawnwell',map:[.6,0],silver:true,spawn:[1121,254],
     platforms:[floor(0,200),floor(264,896),mass(0,0,1160,16),mass(800,152,24,120),mass(896,16,32,200),mass(488,152,24,120),mass(488,16,24,72),mass(640,16,16,200),mass(360,16,8,136)],
     doors:[west('shadecourt','그늘 뜰',{work:'dawnwell:light',day:true}),east('silverhall','거울 회랑'),down([200,264],'archive','이슬 저장고',[296,272])],
@@ -200,7 +200,7 @@ export const HIGH={
         eaters:[{at:[[1024,240],[1072,240],[1100,150]],i:1},{at:[[600,240],[690,152],[760,240]],i:2},{at:[[384,240],[440,160]],i:1}]}},
     views:[[812,680,1160],[500,412,892],[0,16,496]],viewY:[18,288],
     checkpoint:[1120,272],gems:[],enemies:[],
-    lore:[{x:312,y:272,text:'미르는 이 우물로 내린 아침을 병마다 담아 두곤 했지만, 마지막 한 줄기만은 끝내 바닥에 닿지 못했대요.',after:'마지막 한 줄기가 바닥에 닿았어요. 우물은 이제 비어 있지 않아요.',of:'dawnwell:light'}]},
+    lore:[{x:312,y:272,text:'우물 안에 병을 매달던 끈이 있다. 맨 아래 병 하나가 비었다.',after:'빈 병이 찼다. 우물 바닥이 보인다.',of:'dawnwell:light'}]},
   // (v6.8, docs/decisions/0069) The shade: where the light of the well has never come. Roots are firm here as long as it is dark. Each stretch
   // asks one thing: leave the light, call it in the air, find the slant of a shadow; come near in time, hide it, give it to a bird. Heights are the
   // gates (104 and more), for the leaf crosses any width; every place was searched with its answer taken away.
@@ -210,7 +210,7 @@ export const HIGH={
     works:{again:true,dark:{own:'coldnest:warm',beds:[[736,96,16,40],[784,200,48,8],[448,112,16,48],[480,216,40,8],[192,16,40,256],[672,200,48,8],[296,216,48,8]],veils:[[244,248,4,24]]}},
     views:[[752,600,1104],[404,300,784],[0,0,480]],viewY:[18,288],
     checkpoint:[1056,272],upgrade:{id:'lantern',x:920,y:272,name:'머무는 등불',label:'ABILITY DISCOVERED',text:'{interact}'},gems:[],enemies:[],
-    lore:[{x:868,y:272,text:'아침 빛이 비켜 간 뜰이에요. 여기 뿌리는 유독 짙은 그늘을 좋아한대요.'}]},
+    lore:[{x:868,y:272,text:'뿌리가 그늘을 따라 났다. 볕이 지나던 자리는 맨땅이다.'}]},
   stiltway:{name:'긴다리 길',english:'THE STILT WALK',width:1264,seed:293,theme:'stiltway',map:[-1.1,0],shade:true,spawn:[1228,254],
     platforms:[floor(0,1264),mass(0,0,1264,16),mass(72,64,24,208),mass(160,16,16,128),bars(160,144,16,16),mass(160,160,16,72),bars(176,120,64,8),bars(232,128,8,48),bars(176,176,64,8),
       mass(480,160,40,112),mass(480,16,40,88),mass(632,16,24,184),mass(880,128,64,144),mass(984,16,16,160),ledge(8,216,40),ledge(8,136,40)],
@@ -219,14 +219,14 @@ export const HIGH={
       walkers:[{x:1010,y:272,h:64,x0:962,x1:1064},{x:840,y:272,h:64,x0:584,x1:840,from:656}],birds:[{x:296,y:184,nest:[206,152]},{x:424,y:184,nest:[452,92]}]}},
     views:[[912,784,1264],[500,440,960],[0,0,520]],viewY:[18,288],
     checkpoint:[1216,272],gems:[],enemies:[],
-    lore:[{x:1200,y:272,text:'발소리가 멎은 어둠 속에서만 숲이 천천히 자리를 옮긴대요.'}]},
+    lore:[{x:1200,y:272,text:'기둥마다 밑동에 끌린 자국이 있다. 등불 가까운 것만 깨끗하다.'}]},
   coldnest:{name:'식은 둥지',english:'THE COLD NEST',width:760,seed:307,theme:'coldnest',map:[-2.1,0],shade:true,spawn:[724,254],
     platforms:[floor(0,760),mass(0,0,680,16),mass(728,0,32,16),bars(104,200,80,16),bars(344,152,80,16),bars(576,200,80,16),mass(208,232,24,40),mass(440,232,24,40),mass(528,232,24,40)],
     doors:[east('stiltway','긴다리 길',{land:[728,FLOOR]}),up([680,728],40,'leanstair','등대 오름',null,{work:'coldnest:warm',day:true})],
     works:{again:true,dark:{own:'coldnest:warm',beds:[[112,152,64,48],[352,104,64,48],[584,152,64,48],[664,208,40,8],[704,152,40,8],[664,96,40,8]],opts:[,,,{at:9},{at:9},{at:9}]}},
     nest:{own:'coldnest:warm',nests:[[144,200],[384,152],[616,200]],roost:[470,108],arena:[24,736],wake:640},views:[[0,0,760]],viewY:[18,288],
     checkpoint:[712,272],gems:[],enemies:[],
-    lore:[{x:680,y:272,text:'둥지마다 뿌리가 덮였어요. 품을 온기를 찾는 날갯소리가 밤새 맴돌았대요.',after:'둥지에 온기가 머물러요. 떨어진 깃털도 따뜻해요.',of:'coldnest:warm'}]},
+    lore:[{x:680,y:272,text:'이슬을 물어 나르던 잎 그릇이 바싹 말랐다. 온기가 남은 둥지 둘레에만 긁힌 자국이 있다.',after:'둥지가 따뜻하다. 깃털이 하나 늘었다.',of:'coldnest:warm'}]},
   // (v6.9, docs/decisions/0070) Over the nest: the stair of a lighthouse whose keeper is gone, and the lamp that has not stopped looking. What it
   // looks at is lit, whatever the distance; whoever carries a light in it is burnt. Where to hold its eye, through what, along what.
   leanstair:{name:'등대 오름',english:'THE BEACON ASCENT',width:1520,seed:311,theme:'leanstair',tower:true,map:[-2.6,-1],shade:true,tether:520,spawn:[1400,254],
@@ -238,7 +238,7 @@ export const HIGH={
       beams:[{at:[1320,40],a:[.5,3.0],idle:1.9},{at:[1056,56],a:[1.5,3.35],hot:true},{at:[600,48],a:[1.5,3.35],hot:true}]}},
     views:[[1128,1040,1520],[640,600,1120],[560,152,680],[420,152,632],[0,0,680]],viewY:[18,288],
     checkpoint:[1392,272],gems:[],enemies:[],
-    lore:[{x:1264,y:272,text:'지기를 잃은 작은 등들이, 주인 없는 빛을 아직도 허공에 돌려 보고 있어요.'}]},
+    lore:[{x:1264,y:272,text:'등이 돌며 벽을 훑는다. 사람 키 높이에서 잠깐씩 멈춘다.'},{x:300,y:272,text:'벽에 우물 눈금이 파여 있다. 해마다 한 칸씩 낮아지다가, 바닥에서 끝난다.'}]},
   hollowlamp:{name:'빈 등대',english:'THE HOLLOW BEACON',width:720,seed:331,theme:'hollowlamp',tower:true,map:[-2.6,-2],shade:true,tether:520,spawn:[96,254],
     platforms:[floor(0,24),floor(72,648),mass(0,0,720,16),mass(616,72,88,16),mass(616,136,16,136),ledge(664,208,40),mass(464,240,24,32),mass(280,232,24,40),ledge(64,104,80)],
     doors:[down([24,72],'leanstair','등대 오름',[96,272])],
@@ -247,7 +247,7 @@ export const HIGH={
     upgrade:{id:'ember',of:'hollowlamp:warm',x:104,y:104,name:'남는 불씨',label:'ABILITY DISCOVERED',text:'{interact}'},
     hollow:{own:'hollowlamp:warm',weights:[[660,56],[684,190]],rim:[104,104],arena:[90,706],wake:152},views:[[0,0,720]],viewY:[18,288],
     checkpoint:[120,272],gems:[],enemies:[],
-    lore:[{x:176,y:272,text:'오래 비어 있던 등잔은 제 불을 잊은 채, 다가오는 불빛마다 놓치지 않으려 매달린대요.',after:'낡은 등잔이 작은 불씨를 품고 천천히 숨을 쉬어요.',of:'hollowlamp:warm'}]},
+    lore:[{x:176,y:272,text:'등잔 유리가 안쪽에서 긁혀 있다. 불이 지나간 쪽만.',after:'등잔이 불을 하나 물고 있다. 이제 조용하다.',of:'hollowlamp:warm'}]},
 };
 for(const r of Object.values(HIGH)){r.path=true;r.high=true;r.lamps=[];r.gloom=0;}
 /** (v6.0, docs/decisions/0061) Over the glass: the way to the outer pane that the four keepers cut behind them on the night they
@@ -266,7 +266,7 @@ export const CROWN={
         {x:728,y:232,w:16,h:40,back:-1},{x:408,y:232,w:16,h:40,back:-1},{x:88,y:232,w:16,h:40,back:-1}]},
     views:[[712,616,1096],[402,268,748],[0,0,480]],viewY:[50,320],
     checkpoint:[952,272],prints:[[724,190],[404,182],[84,186]],gems:[],enemies:[],
-    lore:[{x:904,y:272,text:'위쪽 관을 끊고 내려오던 밤, 네 사람은 다시 오르지 못하도록 길부터 먼저 접어 두었어요.'}]},
+    lore:[{x:904,y:272,text:'관이 잘렸다. 계단은 위쪽부터 부서져 있다.'}]},
   // up: a plate throws the keeper and gives back what they have spent; where to go with it, while the ring runs, is the question
   riser:{name:'울림계단',english:'THE RINGING STAIR',width:1096,seed:257,theme:'stair',map:[3,-2],spawn:[1019,254],
     platforms:[floor(0,224),floor(304,240),floor(624,240),floor(944,152),mass(0,0,1096,16),mass(824,112,24,120),mass(504,88,24,144),mass(144,56,24,176),
@@ -279,7 +279,7 @@ export const CROWN={
         {x:832,y:232,w:16,h:40,back:-1},{x:512,y:232,w:16,h:40,back:-1},{x:152,y:232,w:16,h:40,back:-1}]},
     views:[[760,616,1096],[460,300,780],[0,0,480]],viewY:[18,288],
     checkpoint:[1062,272],prints:[[776,166],[774.5,126],[456,150]],gems:[],enemies:[],
-    lore:[{x:988,y:272,text:'계단이 멎은 뒤에도 아래에서 누군가 자꾸 올라왔대요. 빈 돌 틈마다 손끝으로 더듬은 자국이 남았어요.'}]},
+    lore:[{x:988,y:272,text:'돌 틈마다 손자국이 있다. 모두 올라가는 방향이다.'}]},
   // down and up again: the end of the one chain is the beginning of the other. Nobody is helped here (`stern`)
   outerglass:{name:'서리 외창',english:'THE FROSTED PANE',width:1096,seed:263,theme:'pane',map:[2,-2],spawn:[1043,110],
     platforms:[floor(0,8),floor(48,96),floor(288,64),floor(488,112),floor(656,80),floor(768,96),floor(904,64),floor(1000,96),
@@ -294,8 +294,8 @@ export const CROWN={
     // (the last of the prints is at the brink: from there on nobody had been. `pane`: where a hand can be laid on the glass)
     views:[[858,616,1096],[594,416,896],[132,112,592],[0,0,480]],viewY:[18,288],
     checkpoint:[1048,128],prints:[[1058,153],[1012,145]],pane:[70,88],gems:[],enemies:[],
-    lore:[{x:1018,y:128,text:'이 턱 끝에서 이끼가 돋은 손자국이 멈춰 있어요. 그날 뒤로 이 너머에 닿은 사람은 없었대요.'},
-      {x:97,y:88,text:'넷이 서명하고 하늘의 관을 끊었다. 다시 여기까지 올라온 이여, 닫힌 유리 너머의 겨울을 함께 기억해 달라.'}]},
+    lore:[{x:1018,y:128,text:'유리 턱 끝에 이끼 낀 손자국. 그 위로는 없다.'},
+      {x:97,y:88,text:'유리 턱에 긁어 쓴 글씨. "열려거든 바깥부터 봐라." 밑에 서명이 넷.'}]},
 };
 // `views`: from which x of the keeper on the picture stands still, and on what: a stretch is seen whole before it is begun
 for(const r of Object.values(CROWN)){r.path=true;r.high=true;r.crown=true;r.lamps=[];r.gloom=0;}
@@ -347,13 +347,13 @@ export function gemsIn(save,id){
 }
 // The night's words: one stone per room (v2.1; the lines are Gemini's). Each names one rule or one room.
 const NIGHT_LORE={
-  atrium:[588,'조각을 품으면 멀리 보이고, 나누면 등불이 깨어나요.'],
-  garden:[716,'어둠 나방은 등불 곁을 두려워해, 빛의 둘레를 넘지 못해요.'],
-  archive:[236,'놓친 빛은 사라지지 않아요. 처음 잠들었던 자리로 돌아갈 뿐.'],
-  aqueduct:[98,'다시 흐르는 물길 너머 종탑에도 두 불씨가 기다려요.'],
-  belfry:[430,'방의 등불이 모두 타오르면 어둠이 물러나고, 지친 숨도 돌아와요.'],
-  canopy:[780,'유리 천장 아래 달빛이 얇아질 때, 위쪽 길은 늘 등대로 이어져요.'],
-  depths:[836,'수차 아래 가장 깊은 밤이 고여 있어요. 물은 흘러도, 빛은 아직이에요.'],
+  atrium:[588,'벽에 긁어 쓴 글씨. "품으면 멀리 보이고, 나누면 방이 깬다."'],
+  garden:[716,'등불 둘레에 은빛 가루가 둥글게 쌓여 있다. 안쪽은 깨끗하다.'],
+  archive:[236,'없어진 조각이 처음 있던 병에 돌아와 있다. 누가 주워 담은 것도 아닌데.'],
+  aqueduct:[98,'종탑 쪽 벽에 등불 못이 둘. 둘 다 비어 있다.'],
+  belfry:[430,'당번표. "못마다 불이 걸리면 자도 됨."'],
+  canopy:[780,'유리에 손가락으로 쓴 글씨. "늦으면 지붕으로 와. 등대까지 이어져."'],
+  depths:[836,'물은 도는데 벽은 어둡다. 빈 못 위로 그을음만 길게 남았다.'],
 };
 for(const [id,[x,text]] of Object.entries(NIGHT_LORE))ROOMS[id].nightLore={x,y:FLOOR,text};
 // (v4.6, docs/decisions/0036) Wind and water: four rooms and what the wind's step moves in them (`works`, works.js), by day and by night (v5.0: one world):
@@ -389,20 +389,20 @@ export const DAY={
   // two pinwheels for the way east: the far one's time is only enough for one who takes the wind it gives back, in the air
   // (the design bot); three for the nook in the west, in one flight
   cellar:{platforms:[floor(0,216),floor(272,528),mass(128,0,16,232),mass(728,0,16,232),...stairs(448,40)],
-    lore:[{...PATHS.cellar.lore[0],x:178}],upgrade:{id:'dewheart',needs:'dash',asleep:['잠든 이슬 살펴보기','NOT YET AWAKE','이슬은 아직 잠들어 있어요','바람을 걸어 본 적 없는 손에는 맺히지 않아요.'],x:56,y:272,name:'이슬 심장',label:'A HEART OF DEW',text:'오래 고여 있던 이슬 하나가 당신 안에서 잔잔히 일렁여요.'},
+    lore:[{...PATHS.cellar.lore[0],x:178}],upgrade:{id:'dewheart',needs:'dash',asleep:['잠든 이슬 살펴보기','NOT YET AWAKE','이슬은 아직 잠들어 있다','손을 대자 이슬이 옆으로 비켜난다. 바람이 필요한 듯이.'],x:56,y:272,name:'이슬 심장',label:'A HEART OF DEW',text:'이슬이 손바닥에 스민다. 심장이 한 번 더 뛴다.'},
     works:{vanes:[[332,170,2.32],[676,250,1.3],[556,48,3.4],[190,232,1.3]],shutters:[shutter(728,[0,1],{back:1}),shutter(128,[2,0,3],{back:-1})]}},
   // the reservoir is one question: how does the raft come to the far wall? It lies on a shelf at the height the water once had, so
   // it floats only over the window of the middle wall: the water has to be let down again with the raft before the window, and
   // up once more behind it. (A step of stone on either side of the window, to go through on foot when the water is low)
   depths:{platforms:[floor(0,736),floor(800,160),mass(0,184,72,16),mass(408,144,24,16),mass(408,216,24,56),mass(384,248,24,24),mass(432,248,24,24),mass(688,112,32,120),ledge(896,232,56),ledge(832,192,56),ledge(792,160,96),ledge(736,128,56)],
     doors:[west('cellar','묵은 뿌리 움'),east('culvert','숨은 지하 물길',{shortcut:'tide'}),down([736,800],'echoheart','깊은 울림터',[832,272],{crack:0,day:true}),up([584,680],72,'garden','이끼 묘상',[632,272])],
-    lore:[{...ROOMS.depths.lore[0],text:'손으로 돌리던 물레들은 아직 바람을 기억해요. 물결의 인장이 끼워져 있던 큰 수차는, 종이 울던 밤 인장을 놓친 채 깊이 잠들었어요.',after:'물결의 인장이 놓여 있던 자리예요. 멈춰 있던 큰 수차가 천천히 숨을 되찾아요.'}],
+    lore:[{...ROOMS.depths.lore[0],text:'작은 물레들은 바람만 스쳐도 돈다. 큰 바퀴 축은 비었다. 둘레에 청동 가루가 떨어져 있다.',after:'축에 물결 모양 홈이 남아 있다. 큰 바퀴는 잘 돈다.'}],
     enemies:[],lamps:[[96,116],[764,205]],cracks:[[736,FLOOR,64,16]],
     works:{wheels:[[196,250,'fill'],[420,124,'drain'],[704,92,'send']],shutters:[{x:696,y:232,w:16,h:40,flow:true}],
       water:{x0:0,x1:696,low:266,high:152,up:22,down:14,band:[164,212]},raft:{x:10,sits:176,after:470}}},
   // the channel: without water a bed of thorns no step clears; with it a current, and the raft goes against it only on the wind
   aqueduct:{platforms:[floor(0,200),floor(496,520),floor(1064,56),mass(352,136,16,64),mass(496,232,16,40),mass(848,240,16,32),ledge(172,232,64),ledge(656,232,72),ledge(808,200,64),ledge(936,232,64)],
-    lore:[{...ROOMS.aqueduct.lore[0],x:98,text:'물이 흐르던 날엔 뗏목이 다리였대요. 노는 따로 없었어요. 바람을 데리고 다녔거든요.'}],gateHint:null,flowing:'다시 흐르는 수로',
+    lore:[{...ROOMS.aqueduct.lore[0],x:98,text:'노도 삿대도 없다. 바람이 불 때마다 뗏목이 밀린다.'}],gateHint:null,flowing:'다시 흐르는 수로',
     works:{vanes:[[314,182,1.3]],shutters:[{x:352,y:200,w:16,h:136,by:[0],back:1,raft:true,wet:true}],
       water:{needs:'flow',x0:200,x1:496,low:276,high:276,up:1,down:1,flow:-12,drift:-96},raft:{x:204,dry:272}}},
   // (v4.7, docs/decisions/0037) wings and the bell. The belfry asks for its beat: the wings lie in the well under the bell, legs
@@ -412,7 +412,7 @@ export const DAY={
   belfry:{doors:[...ROOMS.belfry.doors.slice(0,1),east('mint','박하 언덕',{dawn:true,over:52}),...ROOMS.belfry.doors.slice(1)],
     platforms:[floor(0,456),floor(504,296),mass(512,112,24,160),mass(608,0,16,120),ledge(248,232,72),ledge(328,192,72),ledge(408,152,72),ledge(416,112,96),ledge(312,112,80),ledge(752,40,48)],
     gems:[[284,216],[364,176],[344,96],[640,120],[180,176],[760,240]],
-    second:{id:'bellheart',needs:'double',asleep:['잠든 울림 살펴보기','NOT YET AWAKE','울림은 아직 잠들어 있어요','허공을 한 번 더 디뎌 본 적 없는 발소리에는 깨어나지 않아요.'],x:776,y:40,name:'울림 심장',label:'A HEART OF RESONANCE',text:'종탑 끝에 고여 있던 맑은 울림 하나가 당신 안에서 고르게 뛰어요.'},
+    second:{id:'bellheart',needs:'double',asleep:['잠든 울림 살펴보기','NOT YET AWAKE','울림은 아직 잠들어 있다','땅을 딛고 선 채로는 울리지 않는다.'],x:776,y:40,name:'울림 심장',label:'A HEART OF RESONANCE',text:'종 끝에 걸려 있던 소리가 손끝으로 옮겨 온다.'},
     upgrade:{...ROOMS.belfry.upgrade,x:704},works:{buds:[[664,232,0],[592,192],[640,152],[712,112]],tremor:true},hangs:484},   // (hangs: where the bell is behind the play, clear of the stone that would cut it in two)
   // the greenhouse asks for a plan. A vine has sap for one of its two buds. The pinwheel over the west holds the shutter in the
   // east, and a pane shuts the high way between: whoever comes under it has time for one leaf, not for two (3.85 s and a breath while the shutter falls; with
@@ -472,7 +472,7 @@ export const FAR={
   windway:{name:'해풍 뿌리 길',english:'THE GALE ROOTWAY',width:1280,seed:211,theme:'salt',far:true,way:1,map:[1,2],spawn:[27,254],roof:[32,88],
     platforms:[floor(0,208),floor(280,248),floor(600,192),floor(880,400),ledge(216,240,56),ledge(808,232,56)],
     doors:[east('frostway','눈바람 뿌리 길')],checkpoint:[56,272],lamps:[[688,214]],
-    nightLore:{x:104,y:FLOOR,text:'불을 아끼면 어둠이 따라붙고, 등불에 나누면 밤이 잠시 멈춰 선다.'},
+    nightLore:{x:104,y:FLOOR,text:'달리면서 쓴 글씨. "아끼면 따라잡힌다."'},
     breaks:[[0,120],[384,488],[632,744],[1016,1120],[1208,1280]],answers:[340,800,1180],gems:[],enemies:[],lore:[],gloom:0},
   frostway:{name:'눈바람 뿌리 길',english:'THE FROST-WIND ROOTWAY',width:1280,seed:223,theme:'snow',far:true,way:2,map:[2,2],spawn:[27,254],
     // (the long steps over the thorns, here and in the last of them, are the map bot's)
@@ -515,9 +515,9 @@ export const EMBER={full:100,relight:60,lampCost:20,lampGain:15,restGain:60,hit:
 export const EMBER_OPEN={...EMBER,gustDrain:48,snowDrain:17,mothHit:25};   // (snow 20 left the stone-to-stone way no fire to spare, 18 left 4: the far bot; 17, the balance bot, v3.4)
 /** (v5.9) What its keeper left in each far garden. It is the finder's once it has been brought to a fire that burns. */
 export const GIFTS={
-  salt:{name:'소금 갈대 피리',text:'나루가 깎은 피리의 짝이에요. 바람이 지나면 낮게 울려요.'},
-  snow:{name:'봄 이슬병',text:'미르가 보낸 봄 이슬이에요. 쥐고 있으면 손끝이 녹아요.'},
-  mint:{name:'박하 씨앗 꾸러미',text:'초아가 아껴 둔 씨앗이에요. 심을 봄을 기다리고 있어요.'},
+  salt:{name:'소금 갈대 피리',text:'나루가 깎은 피리 한 짝. 다른 한 짝은 오린이 갖고 있다.'},
+  snow:{name:'봄 이슬병',text:'이름표에 "봄". 보낸 곳은 비어 있다.'},
+  mint:{name:'박하 씨앗 꾸러미',text:'씨앗 한 줌. 봉투에 "이자 없음".'},
 };
 /** Is (x, feet) in the nook of this room, where neither wind nor snow comes in? */
 export const inNook=(room,x,feet)=>!!room.nook&&x>=room.nook[0]&&x<room.nook[0]+room.nook[2]&&feet>room.nook[1]&&feet<=room.nook[1]+room.nook[3]+2;
@@ -742,17 +742,17 @@ export function objective(save,named=false){
   if(save.mode==='far'){
     const left=FAR_COURTS.length-save.lit.length,here=WORLD[save.room];
     if(save.ended)return '고향과 세 등대가 다시 탑니다';
-    if(homeward(save))return here.way?'어둠보다 먼저 고향으로':save.room==='atrium'?'고향 봉화에 불씨를 돌려주세요':'고향의 불이 꺼져 갑니다 · 뿌리 길이 고향으로 이어집니다';
+    if(homeward(save))return here.way?'어둠보다 먼저 고향으로':save.room==='atrium'?'고향 봉화가 손톱만큼 남았다':'고향의 불이 꺼져 간다 · 뿌리 길로';
     if(!here.lighthouse)return `꺼진 먼 등대 ${left}곳`;
     return save.lit.includes(save.room)?'등대가 탑니다':'불씨를 지켜 등대까지';
   }
   if(save.mode==='night'){
     const lit=homeLamps(save);
-    if(save.ended)return '긴 밤이 끝났습니다';
+    if(save.ended)return '긴 밤이 끝났다';
     if(lit>=LAMP_TOTAL&&save.duelWon)return (named?'이안이':'그가')+' 답을 기다립니다';   // (v3.4: won, not yet answered)
     if(lit>=LAMP_TOTAL)return '등불 열다섯이 탑니다 · 장미창 아래에서 그가 기다립니다';
     return `등대가 깨기까지 등불 ${LAMP_TOTAL-lit}개`;
   }
-  if(save.seals.length===2)return '두 인장이 모였습니다 · 등대가 기다립니다';
-  return save.seals.length?'인장 하나가 아직 돌아오지 않았습니다':'잎과 물결, 두 인장이 등대를 떠났습니다';
+  if(save.seals.length===2)return '두 인장이 모였다';
+  return save.seals.length?'인장 하나가 아직 돌아오지 않았다':'봉화 받침의 두 홈이 비었다';
 }
