@@ -200,7 +200,7 @@ export const motherArt=kept('mother',(pose,eye)=>{
 });
 const featherArt=kept('feather',k=>coarse(mould([[{b:[-5,-26,5,-4],at(x,y){const v=(y+26)/22,w=4.4*Math.sin(Math.min(1,v*1.1)*Math.PI*.92+.12);if(v<0||v>1||Math.abs(x)>w)return null;return [x/w*.7,-.2,.7,x/w,v];}},DUSK,.3,1,{tex:(nx,ny,nz,u,v)=>Math.abs(u)<.2?2:(Math.floor(v*7)&1)?-1:0}],[poly([-1.6,-6,1.6,-6,0,0]),IVORY,.6,1]])));
 
-const lampArt=kept('laid',()=>mould([[lathe(0,-6,0,q=>4.2+q*1.6),BRONZE,.1,.85],[ell(0,-10,5.2,5.6),AMBER,.3,1,{steps:4,glow:1}],[rod(-.8,-15,.8,-5),BRONZE,.1,.4],[lathe(0,-19,-14,q=>1.6+q*4.4),BRONZE,.2,1],[cutBy(ell(0,-21,3.4,3.4),ell(0,-21,2,2)),BRONZE,.3,.9]]));
+export const lampArt=kept('laid',()=>mould([[lathe(0,-6,0,q=>4.2+q*1.6),BRONZE,.1,.85],[ell(0,-10,5.2,5.6),AMBER,.3,1,{steps:4,glow:1}],[rod(-.8,-15,.8,-5),BRONZE,.1,.4],[lathe(0,-19,-14,q=>1.6+q*4.4),BRONZE,.2,1],[cutBy(ell(0,-21,3.4,3.4),ell(0,-21,2,2)),BRONZE,.3,.9]]));
 
 /** All that lives by the light, and how far it goes. o: {room, shut (the roots of her room), note, rects (what stops light, or null)} */
 export function drawShade(r,W,L,t,{room,shut=0,rects,open=true}){
