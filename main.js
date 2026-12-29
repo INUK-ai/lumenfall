@@ -82,6 +82,8 @@ function fitGameFrame(){
   // on a small window each of its px is two of the picture's, or a thumb could not find it.
   const px=s/S,ui=1,small=Math.min(W,innerWidth),low=Math.min(H,innerHeight),fits=p=>low>small||small/p>=568&&low/p>=284,even=p=>{const near=Math.round(p*dpr)/dpr;return near>=1&&fits(near)?near:Math.max(1,Math.floor(p*dpr)/dpr);};
   let page=even(px);if(page*10<11){const up=Math.ceil(1.1*dpr)/dpr;page=fits(up)?up:1.1;}
+  // (v6.11) an upright phone: the largest whole px in which a page still is 225 wide and 395 high
+  if(low>small&&small<480)for(let k=Math.floor(small/225*dpr);k/dpr>=1;k--)if(low*dpr/k>=395){page=k/dpr;break;}
   const glass=px<1.5?Math.round(px*2*dpr)/dpr:page;UNIT=glass;
   for(const [k,v] of [['--page',page],['--px',glass],['--art',px]])frame.style.setProperty(k,`${+v.toFixed(4)}px`);PLACE={s,ui,w,h};
   VIEW={w:Math.ceil(vw-.01),h:Math.ceil(vh-.01)};
@@ -3251,7 +3253,7 @@ function drawHeld(){
   const list=heldList(),c=$('held-bough'),px=parseFloat(getComputedStyle($('game-frame')).getPropertyValue('--page'))||1,room=Math.floor(c.closest('.leaf-body').clientWidth/px),w=Math.min(room,Math.max(260,Math.min(440,list.length*54+80))),H=hangsAt(list.length,w);
   if(!list.some(t=>t.id===heldAt))heldAt=list.at(-1)?.id||'';
   c.width=w;c.height=H.h+22;c.style.width=w*px+'px';c.style.height=c.height*px+'px';heldThings=list.map((t,i)=>({...t,...H.at[i],...spriteOf(t.art)}));
-  {const b=c.closest('.leaf-body');b.classList.toggle('flat',b.clientHeight/px<H.h+186);}
+  {const b=c.closest('.leaf-body');b.classList.toggle('flat',room>=300&&b.clientHeight/px<H.h+186);}
   $('held-things').replaceChildren(...heldThings.map(t=>{const b=document.createElement('button');b.type='button';b.className='held-gift';b.dataset.gift=t.id;b.style.cssText=`left:${(t.x-19)*px}px;top:${t.y*px}px;width:${38*px}px;height:${(t.drop+t.h+6)*px}px`;b.innerHTML=sr(t.name);return b;}));
   $('held-goal').innerHTML=night&&!save.ended?goalPics({hour:asleep?'night':'far',lamps:Math.min(LAMP_TOTAL,save.lamps.length),all:LAMP_TOTAL,courts:far?courtsLit():[],homeward:homeward(save),ended:save.ended})+sr($('objective').textContent):'';
   sayHeld(heldAt);

@@ -47,10 +47,10 @@
   rest();$('keys-open').click();give('interact',0,'KeyF');key('Escape');$('resume').click();quiet();
   const promptF=$('prompt').innerHTML,words=$('words-keys').textContent;
   press('KeyF');
-  check('the prompt above a lantern names the new key, the words name it, and the new key rests there',promptE.includes('<kbd>E</kbd>')&&promptF.includes('<kbd>F</kbd>')&&words.startsWith('F 다음')&&__lumen.told.title==='작은 등불, 안전한 쉼터'&&$('toast').hidden,{promptE:promptE.slice(0,40),promptF:promptF.slice(0,40),words,told:__lumen.told});
+  check('the prompt above a lantern names the new key, the words name it, and the new key rests there',/<kbd[^>]*>E<\/kbd>/.test(promptE)&&/<kbd[^>]*>F<\/kbd>/.test(promptF)&&words.startsWith('F 다음')&&__lumen.told.title==='작은 등불, 안전한 쉼터'&&$('toast').hidden,{promptE:promptE.slice(0,40),promptF:promptF.slice(0,40),words,told:__lumen.told});
   press('Enter');quiet();
   const promptEnter=$('prompt').innerHTML;
-  check('a hint names the key last pressed for its action (Enter, the look key 2)',promptEnter.includes('<kbd>Enter</kbd>'),promptEnter);
+  check('a hint names the key last pressed for its action (Enter, the look key 2)',/<kbd[^>]*>Enter<\/kbd>/.test(promptEnter),promptEnter);
   __px.set({abilities:['dash']});press('KeyK',3);__px.step(60);
   __lumen.gifts(true);warp('belfry',699);__px.step(2);press('Enter');for(let k=0;k<90&&!__lumen.gift;k++)__px.step(1);
   const abilityLine=$('gift-name').textContent,abilityKeys=seen($('gift-keys'));await new Promise(r=>setTimeout(r,1050));$('gift-on').click();__lumen.gifts(false);__px.step(2);   // (v6.9: on the page of the gift)

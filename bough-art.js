@@ -10,7 +10,7 @@ export function hangs(n,w){
   for(let i=0;i<n;i++){const r=Math.floor(i/per),k=i-r*per,m=Math.min(per,n-r*per),gap=Math.min(54,(w-24)/m),x=Math.round(w/2+(k-(m-1)/2)*gap);out.push({x,row:r,y:r*ROW+boughY(x,w,r),drop:FALL[(i+r)%FALL.length]});}
   return {at:out,rows,h:rows*ROW};
 }
-export const ROW=84;
+export const ROW=72;
 const boughY=(x,w,r)=>{const u=(r%2?w-x:x)/w;return Math.round(9+Math.sin(u*Math.PI*.92+.2)*7-u*4+Math.sin(u*9)*1.6);};
 const made=new Map();
 function boughOf(w,r){

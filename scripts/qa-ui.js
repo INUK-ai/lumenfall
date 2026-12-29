@@ -4,9 +4,9 @@ const $=id=>document.getElementById(id),step=n=>__px.step(n),S=()=>__px.state(),
 const W=await import('/world.js'),ST=await import('/story.js');
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const warp=(room,x,y=254)=>{I.releaseAll();__px.set({warp:{room,x,y}});step(1);},tap=(a,n=2)=>{I.tap(a,n);step(n+1);};
-const SIZE={Galmuri:10,GalmuriText:12,GalmuriTitle:15};
+const SIZES=px=>[Math.max(px*9.5,12),Math.max(px*11.5,13),px*17];                        // (v6.11: one smooth letter, Maru Buri, in three sizes; never under 12 on the glass)
 const rgb=h=>`rgb(${[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(', ')})`;
-const NAMES=['--ink','--dim','--off','--gold','--warn','--cap-ink','--tag'];
+const NAMES=['--ink','--dim','--off','--gold','--warn','--tag'];
 const LACKS=/[⌖✕✦✧✹✺❂]/;                                                 // (what the letters of the game do not have: scripts/fonts.py says so)
 const shown=e=>e.checkVisibility({opacityProperty:true,visibilityProperty:true});
 function faults(tag){
@@ -19,7 +19,7 @@ function faults(tag){
     const own=[...e.childNodes].filter(n=>n.nodeType===3&&n.textContent.trim()).map(n=>n.textContent).join('');
     if(!own||parseFloat(c.fontSize)===0)continue;read++;
     const fam=c.fontFamily.split(',')[0].replace(/"/g,''),px=parseFloat(c.getPropertyValue('--px')),fs=parseFloat(c.fontSize);
-    if(!SIZE[fam])say('another letter',e,fam);else if(Math.abs(fs/px-SIZE[fam])>.02)say('another size',e,`${fam} ${fs}px at ${px}`);
+    if(fam!=='Buri')say('another letter',e,fam);else if(!SIZES(px).some(v=>Math.abs(fs-v)<.06))say('another size',e,`${fs}px at ${px}`);
     if(Math.abs(px*dpr-Math.round(px*dpr))>.03&&!(px<1.15))say('a px that is not whole on the glass',e,px);
     if(fs<11)say('too small to read',e,fs);
     if(!colours.has(c.color))say('another colour',e,c.color);
@@ -28,6 +28,7 @@ function faults(tag){
     if(e.closest('.row')&&e.scrollWidth>e.clientWidth+1&&c.textOverflow!=='ellipsis'&&c.display!=='inline')say('does not fit its row',e);
     if(box&&sheet.contains(e)){const scroll=e.closest('.scroll,.rows,.leaf-body,.journal-page'),q=scroll&&scroll.scrollHeight>scroll.clientHeight+1;if(r.left<box.left-1||r.right>box.right+1||!q&&(r.top<box.top-1||r.bottom>box.bottom+1))say('off the sheet',e,[r,box].map(v=>[v.left,v.top,v.right,v.bottom].map(Math.round)).join(' / '));}
     else if(!e.closest('#map-names')&&(r.left<F.left-1&&r.left<-1||r.right>Math.max(F.right,innerWidth)+1))say('off the glass',e,[r.left,r.right].map(Math.round));
+    if(e.closest('.toast,.words,.hint')&&(r.bottom>F.bottom+1||r.top<F.top-1))say('cut off by the edge of the picture',e,[r.top,r.bottom,F.top,F.bottom].map(Math.round));
   }
   // one cap, one close, one row
   const same=(sel,props)=>{const seen=new Map();for(const e of frame().querySelectorAll(sel))if(shown(e)){const c=getComputedStyle(e),px=parseFloat(c.getPropertyValue('--px')),k=props.map(p=>/px/.test(c[p])?c[p].replace(/([\d.]+)px/g,(_,n)=>(n/px).toFixed(1)):c[p]).join('|');seen.set(k,e);}if(seen.size>1)say(`${sel}: ${seen.size} looks`,[...seen.values()].pop(),[...seen.keys()].join('  '));};
@@ -38,7 +39,8 @@ function faults(tag){
   // a name never runs into its keys or its value
   for(const b of frame().querySelectorAll('.ctl b,.keys-label,.row b')){const k=b.closest('.ctl')?.querySelector('.caps')||b.closest('.keys-row')?.querySelector('.key-slot')||b.closest('.row')?.querySelector('.val');if(k&&shown(b)&&b.getBoundingClientRect().right>k.getBoundingClientRect().left&&b.getBoundingClientRect().bottom>k.getBoundingClientRect().top+3)say('runs into its key',b);}
   // nothing pressable lies on another
-  const all=[...frame().querySelectorAll('button,a.row')].filter(b=>shown(b)&&!b.disabled&&!b.closest('.touch-controls')).map(b=>[b,b.getBoundingClientRect()]);
+  const seen=b=>{const v=b.closest('.leaf-body')?.getBoundingClientRect(),r=b.getBoundingClientRect();return !v||r.top<v.bottom-1&&r.bottom>v.top+1;};   // (what is scrolled away lies on nothing)
+  const all=[...frame().querySelectorAll('button,a.row')].filter(b=>shown(b)&&seen(b)&&!b.disabled&&!b.closest('.touch-controls')).map(b=>[b,b.getBoundingClientRect()]);
   for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const [a,p]=all[i],[b,q]=all[j],x=Math.min(p.right,q.right)-Math.max(p.left,q.left),y=Math.min(p.bottom,q.bottom)-Math.max(p.top,q.top);
     if(x>3&&y>3&&a.closest('.modal-backdrop')===b.closest('.modal-backdrop')&&![a,b].some(e=>e.closest('[style*=overflow],.rows.journal-list,#pause-tiles')))say('lies on another',a,`and ${b.id||b.textContent.trim()}`);}
   if(document.documentElement.classList.contains('thumbs-qa'))for(const [c,p] of all.filter(v=>v[0].matches('.close')))for(const [b,q] of all)if(b!==c&&q.right>p.left-14&&q.left<p.right&&q.bottom>p.top&&q.top<p.bottom)say('too near the button that closes',b,Math.round(p.left-q.right));
@@ -76,8 +78,8 @@ window.__U={
     const open={ending:!$('ending').hidden};if(open.ending)$('keep-exploring').click();
     const letters=[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,''));
     return {results:[
-      {name:`${tag}: every page is written in the one hand: three letters at whole px, the named colours, one cap, one close, nothing off its sheet or on another`,pass:out.length===0,evidence:{n:out.length,out:out.slice(0,60)}},
-      {name:`${tag}: the letters are the game's own, and every page was really there`,pass:['Galmuri','GalmuriText','GalmuriTitle'].every(f=>letters.includes(f))&&open.ending&&seen.length===17&&seen.every(s=>s.startsWith('sign')||+s.split(' ')[1]>0),evidence:{letters,seen}}]};
+      {name:`${tag}: every page is written in the one hand: one letter in three sizes, the named colours, one cap, one close, nothing off its sheet or on another`,pass:out.length===0,evidence:{n:out.length,out:out.slice(0,60)}},
+      {name:`${tag}: the letters are the game's own, and every page was really there`,pass:letters.includes('Buri')&&open.ending&&seen.length===17&&seen.every(s=>s.startsWith('sign')||+s.split(' ')[1]>0),evidence:{letters,seen}}]};
   },
   async keys(){
     const results=[],check=(name,pass,evidence)=>results.push({name,pass:!!pass,evidence});

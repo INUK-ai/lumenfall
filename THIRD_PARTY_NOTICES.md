@@ -33,8 +33,8 @@ Both are reduced to the glyphs the game shows (`scripts/fonts.py`), under the SI
 
 - **Noto Sans KR** — Copyright 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
   Licence: `fonts/OFL-NotoSansKR.txt`.
-- **Galmuri** 9, 11 and 14 — Copyright 2019-2025 Lee Minseo, no reserved font name (npm `galmuri` 2.40.3).
-  Licence: `fonts/OFL-Galmuri.txt`.
+- **Maru Buri** (마루 부리) Regular — © NAVER Corp. © NAVER Cultural Foundation Corp. Made by AG Typography Institute; https://hangeul.naver.com/font
+  Licence: `fonts/OFL-MaruBuri.txt`.
 
 ## Sounds — `audio/`
 

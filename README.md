@@ -50,7 +50,7 @@ The files under `scripts/*.json` are browser scenarios for the pixelcore harness
 
 Made by **INUK-ai**, with AI tools: Claude (Anthropic), Codex (OpenAI) and Gemini (Google) wrote and reviewed much of
 the code, the text, the art (drawn in code) and the sounds.
-Engine: pixelcore. Effects: pixelfx by Patch and Hugo Duprez. Fonts: Galmuri by Lee Minseo, Noto Sans KR.
+Engine: pixelcore. Effects: pixelfx by Patch and Hugo Duprez. Fonts: Maru Buri by Naver, Noto Sans KR.
 Sounds: this game's own scores and recipes, played on public-domain (CC0) recordings, chiefly by Versilian Studios. Details and licences: `THIRD_PARTY_NOTICES.md`.
 
 ## Licence
@@ -81,7 +81,7 @@ MIT (`LICENSE`) for the game: code, art and sounds. The parts in `THIRD_PARTY_NO
 ## 만든 이
 
 **INUK-ai**. 코드, 글, (코드로 그린) 그림, 소리의 많은 부분을 AI 도구 Claude(Anthropic), Codex(OpenAI),
-Gemini(Google)가 쓰고 검토했습니다. 엔진 pixelcore, 효과 pixelfx(Patch, Hugo Duprez), 글꼴 Galmuri(Lee Minseo)·
+Gemini(Google)가 쓰고 검토했습니다. 엔진 pixelcore, 효과 pixelfx(Patch, Hugo Duprez), 글꼴 마루 부리(네이버)·
 Noto Sans KR. 음악과 소리는 이 게임의 악보를 공개 도메인(CC0) 녹음, 주로 Versilian Studios의 악기로 연주해 만들었습니다. 자세한 내용과 라이선스는 `THIRD_PARTY_NOTICES.md`.
 
 ## 라이선스
