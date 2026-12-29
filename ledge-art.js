@@ -3,7 +3,7 @@
 // waterways, a beam of the bell house, a living root, a shelf of the archive, an iron arch of the greenhouse. Where one stands is told as
 // it always was, by one straight line of light along the top (art.js); nothing of what is here goes over it.
 import { ell, cap, limb, poly, cutBy, within, mould, hash } from './mould.js';
-import { STONE, MOSS, GOLD, WATER, HAZE, BRONZE, VERDIGRIS, TIMBER, FROST, IVORY } from './ramps.js';
+import { STONE, MOSS, GOLD, WATER, HAZE, BRONZE, VERDIGRIS, TIMBER, FROST, IVORY, IRON as IRONS } from './ramps.js';
 const D=34;                                                            // the top of it lies so many px over the foot of the drawing
 const rnd=s=>{let k=0;return (a=0,b=1)=>a+(b-a)*hash(++k*7+3,s*31+11,s+5);};
 /** A long thing from x0 to x1 whose under side goes up and down: d(x) is how deep it is there. round: 0 cut square, 1 turned. */
@@ -77,6 +77,13 @@ const KIND={
   shade(r,s,a,b){
     const out=[[limb([[a+2,-D+9],[(a+b)/2,-D+13],[b-2,-D+8]],4.4,3),TIMBER,.08,.5],[bar(a,b,()=>8),TIMBER,.18,.8,{steps:4,tex:(nx,ny,nz,u,v,x,y)=>v>.45&&v<.6?-3:hash(Math.floor(x/9),2,s)<.25?-1:0}]];
     for(const q of [.2,.8]){const x=a+(b-a)*q;out.push([poly([x-4,-D+2,x+4,-D+2,x+3,-D+15,x+1,-D+19,x-3,-D+14],[-.2,-.2,.95]),STONE,.4,.74,{tex:(nx,ny,nz,u,v,X)=>Math.floor(X)%4===0?-1:0}]);}return out;
+  },
+  // (v6.9) the lighthouse: a plate of iron on two brackets, riveted, its underside open work
+  tower(r,s,a,b){
+    const out=[],n=Math.max(2,Math.round((b-a)/13));for(let i=0;i<=n;i++){const x=a+4+(b-a-8)*i/n;out.push([cap(x-3,-D+8,x+3,-D+14,1.5),IRONS,.1,.5]);}
+    out.push([bar(a+3,b-3,()=>3,1,-D+13),IRONS,.1,.55],[bar(a,b,()=>8),IRONS,.3,.86,{steps:4,tex:(nx,ny,nz,u,v,x)=>((x-a)%19)<1.2?-2:hash(Math.floor(x/7),2,s)<.2?-1:0}]);
+    for(let x=a+5;x<b-4;x+=19)out.push([ell(x+4,-D+5,1.6,1.6),BRONZE,.4,.95]);
+    for(const [x,k] of [[a+4,1],[b-4,-1]])out.push([poly([x-2*k,-D+8,x+9*k,-D+8,x-2*k,-D+21],[-.3*k,-.2,.9]),IRONS,.12,.62]);return out;
   },
   // salt: beds of it laid down and eaten away from under
   salt(r,s,a,b){

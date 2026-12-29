@@ -77,6 +77,10 @@ export const MIX={
   nest1:{pad:.32,bass:.42,arp:.34,lead:0,shaker:.06,harmonic:0,cutoff:620,reverb:.55},
   nest2:{pad:.32,bass:.44,arp:.40,lead:0,shaker:.12,harmonic:0,cutoff:860,reverb:.5},
   nest3:{pad:.36,bass:.46,arp:.42,lead:0,shaker:.16,harmonic:0,cutoff:1100,reverb:.46},
+  'zone-tower':{pad:.44,bass:.36,arp:.24,lead:.22,shaker:0,harmonic:0,cutoff:820,reverb:.76},
+  hollow1:{pad:.34,bass:.42,arp:.30,lead:0,shaker:.06,harmonic:0,cutoff:620,reverb:.56},
+  hollow2:{pad:.32,bass:.44,arp:.38,lead:0,shaker:.12,harmonic:0,cutoff:860,reverb:.5},
+  hollow3:{pad:.36,bass:.46,arp:.42,lead:0,shaker:.16,harmonic:0,cutoff:1100,reverb:.46},
   // v6.4, until the piece of a far land or of a later act of the duel is here
   salt: {pad:.45,bass:.38,arp:.28,lead:.34,shaker:.08,harmonic:0,cutoff:900,reverb:.42},
   snow: {pad:.42,bass:.24,arp:.38,lead:.30,shaker:0,harmonic:0,cutoff:1200,reverb:.6},

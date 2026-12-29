@@ -183,6 +183,22 @@ export class GardenAudio {
     if(id==='mother-soft'){this.noise(.13,.45,0,{f:600,fEnd:280});return;}
     if(id==='mother-feather'){this.noise(.08,.26,0,{f:1800,fEnd:900,q:1.2});}
   }
+  /** (v6.9) The lamps that look for a fire, the great one with nothing in it, and the ember that stays: until the recordings are here. */
+  tower(id,k){
+    const F=o=>({fixed:true,...o});
+    if(id==='beam-sees'){this.tone(659.26,.18,'sine',.09,0,659.26,F({room:.4}));this.tone(783.99,.22,'sine',.10,.08,783.99,F({room:.4}));return;}
+    if(id==='beam-loses'){this.tone(783.99,.14,'sine',.095,0,783.99,F({room:.4}));this.tone(587.33,.2,'sine',.105,.07,587.33,F({room:.4}));return;}
+    if(id==='beam-heat'){k=k||1;this.noise(.18,.22*k,0,{f:1800,fEnd:3200,q:1.4});this.tone(659.26,.18,'sine',.12*k,0,659.26,F());return;}
+    if(id==='beam-burns'){this.noise(.16,.30,0,{type:'highpass',f:2200});return;}
+    if(id==='hollow-wakes'){this.noise(.5,.3,0,{f:360,fEnd:220,q:2});this.tone(65.41,1,'triangle',.14,.1,65.41,F({lp:420}));this.tone(261.63,1.2,'sine',.13,.14,261.63,F({room:.6}));return;}
+    if(id==='hollow-winds'){this.noise(1,.34,0,{f:900,fEnd:2800,q:1.2});this.tone(523.25,1,'sine',.08,0,783.99,F({room:.4}));return;}
+    if(id==='hollow-flares'){this.noise(.46,.42,0,{f:2600,fEnd:400,q:.7});this.tone(98,.4,'triangle',.18,0,49,{lp:700});this.tone(392,.7,'sine',.09,0,392,F({room:.5}));return;}
+    if(id==='hollow-rests'){this.noise(.35,.40,0,{f:600,fEnd:220,q:1});return;}
+    if(id==='hollow-cut'){this.noise(.10,.34,0,{type:'highpass',f:2000});this.noise(.2,.26,.04,{f:1100,fEnd:500});this.tone(82,.5,'triangle',.24,.42,46);return;}
+    if(id==='hollow-warm'){[[261.63,.1],[392,.34],[587.33,.6],[659.26,.9]].forEach(([f,at])=>this.tone(f,1.2,'triangle',.12,at,f,F({lp:2400,room:.5})));return;}
+    if(id==='ember-stays'){this.noise(.2,.16,0,{f:2400,fEnd:1200,q:1});this.tone(392,.4,'triangle',.07,.03,392,F({lp:2000}));return;}
+    if(id==='ember-fades')this.noise(.24,.28,0,{f:1300,fEnd:400,q:1});
+  }
   /** The cracked toll's own sounds (v3.8). */
   toll(id){
     const F=o=>({fixed:true,...o});
@@ -289,7 +305,7 @@ export class GardenAudio {
     if(!this.enabled||!this.ctx)return;
     // no two plays are quite alike: 4 % of pitch and of level, from a seeded coin (the tuned sounds keep their pitch)
     this.pitch=1+(this.rand()-.5)*.08;this.gain=1+(this.rand()-.5)*.08;
-    if(this.files[id]){this.sample(id,stage>0&&stage<1?stage:1);if(id==='hit'||id==='kindle'||id==='stomp')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);return;}
+    if(this.files[id]){this.sample(id,stage>0&&stage<1?stage:1);if(id==='hit'||id==='kindle'||id==='stomp')this.music.duck();if(id==='bell')this.music.duck(-3,1.4);if(id==='hollow-flares'||id==='hollow-cut')this.music.duck(-3,.9);return;}
     const T={fixed:true};                                              // tuned: these stay in the music's key
     if(id.startsWith('dark-')){this.road(id,stage);return;}
     if(id.startsWith('amb-')){this.ambient(id);return;}
@@ -341,6 +357,7 @@ export class GardenAudio {
     // v3.8 (the sound bot): the cracked toll. What is jumped sounds of low bronze, what is stood under of dry root with no
     // pitch at all, what is struck back is the pod's own swell with metal in it; only the charge has a saw in it.
     if(/^(lamp-|roots-|walker-|bird-|mother-)/.test(id)){this.dusk(id);return;}
+    if(/^(beam-|hollow-|ember-(stays|fades))/.test(id)){this.tower(id,+stage||0);if(id==='hollow-flares'||id==='hollow-cut')this.music.duck(-3,.9);return;}
     if(id.startsWith('boss-')){this.toll(id.slice(5));return;}
     if(id==='pod-swell'){this.tone(174,.5,'triangle',.095,0,349,{lp:700,lpEnd:1500});return;}
     if(id==='pod-spit'){this.tone(420,.1,'triangle',.11,0,150);this.noise(.05,.1,0,{f:1300,fEnd:600,q:1.2});return;}

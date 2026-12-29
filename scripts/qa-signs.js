@@ -11,9 +11,9 @@
   if(globalThis.__signs==='thumbs'){
   // ---- a phone: the pictures of the buttons instead of keys, and a rule of the record is read before it is chosen (Gemini)
   const keys=e=>[...e.querySelectorAll('kbd')].filter(k=>k.getClientRects().length).length;
-  __px.set({abilities:['dash']});warp('belfry',676,254,10);const wing=pics($('prompt')),wingKeys=keys($('prompt'));warp('belfry',699,254,2);I.tap('interact',2);step(6);
-  const card=pics($('toast-body')),cardKeys=keys($('toast'));
-  check('a relic is signed with the button of the thumb, and the card of a skill shows buttons and no keys',wing==='see'&&!wingKeys&&card==='pose:apex,jump,pose:wing0'&&!cardKeys,{wing,wingKeys,card,cardKeys});
+  __px.set({abilities:['dash']});warp('belfry',676,254,10);const wing=pics($('prompt')),wingKeys=keys($('prompt'));__lumen.gifts(true);warp('belfry',699,254,2);I.tap('interact',2);for(let k=0;k<90&&!__lumen.gift;k++)step(1);
+  const card=pics($('gift-keys')),cardKeys=keys($('gift-panel'));await new Promise(r=>setTimeout(r,650));$('gift-on').click();__lumen.gifts(false);step(2);   // (v6.9: what a gift is used for is said on its page)
+  check('a relic is signed with the button of the thumb, and the page of a gift shows buttons and no keys',wing==='see'&&!wingKeys&&card==='pose:apex,jump,pose:wing0'&&!cardKeys,{wing,wingKeys,card,cardKeys});
   {const hit=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1,on=[];
    for(const x of [40,150,300,450,600,760,820,870])for(const y of [102,140]){warp('canopy',x,y,11);if(!$('prompt').hidden&&[document.querySelector('.hud-right'),$('frame-tools')].some(e=>hit(box('prompt'),e.getBoundingClientRect())))on.push([x,y,$('prompt').textContent]);}
    warp('canopy',820,102,12);check('a sign high in a room does not lie on the counts or the buttons',!on.length&&!$('prompt').hidden,on);}

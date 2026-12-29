@@ -221,12 +221,33 @@ export const HIGH={
     checkpoint:[1216,272],gems:[],enemies:[],
     lore:[{x:1200,y:272,text:'발소리가 멎은 어둠 속에서만 숲이 천천히 자리를 옮긴대요.'}]},
   coldnest:{name:'식은 둥지',english:'THE COLD NEST',width:760,seed:307,theme:'coldnest',map:[-2.1,0],shade:true,spawn:[724,254],
-    platforms:[floor(0,760),mass(0,0,760,16),bars(104,200,80,16),bars(344,152,80,16),bars(576,200,80,16),mass(208,232,24,40),mass(440,232,24,40),mass(528,232,24,40)],
-    doors:[east('stiltway','긴다리 길',{land:[728,FLOOR]})],
-    works:{again:true,dark:{own:'coldnest:warm',beds:[[112,152,64,48],[352,104,64,48],[584,152,64,48]]}},
+    platforms:[floor(0,760),mass(0,0,680,16),mass(728,0,32,16),bars(104,200,80,16),bars(344,152,80,16),bars(576,200,80,16),mass(208,232,24,40),mass(440,232,24,40),mass(528,232,24,40)],
+    doors:[east('stiltway','긴다리 길',{land:[728,FLOOR]}),up([680,728],40,'leanstair','등대 오름',null,{work:'coldnest:warm',day:true})],
+    works:{again:true,dark:{own:'coldnest:warm',beds:[[112,152,64,48],[352,104,64,48],[584,152,64,48],[664,208,40,8],[704,152,40,8],[664,96,40,8]],opts:[,,,{at:9},{at:9},{at:9}]}},
     nest:{own:'coldnest:warm',nests:[[144,200],[384,152],[616,200]],roost:[470,108],arena:[24,736],wake:640},views:[[0,0,760]],viewY:[18,288],
     checkpoint:[712,272],gems:[],enemies:[],
     lore:[{x:680,y:272,text:'둥지마다 뿌리가 덮였어요. 품을 온기를 찾는 날갯소리가 밤새 맴돌았대요.',after:'둥지에 온기가 머물러요. 떨어진 깃털도 따뜻해요.',of:'coldnest:warm'}]},
+  // (v6.9, docs/decisions/0070) Over the nest: the stair of a lighthouse whose keeper is gone, and the lamp that has not stopped looking. What it
+  // looks at is lit, whatever the distance; whoever carries a light in it is burnt. Where to hold its eye, through what, along what.
+  leanstair:{name:'등대 오름',english:'THE BEACON ASCENT',width:1520,seed:311,theme:'leanstair',tower:true,map:[-2.6,-1],shade:true,tether:520,spawn:[1400,254],
+    platforms:[floor(0,1440),floor(1496,24),mass(0,0,48,16),mass(120,0,1400,16),mass(1088,56,40,216),
+      mass(688,168,64,104),mass(688,16,64,104),ledge(1024,152,48),ledge(904,216,40),ledge(928,88,40),mass(160,168,64,104),mass(160,16,64,104),ledge(104,200,48),ledge(32,136,48),ledge(96,80,40),ledge(632,216,48),bars(840,16,16,160),bars(552,16,16,160)],
+    doors:[down([1440,1496],'coldnest','식은 둥지',[1408,272]),up([48,120],40,'hollowlamp','빈 등대')],
+    works:{again:true,dark:{own:'hollowlamp:warm',beds:[[1152,216,40,8],[1216,160,40,8],[1152,104,40,8],[712,120,16,48],[760,216,40,8],[184,120,16,48],[232,216,40,8]],opts:[,,,{great:true},,{great:true}],
+      birds:[{x:470,y:190,nest:[392,92]}],
+      beams:[{at:[1320,40],a:[.5,3.0],idle:1.9},{at:[1056,56],a:[1.5,3.35],hot:true},{at:[600,48],a:[1.5,3.35],hot:true}]}},
+    views:[[1128,1040,1520],[640,600,1120],[560,152,680],[420,152,632],[0,0,680]],viewY:[18,288],
+    checkpoint:[1392,272],gems:[],enemies:[],
+    lore:[{x:1264,y:272,text:'지기를 잃은 작은 등들이, 주인 없는 빛을 아직도 허공에 돌려 보고 있어요.'}]},
+  hollowlamp:{name:'빈 등대',english:'THE HOLLOW BEACON',width:720,seed:331,theme:'hollowlamp',tower:true,map:[-2.6,-2],shade:true,tether:520,spawn:[96,254],
+    platforms:[floor(0,24),floor(72,648),mass(0,0,720,16),mass(616,72,88,16),mass(616,136,16,136),ledge(664,208,40),mass(464,240,24,32),mass(280,232,24,40),ledge(64,104,80)],
+    doors:[down([24,72],'leanstair','등대 오름',[96,272])],
+    works:{again:true,dark:{own:'hollowlamp:warm',beds:[[504,208,40,8],[552,144,40,8],[616,88,16,48],[264,200,40,8],[200,152,40,8],[152,136,40,8],[216,176,40,8],[280,216,40,8]],
+      opts:[{at:0},{at:0},{till:2,great:true},{at:2,leaf:true,great:true},{at:2,leaf:true,great:true},{at:9},{at:9},{at:9}],plates:[[208,160,40,1],[280,88,40,1]],beams:[{at:[104,60],a:[-.21,1.64],hot:true,on:false}]}},
+    upgrade:{id:'ember',of:'hollowlamp:warm',x:104,y:104,name:'남는 불씨',label:'ABILITY DISCOVERED',text:'{interact}'},
+    hollow:{own:'hollowlamp:warm',weights:[[660,56],[684,190]],rim:[104,104],arena:[90,706],wake:152},views:[[0,0,720]],viewY:[18,288],
+    checkpoint:[120,272],gems:[],enemies:[],
+    lore:[{x:176,y:272,text:'오래 비어 있던 등잔은 제 불을 잊은 채, 다가오는 불빛마다 놓치지 않으려 매달린대요.',after:'낡은 등잔이 작은 불씨를 품고 천천히 숨을 쉬어요.',of:'hollowlamp:warm'}]},
 };
 for(const r of Object.values(HIGH)){r.path=true;r.high=true;r.lamps=[];r.gloom=0;}
 /** (v6.0, docs/decisions/0061) Over the glass: the way to the outer pane that the four keepers cut behind them on the night they
@@ -342,6 +363,8 @@ for(const [id,[x,text]] of Object.entries(NIGHT_LORE))ROOMS[id].nightLore={x,y:F
 const shutter=(x,by,more={})=>({x,y:232,w:16,h:40,by,...more});
 /** What there is to be found in a room for good: its relic, and in the belfry a second thing. */
 export const findsOf=room=>[room.upgrade,room.second].filter(Boolean);
+/** (v6.9) Is it there yet? (What `of` names has to be done first.) */
+export const foundIn=(u,save)=>!u.of||save.works.includes(u.of);
 export const DAY={
   // (v5.8, docs/decisions/0051) the first room of all shows its question long before it can be answered: a pinwheel over the
   // hole, and a gate up in the east. (Its floor is stone: no wings come up through it)
@@ -553,7 +576,7 @@ export function withSky(raw,kept){
 export const HEARTS=5;
 export const heartsOf=save=>HEARTS+['heart','seedheart','dewheart','bellheart'].filter(h=>save.abilities?.includes(h)).length;
 /** Everything the first journey can carry. */
-export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart','lantern'];
+export const ABILITIES=['dash','double','stomp','heart','glide','seedheart','dewheart','bellheart','lantern','ember'];
 /** (v4.6) What the wind's step can open for good: the shutters once gone through, and 'flow': the reservoir's water sent on. */
 export const WORKS=new Set(['flow',...Object.entries(WORLD).flatMap(([id,r])=>[...(r.works?.again?[]:r.works?.shutters||[]).flatMap((s,i)=>s.flow?[]:[`${id}:${i}`]),...[r.works?.water?.own,r.works?.flower?.own,r.works?.jar?.own,r.encore?.own,r.works?.rays?.own,r.works?.dark?.own].filter(Boolean)])]);
 export function geometry(room){return room.elevatedGate ? [...room.platforms,{...room.elevatedGate,kind:'ledge',oneWay:true}] : room.platforms;}
@@ -655,9 +678,10 @@ export function sanitizeSave(raw,hour){
   const gems=unique(source.gems,v=>realId(v,'gems'));
   if((abilities.includes('stomp')||abilities.includes('glide')||abilities.includes('seedheart')||abilities.includes('bellheart'))&&!abilities.includes('double')) abilities.unshift('double');
   if(abilities.includes('seedheart')&&!abilities.includes('glide')) abilities.push('glide');
+  if(abilities.includes('ember')&&!abilities.includes('lantern')) abilities.push('lantern');
   if((abilities.includes('double')||abilities.includes('dewheart'))&&!abilities.includes('dash')) abilities.unshift('dash');
   // (v4.6) the wings lie past the channel: one who has them (or a save from before the water moved) has had it flow
-  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='coldnest:warm'?'lantern':v==='dawnwell:light'?'glide':v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
+  const works=unique(source.works,v=>WORKS.has(v)&&(mode==='far'||!FAR[v.split(':')[0]])&&abilities.includes(v==='coldnest:warm'||v==='hollowlamp:warm'?'lantern':v==='dawnwell:light'?'glide':v==='canopy:0'||HIGH[v.split(':')[0]]?'double':DEEP[v.split(':')[0]]?'stomp':'dash'));
   if(!day&&!works.includes('archive:0'))works.push('archive:0');      // (v5.0: nobody has the wind's step without having been through that gate)
   if(!works.includes('flow')&&(abilities.includes('double')||room==='aqueduct'&&Array.isArray(source.checkpoint)&&source.checkpoint[0]>=496))works.push('flow');
   // (v4.7) whoever has been over the glass has the greenhouse behind them

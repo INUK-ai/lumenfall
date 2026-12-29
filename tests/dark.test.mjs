@@ -66,5 +66,5 @@ test('the ways of it: only after the light of the well, shut at night, open agai
   assert.ok(canEnter(inn,day)&&!canEnter(inn,none));assert.ok(WORKS.has(WARM)&&day.works.includes(WARM));
   assert.ok(!sanitizeSave({abilities:['dash','double','glide'],works:[WARM]}).works.includes(WARM),'nobody warmed it without the light');
   const night=fallNight(day);assert.ok(!canEnter(inn,night));const dawn=breakDawn({...night,seconds:9});assert.ok(canEnter(inn,dawn)&&dawn.works.includes(WARM)&&dawn.abilities.includes('lantern'));
-  for(const [id,r] of Object.entries(WORLD))if(r.shade)assert.ok(['shadecourt','stiltway','coldnest'].includes(id));
+  for(const [id,r] of Object.entries(WORLD))if(r.shade)assert.ok(['shadecourt','stiltway','coldnest','leanstair','hollowlamp'].includes(id));
 });

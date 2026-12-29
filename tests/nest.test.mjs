@@ -52,6 +52,6 @@ test('the blade is no way through her: it only sends her up',()=>{
   const M=createMother(ROOM.nest);M.state='skid';assert.equal(motherCut(M,()=>true),'up');M.state='nest';assert.equal(motherCut(M,()=>true),'soft');M.state='roam';assert.equal(motherCut(M,()=>true),'');assert.equal(M.done,0);
 });
 test('from every nest there is a place on the floor where its roots grow over with the lantern on a back there',()=>{
-  for(const [i,b] of ROOM.works.dark.beds.entries()){let free=0;for(let x=30;x<=730;x+=20){const L=createLamp(),D=createDark({beds:[b]},L);stepLamp(L,dt,{x,feet:FLOOR},rects,tops);for(let t=0;t<60;t++)stepDark(D,dt,{x:-99,y:-99},rects);if(closed(D.beds[0])>=NEST.held)free++;}
+  for(const [i,b] of ROOM.works.dark.beds.slice(0,ROOM.nest.nests.length).entries()){let free=0;for(let x=30;x<=730;x+=20){const L=createLamp(),D=createDark({beds:[b]},L);stepLamp(L,dt,{x,feet:FLOOR},rects,tops);for(let t=0;t<60;t++)stepDark(D,dt,{x:-99,y:-99},rects);if(closed(D.beds[0])>=NEST.held)free++;}
     assert.ok(free>=8,`nest ${i}: ${free}`);assert.ok(ROOM.nest.nests[i][0]>b[0]&&ROOM.nest.nests[i][0]<b[0]+b[2]);}
 });

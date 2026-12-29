@@ -111,6 +111,18 @@ folders are used, `render.py` plays the scores on them, `foley.py` lays the effe
 | `audio/sfx/mother-bound.m4a` | effect `mother-bound` | wood_squeak_01 (100-cc0-metal-and-wood-sfx), quiver-leather-squeeze-02 (fantasy-sound-effects-tinysized-sfx), wood_hit_09 (100-cc0-metal-and-wood-sfx), tubular (VCSL), harp (VCSL), bassrec (VCSL) |
 | `audio/sfx/mother-soft.m4a` | effect `mother-soft` | cloth-heavy (rpg-sound-pack), arrow-feathers-01 (fantasy-sound-effects-tinysized-sfx) |
 | `audio/sfx/mother-feather.m4a` | effect `mother-feather` | arrow-feathers-01 (fantasy-sound-effects-tinysized-sfx), wood_hit_08 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/beam-sees.m4a` | effect `beam-sees` | wine (VCSL), metal_hit_01 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/beam-loses.m4a` | effect `beam-loses` | wine (VCSL) |
+| `audio/sfx/beam-heat.m4a` | effect `beam-heat` | air_01 (100-cc0-sfx-2), wine (VCSL) |
+| `audio/sfx/beam-burns.m4a` | effect `beam-burns` | match-light-01 (fantasy-sound-effects-tinysized-sfx), air_01 (100-cc0-sfx-2) |
+| `audio/sfx/hollow-wakes.m4a` | effect `hollow-wakes` | wood_squeak_01 (100-cc0-metal-and-wood-sfx), handcuffs-metal-lock-01 (fantasy-sound-effects-tinysized-sfx), wood_slam_04 (100-cc0-metal-and-wood-sfx), tubular (VCSL), pedal (VCSL) |
+| `audio/sfx/hollow-winds.m4a` | effect `hollow-winds` | air_01 (100-cc0-sfx-2), wine (VCSL), vibesbow (VCSL) |
+| `audio/sfx/hollow-flares.m4a` | effect `hollow-flares` | slam_03 (100-cc0-sfx), match-light-01 (fantasy-sound-effects-tinysized-sfx), air_01 (100-cc0-sfx-2), tubular (VCSL) |
+| `audio/sfx/hollow-rests.m4a` | effect `hollow-rests` | air_01 (100-cc0-sfx-2), wood_squeak_02 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/hollow-cut.m4a` | effect `hollow-cut` | sword-clash-02 (fantasy-sound-effects-tinysized-sfx), quiver-leather-squeeze-01 (fantasy-sound-effects-tinysized-sfx), wood_breaking_01 (100-cc0-metal-and-wood-sfx), bigdrum (VCSL), slam_03 (100-cc0-sfx), metal_hit_02 (100-cc0-metal-and-wood-sfx) |
+| `audio/sfx/hollow-warm.m4a` | effect `hollow-warm` | match-light-01 (fantasy-sound-effects-tinysized-sfx), harp (VCSL), tubular (VCSL) |
+| `audio/sfx/ember-stays.m4a` | effect `ember-stays` | match-light-01 (fantasy-sound-effects-tinysized-sfx), harp (VCSL) |
+| `audio/sfx/ember-fades.m4a` | effect `ember-fades` | air_01 (100-cc0-sfx-2), wood-twigs-break-02 (fantasy-sound-effects-tinysized-sfx) |
 | `audio/sfx/deny.m4a` | effect `deny` | wood_hit_08 (100-cc0-metal-and-wood-sfx) |
 | `audio/sfx/note-bar-D4.m4a` | the tuned cues of `audio.js` | vibes (VCSL) |
 | `audio/sfx/note-bar-A4.m4a` | the tuned cues of `audio.js` | vibes (VCSL) |
@@ -154,3 +166,8 @@ folders are used, `render.py` plays the scores on them, `foley.py` lays the effe
 | `audio/music/nest-one.m4a` | the piece "nest", part "one" | cello (VSCO 2 CE), viola (VSCO 2 CE), basspizz (VSCO 2 CE), bigharp (VCSL), frame (VCSL) |
 | `audio/music/nest-three.m4a` | the piece "nest", part "three" | timpani (VCSL), darbuka (VCSL), violins (VSCO 2 CE) |
 | `audio/music/nest-two.m4a` | the piece "nest", part "two" | cellospic (VSCO 2 CE), violaspic (VSCO 2 CE) |
+| `audio/music/hollow-bed.m4a` | the piece "hollow", part "bed" | cello (VSCO 2 CE), pedal (VCSL), violapizz (VSCO 2 CE), bigharp (VCSL), psaltery (VCSL), vibesbow (VCSL) |
+| `audio/music/hollow-voice.m4a` | the piece "hollow", part "voice" | clarinet (VSCO 2 CE) |
+| `audio/music/beacon-one.m4a` | the piece "beacon", part "one" | cello (VSCO 2 CE), viola (VSCO 2 CE), pedal (VCSL), violapizz (VSCO 2 CE), basspizz (VSCO 2 CE), frame (VCSL) |
+| `audio/music/beacon-three.m4a` | the piece "beacon", part "three" | timpani (VCSL), horn (VSCO 2 CE), violins (VSCO 2 CE) |
+| `audio/music/beacon-two.m4a` | the piece "beacon", part "two" | cellospic (VSCO 2 CE), frame (VCSL), chimes (VCSL) |

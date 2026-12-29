@@ -242,6 +242,46 @@ PIECES = {
         },
         "room": [2.0, .24, 3000],
     },
+    "hollow": {                                                                  # (v6.9)
+        "idea": "a great clock with nobody to look at it: a pendulum, bare fifths, and the keeper's tune that goes round and comes back to nobody", "tonic": "C", "beats": 4, "bpm": 68,
+        "chords": """Csus2: C3 G3 C4 D4 / C2 G2 | Csus2: C3 G3 D4 G4 / C2 G2 | Am: A2 E3 A3 E4 / A2 E3 | Gsus: G2 D3 G3 D4 / G2 D3 | Fadd9: F3 C4 F4 G4 / F2 C3 | C: E3 G3 C4 D4 / C2 G2 | Dadd9: D3 A3 D4 E4 / D2 A2 | Gsus4: G3 C4 D4 G4 / G2 D3
+                     Am: A3 C4 E4 A4 / A2 E3 | Em: G3 B3 E4 G4 / E2 B2 | Fadd9: F3 A3 C4 G4 / F2 C3 | C: E3 G3 C4 E4 / C2 G2 | Dm: D3 A3 D4 F4 / D2 A2 | Am: E3 A3 C4 E4 / A2 E3 | Fadd9: F3 G3 C4 F4 / F2 C3 | Csus2: C3 G3 C4 D4 / C2 G2""",
+        "lead": """G4:1.5 F4:.5 E4:1 r:1 | D4:3 r:1 | E4:1.5 D4:.5 C4:1 r:1 | D4:2 r:2 | A4:1.5 G4:.5 F4:1 r:1 | G4:2 E4:1 r:1 | F4:1.5 E4:.5 D4:1 r:1 | D4:1 C4:2 r:1
+                   C5:1.5 B4:.5 A4:1 r:1 | B4:2 G4:1 r:1 | A4:1.5 G4:.5 F4:1 C5:1 | G4:3 r:1 | F4:1.5 G4:.5 A4:1 r:1 | E4:2 C4:1 r:1 | r:1 F4:1.5 E4:.5 C4:1 | D4:3 r:1""",
+        "voice": ["clarinet", {"soft": .9, "lp": 1800}, .70],
+        "parts": [
+            ["cello", {"soft": 1}, .20, "open"], ["pedal", {}, .16, [[0, "r", 0, 3.9, 1]], [0, 1, 4, 5, 8, 9, 12, 13]],
+            ["violapizz", {"soft": .5, "lp": 2600}, .40, [[0, "r", 1, 1, 1], [1, "f", 1, 1, .5], [2, "r", 1, 1, .85], [3, "f", 1, 1, .5]]],
+            ["bigharp", {"soft": .6, "lp": 2400}, .46, [[0, "r", 0, 3.8, 1], [1.5, 2, 0, 1.6, .5], [2.5, 3, 0, 1.4, .6]], [0, 2, 4, 5, 8, 10, 11, 12, 14]],
+            ["psaltery", {"soft": .8, "lp": 3200}, .13, [[0, 1, 1, 3.8, 1]], [2, 3, 6, 7, 10, 11, 14, 15]],
+            ["vibesbow", {}, .24, [[0, 3, 1, 3.7, 1]], [1, 5, 9, 13]],
+        ],
+        "room": [3.8, .42, 3000],
+    },
+    "beacon": {
+        "idea": "the same clock wound up again: it goes about, it stops and looks, and each weight that falls lets it run faster", "tonic": "A", "beats": 4, "bpm": 88,
+        "chords": """Am: A2 E3 A3 E4 / A2 E3 | Am: A2 E3 A3 E4 / A2 E3 | F/A: F3 A3 C4 F4 / A2 F3 | F: F3 A3 C4 F4 / F2 C3 | C: E3 G3 C4 E4 / C2 G2 | G: D3 G3 B3 D4 / G2 D3 | Dm: D3 F3 A3 D4 / D2 A2 | Em: E3 G3 B3 E4 / E2 B2
+                     Am: E3 A3 C4 E4 / A2 E3 | Am: E3 A3 C4 E4 / A2 E3 | F: F3 A3 C4 F4 / F2 C3 | C: G3 C4 E4 G4 / C3 G2 | Dm: F3 A3 D4 F4 / D2 A2 | F: F3 A3 C4 F4 / F2 C3 | Em: E3 G3 B3 E4 / E2 B2 | Am: E3 A3 C4 E4 / A2 E3""",
+        "layers": {
+            "one": [
+                ["section", {"soft": .5}, .30, "pad"], ["pedal", {}, .15, [[0, "r", 0, 3.9, 1]]],
+                ["violapizz", {"soft": .2, "lp": 3000}, .46, [[0, "r", 1, 1, 1], [1, "f", 1, 1, .6], [2, "r", 1, 1, .9], [3, "f", 1, 1, .6], [3.5, "f", 1, .5, .4]]],
+                ["basspizz", {}, .48, [[0, "r", 0, 2, 1], [2, "f", 0, 2, .7]]],
+                ["frame", {"soft": .3}, .44, [[0, "r", 0, 1, 1], [2, "r", 0, 1, .8]]],
+            ],
+            "two": [
+                ["cellospic", {}, .58, [[k / 2, "r" if k in (0, 3, 6) else "f", 0, .4, [1, .5, .6, .95, .5, .6, .9, .6][k]] for k in range(8)]],
+                ["frame", {"soft": .2}, .30, [[1.5, "r", 0, 1, .7], [3.5, "r", 0, 1, 1]]],
+                ["chimes", {"soft": .6}, .30, [[0, "f", 1, 3, 1]], [0, 2, 4, 6, 8, 10, 12, 14]],
+            ],
+            "three": [
+                ["timpani", {"soft": .3}, .44, [[0, "r", 0, 1, 1], [1.5, "r", 0, 1, .55], [2, "r", 0, 1, .85], [3, "r", 0, 1, .5], [3.5, "r", 0, 1, .65]]],
+                ["horn", {"soft": .7, "attack": .06, "lp": 1200}, .22, [[0, "r", 1, 1.4, 1], [1.5, "f", 1, 2.3, .9]]],
+                ["violins", {"soft": .5, "lp": 2000}, .26, "high"],
+            ],
+        },
+        "room": [2.4, .26, 3000],
+    },
 }
 
 

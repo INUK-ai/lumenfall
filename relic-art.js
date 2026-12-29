@@ -21,6 +21,8 @@ const DRAW={
   RELIC_LEAF:()=>[[petal(-10,-3,12,-23,8.4,-2.4),MOSS,.16,.8,{steps:5,tex:(nx,ny,nz,u,v)=>Math.abs(v)<.17?3:Math.abs(mod(u*4.4-Math.abs(v)*1.5,1)-.5)<.2?(v<0?-1.7:1.7):0}],[limb([[-13,0],[-10,-3],[-5,-7.6]],1.4,1),BRONZE,.3,.8],[[ell(4,-15.6,1.4,1.4),ell(-2,-11,1.1,1.1)],DEW,.9,1,{glow:1}]],
   // a foot for a lantern: three legs, a ring to lift it by, and a light that stands by itself
   RELIC_FOOT:()=>[[ell(0,-1.2,11.5,1.8),STONE,.2,.7],[lathe(0,-5.4,-1.6,q=>6.4+q*2.6),BRONZE,.1,.9],[ell(0,-11.4,7,7),EMBER,.3,1,{glow:1,steps:4}],[[beam(-7.6,-17,-6,-5),beam(6,-17,7.6,-5)],BRONZE,.3,.95],[lathe(0,-21.4,-16.6,q=>2+q*6.4),BRONZE,.2,1],[ring(0,-23.8,3.6,1.3),GOLD,.3,1]],
+  // an ember in a cup of old iron: it was given away, and it is still there
+  RELIC_EMBER:()=>[[ell(0,-1.2,9.5,1.7),STONE,.2,.7],[lathe(0,-5,-1.2,q=>2.4+q*4.4),BRONZE,.1,.85],[lathe(0,-12,-4.4,q=>9.4-q*q*6),BRONZE,.14,.95],[petal(0,-8,-1.6,-24,5.6,1.8),EMBER,.3,.62,{glow:1,flat:1}],[petal(.4,-8,.8,-18.6,3.4,-1),EMBER,.8,.8,{glow:1,flat:1}],[ell(.2,-10.6,2.2,2.8),EMBER,1,1,{glow:1,flat:1}],[lathe(0,-11,-9.6,()=>9.2),GOLD,.3,1]],
   // an anklet with two feathers laid back by the wind
   RELIC_WIND:()=>[[petal(1,-10,-15,-22,3.8,2.6),IVORY,.12,.6,{steps:4,tex:vane}],[petal(2,-8,-16,-14,3.6,2),IVORY,.2,.82,{steps:4,tex:vane}],[petal(2,-6,-13,-6.6,2.9,1.4),IVORY,.08,.5,{steps:4,tex:vane}],[ring(5,-7.4,6.2,2.3,.86),BRONZE,.06,.9,{steps:5,tex:(nx,ny,nz,a)=>Math.abs(mod(a*5/Math.PI,1)-.5)<.16?-3:0}],[ell(1.4,-10.6,2.4,2.4),DEW,.5,1,{glow:1}]],
   // two wings of dawn on one clasp

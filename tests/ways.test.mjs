@@ -24,7 +24,7 @@ test('v4.9: one comes out on the side opposite to the one left by; who drops in 
 });
 test('v5.0: one world: from the beacon every room can be walked to, theme by theme, and roots lie over what is not of the hour',()=>{
   const walk=save=>{const seen=new Set(['atrium']),q=['atrium'];while(q.length)for(const d of WORLD[q.pop()].doors)if(canEnter(d,save)&&!seen.has(d.to)){seen.add(d.to);q.push(d.to);}return [...seen].sort();};
-  const has={abilities:['dash','double','stomp','glide'],works:['dawnwell:light'],seals:['leaf','tide']},day=sanitizeSave(has),night=fallNight(day),dawn=breakDawn({...night,seconds:9});
+  const has={abilities:['dash','double','stomp','glide','lantern'],works:['dawnwell:light','coldnest:warm'],seals:['leaf','tide']},day=sanitizeSave(has),night=fallNight(day),dawn=breakDawn({...night,seconds:9});
   assert.deepEqual(walk(day),Object.keys(GARDEN).sort());
   assert.deepEqual(walk(night),[...Object.keys(ROOMS),...Object.keys(PATHS).filter(id=>!DEEP[id]&&!HIGH[id])].sort());
   assert.deepEqual(walk(dawn),[...Object.keys(GARDEN),...FAR_COURTS,...Object.keys(CROWN)].sort());
@@ -115,7 +115,8 @@ function steps(s){
   // (tests/dark.test.mjs plays them); the light is found in the first of them and the nest is warmed in the last
   if(GARDEN[s.room].shade){
     const lay=s.has.includes('lantern'),out=GARDEN[s.room].doors.filter(d=>d.side==='right'||lay).map(d=>{const b=GARDEN[d.to].doors.find(q=>q.to===s.room),g=under(GARDEN[d.to],...b.land);return {...s,room:d.to,on:places(d.to).findIndex(p=>p.y===g.y&&b.land[0]>p.x&&b.land[0]<p.x+p.w)};});
-    if(s.room==='shadecourt'&&!lay)out.push({...s,has:[...s.has,'lantern'].sort()});return out;
+    if(s.room==='shadecourt'&&!lay)out.push({...s,has:[...s.has,'lantern'].sort()});
+    if(s.room==='hollowlamp'&&lay&&!s.has.includes('ember'))out.push({...s,has:[...s.has,'ember'].sort()});return out;
   }
   const r=GARDEN[s.room],P=places(s.room),A=s.on===VAULT?{x:VAULTS[s.room][1],y:FLOOR,w:VAULTS[s.room][2]-VAULTS[s.room][1],h:48,kind:'ground'}:P[s.on],dash=s.has.includes('dash'),wing=s.has.includes('double'),glide=s.has.includes('glide')&&wing&&!r.deep,out=[];
   const gap=(a0,a1,b0,b1)=>Math.max(0,Math.max(a0,b0)-Math.min(a1,b1)),ok=(rise,g)=>rise<=42&&g<=72||dash&&rise<=36&&g<=152||wing&&(rise<=88&&g<=104||rise<=42&&g<=130||glide&&rise<=40&&g<=300);
@@ -170,9 +171,9 @@ test('v3.6: from every place the first journey can reach, with whatever is carri
     if(!s.has.includes('dash'))assert.ok(!['belfry','bellroot','culvert','canopy'].includes(s.room),`${key(s)}: past the gate without the wind's step`);
     if(!s.has.includes('double'))assert.ok(s.room!=='canopy'&&!GARDEN[s.room].high&&!s.has.includes('stomp')&&!s.has.includes('leaf'),`${key(s)}: over the beacon or on the terrace without the wings`);
     // (v4.0) nothing past the wall or over the bridge without the leaf; no seal without the chimes; the nest is never come to from below
-    if(!s.has.includes('glide'))assert.ok(!['mistspan','windnest','silverhall','dawnwell','shadecourt','stiltway','coldnest'].includes(s.room)&&!s.has.includes('light')&&!s.has.includes('seedheart')&&!s.has.includes('chimed'),`${key(s)}: past the wind's wall without the leaf`);
+    if(!s.has.includes('glide'))assert.ok(!['mistspan','windnest','silverhall','dawnwell','shadecourt','stiltway','coldnest','leanstair','hollowlamp'].includes(s.room)&&!s.has.includes('light')&&!s.has.includes('seedheart')&&!s.has.includes('chimed'),`${key(s)}: past the wind's wall without the leaf`);
     if(!s.has.includes('light'))assert.ok(!GARDEN[s.room].shade,`${key(s)}: in the shade before the light is let down`);
-    if(!s.has.includes('lantern'))assert.ok(!['stiltway','coldnest'].includes(s.room),`${key(s)}: past the first shaded room without the laid light`);
+    if(!s.has.includes('lantern'))assert.ok(!['stiltway','coldnest','leanstair','hollowlamp'].includes(s.room)&&!s.has.includes('ember'),`${key(s)}: past the first shaded room without the laid light`);
     if(s.has.includes('leaf'))assert.ok(s.has.includes('chimed'),`${key(s)}: the seal without its trial`);
     if(!s.has.includes('stomp'))assert.ok(!['deepdrain','echoheart','seedroot'].includes(s.room)&&!s.has.includes('tide'),`${key(s)}: in the deep without the stomp`);
   }

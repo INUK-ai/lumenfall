@@ -2,7 +2,7 @@
 // or trunks, and nothing one would name the place by. Each now has one ruin of its own size, standing on the plane of
 // the ruins in front of the room's light (backlight.js), so that its outline is read before its detail. None of them points at a way
 // or at an answer, and none can be stood on: they are dark, they are far, and they have no line of light on top.
-import { RAMPS } from './ramps.js';
+import { RAMPS, IRON } from './ramps.js';
 import { rng, stone, plain, surface, root, brushAt, crack } from './art.js';
 import { shapeRect, shapePoly, shapeEllipse, shapeOp, shapeEdge, formFlat, formRound, formBevel, patternOf } from './grow.js';
 import { ROOM_HEIGHT, FLOOR, geometry, WORLD, KEPT, FALLEN } from './world.js';
@@ -132,11 +132,12 @@ export function carry(p,room,g,seed){
       const w=12,x=Math.round(mid-w/2),to=under(G,mid,foot);surface(p,shapeRect(x,foot,w,to-foot),stone(seed,5,.7),DARK,formRound({of:'cylinder',box:[x,foot,w,to-foot],bands:4}));
       surface(p,shapeRect(x-6,foot-1,w+12,6),stone(seed+1,7,.6),BACK,formBevel(shapeRect(x-6,foot-1,w+12,6),{width:1}));surface(p,shapeRect(x-4,to-7,w+8,7),stone(seed+2,6,.6),BACK,formFlat());return;
     }
+    if(reg==='tower'){for(const [x,to] of [[a-2,la],[b-3,lb]])post(p,x,foot-2,to,5,IRON,2,seed+x);if(Math.min(la,lb)-foot>24)strut(p,a+2,foot+4,b-6,Math.min(la,lb)-6,3,IRON,2,seed);return;}
     if(reg!=='water')for(const [x,to] of [[a-3,la],[b-3,lb]])post(p,x,foot-2,to,6,TIMBER,2,seed+x);                                            // book, salt, mint: a trestle
     if(reg!=='water'){if(Math.min(la,lb)-foot>24)strut(p,a+2,foot+4,b-6,Math.min(la,lb)-6,4,TIMBER,1,seed);return;}
   }
   if(mass&&(box||la<ROOM_HEIGHT&&lb<ROOM_HEIGHT)){                                 // a block high up: a scaffold down to the floor
-    const T=reg==='water'||reg==='glass'?VERDIGRIS:TIMBER;for(const [x,to] of [[a-3,la],[b-4,lb]])post(p,x,foot-2,to,7,T,2,seed+x);
+    const T=reg==='water'||reg==='glass'?VERDIGRIS:reg==='tower'?IRON:TIMBER;for(const [x,to] of [[a-3,la],[b-4,lb]])post(p,x,foot-2,to,7,T,2,seed+x);
     if(b-a>96){for(let x=a+58;x<b-40;x+=64)post(p,x,foot-2,under(G,x,foot),5,T,1,seed+x);for(const [x,s] of [[a+4,1],[b-7,-1]])strut(p,x,foot+34,x+s*30,foot+2,4,T,2,seed);return;}
     const to=Math.min(la,lb),n=Math.max(1,Math.round((to-foot)/54)),h=(to-foot)/n;for(let k=0;k<n;k++){const y=foot+k*h;k%2?strut(p,a,y+2,b-5,y+h-2,4,T,1,seed+k):strut(p,b-5,y+2,a,y+h-2,4,T,1,seed+k);surface(p,shapeRect(a-2,y+h-3,b-a+4,4),plain(T,2),DARK-.001,formFlat());}return;
   }
@@ -145,7 +146,7 @@ export function carry(p,room,g,seed){
     post(p,at-3,foot-2,to,7,TIMBER,2,seed);if(l>8)strut(p,at-l,foot,at-2,foot+l*.7,4,TIMBER,2,seed);if(q>8)strut(p,at+q-4,foot,at-1,foot+q*.7,4,TIMBER,1,seed+1);return;
   }
   if(reg==='root'||reg==='road'){hung(p,G,g,a,b,seed);return;}
-  const R=reg==='glass'||reg==='water'?VERDIGRIS:BRONZE;for(const x of [a-1,b-1])rod(p,x,over(G,x,g.y),g.y,R,reg!=='glass');
+  const R=reg==='glass'||reg==='water'?VERDIGRIS:reg==='tower'?IRON:BRONZE;for(const x of [a-1,b-1])rod(p,x,over(G,x,g.y),g.y,R,reg!=='glass');
 }
 
 // ---- close by ----------------------------------------------------------------------------------------------------------------------
@@ -202,6 +203,12 @@ const NEAR={
     (p,x,s,r)=>{for(const [d,y,w] of [[-30,18,44],[6,28,54],[40,16,38]])leaves(p,x+d,y,w,s+d);for(const d of [-26,2,30])vineDark(p,x+d,32,26+r()*46,s+d);},
   ],
 };
+// (v6.9) the lighthouse: what drove its lamp, close to the eye
+NEAR.tower=[
+  (p,x,s,r)=>{const R=40;let g=cut(shapeEllipse(x,8,R,R),shapeEllipse(x,8,R*.68,R*.68));for(let k=0;k<12;k++){const a=k/12*Math.PI*2+.1,q=(l,d)=>[x+Math.cos(a+d)*l,8+Math.sin(a+d)*l];g=or(g,shapePoly([...q(R-2,-.12),...q(R+8,-.09),...q(R+8,.09),...q(R-2,.12)]));}for(let k=0;k<3;k++){const a=k/3*Math.PI+.4;g=or(g,shapePoly([x+Math.cos(a+1.57)*4+Math.cos(a)*R*.8,8+Math.sin(a+1.57)*4+Math.sin(a)*R*.8,x-Math.cos(a+1.57)*4+Math.cos(a)*R*.8,8-Math.sin(a+1.57)*4+Math.sin(a)*R*.8,x-Math.cos(a+1.57)*4-Math.cos(a)*R*.8,8-Math.sin(a+1.57)*4-Math.sin(a)*R*.8,x+Math.cos(a+1.57)*4-Math.cos(a)*R*.8,8+Math.sin(a+1.57)*4-Math.sin(a)*R*.8]));}dark(p,g,.13,-2,IRON);},
+  (p,x,s,r)=>{for(const [d,n] of [[-22,60+r()*30],[2,92+r()*24],[24,40+r()*30]]){chain(p,x+d,n);dark(p,shapePoly([x+d-5,n,x+d+6,n,x+d+8,n+18,x+d-7,n+18]),.129,-2,IRON);}},
+  (p,x,s,r)=>{dark(p,shapeRect(x-62,20,124,11),.13,-2,IRON);for(const d of [-46,38])dark(p,shapeRect(x+d,-6,8,48),.129,-1,IRON);for(let q=-54;q<56;q+=14){brushAt(p,.128);p.rect(x+q,24,3,3,IRON[4]);}chain(p,x-2,70+r()*20);},
+];
 NEAR.road=NEAR.root;
 /** A heap of dark leaves, their tips two px and more: the outline is what counts. */
 let bare=false;

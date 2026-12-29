@@ -86,6 +86,7 @@ export function runLamp(L,W,room,hero,dt){
   const tops=geometry(room).map(p=>[p.x,p.y,p.w,0]),stone=W?stoneOf(W):room.platforms.filter(p=>!p.oneWay&&!p.see).map(p=>[p.x,p.y,p.w,p.h]);
   if(W){
     for(const s of [...W.shutters,...W.buds,...W.stones,...(W.rays?W.rays.vines:[])])if(s.solid)tops.push([s.solid.x,s.solid.y,s.solid.w,0]);
+    if(W.dark)for(const p of W.dark.plates)if(p.solid)tops.push([p.x,p.y,p.w,0]);   // (v6.9)
     if(W.raft&&W.raft.solid)tops.push([W.raft.x,W.raft.y,RAFT.w,W.raft.dx||0]);else if(W.water)tops.push([W.water.x0,W.water.s,W.water.x1-W.water.x0,0]);
   }
   return stepLamp(L,dt,k,stone,tops);

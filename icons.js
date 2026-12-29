@@ -507,7 +507,7 @@ M..M..M
 ...g...
 .......`)};
 /** The room's own sprites that serve as pictures. */
-export const THINGS={reed:'GIFT_REED',dewJar:'GIFT_DEW',seeds:'GIFT_SEEDS',shard:'SHARD',leaf:'SEAL_LEAF',tide:'SEAL_TIDE',dashRelic:'RELIC_WIND',wings:'RELIC_WINGS',glide:'RELIC_LEAF',foot:'RELIC_FOOT',bellRelic:'RELIC_BELL',heart:'RELIC_HEART'};
+export const THINGS={reed:'GIFT_REED',dewJar:'GIFT_DEW',seeds:'GIFT_SEEDS',shard:'SHARD',leaf:'SEAL_LEAF',tide:'SEAL_TIDE',dashRelic:'RELIC_WIND',wings:'RELIC_WINGS',glide:'RELIC_LEAF',foot:'RELIC_FOOT',ember:'RELIC_EMBER',bellRelic:'RELIC_BELL',heart:'RELIC_HEART'};
 let sprites=()=>null;
 export const useSprites=f=>{sprites=f;};
 /** One picture as px: {w,h,px:[x,y,colour]…}. `empty`: only its outline, for what is not here yet. */

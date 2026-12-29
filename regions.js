@@ -5,8 +5,9 @@
 //   root    under the earth: no wall that anyone built      glass  the greenhouse and all that lies over it: iron and panes
 //   silver  where the greenhouse's light was led down to the archive: black mirrors in brass
 //   shade   where the light of the well has never come: grey linen, pale roots, dusk
+//   tower   the lighthouse nobody keeps: brick, old iron, blue evening in the windows
 //   salt, snow, mint   the far gardens                      road   the way home through the roots
 export const REGION={atrium:'court',garden:'court',archive:'book',aqueduct:'water',depths:'water',culvert:'water',deepdrain:'water',
   belfry:'bell',bellroot:'bell',bellpit:'bell',echoheart:'bell',cellar:'root',seedroot:'root',
-  canopy:'glass',glassroof:'glass',mistspan:'glass',windnest:'glass',seedloft:'glass',pipeway:'glass',stair:'glass',pane:'glass',silverhall:'silver',dawnwell:'silver',shadecourt:'shade',stiltway:'shade',coldnest:'shade',salt:'salt',snow:'snow',mint:'mint'};
+  canopy:'glass',glassroof:'glass',mistspan:'glass',windnest:'glass',seedloft:'glass',pipeway:'glass',stair:'glass',pane:'glass',silverhall:'silver',dawnwell:'silver',shadecourt:'shade',stiltway:'shade',coldnest:'shade',leanstair:'tower',hollowlamp:'tower',salt:'salt',snow:'snow',mint:'mint'};
 export const regionOf=room=>room.way?'road':REGION[room.theme]||'court';

@@ -96,6 +96,9 @@ export const PLANS={
   shadecourt:{air:'shade',color:0x6a5b6e,marks:[far(840,130,150,120,.65),far(420,110,190,110,.75),far(90,170,110,90,.45),mid(560,120,80,90,.3),roof(80,-.6),near(700,220,130,110,-.7),near(260,210,120,130,-.7)]},
   stiltway:{air:'shade',color:0x5d5874,marks:[far(1080,120,190,110,.6),far(560,140,240,110,.8),far(160,120,120,120,.5),roof(70,-.6),near(860,220,140,110,-.7),near(360,220,150,110,-.65)]},
   coldnest:{air:'shade',color:0x735a66,marks:[far(384,110,260,120,.85),mid(384,100,130,80,.35),roof(50,-.5),near(70,200,110,140,-.7),near(700,200,110,140,-.7)]},
+  // the lighthouse nobody keeps: what is left of the evening on the brick, low down, and the dark up where the lamp should be
+  leanstair:{air:'tower',color:0x74564a,marks:[far(1300,170,180,100,.5),far(860,130,170,100,.55),far(400,150,190,110,.5),far(100,120,110,110,.4),roof(80,-.7),near(1120,220,120,120,-.7),near(720,210,150,130,-.75),near(200,220,130,120,-.7)]},
+  hollowlamp:{air:'tower',color:0x7c5a4a,marks:[far(130,110,200,140,.7),far(520,150,180,100,.4),mid(110,100,120,90,.3),roof(60,-.6),near(360,220,170,120,-.65),near(690,210,90,140,-.75)]},
   // the far gardens lie open: the light is the sky's own, low over the sea, over the snow, behind the hill
   salt:{air:'pale',color:0xb8ac86,shade:.5,marks:[far(480,150,260,90,.6),far(1330,150,280,90,.6),near(900,220,220,110,-.6),near(200,230,150,90,-.6)]},
   snow:{air:'pale',color:0xa9c4d6,shade:.5,marks:[far(520,120,240,110,.6),near(200,220,150,110,-.55),near(800,220,150,110,-.55)]},

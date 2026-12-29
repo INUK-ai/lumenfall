@@ -56,6 +56,8 @@
     ['lamp-lay',.46,[300,1000],.9],['lamp-land',.12,[110,1000],.3],['lamp-call',.47,[450,2100],.9],['lamp-home',.51,[400,900],.9],['roots-grow',.31,[250,1100],.3],['roots-shrink',.16,[330,1300],.3],['walker-stone',.18,[80,800],.3],['walker-wakes',.24,[300,900],.3],
     ['bird-sees',.23,[650,885],.3],['bird-takes',.34,[500,1300],.3],['bird-loses',.33,[585,885],.3],['bird-nests',.36,[585,665],.3],['mother-coo',.8,[190,250],1],['mother-take',.4,[190,700],.9],['mother-sit',.7,[150,500],1],['mother-start',.27,[400,1000],.9],
     ['mother-draw',.6,[150,800],.5],['mother-dive',.5,[220,1400],.4],['mother-shake',.54,[300,900],.4],['mother-wakes',1,[150,800],1.2],['mother-tear',.4,[230,1400],.4],['mother-bound',1.66,[230,500],1.6],['mother-soft',.13,[240,800],.3],['mother-feather',.08,[800,2300],.2],
+    // v6.9: the lamps that look, the great one, the ember that stays
+    ['beam-sees',.30,[650,800],.4],['beam-loses',.17,[580,800],.4],['beam-heat',.18,[600,3300],.3],['beam-burns',.16,[1800,9000],.3],['hollow-wakes',1.34,[60,300],1.2],['hollow-winds',1,[500,2900],.8],['hollow-flares',.7,[45,2700],1],['hollow-rests',.14,[200,700],.3],['hollow-cut',.92,[45,6000],.6],['hollow-warm',2.4,[250,700],1.4],['ember-stays',.43,[380,2500],.5],['ember-fades',.24,[350,1400],.3],
     ['mole-dig',.22,[73,320],.8,.01],['mole-tell',.32,[110,820],.9],['mole-pop',.16,[146,1100],.9],['duel-fold-late',.3,[440,1300],1]];
   async function render(play,seconds){
     const ctx=new OfflineAudioContext(1,Math.ceil(RATE*seconds),RATE),a=new GardenAudio();
@@ -174,7 +176,7 @@
     sfx[id].takes.forEach((b,k)=>{const x=b.getChannelData(0),m=measure(x);let first=0;while(first<x.length&&Math.abs(x[first])<.01)first++;
       if(!(b.duration<=(SYNTH[id]??.2)+.3&&first/RATE<.016&&m.peak<=.76&&m.peak>.2&&credits.includes(e.files[k])))bad.push({id:e.files[k],sec:+b.duration.toFixed(3),lead:+(first/RATE*1000).toFixed(1),peak:+m.peak.toFixed(3)});});
   }),...Object.entries(man.notes).map(async([kind,list])=>{notes[kind]=await Promise.all(list.map(async n=>({f:n.f,file:n.file,buffer:await grab(n.file)})));})]);
-  check('every recorded effect decodes, is hardly longer than what it replaces, starts at once, has room above its peak and is in CREDITS; all of them are under 0.6 MB',!bad.length&&Object.keys(sfx).length>=20&&bytes<600e3,bad.length?bad:{ids:Object.keys(sfx).length,bytes});
+  check('every recorded effect decodes, is hardly longer than what it replaces, starts at once, has room above its peak and is in CREDITS; all of them are under 0.7 MB',!bad.length&&Object.keys(sfx).length>=20&&bytes<700e3,bad.length?bad:{ids:Object.keys(sfx).length,bytes});
   // a note is the note it says: most of what it sounds lies on it and its octaves and fifths
   const sour=[],power=(x,f)=>{const c=2*Math.cos(2*Math.PI*f/RATE);let s1=0,s2=0;for(let i=0;i<x.length;i++){const s0=x[i]+c*s1-s2;s2=s1;s1=s0;}return s1*s1+s2*s2-c*s1*s2;};
   for(const kind in notes)for(const n of notes[kind]){const x=n.buffer.getChannelData(0).slice(2000,2000+RATE);let best=0,at=0;for(let c=-80;c<=80;c+=4){const e=power(x,n.f*Math.pow(2,c/1200));if(e>best){best=e;at=c;}}const all=x.reduce((s,v)=>s+v*v,0),own=best/(all*x.length/2+1e-12),loud=Math.sqrt(all/x.length);if(Math.abs(at)>10||loud<.02||own<.05||!credits.includes(n.file))sour.push([n.file,at,+loud.toFixed(3),+own.toFixed(3)]);}

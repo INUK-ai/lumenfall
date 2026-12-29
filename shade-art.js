@@ -7,7 +7,7 @@ import { DARK } from './dark.js';
 import { NEST } from './nest.js';
 import { ell, cap, limb, poly, cutBy, lathe, mould as mouldOf, coarse, hash } from './mould.js';
 import { LINEN, PALE } from './shade-kit.js';
-import { HAZE, STONE, BRONZE, TIMBER, IVORY } from './ramps.js';
+import { HAZE, STONE, BRONZE, TIMBER, IVORY, MOSS } from './ramps.js';
 import { rampFrom, makeStyle } from './engine/pixelcore.js';
 
 /** They take little of a lamp that stands under them, or they turn to chalk beside it. */
@@ -24,7 +24,7 @@ const rnd=s=>{let q=Math.imul(s|0,2654435761)>>>0||1;return (a=0,b=1)=>{q=Math.i
 const beam=(x0,y0,x1,y1)=>({b:[x0,y0,x1,y1],at(x,y){if(x<x0||x>x1||y<y0||y>y1)return null;const v=(y-y0)/(y1-y0)*2-1;return [0,v,Math.sqrt(Math.max(0,1-v*v)),(x-x0)/(x1-x0),v];}});
 const rod=(x0,y0,x1,y1)=>({b:[x0,y0,x1,y1],at(x,y){if(x<x0||x>x1||y<y0||y>y1)return null;const u=(x-x0)/(x1-x0)*2-1;return [u,0,Math.sqrt(Math.max(0,1-u*u)),u,(y-y0)/(y1-y0)];}});
 /** A moulded thing, its middle at x and its foot at y (units), dx and dy px from there. */
-function put(b,m,x,y,{dx=0,dy=0,flip=false,style=BEAST,to=m.h,ink=null}={}){
+export function put(b,m,x,y,{dx=0,dy=0,flip=false,style=BEAST,to=m.h,ink=null}={}){
   const B=b.raw,R=m.runs,left=RX(x)+dx-m.w/2,top=RY(y)+dy-m.h;let glow=false;b.style(style);
   for(let k=0;k<R.length;k+=5){if(R[k+1]>=to)continue;if(R[k+4]){glow=true;continue;}B.rect(flip?left+m.w-R[k]-R[k+2]:left+R[k],top+R[k+1],R[k+2],1,ink??R[k+3]);}
   if(!glow)return;b.style(styles.spriteGlow);
@@ -32,9 +32,9 @@ function put(b,m,x,y,{dx=0,dy=0,flip=false,style=BEAST,to=m.h,ink=null}={}){
 }
 
 // ---- how far the light goes: a pool on what stands behind, in two whole steps, with the shadows cut out of it row by row
-const ROWS=2/S,cutL=new Float64Array(64),cutR=new Float64Array(64);
+const ROWS=2/S;export const cutL=new Float64Array(64),cutR=new Float64Array(64);
 /** The shadow a box throws on one row is one stretch (what lies behind a box, seen from a point, has no hollows). @returns how many stretches */
-function shadowsOn(lx,ly,y,R,rects){
+export function shadowsOn(lx,ly,y,R,rects){
   const dy=y-ly;let n=0;
   for(const [rx,ry,rw,rh] of rects){
     if(rx>lx+R||rx+rw<lx-R)continue;
@@ -66,7 +66,17 @@ function bedArt(D,b,i){
   const W=Math.round(b.w*S),H=Math.round(b.h*S),r=rnd(i*97+b.x*3+b.y),c=DARK.cell*S,ages=[];
   for(const [fat,n,hang] of [[.55,.6,.4],[.8,.8,.7],[1,1,1]]){
     const P=[],q=rnd(i*97+b.x*3+b.y);
-    if(b.ledge){
+    if(b.leaf){
+      // one that bears while it is looked at: a stem, and leaves as broad as a hand's breadth laid flat along it; shut, they are buds
+      const pts=[];for(let x=0;x<=W;x+=8)pts.push([x-W/2,9+Math.sin(x*.11+b.x)*1.5]);P.push([limb(pts,2.6*fat+.5),TIMBER,.2,.8]);
+      const m=Math.max(4,Math.round(W/9));for(let k=0;k<m;k++){const x=(k+.5)/m*W-W/2,d=k&1?1:-1,l=(9+q(0,3))*fat,low=k%3===2;P.push([ell(x+d*l*.3,low?11:5.4+q(-.6,.6),l,low?3.6*fat:4.4*fat,d*(low?.5:.12)),MOSS,low?.2:.4,low?.62:1,{steps:4,tex:(nx,ny,nz,u,v)=>Math.abs(v)<.16?-1:0}]);}
+      if(fat===1)P.push([beam(-W/2+2,1,W/2-2,3),MOSS,.86,1,{flat:1}]);
+    }else if(b.great){
+      // one so old that no lantern moves it: two or three trunks of it, ringed and dark, wound round each other
+      const tall=b.h>=b.w,L=tall?H:W,T=tall?W:H,m=Math.max(2,Math.round(T/11));for(const back of [1,0])for(let k=0;k<m;k++){const o=(k+.5)/m*T,p0=k*2.4+back*1.6,pts=[];for(let u=-4;u<=L+4;u+=7){const v=Math.max(4,Math.min(T-4,o+Math.sin(u*.062+p0)*T*.26));pts.push(tall?[v-W/2,u]:[u-W/2,v]);}
+        P.push([limb(pts,(back?5:6.6)*fat+.5),TIMBER,back?0:.14,back?.4:.86,{steps:5,tex:(nx,ny,nz,u,v,x,y)=>Math.floor((tall?y:x)+400)%9<1.6?-2:hash(Math.floor(x/3),Math.floor(y/3),k)<.1?1:0}]);}
+      if(fat>.6)for(let u=8;u<L-6;u+=15)P.push([ell(tall?q(-T*.3,T*.3):u-W/2,tall?u:T/2+q(-T*.3,T*.3),2.6,2.2),BRONZE,.3,.8]);
+    }else if(b.ledge){
       // one that bears: three strands laid along each other, trodden flat on top, fine ends that hang
       for(let k=0;k<3;k++){const pts=[],f=.05+q(0,.03),o=q(0,6);for(let x=0;x<=W;x+=9)pts.push([x-W/2,5.2+k*1.6+Math.sin(x*f+o+k*2.1)*(1.6+k*.8)]);P.push([limb(pts,(3.6-k*.5)*fat+.5),PALE,k===2?.05:.16,k===0?.86:.62]);}
       for(let x=5+q(0,6);x<W-3;x+=8+q(0,7)){const l=(6+q(0,13))*hang,d=q(-2.5,2.5);P.push([limb([[x-W/2,8],[x-W/2+d,8+l*.6],[x-W/2+d*.4,9+l]],1.7*fat,.9),PALE,.05,.46]);}
@@ -93,8 +103,12 @@ function bedArt(D,b,i){
     }
     ages.push(cells);
   }
-  // drawn back: only the ends of them are left, curled up where they come out
-  const ends=[];for(let k=0;k<b.nx*b.ny;k++){const i=k%b.nx,j=k/b.nx|0,e=[];if(b.ledge?true:b.den?j===b.ny-1&&(i===0||i===b.nx-1):b.h>=b.w?j===0||j===b.ny-1:i===0||i===b.nx-1){const x=Math.round((i+.5)*c+r(-2,2)),y=Math.round(b.ledge?4+r(0,2):b.h>=b.w?(j?H-4:2):(j+.5)*c);e.push(x-1,y,4,PALE[3],x-1,y+1,2,PALE[2],x+1,y+2,2,PALE[1],x-1,y+3,2,PALE[1]);}ends.push(e);}
+  // drawn back: only the ends of them are left, curled up where they come out. Of one that bore, one thread that sags: nobody takes it for a
+  // floor, and it says where there was one (or, with buds on it, where there will be)
+  const ends=[],sag=Math.min(11,W*.17),thread=x=>Math.round((4+Math.sin(Math.min(1,x/W)*Math.PI)*sag)/2)*2,bud=b.leaf?12:19,off=Math.round(r(3,7));for(let k=0;k<b.nx*b.ny;k++){const i=k%b.nx,j=k/b.nx|0,e=[];if(b.ledge){
+      if(!j)for(let x=Math.round(i*c/2)*2;x<Math.round((i+1)*c/2)*2&&x<W;x+=2){const y=thread(x),K=b.leaf?TIMBER:PALE;e.push(x,y,2,K[2],x,y+1,2,K[1]);
+        if((x-off%2-off+bud*9)%bud<2&&x>3&&x<W-5)if(b.leaf)e.push(x-1,y+2,4,MOSS[1],x-1,y+3,4,MOSS[2],x-1,y+4,4,MOSS[2],x-1,y+5,4,MOSS[1],x,y+6,2,MOSS[1],x,y+7,2,MOSS[0]);else e.push(x,y+2,2,K[1],x,y+3,2,K[1],x+1,y+4,2,K[1],x+1,y+5,2,K[0]);}
+    }else if(b.den?j===b.ny-1&&(i===0||i===b.nx-1):b.h>=b.w?j===0||j===b.ny-1:i===0||i===b.nx-1){const x=Math.round((i+.5)*c+r(-2,2)),y=Math.round(b.h>=b.w?(j?H-4:2):(j+.5)*c);e.push(x-1,y,4,PALE[3],x-1,y+1,2,PALE[2],x+1,y+2,2,PALE[1],x-1,y+3,2,PALE[1]);}ends.push(e);}
   aged.set(b,A={ages,ends});return A;
 }
 function drawBed(b0,D,b,i,t){
@@ -196,7 +210,7 @@ export function drawShade(r,W,L,t,{room,shut=0,rects,open=true}){
   // where a way out is not open before the light has come: it is grown over, from the floor to the roof
   for(const d of room.doors||[])if(d.work==='dawnwell:light'&&d.side==='left'&&!open)put(b,curtainArt(),9,274,{style:styles.slab});
   if(!D)return;
-  for(let i=0;i<D.beds.length;i++){const q=D.beds[i];q.den=!!room.nest;if(q.x+q.w>c0&&q.x<c1)drawBed(b,D,q,i,t);}
+  for(let i=0;i<D.beds.length;i++){const q=D.beds[i];q.den=!!room.nest&&i<room.nest.nests.length;if((q.at!==undefined&&q.at!==D.stage||D.stage>=q.till)&&q.g.every(g=>g<.05))continue;if(q.x+q.w>c0&&q.x<c1)drawBed(b,D,q,i,t);}
   for(const [x,y,w,h] of W.veils||[])if(seen(x)){const stand=!room.platforms.some(p=>p.y+p.h===y&&p.x<=x&&p.x+p.w>=x+w);put(b,clothArt(Math.round(h*S),Math.round(Math.sin(t*.9+x)*1.2),stand),x+w/2,y+h,{style:BEAST});}
   for(const w of D.walkers)if(seen(w.x)){
     const f=w.stone||w.turn>0?0:Math.floor(w.phase*7)%8,shiver=w.stone&&!D.done&&w.dark>.12?Math.round(Math.sin(t*50)):0;

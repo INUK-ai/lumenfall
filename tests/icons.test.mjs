@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ICONS, THINGS, iconPx, posePx, useSprites, usePoses } from '../icons.js';
-import { STRIPS, SKILL, RELIC } from '../signs.js';
+import { STRIPS, SKILL, SKILL_SAY, RELIC } from '../signs.js';
 import { relic } from '../relic-art.js';
 import { POSES, KEEPER_INK } from '../keeper-art.js';
 import { ABILITIES } from '../world.js';
@@ -29,7 +29,9 @@ test('every pose a strip shows is a drawing of the keeper, and fits',()=>{
 test('every help that is given has its strip, every skill its motion, every find its picture',()=>{
   for(const [,k] of main.matchAll(/\b(?:wall|hint)\('([\w-]+)'/g))assert.ok(STRIPS[k],`no strip for ${k}`);
   for(const a of ABILITIES)assert.ok(RELIC[a]&&THINGS[RELIC[a]],a);
-  for(const a of ['dash','double','stomp','glide'])assert.ok(SKILL[a],a);
+  for(const a of ['dash','double','stomp','glide','lantern','ember'])assert.ok(SKILL[a]&&SKILL_SAY[a]&&SKILL_SAY[a].length<=48,a);
+  // (v6.9, the user) how a gift is used is said when it is found, and not again in the play: no help that comes up there shows one
+  assert.deepEqual(Object.keys(STRIPS).sort(),['first','foe','ledge','moth','mothHold','trial-air','upJump']);
 });
 test('the page asks only for pictures there are, and each button still has a name',()=>{
   for(const [,n] of page.matchAll(/data-ic="([\w-]+)"/g))assert.ok(ICONS[n]||THINGS[n],n);

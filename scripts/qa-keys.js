@@ -52,11 +52,11 @@
   const promptEnter=$('prompt').innerHTML;
   check('a hint names the key last pressed for its action (Enter, the look key 2)',promptEnter.includes('<kbd>Enter</kbd>'),promptEnter);
   __px.set({abilities:['dash']});press('KeyK',3);__px.step(60);
-  warp('belfry',699);__px.step(2);press('Enter');__px.step(2);
-  const abilityLine=$('toast-body').querySelector('.sr').textContent,abilityKeys=seen($('toast-body'));
-  check('a line that names a key is written with the key last pressed (K for the jump) and the word 키 keeps the grammar',abilityLine==='공중에서 K'&&abilityKeys==='K',{abilityLine,abilityKeys});
-  warp('archive',205);__px.set({abilities:[]});__px.step(1);press('Enter');__px.step(2);
-  check('the dash ability names the dash key',seen($('toast-body'))==='Shift',seen($('toast-body')));
+  __lumen.gifts(true);warp('belfry',699);__px.step(2);press('Enter');for(let k=0;k<90&&!__lumen.gift;k++)__px.step(1);
+  const abilityLine=$('gift-name').textContent,abilityKeys=seen($('gift-keys'));await new Promise(r=>setTimeout(r,650));$('gift-on').click();__lumen.gifts(false);__px.step(2);   // (v6.9: on the page of the gift)
+  check('the page of a gift names the key last pressed (K for the jump)',abilityLine==='새벽의 날개'&&abilityKeys==='K',{abilityLine,abilityKeys});
+  __lumen.gifts(true);warp('archive',205);__px.set({abilities:[]});__px.step(1);press('Enter');for(let k=0;k<90&&!__lumen.gift;k++)__px.step(1);
+  check('the dash ability names the dash key',seen($('gift-keys'))==='Shift',seen($('gift-keys')));await new Promise(r=>setTimeout(r,650));$('gift-on').click();__lumen.gifts(false);__px.step(2);
 
   // ---- taking and trading
   rest();$('keys-open').click();
@@ -122,11 +122,11 @@
     key('ArrowDown');__px.step(3);key('ArrowDown','keyup');__px.step(2);
     check('↓ in the chronicle\'s list moves through it and does not open the map over it (the map is on ↓)',!S().mapOpen&&!$('journal-panel').hidden,{map:S().mapOpen,journal:!$('journal-panel').hidden,mapKeys:B().map});
     key('Escape');__px.step(3);key('Escape','keyup');__px.step(2);
-    warp('archive',205);__px.set({abilities:[]});__px.step(1);press(B().interact[0]);__px.step(2);
-    const before=seen($('toast-body'));
-    rest();$('keys-open').click();give('dash',0,'KeyV');
-    const after=seen($('toast-body'));key('Escape');$('resume').click();__px.step(2);
-    check('a message on screen is written again when its key changes (the dash key → V)',before.length>0&&before!=='V'&&after==='V',{before,after});
+    __px.set({abilities:['dash']});rest();
+    const before=seen($('pause-gift').querySelector('.strip'));
+    $('keys-open').click();give('dash',0,'KeyV');key('Escape');
+    const after=seen($('pause-gift').querySelector('.strip'));$('resume').click();__px.step(2);
+    check('what is on the page is written again when its key changes (the dash key → V)',before.length>0&&before!=='V'&&after==='V',{before,after});
     rest();$('keys-open').click();
     const del=give('jump',2,'Delete');const same=give('left',2,'ArrowLeft');
     check('Delete is a key like any other, and a key already on the action says so and changes nothing',B().jump[2]==='Delete'&&del==='Del 키를 점프에 넣었어요'&&same==='← 키는 이미 왼쪽으로 걷기에 있어요'&&JSON.stringify(B().left)==='["ArrowLeft","KeyD"]',{del,same,jump:B().jump,left:B().left});

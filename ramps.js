@@ -25,6 +25,8 @@ export const TOLL=[0x1a1413,0x2e241d,0x47372b,0x65503b];                  // (v4
 export const COVERS=[[0x16282a,0x2f423c,0x55604e,0x7d8464,0xa9a67e],[0x1d3f48,0x35626a,0x64918f,0x9ab8ae,0xdde9e0]],LICHEN=rampFrom(COVERS[0],11),RIME=rampFrom(COVERS[1],11);   // (v4.4) what grows where moss does not
 /** (v5.6, docs/decisions/0049) Timber and earth. No new colour: the browns the palette has had for boots, planks and old bronze, in one
  *  row. What was called wood is a grey green, so whatever was made of it was one more green thing. */
+/** (v6.9) The lighthouse nobody keeps: brick and old iron, and the evening in its windows. */
+export const BRICK=[0x1a1413,0x241d19,0x2e241d,0x3d2b1f,0x47372b,0x594536,0x6c4a31,0x785e49,0x7f6446],IRON=[0x0f141c,0x17242a,0x1f2626,0x2f3835,0x3b4b4e,0x4c6468,0x5c6159,0x829b91],EVENING=[0x16233c,0x213a5c,0x34587e,0x5880a2];
 export const TIMBER=[0x1a1413,0x241d19,0x2e241d,0x3c2f26,0x47372b,0x594536,0x65503b,0x785e49,0x7f6446,0x957752];
 // the mist an echo and a memory are made of (v2.8, the art bot): never the gold of a shard
 export const ECHO=[0x3b6664,0x6ea692,0xa5d7bd,0xe6fff0];

@@ -368,6 +368,90 @@
    "gain": 0.141,
    "fixed": false
   },
+  "beam-sees": {
+   "files": [
+    "sfx/beam-sees.m4a"
+   ],
+   "gain": 0.154,
+   "fixed": true
+  },
+  "beam-loses": {
+   "files": [
+    "sfx/beam-loses.m4a"
+   ],
+   "gain": 0.147,
+   "fixed": true
+  },
+  "beam-heat": {
+   "files": [
+    "sfx/beam-heat.m4a"
+   ],
+   "gain": 0.244,
+   "fixed": true
+  },
+  "beam-burns": {
+   "files": [
+    "sfx/beam-burns.m4a"
+   ],
+   "gain": 0.205,
+   "fixed": false
+  },
+  "hollow-wakes": {
+   "files": [
+    "sfx/hollow-wakes.m4a"
+   ],
+   "gain": 0.385,
+   "fixed": true
+  },
+  "hollow-winds": {
+   "files": [
+    "sfx/hollow-winds.m4a"
+   ],
+   "gain": 0.346,
+   "fixed": true
+  },
+  "hollow-flares": {
+   "files": [
+    "sfx/hollow-flares.m4a"
+   ],
+   "gain": 0.449,
+   "fixed": true
+  },
+  "hollow-rests": {
+   "files": [
+    "sfx/hollow-rests.m4a"
+   ],
+   "gain": 0.16,
+   "fixed": false
+  },
+  "hollow-cut": {
+   "files": [
+    "sfx/hollow-cut.m4a"
+   ],
+   "gain": 0.423,
+   "fixed": false
+  },
+  "hollow-warm": {
+   "files": [
+    "sfx/hollow-warm.m4a"
+   ],
+   "gain": 0.359,
+   "fixed": true
+  },
+  "ember-stays": {
+   "files": [
+    "sfx/ember-stays.m4a"
+   ],
+   "gain": 0.154,
+   "fixed": true
+  },
+  "ember-fades": {
+   "files": [
+    "sfx/ember-fades.m4a"
+   ],
+   "gain": 0.141,
+   "fixed": false
+  },
   "deny": {
    "files": [
     "sfx/deny.m4a"
@@ -650,6 +734,46 @@
     "two": {
      "file": "music/nest-two.m4a",
      "samples": 928768
+    }
+   }
+  },
+  "hollow": {
+   "seconds": 56.47093,
+   "bpm": 68,
+   "beats": 4,
+   "bars": 16,
+   "tonic": "C",
+   "pad": 0.09287981859410431,
+   "stems": {
+    "bed": {
+     "file": "music/hollow-bed.m4a",
+     "samples": 2498560
+    },
+    "voice": {
+     "file": "music/hollow-voice.m4a",
+     "samples": 2622464
+    }
+   }
+  },
+  "beacon": {
+   "seconds": 43.630295,
+   "bpm": 88,
+   "beats": 4,
+   "bars": 16,
+   "tonic": "A",
+   "pad": 0.09287981859410431,
+   "stems": {
+    "one": {
+     "file": "music/beacon-one.m4a",
+     "samples": 1932288
+    },
+    "three": {
+     "file": "music/beacon-three.m4a",
+     "samples": 1932288
+    },
+    "two": {
+     "file": "music/beacon-two.m4a",
+     "samples": 1932288
     }
    }
   }

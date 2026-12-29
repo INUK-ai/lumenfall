@@ -47,7 +47,8 @@ const visit={
   credits(){$('title-credits').click();},
   keys(){$('close-credits').click();if($('title-keys').offsetParent)$('title-keys').click();},
   play(){if(!$('keys-panel').hidden)$('close-keys').click();__lumen.start('day');step(3);$('confirm-restart').click();step(200);},
-  sign(){__px.set({abilities:['dash','double','stomp','glide']});warp('atrium',905);step(90);},
+  gift(){__lumen.gifts(true);__px.set({abilities:['dash','double','stomp']});warp('glassroof',165,214);step(20);tap('interact');for(let k=0;k<90&&!__lumen.gift;k++)step(1);},
+  sign(){$('gift-on').click();__lumen.gifts(false);if(__lumen.gift)throw new Error('the gift is still open');__px.set({abilities:['dash','double','stomp','glide']});warp('atrium',905);step(90);},
   map(){tap('map');},journal(){$('close-map').click();$('journal-button').click();step(3);},
   rest(){$('close-journal').click();step(2);tap('pause');},
   restart(){$('restart').click();},
@@ -68,12 +69,12 @@ window.__U={
     for(const sh of document.styleSheets)walk(sh.cssRules);dispatchEvent(new Event('resize'));},
   async look(tag){
     __px.pause(true);await document.fonts.ready;dispatchEvent(new Event('resize'));const out=[],seen=[];
-    for(const [name,go] of Object.entries(visit)){go();await wait(90);const f=faults(`${tag} ${name}`);out.push(...f.out);seen.push(`${name} ${f.read}`);}
+    for(const [name,go] of Object.entries(visit)){go();await wait(90);if(name==='gift')await wait(620);const f=faults(`${tag} ${name}`);out.push(...f.out);seen.push(`${name} ${f.read}`);}
     const open={ending:!$('ending').hidden};if(open.ending)$('keep-exploring').click();
     const letters=[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family.replace(/"/g,''));
     return {results:[
       {name:`${tag}: every page is written in the one hand: three letters at whole px, the named colours, one cap, one close, nothing off its sheet or on another`,pass:out.length===0,evidence:{n:out.length,out:out.slice(0,14)}},
-      {name:`${tag}: the letters are the game's own, and every page was really there`,pass:['Galmuri','GalmuriText','GalmuriTitle'].every(f=>letters.includes(f))&&open.ending&&seen.length===13&&seen.every(s=>s.startsWith('sign')||+s.split(' ')[1]>0),evidence:{letters,seen}}]};
+      {name:`${tag}: the letters are the game's own, and every page was really there`,pass:['Galmuri','GalmuriText','GalmuriTitle'].every(f=>letters.includes(f))&&open.ending&&seen.length===14&&seen.every(s=>s.startsWith('sign')||+s.split(' ')[1]>0),evidence:{letters,seen}}]};
   },
   async keys(){
     const results=[],check=(name,pass,evidence)=>results.push({name,pass:!!pass,evidence});
@@ -92,6 +93,13 @@ window.__U={
     check('the map, the chronicle and the rest show their key once each, for a while, and never again',Object.values(seen).every(n=>n===1)&&hint().length===0,{seen,hint:hint()});
     begin();let more=0;for(let k=0;k<1200;k+=10){step(10);more+=hint().length+sign().length+caps($('beckon')).length;}
     check('a new journey does not teach them again',more===0,{more});
+    // (v6.9, 0071) how a gift is used: said once, when it is found; the garden stands still until it is read; then only where one looks it up
+    const find=()=>{__px.set({abilities:['dash','double','stomp']});warp('glassroof',165,214);step(20);tap('interact');for(let k=0;k<90&&!__lumen.gift;k++)step(1);return __lumen.gift;},press=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code,key:code,bubbles:true,cancelable:true}));
+    __lumen.gifts(true);begin();const got=find(),how=caps($('gift-keys')),x0=S().x;I.hold('left');step(20);const still=S().x===x0;I.releaseAll();press('KeyZ');const early=__lumen.gift;await wait(650);press('KeyM');const other=__lumen.gift;press('KeyZ');const shut=__lumen.gift;I.hold('left');step(20);I.releaseAll();
+    check('a gift says its keys as it is found, and the garden waits',got==='glide'&&how.join()==='Space'&&still,{got,how,still});check('... it goes at a press, but not at one that was already on its way, nor at the key of the map',early==='glide'&&other==='glide'&&shut===''&&S().x<x0&&$('gift-panel').hidden,{early,other,shut});
+    begin();const twice=find();check('in the next journey it only says its name',twice===''&&S().abilities.includes('glide')&&!$('toast').hidden&&!caps($('toast')).length,{twice,t:$('toast').textContent});
+    let told=0;__px.set({abilities:['dash','double','stomp','glide','lantern','ember']});for(const [r,x] of [['aqueduct',190],['deepdrain',400],['glassroof',400],['shadecourt',900],['bellpit',300]]){warp(r,x);for(let k=0;k<240;k+=6){if(k%60===0)tap('jump',8);step(6);told+=hint().length+caps($('toast')).length;}}
+    check('and nobody who fails with it is taught it again',told===0,{told});tap('pause');step(2);const held=[...$('pause-held').querySelectorAll('[data-gift]')];held.find(b=>b.dataset.gift==='stomp').click();check('in the rest every gift found can be looked up, with its keys',held.length===6&&caps($('pause-gift')).join()==='↓,J'&&$('pause-gift').textContent.includes('울림 내려찍기'),{n:held.length,c:caps($('pause-gift'))});tap('pause');__lumen.gifts(false);begin();
     __lumen.everySign=true;warp('atrium',390);step(30);const all=sign();__lumen.everySign=false;check('(the check itself can see a cap)',all.length>0,{all});
     return {results};
   },

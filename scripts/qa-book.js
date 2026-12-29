@@ -98,7 +98,7 @@
   const words=(root)=>{const R=$(root),leaf=R.querySelector('.atlas,.chart,.leaf,.intro-panel')||R,q=leaf.getBoundingClientRect(),z=leaf.currentCSSZoom||1,c=parseFloat(getComputedStyle(leaf,'::before').borderTopWidth)*z||0,rim=leaf.matches('.atlas')&&c>0,out=[],under=[],off=[];
     const w=document.createTreeWalker(R,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.textContent.trim(),e=n.parentElement;if(!t||e.closest('.sr')||getComputedStyle(e).visibility==='hidden')continue;const r=document.createRange();r.selectNodeContents(n);const b=r.getBoundingClientRect();if(!b.width||!b.height)continue;
       const s=parseFloat(getComputedStyle(e).fontSize)*(e.currentCSSZoom||1);if(s<10.9)out.push(t.slice(0,12)+' '+s.toFixed(1));
-      if(e.closest('.journal-list,.journal-page'))continue;                                              // (these scroll inside their own frame)
+      if(e.closest('.journal-list,.journal-page,.more'))continue;                                              // (these scroll inside their own frame)
       if(b.right>innerWidth+1||b.bottom>innerHeight+1||b.left<-1||b.top<-1)off.push(t.slice(0,12));
       if(rim&&[[q.left,q.top],[q.right-c,q.top],[q.left,q.bottom-c],[q.right-c,q.bottom-c]].some(([x,y])=>b.right>x+1&&b.left<x+c-1&&b.bottom>y+1&&b.top<y+c-1))under.push(t.slice(0,12));}
     return {small:out,under,off};};

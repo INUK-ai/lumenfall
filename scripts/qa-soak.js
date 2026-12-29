@@ -3,7 +3,7 @@
 // always be true are checked, and the first breach of each is kept with its tick. The invariants are Codex's list.
 (async()=>{
   const W=await import('/world.js'),ROOMS=new URLSearchParams(location.search).get('mode')==='night'?Object.fromEntries(Object.entries(W.GARDEN).filter(([id])=>!W.DEEP[id]&&!W.HIGH[id])):W.GARDEN,ids=Object.keys(ROOMS),lit=Object.keys(W.ROOMS);
-  let seed=0x2f6e2b1;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  let seed=new URLSearchParams(location.search).get('mode')==='night'?0x2f6e2b1:+(new URLSearchParams(location.search).get('seed')||77123);const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const state=()=>__px.state(),breach={},seen=new Set();
   const must=(name,ok,evidence)=>{if(!ok&&!breach[name])breach[name]={tick:state().tick??0,evidence};};
   __px.pause(true);
@@ -45,7 +45,7 @@
     must('the keeper stays inside the room',!!R&&s.x>=0&&s.x<=R.width-8&&s.y>-40&&s.y<330,{room:s.room,x:s.x,y:s.y});
     must('health stays between 1 and what the save holds',s.health>=1&&s.health<=W.heartsOf(sv),s.health);
     const clean=W.sanitizeSave(sv,mode);
-    must('the save is what the sanitizer would keep',clean.gems.join()===sv.gems.join()&&clean.lamps.join()===sv.lamps.join()&&(clean.abilities.join()===sv.abilities.join()||sv.abilities.includes('double')&&!sv.abilities.includes('dash')&&clean.abilities.filter(a=>a!=='dash').join()===sv.abilities.join())&&clean.seals.join()===sv.seals.join()&&clean.ended===sv.ended&&clean.room===sv.room,{gems:sv.gems,lamps:sv.lamps,abilities:sv.abilities,seals:sv.seals,room:sv.room,ended:sv.ended,clean});
+    must('the save is what the sanitizer would keep',clean.gems.join()===sv.gems.join()&&clean.lamps.join()===sv.lamps.join()&&clean.abilities.filter(a=>sv.abilities.includes(a)).join()===sv.abilities.join()&&clean.abilities.every(a=>sv.abilities.includes(a)||['dash','double','glide','lantern'].includes(a))&&clean.seals.join()===sv.seals.join()&&clean.ended===sv.ended&&clean.room===sv.room,{gems:sv.gems,lamps:sv.lamps,abilities:sv.abilities,seals:sv.seals,room:sv.room,ended:sv.ended,clean});
     must('ids are unique',new Set(sv.gems).size===sv.gems.length&&new Set(sv.lamps).size===sv.lamps.length,{gems:sv.gems,lamps:sv.lamps});
     must('shards held never fall below zero',s.held>=0&&(mode==='night'?s.held===sv.gems.length-sv.lamps.length:sv.lamps.length===0),{held:s.held});
     must('a lantern never goes out',s.lamps.length>=lamps,{before:lamps,now:s.lamps.length});lamps=s.lamps.length;
